@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -33,7 +32,6 @@ type Service struct {
 
 	mu            sync.Mutex
 	subnetCounter int
-	subnetSecond  int
 }
 
 // NewClient builds a Docker client honouring DOCKER_HOST (tcp://host:port) and
@@ -53,7 +51,7 @@ func New(dockerHost string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{cli: cli, subnetCounter: 1, subnetSecond: 16}, nil
+	return &Service{cli: cli}, nil
 }
 
 // Client exposes the raw client to the terminal gateway and VPN service.
@@ -76,22 +74,27 @@ type CreatedContainer struct {
 	HostPort    int
 }
 
-// CreateNetwork allocates a /24 bridge network, retrying on subnet overlaps.
+// LabSubnetPrefix is the /16 every lab network is carved from (as /24s). It must
+// match the route the OpenVPN nodes push to clients and the FORWARD rule in
+// openvpn-cluster/entrypoint.sh (172.20.0.0/16), or VPN users cannot reach labs.
+const LabSubnetPrefix = "172.20"
+
+// LabSubnet returns the /24 and gateway for lab network number n (1..254).
+func LabSubnet(n int) (subnet, gateway string) {
+	return fmt.Sprintf("%s.%d.0/24", LabSubnetPrefix, n), fmt.Sprintf("%s.%d.1", LabSubnetPrefix, n)
+}
+
+// CreateNetwork allocates the next free 172.20.N.0/24 bridge network.
 func (s *Service) CreateNetwork(ctx context.Context, name string) (string, error) {
 	slog.Info("creating network", "name", name)
 	var lastErr error
-	for attempt := 0; attempt < 16; attempt++ {
+	for attempt := 0; attempt < 254; attempt++ {
 		s.mu.Lock()
-		octet := s.subnetCounter % 255
-		if octet == 0 {
-			octet = 1
-		}
+		octet := s.subnetCounter%254 + 1 // 1..254
 		s.subnetCounter++
-		second := s.subnetSecond
 		s.mu.Unlock()
 
-		subnet := fmt.Sprintf("172.%d.%d.0/24", second, octet)
-		gateway := fmt.Sprintf("172.%d.%d.1", second, octet)
+		subnet, gateway := LabSubnet(octet)
 		resp, err := s.cli.NetworkCreate(ctx, name, network.CreateOptions{
 			Driver:   "bridge",
 			Internal: false,
@@ -101,25 +104,19 @@ func (s *Service) CreateNetwork(ctx context.Context, name string) (string, error
 			},
 		})
 		if err == nil {
+			slog.Info("lab network ready", "name", name, "subnet", subnet)
 			return resp.ID, nil
 		}
 		lastErr = err
 		if !strings.Contains(err.Error(), "Pool overlaps") {
 			return "", err
 		}
-		slog.Warn("subnet overlaps an existing network; trying next", "subnet", subnet)
-		s.mu.Lock()
-		if s.subnetSecond >= 31 {
-			s.subnetSecond = 16
-		} else {
-			s.subnetSecond++
-		}
-		s.mu.Unlock()
+		slog.Debug("subnet in use; trying next", "subnet", subnet)
 	}
 	if lastErr == nil {
 		lastErr = errors.New("could not allocate a lab network subnet")
 	}
-	return "", lastErr
+	return "", fmt.Errorf("no free subnet in %s.0.0/16 for lab networks: %w", LabSubnetPrefix, lastErr)
 }
 
 func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions) (*CreatedContainer, error) {
@@ -385,5 +382,3 @@ func (s *Service) IsRunning(ctx context.Context, id string) bool {
 	info, err := s.cli.ContainerInspect(ctx, id)
 	return err == nil && info.State != nil && info.State.Running
 }
-
-var _ = http.StatusOK

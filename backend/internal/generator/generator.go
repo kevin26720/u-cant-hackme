@@ -250,7 +250,7 @@ func (s *Service) validate(c *generated) error {
 		return fmt.Errorf("Invalid flag format: %s", c.Flag)
 	}
 	for name := range c.Files {
-		if name == "" || filepath.IsAbs(name) || strings.Contains(name, "..") {
+		if name == "" || filepath.IsAbs(name) || strings.HasPrefix(name, "/") || strings.HasPrefix(name, "\\") || strings.Contains(name, "..") {
 			return fmt.Errorf("Unsafe file path: %s", name)
 		}
 		if !fileOK.MatchString(name) {

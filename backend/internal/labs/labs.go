@@ -437,9 +437,9 @@ func (s *Service) OpenCrate(ctx context.Context, userID, typ string) (*OpenCrate
 		userID, sel.ID, typ); err != nil {
 		return nil, err
 	}
-	if _, err := s.db.ExecContext(ctx, `UPDATE users SET box_credits = GREATEST(0, COALESCE(box_credits,0) - $2) WHERE id::text = $1`, userID, cost); err != nil {
-		return nil, err
-	}
+	// The crate cost is already accounted for through spentBoxes (derived from
+	// user_lab_unlocks); also deducting box_credits would charge every crate twice,
+	// which the original NestJS implementation did.
 	next, err := s.CrateStatus(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -626,7 +626,7 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		}
 	}
 
-	expires := time.Now().Add(time.Duration(tpl.MaxTimeMinutes) * time.Minute)
+	expires := ExpiryFor(time.Now(), tpl.MaxTimeMinutes)
 	var hostPort *int
 	if created.HostPort != 0 {
 		hostPort = &created.HostPort
@@ -745,6 +745,30 @@ func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status 
 	return err
 }
 
+// ExpiryFor returns when an instance started at `start` must be destroyed.
+func ExpiryFor(start time.Time, maxMinutes int) time.Time {
+	return start.Add(time.Duration(maxMinutes) * time.Minute)
+}
+
+// ExpireOnce destroys every running instance whose expires_at has passed and
+// returns how many were expired.
+func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
+	var expired []models.LabInstance
+	if err := s.db.SelectContext(ctx, &expired, `SELECT * FROM lab_instances WHERE status = 'running' AND expires_at < now()`); err != nil {
+		return 0, err
+	}
+	n := 0
+	for i := range expired {
+		slog.Info("auto-expiring instance", "id", expired[i].ID)
+		if err := s.Destroy(ctx, &expired[i], models.LabExpired); err != nil {
+			slog.Warn("expire failed", "id", expired[i].ID, "err", err)
+			continue
+		}
+		n++
+	}
+	return n, nil
+}
+
 // RunExpirer auto-expires instances every 30 seconds.
 func (s *Service) RunExpirer(ctx context.Context) {
 	t := time.NewTicker(30 * time.Second)
@@ -754,16 +778,8 @@ func (s *Service) RunExpirer(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			var expired []models.LabInstance
-			if err := s.db.SelectContext(ctx, &expired, `SELECT * FROM lab_instances WHERE status = 'running' AND expires_at < now()`); err != nil {
-				slog.Warn("expirer query failed", "err", err)
-				continue
-			}
-			for i := range expired {
-				slog.Info("auto-expiring instance", "id", expired[i].ID)
-				if err := s.Destroy(ctx, &expired[i], models.LabExpired); err != nil {
-					slog.Warn("expire failed", "id", expired[i].ID, "err", err)
-				}
+			if _, err := s.ExpireOnce(ctx); err != nil {
+				slog.Warn("expirer failed", "err", err)
 			}
 		}
 	}

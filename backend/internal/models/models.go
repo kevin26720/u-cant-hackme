@@ -99,17 +99,22 @@ type UserFlag struct {
 }
 
 type LabInstance struct {
-	ID                string    `db:"id" json:"id"`
-	UserID            string    `db:"user_id" json:"user_id"`
-	TemplateID        string    `db:"template_id" json:"template_id"`
-	ContainerID       *string   `db:"container_id" json:"container_id"`
-	AttackerContainer *string   `db:"attacker_container_id" json:"attacker_container_id"`
-	NetworkID         *string   `db:"network_id" json:"network_id"`
-	VpnIP             *string   `db:"vpn_ip" json:"vpn_ip"`
-	HostPort          *int      `db:"host_port" json:"host_port"`
-	StartedAt         time.Time `db:"started_at" json:"started_at"`
-	ExpiresAt         time.Time `db:"expires_at" json:"expires_at"`
-	Status            string    `db:"status" json:"status"`
+	ID         string `db:"id" json:"id"`
+	UserID     string `db:"user_id" json:"user_id"`
+	TemplateID string `db:"template_id" json:"template_id"`
+	// ID del contenedor de la máquina objetivo
+	ContainerID *string `db:"container_id" json:"container_id"`
+	// ID del contenedor atacante (Kali) en la misma red; usado por la terminal web
+	AttackerContainer *string `db:"attacker_container_id" json:"attacker_container_id"`
+	// Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN
+	NetworkID *string `db:"network_id" json:"network_id"`
+	// IP de la máquina objetivo; alcanzable con la VPN conectada
+	VpnIP *string `db:"vpn_ip" json:"vpn_ip" example:"172.20.1.2"`
+	// Puerto publicado en el host (acceso directo sin VPN)
+	HostPort  *int      `db:"host_port" json:"host_port"`
+	StartedAt time.Time `db:"started_at" json:"started_at"`
+	ExpiresAt time.Time `db:"expires_at" json:"expires_at"`
+	Status    string    `db:"status" json:"status"`
 }
 
 type UserLabUnlock struct {

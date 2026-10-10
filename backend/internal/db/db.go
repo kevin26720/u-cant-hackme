@@ -46,10 +46,18 @@ func Open(ctx context.Context, cfg *config.Config) (*sqlx.DB, error) {
 	conn.SetMaxOpenConns(20)
 	conn.SetMaxIdleConns(5)
 	conn.SetConnMaxLifetime(30 * time.Minute)
-	if _, err := conn.ExecContext(ctx, schemaSQL); err != nil {
-		return nil, fmt.Errorf("apply schema: %w", err)
+	if err := Migrate(ctx, conn); err != nil {
+		return nil, err
 	}
 	return conn, nil
+}
+
+// Migrate applies the idempotent schema.
+func Migrate(ctx context.Context, conn *sqlx.DB) error {
+	if _, err := conn.ExecContext(ctx, schemaSQL); err != nil {
+		return fmt.Errorf("apply schema: %w", err)
+	}
+	return nil
 }
 
 // StringList maps TypeORM's "simple-array" (comma separated text) to []string.

@@ -32,7 +32,6 @@ func New(cli *client.Client, pkiPath, serverURL string) *Service {
 			"cibersistema-openvpn-node1",
 			"cibersistema-openvpn-node2",
 			"cibersistema-openvpn-node3",
-			"cibersistema-haproxy-lb",
 		},
 	}
 }

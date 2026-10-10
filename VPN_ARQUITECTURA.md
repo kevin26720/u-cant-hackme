@@ -1,0 +1,19 @@
+# 📡 Arquitectura Profunda de la VPN
+
+---
+
+## 1. Topología de Red
+
+![Topologia](https://kroki.io/mermaid/svg/eJxlkF1vgjAUhu_5FSfxRhNZqDCZXJio4L4MssnIErIstbSOyCiByty_X9qNJszetD193ien51Dj6gNi3wAAIAVuGp8yoGcBLC8Kb0BvmMOycSNqfqTeYIJm07U9JrzgtTewLKufq_npL8cos4mrc-vrWWAt-_Aek2NHWyxjjqbRdGE7iz7d5qSDCXWZrWF_OXFd11B0c9of1IeC11gV5IpW6QZXgleQ0QLuMDnS-s3zPHoWiqFlpvb7MB4OEZo58OJHo5Gq9a3-dvUYPGvxNonClAhm8oqWbVXCLRb0C39Lec1PmtP5MIjfF1GkH-QKg12cLmVTZQYhbcTDTublcDTXdXghS6KwJ0tQmuRE5J8YEOyeNrlUtTm5MHW78TsgMM25_H83B3XfdnbZIphX5hwS9K-gGXlQqQQZP-JZnlo)
+
+---
+
+## 2. Flujo de Ataque
+
+![Flujo Conexión](https://kroki.io/mermaid/svg/eJxljsFOwzAQRO_9ivmBHIq4kEMkSC1RqXIiQL4vzhJZbdau7fw_silFKNed92Y28XVlsXxwNEdadgAQKGZnXSDJUKCEE4XsA17JnjluEF2Q5_GIl5LLtAGGAvReMgtPPsKMesOYwhhns1sIB1-HKqSartMtjuKso4gTfdazbpquMy36yAR77_7LVFsmv9yM4Xfv3jfUTNhm7PdPj_U-3KR3Ts4LZhaONNFGVMmSsIdeKNzE-oiSuGaCpUB4qIFpfow3TmHllAkf_fhva_Qxo_QhclovOe2-AdMBdDo)
+
+---
+
+## 3. Reverse Shell Bidireccional
+
+![Reverse Shell](https://kroki.io/mermaid/svg/eJxtjsFqAkEQRO9-Rf1AQI_ZgyDrYQ9BJIa5V9rWbTLuTGZaiX8vrlEI8VKXetSrqt9HHUSXxn3hYQIAmcVNLHNwBLAimLgdiGWSLy3_mO7KvDF7yuj4QMboXubzrsGqhVY5Sk-8TqezRxUarHmOiVu860lLVWx6jXEEVskVxfa9I-0QGnyy9vho10_YMcJNtknRxJyQNOiPpQFEHO_9em_i9t4uRLNzyz8b12UsxO3EyQXsLFih)

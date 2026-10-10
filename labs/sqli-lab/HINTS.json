@@ -1,0 +1,5 @@
+[
+  "Look for SQL injection vulnerabilities in the login form",
+  "Use a tool like Burp Suite to analyze and modify HTTP requests",
+  "The password is hashed using SHA-256, but you don't need to crack it"
+]

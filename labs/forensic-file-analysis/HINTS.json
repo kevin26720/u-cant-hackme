@@ -1,0 +1,5 @@
+[
+  "Look for unusual patterns or characters in the log file.",
+  "The message might not be immediately visible.",
+  "Consider using tools like 'strings' or a hex editor to inspect the file."
+]

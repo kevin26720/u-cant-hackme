@@ -1,0 +1,56 @@
+export type NodeStatus = 'locked' | 'available' | 'in_progress' | 'completed';
+
+export type Branch = 'forense' | 'web' | 'cripto';
+
+export interface SkillNode {
+  id: string;
+  branch: Branch;
+  /** Each branch's own accent color, resolved once at data-build time. */
+  color: string;
+  x: number; // graph coordinates (SVG viewBox units), not screen px
+  y: number;
+  /** Disc diameter in px. Branches traced from the reference mask carry the
+   *  node's original relative size (circle radius, scaled); hand-authored
+   *  branches omit it and fall back to the isFinal/regular default. */
+  size?: number;
+  icon: string; // key into ICONS in skill-node.tsx
+  /** When set, the node renders this image (clipped to a circle) instead
+   *  of the flat icon+fill disc — for the branch "portrait" nodes that
+   *  have real artwork instead of a generic Lucide icon. */
+  image?: string;
+  title: string;
+  description: string;
+  status: NodeStatus;
+  progress?: { current: number; total: number };
+  isRoot?: boolean;
+  isFinal?: boolean;
+  prerequisiteIds: string[];
+  /** Real backend lab template id (see backend GET /labs/templates) — only
+   *  set for the handful of nodes that actually have a matching real
+   *  challenge; most map nodes are still fixture-only (no backend model
+   *  for the skill tree itself yet). Undefined means "not connected". */
+  templateId?: string;
+}
+
+export interface SkillEdge {
+  from: string;
+  to: string;
+}
+
+export interface BranchInfo {
+  id: Branch;
+  label: string;
+  color: string;
+  score: number;
+}
+
+export interface TrunkLine {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** The branch this spoke leads to — tints the tapered shape so the
+   *  green spoke reads as forense's, the cyan one as web's, etc. */
+  color: string;
+  branch: Branch;
+}

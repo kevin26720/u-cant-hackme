@@ -1,0 +1,326 @@
+export interface User {
+  id: string;
+  email: string;
+  role: 'user' | 'admin';
+  is_active: boolean;
+  box_credits?: number;
+  created_at: string;
+}
+
+export interface LabTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  docker_image: string;
+  docker_context?: string;
+  difficulty: 'easy' | 'medium' | 'hard' | 'insane';
+  /** Lab category: 'web' | 'crypto' | 'forensics' | 'reversing' | 'pwn' | 'misc' | 'network' | 'cloud' */
+  category?: string;
+  /** Challenge type: 'ctf' for individual challenges, 'machine' for full boot2root */
+  challenge_type?: 'ctf' | 'machine';
+  /** How the challenge was created */
+  generated_by?: 'manual' | 'ai' | 'review';
+  delivery_mode?: 'container' | 'download';
+  artifact_manifest?: Array<{ name: string; size: number; content_type: string }>;
+  /** OS type for machines (ubuntu, raspberry-pi-os, alpine, etc.) */
+  os_type?: string;
+  /** CVE references related to this challenge */
+  cve_references?: string[];
+  /** Progressive hints for the player */
+  hints?: string[];
+  /** Solution/writeup markdown (admin only) */
+  solution_md?: string;
+  max_time_minutes: number;
+  cpu_limit: number;
+  memory_limit: string;
+  ports?: string;
+  is_active: boolean;
+  flags: Flag[];
+  unlocked?: boolean;
+  unlock_source?: 'starter' | 'box' | 'admin' | 'locked';
+}
+
+export type CrateType = 'bronze' | 'silver' | 'elite';
+
+export interface CrateStatus {
+  totalPoints: number;
+  solvedCount: number;
+  earnedBoxes: number;
+  bonusCredits: number;
+  openedBoxes: number;
+  spentBoxes: number;
+  availableBoxes: number;
+  lockedLabs: number;
+  crateCosts: Record<CrateType, number>;
+}
+
+export interface CrateOpenResult {
+  message: string;
+  unlocked: null | {
+    id: string;
+    name: string;
+    difficulty: LabTemplate['difficulty'];
+    category?: string;
+  };
+  status: CrateStatus;
+}
+
+export interface LabInstance {
+  id: string;
+  user_id: string;
+  template_id: string;
+  container_id: string;
+  attacker_container_id?: string;
+  network_id: string;
+  vpn_ip: string;
+  host_port: number;
+  started_at: string;
+  expires_at: string;
+  status: 'running' | 'stopped' | 'expired' | 'error';
+  template?: LabTemplate;
+}
+
+export interface Flag {
+  id: string;
+  template_id: string;
+  flag_hash: string;
+  points: number;
+}
+
+export interface EventItem {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface UserProgress {
+  totalPoints: number;
+  solvedCount: number;
+  submissions: {
+    flagId: string;
+    templateId: string;
+    templateName: string;
+    points: number;
+    submittedAt: string;
+  }[];
+}
+
+export interface RankingEntry {
+  userId: string;
+  email: string;
+  totalPoints: number;
+  solvedCount: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  user_id: string;
+  action: string;
+  metadata: Record<string, unknown>;
+  timestamp: string;
+  user?: User;
+}
+
+// ── New types added for missing features ────────────────────────────────────
+
+/** A single log line from a running container (Actividad B-12). */
+export interface ContainerLog {
+  line: string;
+  timestamp?: string;
+  stream?: 'stdout' | 'stderr';
+}
+
+/** A single step in an interactive lab walkthrough (Actividad C-7). */
+export interface WalkthroughStep {
+  id: string;
+  order: number;
+  title: string;
+  content: string;
+  hint?: string;
+  /** Optional terminal command the user should run */
+  command?: string;
+  /** Optional expected output pattern (regex) to auto-advance */
+  expectedOutput?: string;
+}
+
+/** A full interactive walkthrough for a lab template (Actividad C-7). */
+export interface Walkthrough {
+  id: string;
+  templateId: string;
+  title: string;
+  description: string;
+  steps: WalkthroughStep[];
+}
+
+/** Form data for the user scenario creation wizard (Actividad C-9). */
+export interface ScenarioWizardForm {
+  // Step 1: Metadata
+  name: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard' | 'insane';
+  category: string;
+  // Step 2: Image
+  dockerImage: string;
+  ports: string;
+  cpuLimit: number;
+  memoryLimit: string;
+  timeLimitMinutes: number;
+  // Step 3: Flags
+  flags: { flag: string; points: number; hint?: string }[];
+}
+
+// ── Bitácora (Pentesting Logbook) ───────────────────────────────────────────
+
+export type PentestPhase =
+  | 'reconnaissance'
+  | 'scanning'
+  | 'gaining_access'
+  | 'maintaining_access'
+  | 'covering_tracks';
+
+export type BitacoraEntryType =
+  | 'note'
+  | 'flag_captured'
+  | 'tool_used'
+  | 'recon'
+  | 'exploit'
+  | 'privesc'
+  | 'custom';
+
+export interface BitacoraEntry {
+  id: string;
+  user_id: string;
+  lab_template_id?: string;
+  lab_instance_id?: string;
+  entry_type: BitacoraEntryType;
+  title: string;
+  content: string;
+  tools_used?: string[];
+  commands_executed?: string[];
+  phase: PentestPhase;
+  screenshots?: string[];
+  created_at: string;
+  updated_at: string;
+  lab_template?: LabTemplate;
+}
+
+// ── Generator (AI Challenge Generation) ─────────────────────────────────────
+
+export type GenerationStatus =
+  | 'pending'
+  | 'researching'
+  | 'generating'
+  | 'validating'
+  | 'building'
+  | 'deployed'
+  | 'failed';
+
+export interface GenerationJob {
+  id: string;
+  category: string;
+  challenge_type: string;
+  difficulty: string;
+  status: GenerationStatus;
+  generated_slug?: string;
+  error?: string;
+  retry_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CveEntry {
+  id: string;
+  description: string;
+  severity: string;
+  score: number;
+  publishedDate: string;
+  references: string[];
+  cweId?: string;
+  attackVector?: string;
+}
+
+export interface CommunityTag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface CommunityComment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  author?: { id: string; email: string };
+}
+
+export interface CommunityPost {
+  id: string;
+  author_id: string;
+  title: string;
+  content: string;
+  views_count: number;
+  is_pinned: boolean;
+  created_at: string;
+  updated_at: string;
+  author?: { id: string; email: string };
+  tags?: CommunityTag[];
+  likesCount?: number;
+  commentsCount?: number;
+  likedByMe?: boolean;
+  comments?: CommunityComment[];
+}
+
+export interface CommunityPostsResponse {
+  items: CommunityPost[];
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+}
+
+export interface CyberNewsItem {
+  id: string;
+  source: 'NVD' | 'CISA';
+  title: string;
+  summary: string;
+  url: string;
+  publishedAt: string;
+  severity?: string;
+}
+
+export interface KothArena {
+  id: string;
+  name: string;
+  template_id?: string;
+  is_active: boolean;
+  score_interval_seconds: number;
+  points_per_interval: number;
+  current_controller_user_id?: string;
+  controller_since?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KothLeaderboardEntry {
+  rank: number;
+  userId: string;
+  totalPoints: number;
+  holdSeconds: number;
+  updatedAt: string;
+}
+
+export interface KothMyArenaStatus {
+  arenaId: string;
+  isController: boolean;
+  isVerified: boolean;
+  canScore: boolean;
+  verifiedAt?: string;
+  currentControllerUserId?: string;
+}

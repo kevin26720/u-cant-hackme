@@ -1,0 +1,5 @@
+timestamp,pid,ppid,image,user,command_line
+2026-05-15T02:13:43Z,4120,884,C:\\Windows\\System32\\cmd.exe,FINANCE\\svc_backup,"cmd.exe /c powershell.exe -NoProfile"
+2026-05-15T02:13:44Z,4188,4120,C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe,FINANCE\\svc_backup,"powershell.exe -NoProfile -WindowStyle Hidden"
+2026-05-15T02:14:01Z,4304,4188,C:\\Windows\\System32\\whoami.exe,FINANCE\\svc_backup,"whoami.exe /all"
+2026-05-15T02:14:15Z,4380,4188,C:\\Windows\\System32\\ipconfig.exe,FINANCE\\svc_backup,"ipconfig.exe /all"

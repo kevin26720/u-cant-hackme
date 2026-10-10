@@ -1,0 +1,27 @@
+schema_version: "1.0"
+name: "Rastro en PowerShell"
+domain: "forensics"
+category: "forensics"
+delivery_mode: "download"
+difficulty: "easy"
+points: 150
+max_time_minutes: 45
+author: "CiberSistema"
+description: >
+  Analiza una colección de registros de Windows para reconstruir una ejecución
+  sospechosa de PowerShell y recuperar el indicador oculto por el atacante.
+objective: >
+  Correlaciona el árbol de procesos, el historial de PowerShell y los eventos
+  de autenticación. Decodifica el argumento encontrado y entrega la flag.
+artifacts:
+  - evidence/security_events.csv
+  - evidence/process_tree.csv
+  - evidence/powershell_history.txt
+  - SHA256SUMS
+recommended_tools:
+  - editor de texto
+  - grep o Select-String
+  - decodificador Base64
+flag_format: "CTF{...}"
+flag_sha256: "cf91fb83f2257de321c433854e48ac06d73c6dda5ad0ead0193e599b479c2813"
+requires_docker: false

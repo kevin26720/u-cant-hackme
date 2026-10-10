@@ -1,0 +1,5 @@
+[
+  "Look at the encryption mode used.",
+  "ECB mode can leak information about the encrypted data.",
+  "Try to exploit the pattern leakage in ECB mode to break the encryption."
+]

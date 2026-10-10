@@ -1,0 +1,5 @@
+[
+  "The Caesar cipher is a type of substitution cipher where each letter in the plaintext is 'shifted' a certain number of places down the alphabet.",
+  "The shift used in this cipher is relatively small. Try using a brute force approach to find the shift.",
+  "The decrypted message will contain the flag in the format CTF{...}."
+]

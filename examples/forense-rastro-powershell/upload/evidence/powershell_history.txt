@@ -1,0 +1,9 @@
+# ConsoleHost_history.txt recuperado del perfil svc_backup
+Get-Date
+whoami /all
+ipconfig /all
+$case_note = "credential validation"
+$indicator = "Q1RGe3Bvd2Vyc2hlbGxfaGlzdG9yeV9uZXZlcl9saWVzfQ=="
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($indicator))
+Remove-Variable indicator
+Clear-History

@@ -1,0 +1,5 @@
+timestamp,event_id,computer,user,logon_type,source_ip,result
+2026-05-14T21:44:02Z,4624,WS-FIN-07,FINANCE\\mlopez,2,LOCAL,success
+2026-05-15T02:13:41Z,4624,WS-FIN-07,FINANCE\\svc_backup,10,10.20.30.77,success
+2026-05-15T02:18:09Z,4634,WS-FIN-07,FINANCE\\svc_backup,10,10.20.30.77,success
+2026-05-15T07:58:18Z,4624,WS-FIN-07,FINANCE\\mlopez,2,LOCAL,success

@@ -1,0 +1,318 @@
+import Cookies from 'js-cookie';
+import type { CrateOpenResult, CrateStatus, CrateType, LabTemplate, EventItem } from './types';
+
+// Empty string = relative path, proxied through Next.js to the backend.
+// Works on localhost, ngrok, any origin — no CORS issues.
+const API_BASE = '';
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public details?: Record<string, any>,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const token = Cookies.get('token');
+  const res = await fetch(`${API_BASE}/api${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options?.headers,
+    },
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const message = Array.isArray(body?.message)
+      ? body.message.join(', ')
+      : body?.message || body?.error || 'Request failed';
+
+    const isAuthenticationAttempt =
+      endpoint === '/auth/login' || endpoint === '/auth/register';
+
+    if (res.status === 401 && !isAuthenticationAttempt) {
+      Cookies.remove('token');
+
+      if (typeof window !== 'undefined') {
+        const redirect = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
+      }
+
+      throw new ApiError(res.status, 'Sesion expirada. Inicia sesion nuevamente.', body);
+    }
+
+    throw new ApiError(res.status, message, body);
+  }
+
+  if (res.status === 204) return {} as T;
+  return res.json();
+}
+
+export const api = {
+  auth: {
+    register: (email: string, password: string) =>
+      request<{ message: string }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    login: (email: string, password: string) =>
+      request<{ access_token: string; user: { id: string; email: string; role: string } }>(
+        '/auth/login',
+        { method: 'POST', body: JSON.stringify({ email, password }) },
+      ),
+    me: () => request<{ id: string; email: string; role: string }>('/auth/me'),
+  },
+
+  labs: {
+    templates: () => request<any[]>('/labs/templates'),
+    template: (id: string) => request<any>(`/labs/templates/${id}`),
+    downloadArtifact: async (templateId: string, index: number) => {
+      const token = Cookies.get('token');
+      const res = await fetch(`/api/labs/templates/${templateId}/artifacts/${index}`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, body.message || 'No se pudo descargar el archivo');
+      }
+      return res.blob();
+    },
+    start: (templateId: string) =>
+      request<any>('/labs/start', {
+        method: 'POST',
+        body: JSON.stringify({ templateId }),
+      }),
+    active: () => request<any | null>('/labs/active'),
+    stop: (instanceId: string) =>
+      request<any>(`/labs/stop/${instanceId}`, { method: 'POST' }),
+    /** Retrieves the last `tail` log lines for an instance (Actividad B-12). */
+    logs: (instanceId: string, tail = 200) =>
+      request<{ lines: string[]; instanceId: string; containerId: string }>(
+        `/labs/${instanceId}/logs?tail=${tail}`,
+      ),
+    templatesWithUnlocks: () => request<LabTemplate[]>('/labs/templates/unlocks'),
+    crateStatus: () => request<CrateStatus>('/labs/crates/status'),
+    openCrate: (type: CrateType = 'bronze') =>
+      request<CrateOpenResult>('/labs/crates/open', {
+        method: 'POST',
+        body: JSON.stringify({ type }),
+      }),
+  },
+
+  flags: {
+    submit: (templateId: string, flag: string) =>
+      request<{ message: string; points: number }>('/flags/submit', {
+        method: 'POST',
+        body: JSON.stringify({ templateId, flag }),
+      }),
+    progress: () => request<any>('/flags/progress'),
+  },
+
+  bitacora: {
+    entries: (labId?: string, limit = 50) => {
+      const qs = new URLSearchParams();
+      if (labId) qs.set('labId', labId);
+      qs.set('limit', String(limit));
+      return request<any[]>(`/bitacora/entries?${qs.toString()}`);
+    },
+  },
+
+  ranking: {
+    get: (limit = 50) => request<any[]>(`/ranking?limit=${limit}`),
+  },
+
+  community: {
+    posts: (params?: { page?: number; limit?: number; q?: string; tag?: string; sort?: 'recent' | 'popular' }) => {
+      const qs = new URLSearchParams();
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      if (params?.q) qs.set('q', params.q);
+      if (params?.tag) qs.set('tag', params.tag);
+      if (params?.sort) qs.set('sort', params.sort);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<any>(`/community/posts${suffix}`);
+    },
+    post: (id: string) => request<any>(`/community/posts/${id}`),
+    createPost: (data: { title: string; content: string; tags?: string[] }) =>
+      request<any>('/community/posts', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    addComment: (postId: string, content: string) =>
+      request<any>(`/community/posts/${postId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ content }),
+      }),
+    likePost: (postId: string) =>
+      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'POST' }),
+    unlikePost: (postId: string) =>
+      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
+    tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+  },
+
+  payments: {
+    plans: () =>
+      request<Array<{ id: string; credits: number; amountUsd: number }>>('/payments/mock/plans'),
+    createCheckout: (planId: 'starter' | 'pro' | 'elite') =>
+      request<{
+        checkoutId: string;
+        planId: string;
+        credits: number;
+        amountUsd: number;
+        mockUrl: string;
+        message: string;
+      }>('/payments/mock/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ planId }),
+      }),
+    confirmCheckout: (checkoutId: string) =>
+      request<{
+        message: string;
+        paymentId: string;
+        creditsAdded: number;
+        newBalance: number;
+      }>(`/payments/mock/checkout/${checkoutId}/confirm`, {
+        method: 'POST',
+      }),
+    history: () => request<any[]>('/payments/mock/history'),
+  },
+
+  news: {
+    latest: (limit = 20) => request<{ items: any[]; lastRefreshAt?: string }>(`/news?limit=${limit}`),
+  },
+
+  koth: {
+    arenas: () => request<any[]>('/koth/arenas'),
+    createArena: (data: {
+      name: string;
+      templateId?: string;
+      scoreIntervalSeconds?: number;
+      pointsPerInterval?: number;
+    }) =>
+      request<any>('/koth/arenas', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    claim: (arenaId: string) =>
+      request<any>(`/koth/arenas/${arenaId}/claim`, { method: 'POST' }),
+    heartbeat: (arenaId: string) =>
+      request<any>(`/koth/arenas/${arenaId}/heartbeat`, { method: 'POST' }),
+    release: (arenaId: string) =>
+      request<any>(`/koth/arenas/${arenaId}/release`, { method: 'POST' }),
+    verifyFlag: (arenaId: string, flag: string) =>
+      request<{
+        message: string;
+        verified: boolean;
+        verifiedAt?: string;
+      }>(`/koth/arenas/${arenaId}/verify-flag`, {
+        method: 'POST',
+        body: JSON.stringify({ flag }),
+      }),
+    myStatus: (arenaId: string) =>
+      request<{
+        arenaId: string;
+        isController: boolean;
+        isVerified: boolean;
+        canScore: boolean;
+        verifiedAt?: string;
+        currentControllerUserId?: string;
+      }>(`/koth/arenas/${arenaId}/me`),
+    leaderboard: (arenaId: string) =>
+      request<any[]>(`/koth/arenas/${arenaId}/leaderboard`),
+  },
+
+  vpn: {
+    downloadConfig: async () => {
+      const token = Cookies.get('token');
+      const res = await fetch(`/api/vpn/config`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, body.message || 'Download failed');
+      }
+      return res.blob();
+    },
+    generate: () =>
+      request<{ message: string }>('/vpn/generate', { method: 'POST' }),
+    status: () => request<{ available: boolean }>('/vpn/status'),
+  },
+
+  admin: {
+    inferTemplateMetadata: async (formData: FormData) => {
+      const token = Cookies.get('token');
+      const res = await fetch('/api/admin/templates/review/metadata', {
+        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudieron detectar los datos del reto', body);
+      return body;
+    },
+    reviewTemplate: async (formData: FormData) => {
+      const token = Cookies.get('token');
+      const res = await fetch('/api/admin/templates/review', {
+        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudo enviar el reto', body);
+      return body;
+    },
+    templateReviewStatus: (jobId: string) => request<any>(`/admin/templates/review/${jobId}`),
+    createTemplate: (data: any) =>
+      request<any>('/admin/templates', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    uploadMachineTemplate: async (formData: FormData) => {
+      const token = Cookies.get('token');
+      const res = await fetch(`/api/admin/templates/upload-machine`, {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const message = Array.isArray(body?.message)
+          ? body.message.join(', ')
+          : body?.message || body?.error || 'Upload failed';
+        throw new ApiError(res.status, message);
+      }
+
+      return res.json();
+    },
+    updateTemplate: (id: string, data: any) =>
+      request<any>(`/admin/templates/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    instances: () => request<any[]>('/admin/instances'),
+    destroyInstance: (id: string) =>
+      request<any>(`/admin/instances/${id}`, { method: 'DELETE' }),
+    users: () => request<any[]>('/admin/users'),
+    toggleUser: (id: string) =>
+      request<any>(`/admin/users/${id}/toggle-active`, { method: 'PATCH' }),
+    createFlag: (templateId: string, flag: string, points: number) =>
+      request<any>('/admin/flags', {
+        method: 'POST',
+        body: JSON.stringify({ templateId, flag, points }),
+      }),
+    auditLogs: () => request<any[]>('/admin/audit'),
+  },
+
+  events: {
+    list: () => request<EventItem[]>('/events'),
+    create: (data: { title: string; description?: string; category?: string; starts_at: string; ends_at?: string }) =>
+      request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    remove: (id: string) => request<{ message: string }>(`/events/${id}`, { method: 'DELETE' }),
+  },
+};

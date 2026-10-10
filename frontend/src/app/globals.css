@@ -1,0 +1,499 @@
+@import '@xterm/xterm/css/xterm.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════════════════════
+   HTB/THM-STYLE THEME — blue-black neutrals + one lime
+   accent (#9FEF00). No neon glow, no per-section theming.
+   Tokens tuned for ≥4.5:1 contrast.
+═══════════════════════════════════════════════════ */
+@layer base {
+  :root {
+    --background: #0D1117;
+    --foreground: #FFFFFF;
+    --card: #141A21;
+    --card-foreground: #FFFFFF;
+    --popover: #141A21;
+    --popover-foreground: #FFFFFF;
+    --primary: #9FEF00;
+    --primary-foreground: #0D1117;
+    --secondary: #1C2128;
+    --secondary-foreground: #FFFFFF;
+    --muted: #1C2128;
+    --muted-foreground: #8B949E;
+    --accent: #9FEF00;
+    --accent-foreground: #0D1117;
+    --destructive: #F85149;
+    --destructive-foreground: #FFFFFF;
+    --warning: #E3B341;
+    --warning-foreground: #0D1117;
+    --success: #9FEF00;
+    --border: #1F2937;
+    --input: #0D1117;
+    --ring: #9FEF00;
+    --radius: 0.75rem;
+  }
+
+  /* Auth form panel (login/register) breaks from the dark theme — white
+     panel next to the dark panther brand panel, split-screen style. Scoping
+     the token overrides here means the form markup itself needs no changes:
+     bg-background/text-foreground/border-border etc. just resolve light. */
+  .auth-panel-light {
+    --background: #FFFFFF;
+    --foreground: #0D1117;
+    --card: #F6F8FA;
+    --card-foreground: #0D1117;
+    --popover: #FFFFFF;
+    --popover-foreground: #0D1117;
+    --secondary: #F3F4F6;
+    --secondary-foreground: #0D1117;
+    --muted: #F3F4F6;
+    --muted-foreground: #6B7280;
+    --border: #E5E7EB;
+    --input: #FFFFFF;
+
+    /* Hacker-mono look for the form itself — labels, inputs, buttons. */
+    font-family: var(--font-jetbrains-mono), monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    background-image: radial-gradient(circle at 50% 0%, rgba(159,239,0,0.05), transparent 50%);
+    background-repeat: no-repeat;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0D1117;
+}
+::-webkit-scrollbar-thumb {
+  background: #30363D;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #484F58;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ═══════════════════════════════════════════════════
+   HUD TYPOGRAPHY — Doto, reserved for big titles and
+   numeric counters/readouts (≥16px). Never for paragraphs,
+   nav labels, buttons, or form inputs — use font-sans there.
+═══════════════════════════════════════════════════ */
+.font-hud {
+  font-family: var(--font-doto), var(--font-inter), sans-serif;
+  font-variation-settings: 'ROND' 100;
+}
+
+@keyframes ui-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ui-fade-up {
+  animation: ui-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ui-fade-up-delayed {
+  animation: ui-fade-up 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ui-hover-lift {
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.ui-hover-lift:hover {
+  transform: translateY(-3px);
+}
+
+.js-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-fade-up,
+  .ui-fade-up-delayed,
+  .ui-hover-lift,
+  .js-reveal,
+  .js-reveal.is-visible,
+  .shake-err,
+  .term-cursor {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .js-reveal,
+  .js-reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   MOTION SYSTEM — timing tokens
+═══════════════════════════════════════════════════ */
+:root {
+  --anim-instant: 80ms;
+  --anim-fast: 140ms;
+  --anim-mid: 260ms;
+  --anim-slow: 440ms;
+  --anim-ease-tactical: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Depth layers — neutral, no color tint */
+  --depth-0: none;
+  --depth-1: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --depth-2: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --depth-3: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --depth-4: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+  /* Operational status colors */
+  --col-active:   #9FEF00;
+  --col-ok:       #9FEF00;
+  --col-warning:  #E3B341;
+  --col-critical: #F85149;
+  --col-exec:     #8B949E;
+}
+
+/* ═══════════════════════════════════════════════════
+   TERMINAL STATUS CLASSES
+═══════════════════════════════════════════════════ */
+.term-ok    { color: var(--col-ok);       }
+.term-err   { color: var(--col-critical); }
+.term-warn  { color: var(--col-warning);  }
+.term-exec  { color: var(--col-exec);     }
+.term-info  { color: var(--col-active);   }
+
+/* ═══════════════════════════════════════════════════
+   CURSOR BLINK — for the embedded terminal only
+═══════════════════════════════════════════════════ */
+@keyframes cursor-blink {
+  0%, 49%  { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.term-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 1em;
+  background: var(--col-active);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: cursor-blink 1s step-end infinite;
+}
+/* Same cursor, dimensions swapped — for Typewriter instances that sit
+ * inside vertical writing-mode text (the left-edge spine). .term-cursor's
+ * width/height are physical, not logical, so a 180°-rotated vertical
+ * column still renders it as a tall vertical bar ("standing") instead of
+ * a horizontal one lying flush with the text flow. */
+.term-cursor-h {
+  display: inline-block;
+  width: 1em;
+  height: 4px;
+  background: currentColor;
+  margin-top: 4px;
+  animation: cursor-blink 1s step-end infinite;
+}
+
+/* ═══════════════════════════════════════════════════
+   CHALLENGE MAP — diegetic HUD palette + motion
+═══════════════════════════════════════════════════ */
+:root {
+  --map-amber: #E8A33D;
+  --map-amber-hi: #F2B455;
+  --map-amber-deep: #C67D1F;
+  --map-amber-edge: #FFCC70;
+}
+
+/* React Flow chrome, retinted to the HUD palette. */
+.challenge-flow .react-flow__controls-button {
+  background: #161B22;
+  border-bottom: 1px solid #2A2F38;
+  fill: #8B92A0;
+}
+.challenge-flow .react-flow__controls-button:hover {
+  background: #1E2733;
+  fill: var(--map-amber);
+}
+.challenge-flow .react-flow__edge path {
+  transition: stroke 200ms ease-out, opacity 200ms ease-out;
+}
+
+/* ── Node motion ───────────────────────────────────── */
+
+/* Cleared nodes idle with a slow glow swell, so the board feels powered. */
+@keyframes node-breathe {
+  0%, 100% { box-shadow: 0 0 18px rgba(232,163,61,0.55); }
+  50%      { box-shadow: 0 0 34px rgba(232,163,61,0.95); }
+}
+/* Available-but-unclaimed nodes tick their dashed ring around. */
+@keyframes node-spin {
+  to { transform: rotate(360deg); }
+}
+/* Lock-on ring that expands and fades when a node is selected. */
+@keyframes node-lockon {
+  0%   { transform: scale(1);    opacity: 0.85; }
+  70%  { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+/* Staggered entrance when a category is opened. */
+@keyframes node-drop-in {
+  0%   { opacity: 0; transform: scale(0.55) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.node-breathe { animation: node-breathe 3.4s ease-in-out infinite; }
+.node-spin    { animation: node-spin 14s linear infinite; }
+.node-lockon  { animation: node-lockon 1.7s ease-out infinite; }
+.node-drop-in { animation: node-drop-in 420ms cubic-bezier(0.2, 1.1, 0.35, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .node-breathe,
+  .node-spin,
+  .node-lockon,
+  .node-drop-in { animation: none !important; }
+  .fiber-pulse { display: none !important; }
+}
+
+@keyframes hud-ring-pulse {
+  0%   { transform: scale(1);    opacity: 0.9; }
+  70%  { transform: scale(1.35); opacity: 0; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes hud-sweep {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translateY(2000%); opacity: 0; }
+}
+@keyframes hud-caret {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes hud-boot {
+  0%   { opacity: 0; transform: translateX(10px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+/* Nodes pop in when a category is opened, staggered by index. */
+@keyframes hud-node-in {
+  0%   { opacity: 0; transform: scale(0.7); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.hud-ring-pulse {
+  animation: hud-ring-pulse 1.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hud-sweep { animation: hud-sweep 2.4s linear infinite; }
+.hud-caret { animation: hud-caret 1s step-end infinite; }
+.hud-boot  { animation: hud-boot 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hud-node-in {
+  animation: hud-node-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Whole-layer crossfade while swapping categories. */
+.hud-layer { transition: opacity 190ms ease-out; }
+
+/* Nodes grow on hover/selection — the "weapon wheel" feel. */
+.hud-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-ring-pulse,
+  .hud-sweep,
+  .hud-caret,
+  .hud-boot,
+  .hud-node-in { animation: none !important; }
+  .hud-node { transition: none !important; transform: none !important; }
+  .hud-layer { transition: none !important; }
+}
+
+/* The only current user (skill-node.tsx) is already centered on its x/y
+   via -translate-x-1/2 -translate-y-1/2 — a CSS animation's `transform`
+   fully replaces the element's static transform for its duration rather
+   than composing with it, so without re-including that centering offset
+   here, the node snapped to its top-left corner for the shake's 320ms
+   instead of trembling in place. */
+@keyframes shake-err {
+  0%,100% { transform: translate(-50%, -50%) translateX(0); }
+  20%     { transform: translate(-50%, -50%) translateX(-8px); }
+  40%     { transform: translate(-50%, -50%) translateX(8px); }
+  60%     { transform: translate(-50%, -50%) translateX(-6px); }
+  80%     { transform: translate(-50%, -50%) translateX(6px); }
+}
+.shake-err { animation: shake-err 320ms ease-in-out; }
+
+/* ═══════════════════════════════════════════════════
+   DEPTH UTILITIES — flat neutral shadows only
+═══════════════════════════════════════════════════ */
+.depth-1 { box-shadow: var(--depth-1); }
+.depth-2 { box-shadow: var(--depth-2); }
+.depth-3 { box-shadow: var(--depth-3); }
+.depth-4 { box-shadow: var(--depth-4); }
+
+/* ═══════════════════════════════════════════════════
+   SKILL TREE — terminal-hacker minimalist design system.
+   One accent only (acid green). Everything else is
+   grayscale. No decorative gradients, no red/blue used
+   for progress — red is reserved for real critical alerts,
+   which this screen doesn't have.
+   Prefixed --st- to stay independent of the existing
+   --map-amber* palette, which challenge-map/ still uses.
+═══════════════════════════════════════════════════ */
+:root {
+  --st-bg-base: #0B1220;
+  --st-bg-panel: #101a2e;
+  --st-border: #1b2019;
+  --st-accent: #6dff3c;
+  --st-accent-dim: #2f6e1c;
+  --st-accent-glow: rgba(109, 255, 60, 0.35);
+  --st-text-primary: #e5e5e5;
+  --st-text-secondary: #6b7280;
+  --st-locked-fill: #23272c;
+  --st-locked-border: #3a3f45;
+  --st-radius-card: 0.625rem;
+
+  /* One neon accent per skill-tree category — single source of truth,
+     mirrored in src/lib/skill-tree-theme.ts for the SVG code that needs
+     real hex values instead of var(...). */
+  --forense-base: #22d3ee;
+  --web-base: #3b82f6;
+  --cripto-base: #8b5cf6;
+
+  /* Status tokens, layered on top of the category colors — not a 4th
+     category, a temperature axis that cuts across all of them: amber for
+     "getting close" / mid-progress, red reserved for the tree's actual
+     high-stakes nodes (final/boss challenges) and hard blocks. */
+  --st-color-warning: #f59e0b;
+  --st-color-critical: #ef4444;
+}
+
+/* Active/in-progress nodes idle with a slow, moderate glow swell in their
+   own branch color (via --st-node-glow, set inline per node) — never the
+   whole card, only the node's own ring. */
+@keyframes st-node-pulse {
+  0%, 100% { box-shadow: 0 0 10px var(--st-node-glow, rgba(109,255,60,0.35)); }
+  50%      { box-shadow: 0 0 18px var(--st-node-glow, rgba(109,255,60,0.65)); }
+}
+/* The "current" node (the branch's entry point, arrow icon) reads as the
+   most important thing on the map — a bigger, always-on glow plus a
+   gentle scale breathe, distinct from the idle pulse other nodes get. */
+@keyframes st-node-current-pulse {
+  0%, 100% { transform: scale(1);    box-shadow: 0 0 16px var(--st-node-glow, rgba(109,255,60,0.75)); }
+  50%      { transform: scale(1.05); box-shadow: 0 0 20px var(--st-node-glow, rgba(109,255,60,0.95)); }
+}
+/* Locked → available/completed transition: a quick scale + glow flare. */
+@keyframes st-node-unlock {
+  0%   { transform: scale(0.75); box-shadow: 0 0 0 transparent; }
+  55%  { transform: scale(1.18); box-shadow: 0 0 26px var(--st-node-glow, rgba(109,255,60,0.75)); }
+  100% { transform: scale(1);    box-shadow: 0 0 14px var(--st-node-glow, rgba(109,255,60,0.4)); }
+}
+/* The connecting line "draws itself" from parent to newly-unlocked child. */
+@keyframes st-edge-draw {
+  from { stroke-dashoffset: var(--st-edge-length, 1000); }
+  to   { stroke-dashoffset: 0; }
+}
+/* Branch (tab) switch: old tree fades down-out, new one fades up-in. */
+@keyframes st-branch-in {
+  0%   { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes st-branch-out {
+  0%   { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+/* Status LED — a slow, quiet breathe, not an alert blink. */
+@keyframes st-led-pulse {
+  0%, 100% { opacity: 1;   box-shadow: 0 0 4px rgba(109,255,60,0.8); }
+  50%      { opacity: 0.55; box-shadow: 0 0 2px rgba(109,255,60,0.4); }
+}
+
+.st-node-pulse  { animation: st-node-pulse 2.2s ease-in-out infinite; }
+.st-node-current-pulse { animation: st-node-current-pulse 2s ease-in-out infinite; }
+.st-node-unlock { animation: st-node-unlock 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.st-edge-draw   { animation: st-edge-draw 620ms ease-out both; }
+.st-branch-in   { animation: st-branch-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.st-branch-out  { animation: st-branch-out 180ms ease-in both; }
+.st-led-pulse   { animation: st-led-pulse 2.4s ease-in-out infinite; }
+
+/* Category summary cards — a plain color dot that breathes (opacity
+ * only, unlike .st-led-pulse which hardcodes a green box-shadow) so it
+ * still reads correctly whatever branch color it's given. */
+@keyframes st-dot-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+.st-dot-pulse { animation: st-dot-pulse 1.8s ease-in-out infinite; }
+
+/* ...and the little progress bar underneath fills in from empty once on
+ * mount, instead of just appearing at its final width. */
+@keyframes st-progress-fill {
+  from { width: 0; }
+  to   { width: var(--st-progress-target, 100%); }
+}
+.st-progress-fill { animation: st-progress-fill 900ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 150ms; }
+
+/* Empty-state arrow in the detail panel — nudges toward the map ("go pick
+ * a node over there") instead of just sitting static next to the hint
+ * text. */
+@keyframes st-arrow-nudge {
+  0%, 100% { transform: translateX(0);    opacity: 0.6; }
+  50%      { transform: translateX(-6px); opacity: 1; }
+}
+.st-arrow-nudge { animation: st-arrow-nudge 1.4s ease-in-out infinite; }
+
+/* Stat-strip ticker — the line scrolls sideways forever, like a stock
+ * ticker. Same doubled-content-loop-at-50% trick as the old vertical
+ * spine barber-pole (removed from there, brought here instead): the
+ * track holds the text twice back to back so the seam is invisible. */
+@keyframes st-marquee-scroll {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
+}
+.st-marquee-scroll { animation: st-marquee-scroll 14s linear infinite; width: max-content; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-node-pulse,
+  .st-node-unlock,
+  .st-edge-draw,
+  .st-branch-in,
+  .st-branch-out,
+  .st-led-pulse,
+  .st-node-current-pulse,
+  .st-dot-pulse,
+  .st-progress-fill,
+  .st-arrow-nudge,
+  .st-marquee-scroll { animation: none !important; }
+}

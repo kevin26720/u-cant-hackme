@@ -1,0 +1,5 @@
+[
+  "Look for unusual HTTP requests in the logs.",
+  "Check the User-Agent header in the logs for suspicious activity.",
+  "The flag is hidden in a single log entry."
+]

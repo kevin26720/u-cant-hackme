@@ -1,4 +1,5 @@
 import type { Branch, BranchInfo, SkillNode, SkillEdge, TrunkLine } from './types';
+import { TREE_TEMPLATE_IDS } from './template-ids';
 
 // ── One unified map, fanned out from a shared trunk ──────────────────────
 // All three branches are traced from public/arbol3.png (a higher-contrast
@@ -247,7 +248,9 @@ export const TRUNK_LINES: TrunkLine[] = (Object.keys(FANNED_NODES) as Branch[]).
 });
 
 export function getAllNodes(): SkillNode[] {
-  return (Object.keys(FANNED_NODES) as Branch[]).flatMap((b) => FANNED_NODES[b]);
+  return (Object.keys(FANNED_NODES) as Branch[])
+    .flatMap((b) => FANNED_NODES[b])
+    .map((n) => (n.templateId ? n : { ...n, templateId: TREE_TEMPLATE_IDS[n.id] }));
 }
 
 export function getAllEdges(): SkillEdge[] {

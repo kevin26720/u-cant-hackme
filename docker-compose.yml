@@ -155,6 +155,8 @@ services:
         condition: service_healthy
       logto:
         condition: service_started
+      pki-init:
+        condition: service_completed_successfully
     networks:
       - app_network
     restart: unless-stopped
@@ -173,8 +175,25 @@ services:
       - app_network
     restart: unless-stopped
 
+  # One-shot: creates the CA, server certs, DH, tls-crypt key and CRL inside
+  # shared_pki (easy-rsa layout) so the backend can issue client certs and the
+  # OpenVPN nodes can start. Idempotent.
+  pki-init:
+    build:
+      context: ./openvpn-cluster
+      dockerfile: Dockerfile
+    image: openvpn-hardened:latest
+    entrypoint: ["/usr/local/bin/init-pki.sh"]
+    volumes:
+      - shared_pki:/pki
+    restart: "no"
+
   haproxy:
     image: haproxy:2.8-alpine
+    depends_on:
+      - openvpn-node1
+      - openvpn-node2
+      - openvpn-node3
     # Explicit, project-prefixed name: VpnService looks up VPN cluster
     # containers by name via the Docker API to attach lab networks to them,
     # so this can't be left to Compose's own naming, and it must stay unique
@@ -200,6 +219,9 @@ services:
       dockerfile: Dockerfile
     image: openvpn-hardened:latest
     container_name: cibersistema-openvpn-node1
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
     cap_drop:
       - ALL
     cap_add:
@@ -216,7 +238,6 @@ services:
     volumes:
       - ./openvpn-cluster/config/server-node1.conf:/etc/openvpn/openvpn.conf:ro
       - shared_pki:/etc/openvpn/pki:ro
-      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
     networks:
       - app_network
     deploy:
@@ -234,6 +255,9 @@ services:
       dockerfile: Dockerfile
     image: openvpn-hardened:latest
     container_name: cibersistema-openvpn-node2
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
     cap_drop:
       - ALL
     cap_add:
@@ -250,7 +274,6 @@ services:
     volumes:
       - ./openvpn-cluster/config/server-node2.conf:/etc/openvpn/openvpn.conf:ro
       - shared_pki:/etc/openvpn/pki:ro
-      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
     networks:
       - app_network
     deploy:
@@ -268,6 +291,9 @@ services:
       dockerfile: Dockerfile
     image: openvpn-hardened:latest
     container_name: cibersistema-openvpn-node3
+    depends_on:
+      pki-init:
+        condition: service_completed_successfully
     cap_drop:
       - ALL
     cap_add:
@@ -284,7 +310,6 @@ services:
     volumes:
       - ./openvpn-cluster/config/server-node3.conf:/etc/openvpn/openvpn.conf:ro
       - shared_pki:/etc/openvpn/pki:ro
-      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
     networks:
       - app_network
     deploy:

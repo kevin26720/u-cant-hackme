@@ -2343,6 +2343,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Incluye ` + "`" + `vpn_ip` + "`" + `: la IP de la máquina objetivo, accesible solo con la VPN activa.",
                 "produces": [
                     "application/json"
                 ],
@@ -2434,6 +2435,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Crea una red Docker /24 dedicada dentro de 172.20.0.0/16, levanta el contenedor objetivo y un contenedor atacante (Kali) en esa red, y conecta los nodos OpenVPN a la red.\nPara alcanzar la máquina desde tu equipo: 1) ` + "`" + `POST /vpn/generate` + "`" + ` (una vez), 2) descarga ` + "`" + `GET /vpn/config` + "`" + ` y conéctate con OpenVPN, 3) ataca la IP ` + "`" + `vpn_ip` + "`" + ` de la respuesta (puerto del reto en ` + "`" + `ports` + "`" + ` de la plantilla). También puedes usar la terminal web (/terminal), que entra por la máquina atacante.\nSolo se permite una instancia en ejecución por usuario; expira a los ` + "`" + `max_time_minutes` + "`" + ` de la plantilla.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2443,7 +2445,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Iniciar una instancia de laboratorio",
+                "summary": "Iniciar una instancia de laboratorio (máquina objetivo + máquina atacante)",
                 "parameters": [
                     {
                         "description": "Plantilla a desplegar",
@@ -2886,6 +2888,15 @@ const docTemplate = `{
                     "Ranking"
                 ],
                 "summary": "Obtener el ranking global (público)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 50,
+                        "description": "Máximo de filas (1-500)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2906,6 +2917,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Perfil OpenVPN con CA, certificado y llave del usuario. Al conectarte recibes la ruta 172.20.0.0/16 (redes de los labs); el tráfico hacia la red interna de la plataforma está bloqueado. Requiere haber ejecutado ` + "`" + `POST /vpn/generate` + "`" + `.",
                 "produces": [
                     "application/x-openvpn-profile"
                 ],
@@ -2936,6 +2948,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Idempotente. Se ejecuta automáticamente al registrarse; úsalo para reintentar si falló.",
                 "produces": [
                     "application/json"
                 ],
@@ -2969,6 +2982,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Indica si el servicio VPN de la plataforma está disponible.",
                 "produces": [
                     "application/json"
                 ],
@@ -3028,21 +3042,25 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "attacker_container_id": {
+                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
                     "type": "string"
                 },
                 "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
                 },
                 "expires_at": {
                     "type": "string"
                 },
                 "host_port": {
+                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
                     "type": "integer"
                 },
                 "id": {
                     "type": "string"
                 },
                 "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
                     "type": "string"
                 },
                 "started_at": {
@@ -3064,7 +3082,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "vpn_ip": {
-                    "type": "string"
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
                 }
             }
         },
@@ -3368,21 +3388,25 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "attacker_container_id": {
+                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
                     "type": "string"
                 },
                 "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
                 },
                 "expires_at": {
                     "type": "string"
                 },
                 "host_port": {
+                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
                     "type": "integer"
                 },
                 "id": {
                     "type": "string"
                 },
                 "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
                     "type": "string"
                 },
                 "started_at": {
@@ -3398,7 +3422,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "vpn_ip": {
-                    "type": "string"
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
                 }
             }
         },
@@ -4646,21 +4672,25 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "attacker_container_id": {
+                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
                     "type": "string"
                 },
                 "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
                 },
                 "expires_at": {
                     "type": "string"
                 },
                 "host_port": {
+                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
                     "type": "integer"
                 },
                 "id": {
                     "type": "string"
                 },
                 "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
                     "type": "string"
                 },
                 "started_at": {
@@ -4679,7 +4709,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "vpn_ip": {
-                    "type": "string"
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
                 }
             }
         },

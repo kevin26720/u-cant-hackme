@@ -3,6 +3,7 @@ package ranking
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jmoiron/sqlx"
@@ -28,9 +29,16 @@ func (h *Handler) Routes(r chi.Router) { r.Get("/", httpx.H(h.get)) }
 //	@Summary	Obtener el ranking global (público)
 //	@Tags		Ranking
 //	@Produce	json
+//	@Param		limit	query	int	false	"Máximo de filas (1-500)"	default(50)
 //	@Success	200	{array}	Entry
 //	@Router		/ranking [get]
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
+	limit := 50
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 500 {
+			limit = n
+		}
+	}
 	rows := []Entry{}
 	err := h.db.SelectContext(r.Context(), &rows, `
 		SELECT u.id AS user_id, u.email, COALESCE(SUM(f.points),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
@@ -40,7 +48,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
 		WHERE u.is_active = true
 		GROUP BY u.id, u.email
 		ORDER BY total_points DESC
-		LIMIT 50`)
+		LIMIT $1`, limit)
 	if err != nil {
 		return err
 	}

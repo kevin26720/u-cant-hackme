@@ -27,7 +27,8 @@ func (h *Handler) Routes(r chi.Router) {
 
 // config godoc
 //
-//	@Summary	Descargar la configuración .ovpn del usuario
+//	@Summary		Descargar la configuración .ovpn del usuario
+//	@Description	Perfil OpenVPN con CA, certificado y llave del usuario. Al conectarte recibes la ruta 172.20.0.0/16 (redes de los labs); el tráfico hacia la red interna de la plataforma está bloqueado. Requiere haber ejecutado `POST /vpn/generate`.
 //	@Tags		VPN
 //	@Security	BearerAuth
 //	@Produce	application/x-openvpn-profile
@@ -56,7 +57,8 @@ func (h *Handler) config(w http.ResponseWriter, r *http.Request) error {
 
 // generate godoc
 //
-//	@Summary	Generar el certificado de cliente VPN del usuario
+//	@Summary		Generar el certificado de cliente VPN del usuario
+//	@Description	Idempotente. Se ejecuta automáticamente al registrarse; úsalo para reintentar si falló.
 //	@Tags		VPN
 //	@Security	BearerAuth
 //	@Produce	json
@@ -77,7 +79,8 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) error {
 
 // status godoc
 //
-//	@Summary	Estado de la VPN
+//	@Summary		Estado de la VPN
+//	@Description	Indica si el servicio VPN de la plataforma está disponible.
 //	@Tags		VPN
 //	@Security	BearerAuth
 //	@Produce	json

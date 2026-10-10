@@ -190,8 +190,11 @@ func (h *Handler) openCrate(w http.ResponseWriter, r *http.Request) error {
 
 // start godoc
 //
-//	@Summary	Iniciar una instancia de laboratorio
-//	@Tags		Labs
+//	@Summary		Iniciar una instancia de laboratorio (máquina objetivo + máquina atacante)
+//	@Description	Crea una red Docker /24 dedicada dentro de 172.20.0.0/16, levanta el contenedor objetivo y un contenedor atacante (Kali) en esa red, y conecta los nodos OpenVPN a la red.
+//	@Description	Para alcanzar la máquina desde tu equipo: 1) `POST /vpn/generate` (una vez), 2) descarga `GET /vpn/config` y conéctate con OpenVPN, 3) ataca la IP `vpn_ip` de la respuesta (puerto del reto en `ports` de la plantilla). También puedes usar la terminal web (/terminal), que entra por la máquina atacante.
+//	@Description	Solo se permite una instancia en ejecución por usuario; expira a los `max_time_minutes` de la plantilla.
+//	@Tags			Labs
 //	@Security	BearerAuth
 //	@Accept		json
 //	@Produce	json
@@ -218,7 +221,8 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) error {
 
 // active godoc
 //
-//	@Summary	Obtener la instancia de laboratorio activa del usuario (o null)
+//	@Summary		Obtener la instancia de laboratorio activa del usuario (o null)
+//	@Description	Incluye `vpn_ip`: la IP de la máquina objetivo, accesible solo con la VPN activa.
 //	@Tags		Labs
 //	@Security	BearerAuth
 //	@Produce	json

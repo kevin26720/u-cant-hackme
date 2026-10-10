@@ -35,3 +35,15 @@ swag init -g cmd/server/main.go -o docs --parseInternal --parseDependency
 | `internal/admin`, `review`, `generator` | administración, revisión por RabbitMQ/DeepSeek, generación con IA |
 | `internal/ws`, `promptinj` | terminal interactiva y Prompt Injection Arena (socket.io) |
 | `internal/docker`, `vpn`, `logto`, `storage`, `llm` | clientes de infraestructura |
+
+## Tests
+
+```bash
+go test ./... -p 1
+```
+
+Los tests de integración usan PostgreSQL (`TEST_DATABASE_URL`, por defecto
+`postgres://ctf_user@localhost:55432/ctf_test`) y se omiten solos si no hay base de datos.
+Cubren expiración de labs, cofres, flags, KotH, auth/roles, VPN (.ovpn), escáner, revisión (ZIP),
+pagos, generador y arena de prompt injection. Hay además un test que verifica que las redes de
+los labs (172.20.0.0/16) coincidan con lo que la VPN enruta.

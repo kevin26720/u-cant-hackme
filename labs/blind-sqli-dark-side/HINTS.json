@@ -1,0 +1,5 @@
+[
+  "Look for user-input fields that are not properly sanitized.",
+  "The error messages might not be very helpful, but the response times can be.",
+  "Use a tool like `sqlmap` or write your own script to exploit the vulnerability."
+]

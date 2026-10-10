@@ -1,0 +1,5 @@
+[
+  "Look for the login form and try to inject SQL code.",
+  "The application uses a SQLite database, and the password is hashed with SHA-256.",
+  "Use a tool like sqlmap or write a custom script to extract the password."
+]

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+.env
+*.log
+.DS_Store
+coverage/
+.turbo/
+out/
+**/__pycache__/
+*.pyc
+
+openvpn-cluster/config/pki/
+
+openvpn-cluster/config/crl/

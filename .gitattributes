@@ -1,0 +1,14 @@
+# Windows checks these out as CRLF by default (core.autocrlf), which silently
+# breaks anything a Linux container executes as a script — already bit
+# openvpn-cluster/entrypoint.sh, scripts/deploy-target.sh, and
+# labs/attacker/Dockerfile's heredoc RUN this session alone. Force LF for
+# every file type that ends up interpreted inside a container or shell.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.bash text eol=lf
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+*.conf text eol=lf
+*.cnf text eol=lf
+entrypoint text eol=lf

@@ -1,0 +1,332 @@
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ctf_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-ctf_minio_change_me}
+    volumes:
+      - minio_data:/data
+    ports:
+      # Host side remapped — 9000/9001 were already taken by an unrelated
+      # project's containers on this shared dev machine. Internal
+      # service-to-service traffic still uses the container's own 9000, so
+      # this only affects host-machine access (e.g. the MinIO console).
+      - '9010:9000'
+      - '9011:9001'
+    networks:
+      - app_network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ctf_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-ctf_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ctf_secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    networks:
+      - app_network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ctf_user} -d ${POSTGRES_DB:-ctf_platform}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ctf_review}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-ctf_review_local}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      # Host side remapped — same reason as MinIO above: 5672/15672 were
+      # already taken by an unrelated project. Internal traffic (backend/
+      # review-worker -> rabbitmq:5672) is unaffected.
+      - '5673:5672'
+      - '15673:15672'
+    networks:
+      - app_network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  review-worker:
+    build:
+      context: ./review-worker
+      dockerfile: Dockerfile
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://ctf_review:ctf_review_local@rabbitmq:5672/}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_REVIEW_MODEL: ${DEEPSEEK_REVIEW_MODEL:-deepseek-v4-pro}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - CONTAINERS=1
+      - NETWORKS=1
+      - EXEC=1
+      - BUILD=1
+      - IMAGES=1
+      - VOLUMES=0
+      - AUTH=0
+      - POST=1
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DOCKER_HOST: tcp://dockerproxy:2375
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:-ctf_platform}
+      DATABASE_USER: ${POSTGRES_USER:-ctf_user}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ctf_secret}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-prod}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-1h}
+      NODE_ENV: ${NODE_ENV:-development}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:4000/api/auth/github/callback}
+      VPN_CONTAINER_NAME: ctf-openvpn
+      LABS_PATH: /labs
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_GENERATOR_MODEL: ${DEEPSEEK_GENERATOR_MODEL:-deepseek-v4-pro}
+      DEEPSEEK_PROMPT_MODEL: ${DEEPSEEK_PROMPT_MODEL:-deepseek-v4-flash}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ops.range}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://ctf_review:ctf_review_local@rabbitmq:5672/}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: 'false'
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ctf_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-ctf_minio_change_me}
+      MINIO_BUCKET: ${MINIO_BUCKET:-ctf-challenges}
+      LOGTO_ENDPOINT: ${LOGTO_ENDPOINT:-http://logto:3001}
+      LOGTO_ADMIN_ENDPOINT: ${LOGTO_ADMIN_ENDPOINT:-http://logto:3002}
+      LOGTO_APP_ID: ${LOGTO_APP_ID:-}
+      LOGTO_APP_SECRET: ${LOGTO_APP_SECRET:-}
+      LOGTO_M2M_APP_ID: ${LOGTO_M2M_APP_ID:-}
+      LOGTO_M2M_APP_SECRET: ${LOGTO_M2M_APP_SECRET:-}
+      LOGTO_REDIRECT_URI: ${LOGTO_REDIRECT_URI:-http://localhost:4000/api/auth/logto/callback}
+    ports:
+      - '4000:4000'
+    volumes:
+      - ./labs:/labs
+      - shared_pki:/etc/openvpn/pki
+    depends_on:
+      dockerproxy:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      logto:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  haproxy:
+    image: haproxy:2.8-alpine
+    # Explicit, project-prefixed name: VpnService looks up VPN cluster
+    # containers by name via the Docker API to attach lab networks to them,
+    # so this can't be left to Compose's own naming, and it must stay unique
+    # from unrelated projects on the same host (a plain "haproxy-lb" already
+    # collided with a different local project).
+    container_name: cibersistema-haproxy-lb
+    ports:
+      - "1194:1194"
+    environment:
+      - LB_ALGORITHM=${LB_ALGORITHM:-leastconn}
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - app_network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
+
+  openvpn-node1:
+    build:
+      context: ./openvpn-cluster
+      dockerfile: Dockerfile
+    image: openvpn-hardened:latest
+    container_name: cibersistema-openvpn-node1
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    read_only: true
+    tmpfs:
+      - /run
+      - /var/log/openvpn
+      - /tmp
+    volumes:
+      - ./openvpn-cluster/config/server-node1.conf:/etc/openvpn/openvpn.conf:ro
+      - shared_pki:/etc/openvpn/pki:ro
+      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
+    networks:
+      - app_network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+    command: ["/etc/openvpn/openvpn.conf"]
+    restart: unless-stopped
+
+  openvpn-node2:
+    build:
+      context: ./openvpn-cluster
+      dockerfile: Dockerfile
+    image: openvpn-hardened:latest
+    container_name: cibersistema-openvpn-node2
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    read_only: true
+    tmpfs:
+      - /run
+      - /var/log/openvpn
+      - /tmp
+    volumes:
+      - ./openvpn-cluster/config/server-node2.conf:/etc/openvpn/openvpn.conf:ro
+      - shared_pki:/etc/openvpn/pki:ro
+      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
+    networks:
+      - app_network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+    command: ["/etc/openvpn/openvpn.conf"]
+    restart: unless-stopped
+
+  openvpn-node3:
+    build:
+      context: ./openvpn-cluster
+      dockerfile: Dockerfile
+    image: openvpn-hardened:latest
+    container_name: cibersistema-openvpn-node3
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    read_only: true
+    tmpfs:
+      - /run
+      - /var/log/openvpn
+      - /tmp
+    volumes:
+      - ./openvpn-cluster/config/server-node3.conf:/etc/openvpn/openvpn.conf:ro
+      - shared_pki:/etc/openvpn/pki:ro
+      - ./openvpn-cluster/config/crl:/etc/openvpn/crl:ro
+    networks:
+      - app_network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+    command: ["/etc/openvpn/openvpn.conf"]
+    restart: unless-stopped
+
+  # Self-hosted identity provider — replaces the backend's own bcrypt+JWT
+  # auth. "Headless" here means we never redirect users to Logto's own
+  # hosted sign-in pages (the ADMIN_ENDPOINT/console is only for one-time
+  # tenant setup) — the app's own login/register UI drives Logto's
+  # Interaction API directly, so end users never see a Logto-branded page.
+  logto:
+    image: ghcr.io/logto-io/logto:1.43
+    container_name: cibersistema-logto
+    entrypoint: ['sh', '-c', 'npm run cli db seed -- --swe && npm start']
+    ports:
+      - '3001:3001' # OIDC / Management / Interaction APIs — what the backend talks to
+      - '3002:3002' # Admin console — one-time setup only, not part of the app's auth flow
+    environment:
+      TRUST_PROXY_HEADER: 1
+      DB_URL: postgresql://${POSTGRES_USER:-ctf_user}:${POSTGRES_PASSWORD:-ctf_secret}@postgres:5432/logto
+      ENDPOINT: http://localhost:3001
+      ADMIN_ENDPOINT: http://localhost:3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  minio_data:
+  shared_pki:
+
+networks:
+  app_network:
+    name: ctf_app_network
+    driver: bridge

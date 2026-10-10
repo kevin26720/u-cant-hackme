@@ -1,0 +1,5 @@
+[
+  "Check the login form for any potential vulnerabilities.",
+  "Try using a single quote (') in the username field to see how the application responds.",
+  "Use a tool like Burp Suite or curl to send a manipulated request to the login endpoint."
+]

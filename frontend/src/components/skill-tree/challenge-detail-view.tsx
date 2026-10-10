@@ -13,6 +13,23 @@ const CONSOLE_CHROME = '#e5e9f0';
 
 type Session = ReturnType<typeof useChallengeSession>;
 
+/** Downloads one artifact from MinIO (via the API) and saves it to disk. */
+async function saveArtifact(templateId: string, index: number, filename: string) {
+  try {
+    const blob = await api.labs.downloadArtifact(templateId, index);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename.split('/').pop() || filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error('No se pudo descargar el archivo', err);
+  }
+}
+
 /**
  * The "reto activo" experience is spread across two slots of the map's own
  * layout instead of a separate page/route/modal — this card takes over the
@@ -139,15 +156,20 @@ export function ChallengeBriefingCard({
       ) : (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-stretch">
           {realTemplate?.delivery_mode === 'download' ? (
-            <button
-              type="button"
-              onClick={() => api.labs.downloadArtifact(node.templateId!, 0)}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold lowercase tracking-wide"
-              style={{ background: node.color, color: skillTreeTheme.bgBase }}
-            >
-              <Download size={14} />
-              descargar archivos
-            </button>
+            <div className="flex flex-col gap-2">
+              {(realTemplate.artifact_manifest ?? [{ name: 'archivo', size: 0, content_type: '' }]).map((item, index) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => saveArtifact(node.templateId!, index, item.name)}
+                  className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold tracking-wide"
+                  style={{ background: node.color, color: skillTreeTheme.bgBase }}
+                >
+                  <Download size={14} />
+                  {item.name}
+                </button>
+              ))}
+            </div>
           ) : (
             <button
               type="button"

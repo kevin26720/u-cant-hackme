@@ -12,6 +12,7 @@ RUN apk update && apk upgrade --no-cache && apk add --no-cache \
         iptables \
         bash \
         openssl \
+        easy-rsa \
     && rm -rf /var/cache/apk/* /tmp/*
 
 # Create directory structure for OpenVPN configurations, PKI keys, and CRLs
@@ -20,8 +21,9 @@ RUN mkdir -p /etc/openvpn /etc/openvpn/crl /run /var/log/openvpn \
     && chmod 700 /etc/openvpn/crl
 
 # Copy entrypoint script
+COPY init-pki.sh /usr/local/bin/init-pki.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/init-pki.sh
 
 # Expose default OpenVPN port (can be TCP or UDP)
 EXPOSE 1194/udp

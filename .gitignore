@@ -13,3 +13,8 @@ out/
 openvpn-cluster/config/pki/
 
 openvpn-cluster/config/crl/
+
+# e2e temporales
+challenges/e2e/.work/
+challenges/e2e/.last.log
+challenges/tree/.*.env

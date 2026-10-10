@@ -1,0 +1,158 @@
+// Package config loads runtime configuration from environment variables.
+package config
+
+import (
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Port        string
+	Env         string
+	CORSOrigins []string
+	FrontendURL string
+
+	DBHost, DBPort, DBUser, DBPassword, DBName string
+
+	JWTSecret     string
+	JWTExpiration time.Duration
+
+	GithubClientID, GithubClientSecret, GithubCallbackURL string
+
+	DockerHost string
+	LabsPath   string
+
+	VPNServerURL string
+	PKIPath      string
+
+	MinioEndpoint, MinioUser, MinioPassword, MinioBucket string
+	MinioPort                                            string
+	MinioUseSSL                                          bool
+
+	RabbitMQURL string
+
+	LogtoEndpoint, LogtoAdminEndpoint, LogtoPublicHost, LogtoAdminPublicHost string
+	LogtoAppID, LogtoAppSecret, LogtoM2MAppID, LogtoM2MAppSecret             string
+	LogtoRedirectURI                                                         string
+
+	AdminEmail, AdminPassword string
+
+	DeepseekAPIKey, DeepseekBaseURL, DeepseekGeneratorModel, DeepseekPromptModel string
+
+	AutoGenerateCron string
+
+	TerminalMaxInputBytes int
+	TerminalRateWindowMs  int
+	TerminalRateMaxEvents int
+	PromptMaxInputChars   int
+	PromptRateWindowMs    int
+	PromptRateMaxEvents   int
+}
+
+func get(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func getInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}
+
+// ParseDuration understands the Nest-style "1h", "15m", "7d" and plain seconds.
+func ParseDuration(s string) time.Duration {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Hour
+	}
+	if strings.HasSuffix(s, "d") {
+		if n, err := strconv.Atoi(strings.TrimSuffix(s, "d")); err == nil {
+			return time.Duration(n) * 24 * time.Hour
+		}
+	}
+	if d, err := time.ParseDuration(s); err == nil {
+		return d
+	}
+	if n, err := strconv.Atoi(s); err == nil {
+		return time.Duration(n) * time.Second
+	}
+	return time.Hour
+}
+
+func Load() *Config {
+	var origins []string
+	for _, o := range strings.Split(os.Getenv("CORS_ORIGINS"), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			origins = append(origins, o)
+		}
+	}
+	return &Config{
+		Port:        get("PORT", "4000"),
+		Env:         get("NODE_ENV", get("APP_ENV", "development")),
+		CORSOrigins: origins,
+		FrontendURL: get("FRONTEND_URL", "http://localhost:3000"),
+
+		DBHost:     get("DATABASE_HOST", "localhost"),
+		DBPort:     get("DATABASE_PORT", "5432"),
+		DBUser:     get("DATABASE_USER", "ctf_user"),
+		DBPassword: get("DATABASE_PASSWORD", "ctf_secret"),
+		DBName:     get("DATABASE_NAME", "ctf_platform"),
+
+		JWTSecret:     get("JWT_SECRET", "dev-jwt-secret"),
+		JWTExpiration: ParseDuration(get("JWT_EXPIRATION", "1h")),
+
+		GithubClientID:     get("GITHUB_CLIENT_ID", ""),
+		GithubClientSecret: get("GITHUB_CLIENT_SECRET", ""),
+		GithubCallbackURL:  get("GITHUB_CALLBACK_URL", "http://localhost:4000/api/auth/github/callback"),
+
+		DockerHost: get("DOCKER_HOST", ""),
+		LabsPath:   get("LABS_PATH", "/labs"),
+
+		VPNServerURL: get("VPN_SERVER_URL", "tcp://localhost:1194"),
+		PKIPath:      get("VPN_PKI_PATH", "/etc/openvpn/pki"),
+
+		MinioEndpoint: get("MINIO_ENDPOINT", "minio"),
+		MinioPort:     get("MINIO_PORT", "9000"),
+		MinioUser:     get("MINIO_ROOT_USER", "ctf_minio"),
+		MinioPassword: get("MINIO_ROOT_PASSWORD", "ctf_minio_change_me"),
+		MinioBucket:   get("MINIO_BUCKET", "ctf-challenges"),
+		MinioUseSSL:   get("MINIO_USE_SSL", "false") == "true",
+
+		RabbitMQURL: get("RABBITMQ_URL", "amqp://ctf_review:ctf_review_local@rabbitmq:5672/"),
+
+		LogtoEndpoint:        get("LOGTO_ENDPOINT", "http://logto:3001"),
+		LogtoAdminEndpoint:   get("LOGTO_ADMIN_ENDPOINT", "http://logto:3002"),
+		LogtoPublicHost:      get("LOGTO_PUBLIC_HOST", "localhost:3001"),
+		LogtoAdminPublicHost: get("LOGTO_ADMIN_PUBLIC_HOST", "localhost:3002"),
+		LogtoAppID:           get("LOGTO_APP_ID", ""),
+		LogtoAppSecret:       get("LOGTO_APP_SECRET", ""),
+		LogtoM2MAppID:        get("LOGTO_M2M_APP_ID", ""),
+		LogtoM2MAppSecret:    get("LOGTO_M2M_APP_SECRET", ""),
+		LogtoRedirectURI:     get("LOGTO_REDIRECT_URI", "http://localhost:4000/api/auth/logto/callback"),
+
+		AdminEmail:    get("ADMIN_EMAIL", ""),
+		AdminPassword: get("ADMIN_PASSWORD", ""),
+
+		DeepseekAPIKey:         get("DEEPSEEK_API_KEY", ""),
+		DeepseekBaseURL:        get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+		DeepseekGeneratorModel: get("DEEPSEEK_GENERATOR_MODEL", "deepseek-v4-pro"),
+		DeepseekPromptModel:    get("DEEPSEEK_PROMPT_MODEL", "deepseek-v4-flash"),
+
+		AutoGenerateCron: get("AUTO_GENERATE_CRON", ""),
+
+		TerminalMaxInputBytes: getInt("TERMINAL_MAX_INPUT_BYTES", 4096),
+		TerminalRateWindowMs:  getInt("TERMINAL_RATE_WINDOW_MS", 2000),
+		TerminalRateMaxEvents: getInt("TERMINAL_RATE_MAX_EVENTS", 30),
+		PromptMaxInputChars:   getInt("PROMPT_CHAT_MAX_INPUT_CHARS", 2000),
+		PromptRateWindowMs:    getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
+		PromptRateMaxEvents:   getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
+	}
+}

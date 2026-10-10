@@ -1,0 +1,577 @@
+// Package review submits challenge bundles to the RabbitMQ review worker
+// (DeepSeek) and publishes approved challenges.
+package review
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
+	amqp "github.com/rabbitmq/amqp091-go"
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
+	"unicode"
+
+	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/flags"
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/storage"
+)
+
+const (
+	requestQueue   = "review_requests"
+	eventsExchange = "review_events"
+	timeout        = 180 * time.Second
+	maxPackage     = 20 * 1024 * 1024
+)
+
+type File struct {
+	Name     string
+	MimeType string
+	Data     []byte
+}
+
+// Request is the (form-encoded) submission metadata.
+type Request struct {
+	Name           string  `json:"name"`
+	Description    *string `json:"description"`
+	DockerImage    string  `json:"docker_image"`
+	DockerContext  *string `json:"docker_context"`
+	Difficulty     string  `json:"difficulty"`
+	MaxTimeMinutes int     `json:"max_time_minutes"`
+	CPULimit       float64 `json:"cpu_limit"`
+	MemoryLimit    string  `json:"memory_limit"`
+	Category       string  `json:"category"`
+	DeliveryMode   string  `json:"delivery_mode"`
+	Ports          string  `json:"ports"`
+	Flag           string  `json:"flag"`
+	Points         int     `json:"points"`
+}
+
+type Service struct {
+	db    *sqlx.DB
+	cfg   *config.Config
+	labs  *labs.Service
+	flags *flags.Service
+	minio *storage.Minio
+}
+
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m}
+}
+
+type SubmitResponse struct {
+	JobID  string                 `json:"jobId"`
+	Review *models.TemplateReview `json:"review"`
+}
+
+func (s *Service) Submit(ctx context.Context, req Request, files []File) (*SubmitResponse, error) {
+	files, err := expandArchives(files)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateFiles(files, req.DeliveryMode != "download"); err != nil {
+		return nil, err
+	}
+	jobID := uuid.NewString()
+	var review models.TemplateReview
+	err = s.db.GetContext(ctx, &review, `INSERT INTO template_reviews (job_id, filename, status, stage, progress, message, findings)
+		VALUES ($1,$2,'queued','queued',5,'Archivos recibidos; esperando al worker','[]') RETURNING *`,
+		jobID, slug(req.Name)+".bundle.json")
+	if err != nil {
+		return nil, err
+	}
+	go func() {
+		bg, cancel := context.WithTimeout(context.Background(), timeout+2*time.Minute)
+		defer cancel()
+		if err := s.process(bg, jobID, req, files); err != nil {
+			slog.Error("review failed", "job", jobID, "err", err)
+			s.update(bg, jobID, map[string]any{"status": "failed", "stage": "failed", "progress": 100,
+				"message": "La revisión no pudo completarse", "error": err.Error()})
+		}
+	}()
+	return &SubmitResponse{JobID: jobID, Review: &review}, nil
+}
+
+func (s *Service) InferMetadata(ctx context.Context, files []File) (map[string]any, error) {
+	files, err := expandArchives(files)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateFiles(files, false); err != nil {
+		return nil, err
+	}
+	return s.requestMetadata(ctx, uuid.NewString(), files)
+}
+
+func (s *Service) Status(ctx context.Context, jobID string) (*models.TemplateReview, error) {
+	var r models.TemplateReview
+	err := s.db.GetContext(ctx, &r, `SELECT * FROM template_reviews WHERE job_id = $1`, jobID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, httpx.NotFound("Trabajo de revisión no encontrado")
+	}
+	return &r, err
+}
+
+type verdict struct {
+	Verdict  string `json:"verdict"`
+	Score    int    `json:"score"`
+	Findings any    `json:"findings"`
+}
+
+func (s *Service) process(ctx context.Context, jobID string, req Request, files []File) error {
+	v, err := s.requestVerdict(ctx, jobID, req, files, func(data map[string]any) {
+		stage := "analyzing"
+		if x, ok := data["stage"].(string); ok && x != "" {
+			stage = x
+		}
+		progress := 10
+		if x, ok := data["progress"].(float64); ok && x != 0 {
+			progress = int(x)
+		}
+		msg := "Revisión en curso"
+		if x, ok := data["message"].(string); ok && x != "" {
+			msg = x
+		}
+		s.update(ctx, jobID, map[string]any{"status": "running", "stage": stage, "progress": progress, "message": msg})
+	})
+	if err != nil {
+		return err
+	}
+	findings := db.NewJSON(v.Findings)
+	if v.Verdict != "valid" {
+		s.update(ctx, jobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100,
+			"message": "El reto no fue publicado", "verdict": v.Verdict, "score": v.Score, "findings": findings})
+		return nil
+	}
+	s.update(ctx, jobID, map[string]any{"status": "running", "stage": "publishing", "progress": 95,
+		"message": "Publicando archivos y creando el reto"})
+
+	short := jobID
+	if len(short) > 8 {
+		short = short[:8]
+	}
+	contextName := fmt.Sprintf("reviewed-%s-%s", slug(req.Name), short)
+	in := labs.TemplateInput{
+		Name: req.Name, Description: req.Description, Difficulty: req.Difficulty, MaxTimeMinutes: req.MaxTimeMinutes,
+		CPULimit: req.CPULimit, MemoryLimit: req.MemoryLimit, Category: req.Category, Ports: req.Ports, GeneratedBy: "review",
+	}
+	if req.DeliveryMode == "download" {
+		prefix := "challenges/" + contextName
+		stored := make([]storage.File, len(files))
+		for i, f := range files {
+			stored[i] = storage.File{Name: f.Name, ContentType: f.MimeType, Data: f.Data}
+		}
+		manifest, err := s.minio.PutChallenge(ctx, prefix, stored)
+		if err != nil {
+			return err
+		}
+		in.DockerImage, in.DockerContext = "static-artifact", nil
+		in.DeliveryMode, in.ArtifactPrefix, in.ArtifactManifest = "download", &prefix, manifest
+	} else {
+		if err := s.saveFiles(contextName, files); err != nil {
+			return err
+		}
+		in.DockerImage, in.DockerContext, in.DeliveryMode = contextName, &contextName, "container"
+	}
+	tpl, err := s.labs.CreateTemplate(ctx, in)
+	if err != nil {
+		return err
+	}
+	if _, err := s.flags.Create(ctx, tpl.ID, req.Flag, req.Points); err != nil {
+		return err
+	}
+	s.update(ctx, jobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100,
+		"message": "Reto aprobado y publicado para los usuarios", "verdict": v.Verdict, "score": v.Score,
+		"findings": findings, "template_id": tpl.ID})
+	return nil
+}
+
+var allowedUpdate = map[string]bool{"status": true, "stage": true, "progress": true, "message": true, "error": true,
+	"verdict": true, "score": true, "findings": true, "template_id": true}
+
+func (s *Service) update(ctx context.Context, jobID string, patch map[string]any) {
+	sets := []string{"updated_at = now()"}
+	args := []any{jobID}
+	for k, v := range patch {
+		if !allowedUpdate[k] {
+			continue
+		}
+		args = append(args, v)
+		sets = append(sets, fmt.Sprintf("%s = $%d", k, len(args)))
+	}
+	if _, err := s.db.ExecContext(ctx, "UPDATE template_reviews SET "+strings.Join(sets, ", ")+" WHERE job_id = $1", args...); err != nil {
+		slog.Warn("review update failed", "job", jobID, "err", err)
+	}
+}
+
+// ----- artifact building -----
+
+func (s *Service) artifact(req Request, files []File) map[string]any {
+	port := 80
+	first := strings.Split(orDefault(req.Ports, "80"), ",")[0]
+	if n, err := strconv.Atoi(strings.TrimSpace(first)); err == nil && n != 0 {
+		port = n
+	}
+	desc := ""
+	if req.Description != nil {
+		desc = *req.Description
+	}
+	return map[string]any{
+		"domain": orDefault(req.Category, "web"), "delivery_mode": orDefault(req.DeliveryMode, "container"),
+		"name": req.Name, "description": desc, "port": port, "docker_image": req.DockerImage,
+		"difficulty": req.Difficulty, "max_time_minutes": req.MaxTimeMinutes, "files": fileArtifact(files),
+	}
+}
+
+func fileArtifact(files []File) []map[string]any {
+	included := 0
+	const limit = 2 * 1024 * 1024
+	out := make([]map[string]any, 0, len(files))
+	for _, f := range files {
+		binary := bytes.IndexByte(f.Data, 0) >= 0
+		entry := map[string]any{"path": mustSafe(f.Name), "mime_type": f.MimeType, "size": len(f.Data), "binary": binary}
+		if !binary && included < limit {
+			chunk := f.Data
+			if len(chunk) > limit-included {
+				chunk = chunk[:limit-included]
+			}
+			entry["content"] = strings.ToValidUTF8(string(chunk), "�")
+			included += len(chunk)
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+// ----- RabbitMQ RPC -----
+
+type rpcEvent struct {
+	Event string         `json:"event"`
+	Data  map[string]any `json:"data"`
+}
+
+// roundTrip publishes `msg` on the request queue and consumes this job's events
+// until `done` returns a result (or the timeout / an error event fires).
+func (s *Service) roundTrip(ctx context.Context, jobID string, msg map[string]any, handle func(rpcEvent) (any, bool, error)) (any, error) {
+	conn, err := amqp.Dial(s.cfg.RabbitMQURL)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	ch, err := conn.Channel()
+	if err != nil {
+		return nil, err
+	}
+	defer ch.Close()
+
+	if err := ch.ExchangeDeclare(eventsExchange, "topic", true, false, false, false, nil); err != nil {
+		return nil, err
+	}
+	q, err := ch.QueueDeclare("", false, true, true, false, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := ch.QueueBind(q.Name, "job."+jobID, eventsExchange, false, nil); err != nil {
+		return nil, err
+	}
+	if _, err := ch.QueueDeclare(requestQueue, true, false, false, false, nil); err != nil {
+		return nil, err
+	}
+	deliveries, err := ch.Consume(q.Name, "", true, true, false, false, nil)
+	if err != nil {
+		return nil, err
+	}
+	body, _ := json.Marshal(msg)
+	if err := ch.PublishWithContext(ctx, "", requestQueue, false, false, amqp.Publishing{
+		ContentType: "application/json", DeliveryMode: amqp.Persistent, Body: body,
+	}); err != nil {
+		return nil, err
+	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-timer.C:
+			return nil, httpx.Timeout("El worker no respondió a tiempo")
+		case d, ok := <-deliveries:
+			if !ok {
+				return nil, errors.New("rabbitmq channel closed")
+			}
+			var ev rpcEvent
+			if err := json.Unmarshal(d.Body, &ev); err != nil {
+				return nil, err
+			}
+			if ev.Event == "error" {
+				m := "Error del worker"
+				if x, ok := ev.Data["message"].(string); ok && x != "" {
+					m = x
+				}
+				return nil, errors.New(m)
+			}
+			res, done, err := handle(ev)
+			if err != nil {
+				return nil, err
+			}
+			if done {
+				return res, nil
+			}
+		}
+	}
+}
+
+func (s *Service) requestMetadata(ctx context.Context, jobID string, files []File) (map[string]any, error) {
+	inline, _ := json.MarshalIndent(map[string]any{"files": fileArtifact(files)}, "", "  ")
+	res, err := s.roundTrip(ctx, jobID, map[string]any{
+		"kind": "metadata", "job_id": jobID, "filename": "metadata.bundle.json", "inline_content": string(inline),
+	}, func(ev rpcEvent) (any, bool, error) {
+		if ev.Event == "metadata" {
+			if ev.Data == nil {
+				return map[string]any{}, true, nil
+			}
+			return ev.Data, true, nil
+		}
+		return nil, false, nil
+	})
+	if err != nil {
+		if he, ok := err.(*httpx.Error); ok && he.Status == 408 {
+			return nil, httpx.Timeout("El autocompletado no respondió a tiempo")
+		}
+		return nil, err
+	}
+	return res.(map[string]any), nil
+}
+
+func (s *Service) requestVerdict(ctx context.Context, jobID string, req Request, files []File, onProgress func(map[string]any)) (*verdict, error) {
+	inline, _ := json.MarshalIndent(s.artifact(req, files), "", "  ")
+	res, err := s.roundTrip(ctx, jobID, map[string]any{
+		"job_id": jobID, "filename": slug(req.Name) + ".bundle.json", "inline_content": string(inline),
+	}, func(ev rpcEvent) (any, bool, error) {
+		switch ev.Event {
+		case "progress":
+			onProgress(ev.Data)
+		case "verdict":
+			raw, _ := json.Marshal(ev.Data)
+			var v verdict
+			if err := json.Unmarshal(raw, &v); err != nil {
+				return nil, false, err
+			}
+			return &v, true, nil
+		}
+		return nil, false, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.(*verdict), nil
+}
+
+// ----- files -----
+
+func expandArchives(files []File) ([]File, error) {
+	var out []File
+	for _, f := range files {
+		isZip := strings.HasSuffix(strings.ToLower(f.Name), ".zip") ||
+			f.MimeType == "application/zip" || f.MimeType == "application/x-zip-compressed"
+		if isZip {
+			ex, err := extractZip(f)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, ex...)
+		} else {
+			out = append(out, f)
+		}
+	}
+	if len(out) > 200 {
+		return nil, httpx.BadRequest("El paquete descomprimido supera 200 archivos")
+	}
+	return out, nil
+}
+
+func extractZip(a File) ([]File, error) {
+	zr, err := zip.NewReader(bytes.NewReader(a.Data), int64(len(a.Data)))
+	if err != nil {
+		return nil, httpx.BadRequest("ZIP inválido: " + a.Name)
+	}
+	if len(zr.File) > 200 {
+		return nil, httpx.BadRequest("El ZIP supera 200 archivos")
+	}
+	var out []File
+	total := 0
+	for _, zf := range zr.File {
+		if zf.FileInfo().IsDir() || strings.HasSuffix(zf.Name, "/") {
+			continue
+		}
+		if zf.Flags&0x1 != 0 {
+			return nil, httpx.BadRequest("No se admiten ZIP cifrados")
+		}
+		name, err := safePath(zf.Name)
+		if err != nil {
+			return nil, err
+		}
+		total += int(zf.UncompressedSize64)
+		if total > maxPackage {
+			return nil, httpx.BadRequest("El ZIP descomprimido supera 20 MB")
+		}
+		rc, err := zf.Open()
+		if err != nil {
+			return nil, httpx.BadRequest("Entrada ZIP inválida: " + name)
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, int64(maxPackage)+1))
+		rc.Close()
+		if err != nil {
+			return nil, httpx.BadRequest("Entrada ZIP inválida: " + name)
+		}
+		if uint64(len(data)) != zf.UncompressedSize64 {
+			return nil, httpx.BadRequest("Tamaño ZIP inválido: " + name)
+		}
+		out = append(out, File{Name: name, MimeType: "application/octet-stream", Data: data})
+	}
+	if len(out) == 0 {
+		return nil, httpx.BadRequest("El ZIP no contiene archivos")
+	}
+	root := ""
+	common := true
+	for i, f := range out {
+		parts := strings.Split(f.Name, "/")
+		if len(parts) < 2 || (i > 0 && parts[0] != root) {
+			common = false
+			break
+		}
+		root = parts[0]
+	}
+	if common {
+		for i := range out {
+			out[i].Name = out[i].Name[len(root)+1:]
+		}
+	}
+	return out, nil
+}
+
+func validateFiles(files []File, requireDocker bool) error {
+	if len(files) == 0 {
+		return httpx.BadRequest("Debes adjuntar los archivos del reto")
+	}
+	total := 0
+	hasDockerfile := false
+	for _, f := range files {
+		total += len(f.Data)
+		if strings.ToLower(path.Base(f.Name)) == "dockerfile" {
+			hasDockerfile = true
+		}
+		if _, err := safePath(f.Name); err != nil {
+			return err
+		}
+	}
+	if total > maxPackage {
+		return httpx.BadRequest("El paquete supera 20 MB")
+	}
+	if requireDocker && !hasDockerfile {
+		return httpx.BadRequest("Los retos desplegables en contenedor deben incluir un Dockerfile")
+	}
+	return nil
+}
+
+func safePath(v string) (string, error) {
+	v = strings.ReplaceAll(v, "\\", "/")
+	var parts []string
+	for _, p := range strings.Split(strings.TrimLeft(v, "/"), "/") {
+		if p == "" {
+			continue
+		}
+		if p == ".." {
+			return "", httpx.BadRequest("Ruta inválida: " + v)
+		}
+		parts = append(parts, p)
+	}
+	if len(parts) == 0 {
+		return "", httpx.BadRequest("Ruta inválida: " + v)
+	}
+	return strings.Join(parts, "/"), nil
+}
+
+func mustSafe(v string) string {
+	p, err := safePath(v)
+	if err != nil {
+		return v
+	}
+	return p
+}
+
+func (s *Service) saveFiles(contextName string, files []File) error {
+	labsRoot, err := filepath.Abs(s.cfg.LabsPath)
+	if err != nil {
+		return err
+	}
+	root := filepath.Join(labsRoot, contextName)
+	if !strings.HasPrefix(root, labsRoot+string(os.PathSeparator)) {
+		return httpx.BadRequest("Contexto inválido")
+	}
+	if err := os.Mkdir(root, 0o755); err != nil {
+		return err
+	}
+	for _, f := range files {
+		rel, err := safePath(f.Name)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(root, filepath.FromSlash(rel))
+		if !strings.HasPrefix(target, root+string(os.PathSeparator)) {
+			return httpx.BadRequest("Ruta inválida")
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(target, f.Data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
+
+func slug(v string) string {
+	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+	s, _, _ := transform.String(t, strings.ToLower(v))
+	s = strings.Trim(nonAlnum.ReplaceAllString(s, "-"), "-")
+	if len(s) > 45 {
+		s = s[:45]
+	}
+	if s == "" {
+		return "challenge"
+	}
+	return s
+}
+
+func orDefault(v, d string) string {
+	if v == "" {
+		return d
+	}
+	return v
+}
+
+var _ = utf8.ValidString

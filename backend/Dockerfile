@@ -1,15 +1,14 @@
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+FROM golang:1.27-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN npm run build
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
-FROM node:20-alpine
-RUN apk add --no-cache easy-rsa openssl && ln -s /usr/share/easy-rsa/easyrsa /usr/local/bin/easyrsa
+FROM alpine:3.20
+RUN apk add --no-cache easy-rsa openssl ca-certificates tzdata \
+    && ln -s /usr/share/easy-rsa/easyrsa /usr/local/bin/easyrsa
 WORKDIR /app
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./
+COPY --from=builder /out/server /app/server
 EXPOSE 4000
-CMD ["node", "dist/main"]
+CMD ["/app/server"]

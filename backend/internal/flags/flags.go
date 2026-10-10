@@ -1,0 +1,173 @@
+// Package flags handles flag submission, hashing and user progress.
+package flags
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jmoiron/sqlx"
+
+	"ctf-platform/backend/internal/bitacora"
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
+)
+
+// Hash returns the SHA-256 hex digest of the trimmed flag.
+func Hash(raw string) string {
+	sum := sha256.Sum256([]byte(strings.TrimSpace(raw)))
+	return hex.EncodeToString(sum[:])
+}
+
+type Service struct {
+	db       *sqlx.DB
+	bitacora *bitacora.Service
+}
+
+func NewService(d *sqlx.DB, b *bitacora.Service) *Service { return &Service{db: d, bitacora: b} }
+
+type SubmitRequest struct {
+	TemplateID string `json:"templateId" validate:"required,uuid" example:"7d1c0b1e-0000-0000-0000-000000000000"`
+	Flag       string `json:"flag" validate:"required" example:"CTF{example_flag}"`
+}
+
+type SubmitResponse struct {
+	Message string `json:"message" example:"Correct flag!"`
+	Points  int    `json:"points" example:"100"`
+}
+
+func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) (*SubmitResponse, error) {
+	var flag models.Flag
+	err := s.db.GetContext(ctx, &flag, `SELECT * FROM flags WHERE template_id::text = $1 AND flag_hash = $2`,
+		req.TemplateID, Hash(req.Flag))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, httpx.BadRequest("Incorrect flag")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var exists bool
+	if err := s.db.GetContext(ctx, &exists,
+		`SELECT EXISTS(SELECT 1 FROM user_flags WHERE user_id::text = $1 AND flag_id = $2)`, userID, flag.ID); err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, httpx.BadRequest("Flag already submitted")
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id) VALUES ($1, $2)`, userID, flag.ID); err != nil {
+		return nil, err
+	}
+	if err := s.bitacora.AutoLogFlagCapture(ctx, userID, req.TemplateID, "", req.Flag, flag.Points); err != nil {
+		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
+	}
+	return &SubmitResponse{Message: "Correct flag!", Points: flag.Points}, nil
+}
+
+type Submission struct {
+	FlagID       string    `db:"flag_id" json:"flagId"`
+	TemplateID   string    `db:"template_id" json:"templateId"`
+	TemplateName *string   `db:"template_name" json:"templateName"`
+	Points       int       `db:"points" json:"points"`
+	SubmittedAt  time.Time `db:"submitted_at" json:"submittedAt"`
+}
+
+type Progress struct {
+	TotalPoints int          `json:"totalPoints"`
+	SolvedCount int          `json:"solvedCount"`
+	Submissions []Submission `json:"submissions"`
+}
+
+func (s *Service) Progress(ctx context.Context, userID string) (*Progress, error) {
+	subs := []Submission{}
+	err := s.db.SelectContext(ctx, &subs, `
+		SELECT uf.flag_id, f.template_id, t.name AS template_name, f.points, uf.submitted_at
+		FROM user_flags uf
+		JOIN flags f ON f.id = uf.flag_id
+		LEFT JOIN lab_templates t ON t.id = f.template_id
+		WHERE uf.user_id::text = $1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	total := 0
+	for _, sub := range subs {
+		total += sub.Points
+	}
+	return &Progress{TotalPoints: total, SolvedCount: len(subs), Submissions: subs}, nil
+}
+
+// Create stores a hashed flag for a template.
+func (s *Service) Create(ctx context.Context, templateID, raw string, points int) (*models.Flag, error) {
+	var f models.Flag
+	err := s.db.GetContext(ctx, &f, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, $2, $3) RETURNING *`,
+		templateID, Hash(raw), points)
+	return &f, err
+}
+
+type Handler struct {
+	svc  *Service
+	auth func(http.Handler) http.Handler
+}
+
+func NewHandler(s *Service, auth func(http.Handler) http.Handler) *Handler {
+	return &Handler{svc: s, auth: auth}
+}
+
+func (h *Handler) Routes(r chi.Router) {
+	r.Use(h.auth)
+	r.Post("/submit", httpx.H(h.submit))
+	r.Get("/progress", httpx.H(h.progress))
+}
+
+// submit godoc
+//
+//	@Summary	Enviar una flag para un reto/plantilla
+//	@Tags		Flags
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		SubmitRequest	true	"Flag"
+//	@Success	201		{object}	SubmitResponse
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Router		/flags/submit [post]
+func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var req SubmitRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	res, err := h.svc.Submit(r.Context(), u.ID, req)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, res)
+}
+
+// progress godoc
+//
+//	@Summary	Obtener el progreso de flags del usuario autenticado
+//	@Tags		Flags
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{object}	Progress
+//	@Router		/flags/progress [get]
+func (h *Handler) progress(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	p, err := h.svc.Progress(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, p)
+}

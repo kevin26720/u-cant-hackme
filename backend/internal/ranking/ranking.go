@@ -1,0 +1,48 @@
+// Package ranking exposes the global leaderboard.
+package ranking
+
+import (
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jmoiron/sqlx"
+
+	"ctf-platform/backend/internal/httpx"
+)
+
+type Entry struct {
+	UserID      string `db:"user_id" json:"userId"`
+	Email       string `db:"email" json:"email"`
+	TotalPoints int    `db:"total_points" json:"totalPoints"`
+	SolvedCount int    `db:"solved_count" json:"solvedCount"`
+}
+
+type Handler struct{ db *sqlx.DB }
+
+func NewHandler(d *sqlx.DB) *Handler { return &Handler{db: d} }
+
+func (h *Handler) Routes(r chi.Router) { r.Get("/", httpx.H(h.get)) }
+
+// get godoc
+//
+//	@Summary	Obtener el ranking global (público)
+//	@Tags		Ranking
+//	@Produce	json
+//	@Success	200	{array}	Entry
+//	@Router		/ranking [get]
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
+	rows := []Entry{}
+	err := h.db.SelectContext(r.Context(), &rows, `
+		SELECT u.id AS user_id, u.email, COALESCE(SUM(f.points),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
+		FROM user_flags uf
+		JOIN users u ON u.id = uf.user_id
+		JOIN flags f ON f.id = uf.flag_id
+		WHERE u.is_active = true
+		GROUP BY u.id, u.email
+		ORDER BY total_points DESC
+		LIMIT 50`)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, rows)
+}

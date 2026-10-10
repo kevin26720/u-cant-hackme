@@ -1,0 +1,264 @@
+-- Idempotent schema; mirrors the tables TypeORM "synchronize" used to create,
+-- so the Go service can run against an existing database or a fresh one.
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+DO $$ BEGIN CREATE TYPE users_role_enum AS ENUM ('user','admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE lab_templates_difficulty_enum AS ENUM ('easy','medium','hard','insane'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE lab_instances_status_enum AS ENUM ('running','stopped','expired','error'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE user_lab_unlocks_source_enum AS ENUM ('starter','box'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE mock_payments_status_enum AS ENUM ('pending','paid','canceled'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE bitacora_entries_entry_type_enum AS ENUM ('note','flag_captured','tool_used','recon','exploit','privesc','custom'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE bitacora_entries_phase_enum AS ENUM ('reconnaissance','scanning','gaining_access','maintaining_access','covering_tracks'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE generation_jobs_status_enum AS ENUM ('pending','researching','generating','validating','building','deployed','failed'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE koth_control_events_action_enum AS ENUM ('claim','heartbeat','release','tick'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email varchar NOT NULL UNIQUE,
+  password_hash varchar,
+  logto_id varchar UNIQUE,
+  auth_provider varchar(20) NOT NULL DEFAULT 'local',
+  github_id varchar UNIQUE,
+  github_username varchar,
+  role users_role_enum NOT NULL DEFAULT 'user',
+  is_active boolean NOT NULL DEFAULT true,
+  box_credits integer NOT NULL DEFAULT 400,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS lab_templates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name varchar NOT NULL,
+  description varchar,
+  docker_image varchar NOT NULL,
+  docker_context varchar,
+  difficulty lab_templates_difficulty_enum NOT NULL DEFAULT 'easy',
+  max_time_minutes integer NOT NULL DEFAULT 60,
+  cpu_limit double precision NOT NULL DEFAULT 0.5,
+  memory_limit varchar NOT NULL DEFAULT '256m',
+  ports varchar NOT NULL DEFAULT '80',
+  is_active boolean NOT NULL DEFAULT true,
+  challenge_type varchar NOT NULL DEFAULT 'ctf',
+  category varchar NOT NULL DEFAULT 'web',
+  generated_by varchar NOT NULL DEFAULT 'manual',
+  delivery_mode varchar NOT NULL DEFAULT 'container',
+  artifact_prefix varchar,
+  artifact_manifest text,
+  solution_md text,
+  os_type varchar,
+  cve_references text,
+  hints text
+);
+
+CREATE TABLE IF NOT EXISTS flags (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  template_id uuid NOT NULL REFERENCES lab_templates(id),
+  flag_hash varchar NOT NULL,
+  points integer NOT NULL DEFAULT 100
+);
+
+CREATE TABLE IF NOT EXISTS user_flags (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id),
+  flag_id uuid NOT NULL REFERENCES flags(id),
+  submitted_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (user_id, flag_id)
+);
+
+CREATE TABLE IF NOT EXISTS lab_instances (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id),
+  template_id uuid NOT NULL REFERENCES lab_templates(id),
+  container_id varchar,
+  attacker_container_id varchar,
+  network_id varchar,
+  vpn_ip varchar,
+  host_port integer,
+  started_at timestamp NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  status lab_instances_status_enum NOT NULL DEFAULT 'running'
+);
+
+CREATE TABLE IF NOT EXISTS user_lab_unlocks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  source user_lab_unlocks_source_enum NOT NULL DEFAULT 'box',
+  box_type varchar,
+  created_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (user_id, template_id)
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES users(id),
+  action varchar NOT NULL,
+  metadata jsonb,
+  timestamp timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS mock_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_id varchar NOT NULL,
+  amount_usd numeric(10,2) NOT NULL,
+  credits integer NOT NULL,
+  status mock_payments_status_enum NOT NULL DEFAULT 'pending',
+  provider varchar NOT NULL DEFAULT 'mockpay',
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS bitacora_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lab_template_id uuid REFERENCES lab_templates(id) ON DELETE SET NULL,
+  lab_instance_id varchar,
+  entry_type bitacora_entries_entry_type_enum NOT NULL DEFAULT 'note',
+  title varchar NOT NULL,
+  content text NOT NULL,
+  tools_used text,
+  commands_executed text,
+  phase bitacora_entries_phase_enum NOT NULL DEFAULT 'reconnaissance',
+  screenshots text,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS community_posts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  author_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title varchar NOT NULL,
+  content text NOT NULL,
+  is_pinned boolean NOT NULL DEFAULT false,
+  views_count integer NOT NULL DEFAULT 0,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS community_tags (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name varchar NOT NULL UNIQUE,
+  slug varchar NOT NULL UNIQUE,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS community_post_tags (
+  post_id uuid NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+  tag_id uuid NOT NULL REFERENCES community_tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (post_id, tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_comments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id uuid NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content text NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS community_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id uuid NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (post_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title varchar NOT NULL,
+  description text,
+  category varchar,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS generation_jobs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  category varchar NOT NULL DEFAULT 'web',
+  challenge_type varchar NOT NULL DEFAULT 'ctf',
+  difficulty varchar NOT NULL DEFAULT 'easy',
+  status generation_jobs_status_enum NOT NULL DEFAULT 'pending',
+  generated_slug varchar,
+  llm_prompt text,
+  llm_response text,
+  cve_context text,
+  error text,
+  retry_count integer NOT NULL DEFAULT 0,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS koth_arenas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name varchar NOT NULL,
+  template_id varchar,
+  is_active boolean NOT NULL DEFAULT true,
+  score_interval_seconds integer NOT NULL DEFAULT 60,
+  points_per_interval integer NOT NULL DEFAULT 10,
+  current_controller_user_id varchar,
+  controller_since timestamptz,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS koth_control_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  arena_id varchar NOT NULL,
+  user_id varchar,
+  action koth_control_events_action_enum NOT NULL DEFAULT 'heartbeat',
+  points_awarded integer NOT NULL DEFAULT 0,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS koth_participants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  arena_id varchar NOT NULL,
+  user_id varchar NOT NULL,
+  flag_verified_at timestamptz,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (arena_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS koth_scores (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  arena_id varchar NOT NULL,
+  user_id varchar NOT NULL,
+  total_points integer NOT NULL DEFAULT 0,
+  hold_seconds integer NOT NULL DEFAULT 0,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (arena_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS prompt_injection_progress (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id varchar NOT NULL UNIQUE,
+  current_level integer NOT NULL DEFAULT 1,
+  completed_levels text NOT NULL DEFAULT '',
+  score integer NOT NULL DEFAULT 0,
+  total_attempts integer NOT NULL DEFAULT 0,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS template_reviews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id varchar NOT NULL UNIQUE,
+  template_id varchar,
+  filename varchar NOT NULL,
+  status varchar NOT NULL DEFAULT 'queued',
+  stage varchar NOT NULL DEFAULT 'queued',
+  progress integer NOT NULL DEFAULT 0,
+  message varchar,
+  error varchar,
+  verdict varchar,
+  score integer NOT NULL DEFAULT 0,
+  findings jsonb,
+  reviewed_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);

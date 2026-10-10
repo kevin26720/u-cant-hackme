@@ -1,0 +1,283 @@
+// Package models defines the persistent entities. JSON tags keep the exact
+// snake_case wire format the Nest/TypeORM backend produced.
+package models
+
+import (
+	"time"
+
+	"ctf-platform/backend/internal/db"
+)
+
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+
+	LabRunning = "running"
+	LabStopped = "stopped"
+	LabExpired = "expired"
+	LabError   = "error"
+)
+
+type User struct {
+	ID             string    `db:"id" json:"id"`
+	Email          string    `db:"email" json:"email"`
+	PasswordHash   *string   `db:"password_hash" json:"-"`
+	LogtoID        *string   `db:"logto_id" json:"logto_id"`
+	AuthProvider   string    `db:"auth_provider" json:"auth_provider"`
+	GithubID       *string   `db:"github_id" json:"github_id"`
+	GithubUsername *string   `db:"github_username" json:"github_username"`
+	Role           string    `db:"role" json:"role"`
+	IsActive       bool      `db:"is_active" json:"is_active"`
+	BoxCredits     int       `db:"box_credits" json:"box_credits"`
+	CreatedAt      time.Time `db:"created_at" json:"created_at"`
+}
+
+// UserSummary is the safe projection returned by admin listings.
+type UserSummary struct {
+	ID        string    `db:"id" json:"id"`
+	Email     string    `db:"email" json:"email"`
+	Role      string    `db:"role" json:"role"`
+	IsActive  bool      `db:"is_active" json:"is_active"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
+}
+
+type ArtifactItem struct {
+	Name        string `json:"name"`
+	Size        int64  `json:"size"`
+	ContentType string `json:"content_type"`
+}
+
+type LabTemplate struct {
+	ID               string        `db:"id" json:"id"`
+	Name             string        `db:"name" json:"name"`
+	Description      *string       `db:"description" json:"description"`
+	DockerImage      string        `db:"docker_image" json:"docker_image"`
+	DockerContext    *string       `db:"docker_context" json:"docker_context"`
+	Difficulty       string        `db:"difficulty" json:"difficulty"`
+	MaxTimeMinutes   int           `db:"max_time_minutes" json:"max_time_minutes"`
+	CPULimit         float64       `db:"cpu_limit" json:"cpu_limit"`
+	MemoryLimit      string        `db:"memory_limit" json:"memory_limit"`
+	Ports            string        `db:"ports" json:"ports"`
+	IsActive         bool          `db:"is_active" json:"is_active"`
+	ChallengeType    string        `db:"challenge_type" json:"challenge_type"`
+	Category         string        `db:"category" json:"category"`
+	GeneratedBy      string        `db:"generated_by" json:"generated_by"`
+	DeliveryMode     string        `db:"delivery_mode" json:"delivery_mode"`
+	ArtifactPrefix   *string       `db:"artifact_prefix" json:"artifact_prefix,omitempty"`
+	ArtifactManifest db.JSONText   `db:"artifact_manifest" json:"artifact_manifest"`
+	SolutionMD       *string       `db:"solution_md" json:"solution_md"`
+	OSType           *string       `db:"os_type" json:"os_type"`
+	CVEReferences    db.StringList `db:"cve_references" json:"cve_references"`
+	Hints            db.StringList `db:"hints" json:"hints"`
+}
+
+// PublicFlag hides flag_hash.
+type PublicFlag struct {
+	ID         string `db:"id" json:"id"`
+	TemplateID string `db:"template_id" json:"template_id"`
+	Points     int    `db:"points" json:"points"`
+}
+
+// LabTemplateView is a template with its (hash-less) flags.
+type LabTemplateView struct {
+	LabTemplate
+	Flags []PublicFlag `json:"flags"`
+}
+
+type Flag struct {
+	ID         string `db:"id" json:"id"`
+	TemplateID string `db:"template_id" json:"template_id"`
+	FlagHash   string `db:"flag_hash" json:"flag_hash"`
+	Points     int    `db:"points" json:"points"`
+}
+
+type UserFlag struct {
+	ID          string    `db:"id" json:"id"`
+	UserID      string    `db:"user_id" json:"user_id"`
+	FlagID      string    `db:"flag_id" json:"flag_id"`
+	SubmittedAt time.Time `db:"submitted_at" json:"submitted_at"`
+}
+
+type LabInstance struct {
+	ID                string    `db:"id" json:"id"`
+	UserID            string    `db:"user_id" json:"user_id"`
+	TemplateID        string    `db:"template_id" json:"template_id"`
+	ContainerID       *string   `db:"container_id" json:"container_id"`
+	AttackerContainer *string   `db:"attacker_container_id" json:"attacker_container_id"`
+	NetworkID         *string   `db:"network_id" json:"network_id"`
+	VpnIP             *string   `db:"vpn_ip" json:"vpn_ip"`
+	HostPort          *int      `db:"host_port" json:"host_port"`
+	StartedAt         time.Time `db:"started_at" json:"started_at"`
+	ExpiresAt         time.Time `db:"expires_at" json:"expires_at"`
+	Status            string    `db:"status" json:"status"`
+}
+
+type UserLabUnlock struct {
+	ID         string    `db:"id" json:"id"`
+	UserID     string    `db:"user_id" json:"user_id"`
+	TemplateID string    `db:"template_id" json:"template_id"`
+	Source     string    `db:"source" json:"source"`
+	BoxType    *string   `db:"box_type" json:"box_type"`
+	CreatedAt  time.Time `db:"created_at" json:"created_at"`
+}
+
+type AuditLog struct {
+	ID        string      `db:"id" json:"id"`
+	UserID    *string     `db:"user_id" json:"user_id"`
+	Action    string      `db:"action" json:"action"`
+	Metadata  db.JSONText `db:"metadata" json:"metadata"`
+	Timestamp time.Time   `db:"timestamp" json:"timestamp"`
+}
+
+type MockPayment struct {
+	ID        string    `db:"id" json:"id"`
+	UserID    string    `db:"user_id" json:"user_id"`
+	PlanID    string    `db:"plan_id" json:"plan_id"`
+	AmountUSD string    `db:"amount_usd" json:"amount_usd"`
+	Credits   int       `db:"credits" json:"credits"`
+	Status    string    `db:"status" json:"status"`
+	Provider  string    `db:"provider" json:"provider"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
+}
+
+type BitacoraEntry struct {
+	ID               string        `db:"id" json:"id"`
+	UserID           string        `db:"user_id" json:"user_id"`
+	LabTemplateID    *string       `db:"lab_template_id" json:"lab_template_id"`
+	LabInstanceID    *string       `db:"lab_instance_id" json:"lab_instance_id"`
+	EntryType        string        `db:"entry_type" json:"entry_type"`
+	Title            string        `db:"title" json:"title"`
+	Content          string        `db:"content" json:"content"`
+	ToolsUsed        db.StringList `db:"tools_used" json:"tools_used"`
+	CommandsExecuted db.StringList `db:"commands_executed" json:"commands_executed"`
+	Phase            string        `db:"phase" json:"phase"`
+	Screenshots      db.StringList `db:"screenshots" json:"screenshots"`
+	CreatedAt        time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt        time.Time     `db:"updated_at" json:"updated_at"`
+	LabTemplate      *LabTemplate  `db:"-" json:"lab_template,omitempty"`
+}
+
+type CommunityTag struct {
+	ID        string    `db:"id" json:"id"`
+	Name      string    `db:"name" json:"name"`
+	Slug      string    `db:"slug" json:"slug"`
+	CreatedAt time.Time `db:"created_at" json:"created_at,omitempty"`
+}
+
+type TagRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+type AuthorRef struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+}
+
+type CommunityPost struct {
+	ID         string    `json:"id"`
+	AuthorID   string    `json:"author_id"`
+	Title      string    `json:"title"`
+	Content    string    `json:"content"`
+	IsPinned   bool      `json:"is_pinned"`
+	ViewsCount int       `json:"views_count"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	Author     AuthorRef `json:"author"`
+	Tags       []TagRef  `json:"tags"`
+}
+
+type CommunityComment struct {
+	ID        string    `json:"id"`
+	PostID    string    `json:"post_id"`
+	AuthorID  string    `json:"author_id"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Author    AuthorRef `json:"author"`
+}
+
+type Event struct {
+	ID          string     `db:"id" json:"id"`
+	Title       string     `db:"title" json:"title"`
+	Description *string    `db:"description" json:"description"`
+	Category    *string    `db:"category" json:"category"`
+	StartsAt    time.Time  `db:"starts_at" json:"starts_at"`
+	EndsAt      *time.Time `db:"ends_at" json:"ends_at"`
+	IsActive    bool       `db:"is_active" json:"is_active"`
+	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
+}
+
+type GenerationJob struct {
+	ID            string    `db:"id" json:"id"`
+	Category      string    `db:"category" json:"category"`
+	ChallengeType string    `db:"challenge_type" json:"challenge_type"`
+	Difficulty    string    `db:"difficulty" json:"difficulty"`
+	Status        string    `db:"status" json:"status"`
+	GeneratedSlug *string   `db:"generated_slug" json:"generated_slug"`
+	LLMPrompt     *string   `db:"llm_prompt" json:"llm_prompt"`
+	LLMResponse   *string   `db:"llm_response" json:"llm_response"`
+	CVEContext    *string   `db:"cve_context" json:"cve_context"`
+	Error         *string   `db:"error" json:"error"`
+	RetryCount    int       `db:"retry_count" json:"retry_count"`
+	CreatedAt     time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt     time.Time `db:"updated_at" json:"updated_at"`
+}
+
+type KothArena struct {
+	ID                      string     `db:"id" json:"id"`
+	Name                    string     `db:"name" json:"name"`
+	TemplateID              *string    `db:"template_id" json:"template_id"`
+	IsActive                bool       `db:"is_active" json:"is_active"`
+	ScoreIntervalSeconds    int        `db:"score_interval_seconds" json:"score_interval_seconds"`
+	PointsPerInterval       int        `db:"points_per_interval" json:"points_per_interval"`
+	CurrentControllerUserID *string    `db:"current_controller_user_id" json:"current_controller_user_id"`
+	ControllerSince         *time.Time `db:"controller_since" json:"controller_since"`
+	CreatedAt               time.Time  `db:"created_at" json:"created_at"`
+	UpdatedAt               time.Time  `db:"updated_at" json:"updated_at"`
+}
+
+type KothParticipant struct {
+	ID             string     `db:"id" json:"id"`
+	ArenaID        string     `db:"arena_id" json:"arena_id"`
+	UserID         string     `db:"user_id" json:"user_id"`
+	FlagVerifiedAt *time.Time `db:"flag_verified_at" json:"flag_verified_at"`
+}
+
+type KothScore struct {
+	ID          string    `db:"id" json:"id"`
+	ArenaID     string    `db:"arena_id" json:"arena_id"`
+	UserID      string    `db:"user_id" json:"user_id"`
+	TotalPoints int       `db:"total_points" json:"total_points"`
+	HoldSeconds int       `db:"hold_seconds" json:"hold_seconds"`
+	UpdatedAt   time.Time `db:"updated_at" json:"updated_at"`
+}
+
+type PromptProgress struct {
+	ID              string        `db:"id" json:"id"`
+	UserID          string        `db:"user_id" json:"user_id"`
+	CurrentLevel    int           `db:"current_level" json:"current_level"`
+	CompletedLevels db.StringList `db:"completed_levels" json:"completed_levels"`
+	Score           int           `db:"score" json:"score"`
+	TotalAttempts   int           `db:"total_attempts" json:"total_attempts"`
+	CreatedAt       time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt       time.Time     `db:"updated_at" json:"updated_at"`
+}
+
+type TemplateReview struct {
+	ID         string      `db:"id" json:"id"`
+	JobID      string      `db:"job_id" json:"job_id"`
+	TemplateID *string     `db:"template_id" json:"template_id"`
+	Filename   string      `db:"filename" json:"filename"`
+	Status     string      `db:"status" json:"status"`
+	Stage      string      `db:"stage" json:"stage"`
+	Progress   int         `db:"progress" json:"progress"`
+	Message    *string     `db:"message" json:"message"`
+	Error      *string     `db:"error" json:"error"`
+	Verdict    *string     `db:"verdict" json:"verdict"`
+	Score      int         `db:"score" json:"score"`
+	Findings   db.JSONText `db:"findings" json:"findings"`
+	ReviewedAt time.Time   `db:"reviewed_at" json:"reviewed_at"`
+	UpdatedAt  time.Time   `db:"updated_at" json:"updated_at"`
+}

@@ -1,0 +1,235 @@
+// CTF Platform API
+//
+//	@title			CTF Platform API
+//	@version		1.0
+//	@description	API de la plataforma CTF: autenticación, laboratorios, flags, KotH, eventos, comunidad, ranking, generador de retos con IA, VPN y administración. Todas las rutas llevan el prefijo /api. Las rutas protegidas requieren un JWT (botón Authorize: "Bearer <token>").
+//	@BasePath		/api
+//
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@description				JWT en formato "Bearer <token>"
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"github.com/swaggo/swag"
+
+	"ctf-platform/backend/internal/admin"
+	"ctf-platform/backend/internal/auth"
+	"ctf-platform/backend/internal/bitacora"
+	"ctf-platform/backend/internal/community"
+	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/events"
+	"ctf-platform/backend/internal/flags"
+	"ctf-platform/backend/internal/generator"
+	"ctf-platform/backend/internal/koth"
+	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/llm"
+	"ctf-platform/backend/internal/logto"
+	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/news"
+	"ctf-platform/backend/internal/payments"
+	"ctf-platform/backend/internal/promptinj"
+	"ctf-platform/backend/internal/ranking"
+	"ctf-platform/backend/internal/review"
+	"ctf-platform/backend/internal/scanner"
+	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/vpn"
+	"ctf-platform/backend/internal/ws"
+
+	_ "ctf-platform/backend/docs"
+)
+
+func main() {
+	time.Local = time.UTC // timestamptz values render in UTC, like the Node service
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg := config.Load()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// ----- infrastructure -----
+	database, err := db.Open(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer database.Close()
+
+	dk, err := docker.New(cfg.DockerHost)
+	if err != nil {
+		return err
+	}
+	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL)
+	logtoSvc := logto.New(cfg)
+	minio, err := storage.New(cfg)
+	if err != nil {
+		return err
+	}
+	if err := minio.EnsureBucket(ctx); err != nil {
+		slog.Warn("MinIO bucket check failed (artifact challenges unavailable until MinIO is up)", "err", err)
+	}
+	llmClient, err := llm.New(cfg)
+	if err != nil {
+		return err
+	}
+
+	// ----- services -----
+	authSvc := auth.NewService(database, cfg, vpnSvc, logtoSvc)
+	bitacoraSvc := bitacora.NewService(database)
+	flagsSvc := flags.NewService(database, bitacoraSvc)
+	labsSvc := labs.NewService(database, dk, vpnSvc, minio)
+	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio)
+	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc)
+	kothSvc := koth.NewService(database)
+	newsSvc := news.NewService()
+	cveSvc := generator.NewCveService()
+	genSvc := generator.NewService(database, llmClient, cveSvc, cfg)
+	progressSvc := promptinj.NewService(database)
+	scan := scanner.New(database, cfg.LabsPath)
+
+	if err := auth.BootstrapAdmin(ctx, database, cfg, logtoSvc); err != nil {
+		slog.Error("admin bootstrap failed", "err", err)
+	}
+	if err := scan.Sync(ctx); err != nil {
+		slog.Error("lab scan failed", "err", err)
+	}
+
+	// ----- HTTP -----
+	required := authSvc.Required
+	adminOnly := auth.Role(models.RoleAdmin)
+
+	root := chi.NewRouter()
+	root.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer, requestLogger, securityHeaders)
+
+	wsServer := ws.NewServer(cfg, database, authSvc, dk, llmClient, progressSvc)
+	defer wsServer.Close()
+	root.Handle("/socket.io/*", wsServer.Handler())
+	root.Handle("/socket.io", wsServer.Handler())
+
+	root.Route("/api", func(r chi.Router) {
+		r.Use(cors.Handler(cors.Options{
+			AllowOriginFunc: func(_ *http.Request, origin string) bool {
+				if len(cfg.CORSOrigins) == 0 {
+					return true
+				}
+				for _, o := range cfg.CORSOrigins {
+					if o == origin {
+						return true
+					}
+				}
+				return false
+			},
+			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
+			AllowCredentials: true,
+			MaxAge:           300,
+		}))
+		r.Get("/docs-json", func(w http.ResponseWriter, req *http.Request) {
+			doc, err := swag.ReadDoc()
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(doc))
+		})
+		r.Get("/docs", func(w http.ResponseWriter, req *http.Request) {
+			http.Redirect(w, req, "/api/docs/index.html", http.StatusFound)
+		})
+		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
+
+		r.Route("/auth", auth.NewHandler(authSvc, cfg).Routes)
+		r.Route("/labs", labs.NewHandler(labsSvc, required).Routes)
+		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
+		r.Route("/ranking", ranking.NewHandler(database).Routes)
+		r.Route("/bitacora", func(br chi.Router) {
+			br.Use(required)
+			bitacora.NewHandler(bitacoraSvc).Routes(br)
+		})
+		r.Route("/koth", koth.NewHandler(kothSvc, required, adminOnly).Routes)
+		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
+		r.Route("/news", news.NewHandler(newsSvc, required, adminOnly).Routes)
+		r.Route("/events", events.NewHandler(database, required, adminOnly).Routes)
+		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
+		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
+		r.Route("/admin", func(ar chi.Router) {
+			ar.Use(required, adminOnly)
+			admin.NewHandler(adminSvc, labsSvc, reviewSvc).Routes(ar)
+			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
+		})
+	})
+
+	srv := &http.Server{
+		Addr: ":" + cfg.Port, Handler: root,
+		ReadHeaderTimeout: 15 * time.Second,
+	}
+
+	// ----- background jobs -----
+	go labsSvc.RunExpirer(ctx)
+	go kothSvc.Run(ctx)
+	go newsSvc.Run(ctx)
+	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {
+		slog.Error("invalid AUTO_GENERATE_CRON", "err", err)
+	} else if c != nil {
+		defer c.Stop()
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("CTF API listening", "addr", srv.Addr, "docs", "/api/docs")
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+	}()
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return srv.Shutdown(shutdown)
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Strict-Transport-Security", "max-age=15552000; includeSubDomains")
+		h.Set("X-DNS-Prefetch-Control", "off")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func requestLogger(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		next.ServeHTTP(ww, r)
+		slog.Info("http", "method", r.Method, "path", r.URL.Path, "status", ww.Status(), "ms", time.Since(start).Milliseconds())
+	})
+}

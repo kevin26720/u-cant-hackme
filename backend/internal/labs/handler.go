@@ -1,0 +1,290 @@
+package labs
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
+)
+
+// swag resolves doc-comment types through this reference.
+var _ models.LabTemplateView
+
+func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
+
+type StartRequest struct {
+	TemplateID string `json:"templateId" validate:"required,uuid" example:"7d1c0b1e-0000-0000-0000-000000000000"`
+}
+
+type OpenCrateRequest struct {
+	Type string `json:"type" validate:"omitempty,oneof=bronze silver elite" enums:"bronze,silver,elite" example:"bronze"`
+}
+
+type Handler struct {
+	svc  *Service
+	auth func(http.Handler) http.Handler
+}
+
+func NewHandler(s *Service, auth func(http.Handler) http.Handler) *Handler {
+	return &Handler{svc: s, auth: auth}
+}
+
+func (h *Handler) Routes(r chi.Router) {
+	r.Get("/templates", httpx.H(h.templates))
+	r.With(h.auth).Get("/templates/unlocks", httpx.H(h.unlocks))
+	r.Get("/templates/{id}", httpx.H(h.template))
+	r.With(h.auth).Get("/templates/{id}/artifacts/{index}", httpx.H(h.artifact))
+	r.With(h.auth).Get("/crates/status", httpx.H(h.crateStatus))
+	r.With(h.auth).Post("/crates/open", httpx.H(h.openCrate))
+	r.With(h.auth).Post("/start", httpx.H(h.start))
+	r.With(h.auth).Get("/active", httpx.H(h.active))
+	r.With(h.auth).Post("/stop/{id}", httpx.H(h.stop))
+	r.With(h.auth).Get("/{id}/logs", httpx.H(h.logs))
+}
+
+// templates godoc
+//
+//	@Summary	Listar plantillas de laboratorio activas (público)
+//	@Tags		Labs
+//	@Produce	json
+//	@Success	200	{array}	models.LabTemplateView
+//	@Router		/labs/templates [get]
+func (h *Handler) templates(w http.ResponseWriter, r *http.Request) error {
+	t, err := h.svc.Templates(r.Context())
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, t)
+}
+
+// unlocks godoc
+//
+//	@Summary	Listar plantillas con su estado de desbloqueo para el usuario
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	TemplateUnlock
+//	@Router		/labs/templates/unlocks [get]
+func (h *Handler) unlocks(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	t, err := h.svc.TemplatesWithUnlocks(r.Context(), u.ID, u.Role)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, t)
+}
+
+// template godoc
+//
+//	@Summary	Obtener una plantilla por ID (público)
+//	@Tags		Labs
+//	@Produce	json
+//	@Param		id	path		string	true	"ID de la plantilla"
+//	@Success	200	{object}	models.LabTemplateView
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/labs/templates/{id} [get]
+func (h *Handler) template(w http.ResponseWriter, r *http.Request) error {
+	t, err := h.svc.Template(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, t)
+}
+
+// artifact godoc
+//
+//	@Summary	Descargar un artefacto de la plantilla por índice
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	octet-stream
+//	@Param		id		path		string	true	"ID de la plantilla"
+//	@Param		index	path		int		true	"Índice del archivo en el manifiesto"
+//	@Success	200		{file}		binary
+//	@Failure	404		{object}	httpx.ErrorBody
+//	@Router		/labs/templates/{id}/artifacts/{index} [get]
+func (h *Handler) artifact(w http.ResponseWriter, r *http.Request) error {
+	idx, err := strconv.Atoi(chi.URLParam(r, "index"))
+	if err != nil {
+		return httpx.NotFound("Archivo del reto no encontrado")
+	}
+	a, err := h.svc.Artifact(r.Context(), chi.URLParam(r, "id"), idx)
+	if err != nil {
+		return err
+	}
+	ct := a.ContentType
+	if ct == "" {
+		ct = "application/octet-stream"
+	}
+	name := a.Name
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		name = name[i+1:]
+	}
+	if name == "" {
+		name = "challenge-file"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Content-Length", strconv.Itoa(len(a.Data)))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", url.PathEscape(name)))
+	_, _ = w.Write(a.Data)
+	return nil
+}
+
+// crateStatus godoc
+//
+//	@Summary	Estado de los cofres (crates) del usuario
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{object}	CrateStatus
+//	@Router		/labs/crates/status [get]
+func (h *Handler) crateStatus(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	s, err := h.svc.CrateStatus(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, s)
+}
+
+// openCrate godoc
+//
+//	@Summary	Abrir un cofre (bronze por defecto) para desbloquear un laboratorio
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		OpenCrateRequest	false	"Tipo de caja"
+//	@Success	201		{object}	OpenCrateResponse
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Router		/labs/crates/open [post]
+func (h *Handler) openCrate(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var req OpenCrateRequest
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(r, &req); err != nil {
+			return err
+		}
+	}
+	res, err := h.svc.OpenCrate(r.Context(), u.ID, req.Type)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, res)
+}
+
+// start godoc
+//
+//	@Summary	Iniciar una instancia de laboratorio
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		StartRequest	true	"Plantilla a desplegar"
+//	@Success	201		{object}	models.LabInstance
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Failure	403		{object}	httpx.ErrorBody
+//	@Router		/labs/start [post]
+func (h *Handler) start(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var req StartRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	inst, err := h.svc.StartLab(r.Context(), u.ID, req.TemplateID, u.Role)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, inst)
+}
+
+// active godoc
+//
+//	@Summary	Obtener la instancia de laboratorio activa del usuario (o null)
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{object}	InstanceWithTemplate
+//	@Router		/labs/active [get]
+func (h *Handler) active(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	inst, err := h.svc.Active(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	if inst == nil {
+		return httpx.OK(w, nil)
+	}
+	return httpx.OK(w, inst)
+}
+
+// stop godoc
+//
+//	@Summary	Detener una instancia de laboratorio
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id	path		string	true	"ID de la instancia"
+//	@Success	201	{object}	map[string]string
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/labs/stop/{id} [post]
+func (h *Handler) stop(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	if err := h.svc.Stop(r.Context(), u.ID, chi.URLParam(r, "id")); err != nil {
+		return err
+	}
+	return httpx.Created(w, map[string]string{"message": "Lab stopped"})
+}
+
+// logs godoc
+//
+//	@Summary	Obtener las últimas N líneas de logs del contenedor (solo el dueño)
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id		path		string	true	"ID de la instancia"
+//	@Param		tail	query		int		false	"Número de líneas"	default(200)
+//	@Success	200		{object}	LogsResponse
+//	@Failure	404		{object}	httpx.ErrorBody
+//	@Router		/labs/{id}/logs [get]
+func (h *Handler) logs(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	tail := 200
+	if v := r.URL.Query().Get("tail"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			tail = n
+		}
+	}
+	res, err := h.svc.Logs(r.Context(), u.ID, chi.URLParam(r, "id"), tail)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}

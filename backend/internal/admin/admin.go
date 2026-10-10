@@ -1,0 +1,689 @@
+// Package admin exposes the administrative API: templates, machine uploads,
+// challenge review, instances, users, flags and audit logs.
+package admin
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jmoiron/sqlx"
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
+
+	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/flags"
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/review"
+	"ctf-platform/backend/internal/vpn"
+)
+
+// CreateTemplateRequest is the body of POST /admin/templates.
+type CreateTemplateRequest struct {
+	Name           string   `json:"name" validate:"required" example:"Basic Web Challenge"`
+	Description    *string  `json:"description" example:"Reto web vulnerable a SQL injection"`
+	DockerImage    string   `json:"docker_image" validate:"required" example:"ctf/basic-web:latest"`
+	DockerContext  *string  `json:"docker_context" example:"basic-web"`
+	Difficulty     string   `json:"difficulty" validate:"required,oneof=easy medium hard insane" enums:"easy,medium,hard,insane" example:"easy"`
+	MaxTimeMinutes int      `json:"max_time_minutes" validate:"required,min=5,max=480" example:"60"`
+	CPULimit       *float64 `json:"cpu_limit" validate:"omitempty,min=0.1,max=4" example:"0.5"`
+	MemoryLimit    *string  `json:"memory_limit" example:"256m"`
+	Category       *string  `json:"category" example:"web"`
+	DeliveryMode   *string  `json:"delivery_mode" example:"container"`
+	Ports          *string  `json:"ports" example:"80"`
+}
+
+type CreateFlagRequest struct {
+	TemplateID string `json:"templateId" validate:"required,uuid"`
+	Flag       string `json:"flag" validate:"required" example:"CTF{my_secret_flag}"`
+	Points     int    `json:"points" validate:"required,min=1" example:"100"`
+}
+
+type Service struct {
+	db    *sqlx.DB
+	cfg   *config.Config
+	labs  *labs.Service
+	flags *flags.Service
+	vpn   *vpn.Service
+}
+
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, vpn: v}
+}
+
+func (s *Service) CreateTemplate(ctx context.Context, r CreateTemplateRequest) (*models.LabTemplate, error) {
+	in := labs.TemplateInput{
+		Name: r.Name, Description: r.Description, DockerImage: r.DockerImage, DockerContext: r.DockerContext,
+		Difficulty: r.Difficulty, MaxTimeMinutes: r.MaxTimeMinutes,
+	}
+	if r.CPULimit != nil {
+		in.CPULimit = *r.CPULimit
+	}
+	if r.MemoryLimit != nil {
+		in.MemoryLimit = *r.MemoryLimit
+	}
+	if r.Category != nil {
+		in.Category = *r.Category
+	}
+	if r.DeliveryMode != nil {
+		in.DeliveryMode = *r.DeliveryMode
+	}
+	if r.Ports != nil {
+		in.Ports = *r.Ports
+	}
+	return s.labs.CreateTemplate(ctx, in)
+}
+
+type UploadedFile struct {
+	Name   string
+	Header *multipart.FileHeader
+}
+
+type UploadMachineRequest struct {
+	Name           string
+	Difficulty     string
+	MaxTimeMinutes *int
+	CPULimit       *float64
+	MemoryLimit    string
+	ContextSlug    string
+	Ports          string
+}
+
+type UploadMachineResponse struct {
+	Message      string              `json:"message"`
+	Template     *models.LabTemplate `json:"template"`
+	ContextPath  string              `json:"contextPath"`
+	FilesWritten int                 `json:"filesWritten"`
+}
+
+var slugClean = regexp.MustCompile(`[^a-z0-9\s-]`)
+var slugSpaces = regexp.MustCompile(`\s+`)
+var slugDashes = regexp.MustCompile(`-+`)
+
+func toSlug(in string) string {
+	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+	s, _, _ := transform.String(t, strings.ToLower(in))
+	s = slugClean.ReplaceAllString(s, "")
+	s = slugSpaces.ReplaceAllString(strings.TrimSpace(s), "-")
+	s = slugDashes.ReplaceAllString(s, "-")
+	if len(s) > 50 {
+		s = s[:50]
+	}
+	if s == "" {
+		return fmt.Sprintf("machine-%d", time.Now().UnixMilli())
+	}
+	return s
+}
+
+func sanitizeRelative(in string) (string, error) {
+	n := strings.TrimLeft(strings.ReplaceAll(in, "\\", "/"), "/")
+	if n == "" {
+		return "", nil
+	}
+	if strings.Contains(n, "..") {
+		return "", httpx.BadRequest("Invalid path segment in file: " + in)
+	}
+	return n, nil
+}
+
+func uniqueSlug(root, slug string) string {
+	candidate, i := slug, 1
+	for {
+		if _, err := os.Stat(filepath.Join(root, candidate)); err != nil {
+			return candidate
+		}
+		candidate = fmt.Sprintf("%s-%d", slug, i)
+		i++
+	}
+}
+
+func readHeader(h *multipart.FileHeader) ([]byte, error) {
+	f, err := h.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
+
+func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, dockerfile *multipart.FileHeader, machine []*multipart.FileHeader) (*UploadMachineResponse, error) {
+	if dockerfile == nil {
+		return nil, httpx.BadRequest("Dockerfile is required")
+	}
+	base := req.ContextSlug
+	if base == "" {
+		base = req.Name
+	}
+	slug := uniqueSlug(s.cfg.LabsPath, toSlug(base))
+	dir := filepath.Join(s.cfg.LabsPath, slug)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	data, err := readHeader(dockerfile)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Dockerfile"), data, 0o644); err != nil {
+		return nil, err
+	}
+	absDir, _ := filepath.Abs(dir)
+	for _, fh := range machine {
+		name := fh.Filename
+		rel, err := sanitizeRelative(name)
+		if err != nil {
+			return nil, err
+		}
+		if rel == "" {
+			continue
+		}
+		target := filepath.Join(absDir, filepath.FromSlash(rel))
+		if !strings.HasPrefix(target, absDir+string(os.PathSeparator)) {
+			return nil, httpx.BadRequest("Invalid file path: " + name)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return nil, err
+		}
+		b, err := readHeader(fh)
+		if err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(target, b, 0o644); err != nil {
+			return nil, err
+		}
+	}
+	diff := req.Difficulty
+	if diff == "" {
+		diff = "medium"
+	}
+	mt := 60
+	if req.MaxTimeMinutes != nil {
+		mt = *req.MaxTimeMinutes
+	}
+	cpu := 0.5
+	if req.CPULimit != nil {
+		cpu = *req.CPULimit
+	}
+	mem := req.MemoryLimit
+	if mem == "" {
+		mem = "256m"
+	}
+	ports := req.Ports
+	if ports == "" {
+		ports = "80"
+	}
+	t, err := s.labs.CreateTemplate(ctx, labs.TemplateInput{
+		Name: req.Name, DockerImage: slug, DockerContext: &slug, Difficulty: diff, MaxTimeMinutes: mt,
+		CPULimit: cpu, MemoryLimit: mem, Ports: ports,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &UploadMachineResponse{Message: "Machine template uploaded successfully.", Template: t, ContextPath: slug, FilesWritten: len(machine) + 1}, nil
+}
+
+func (s *Service) Users(ctx context.Context) ([]models.UserSummary, error) {
+	users := []models.UserSummary{}
+	err := s.db.SelectContext(ctx, &users, `SELECT id, email, role, is_active, created_at FROM users ORDER BY created_at DESC`)
+	return users, err
+}
+
+type ToggleResponse struct {
+	ID       string `json:"id"`
+	IsActive bool   `json:"is_active"`
+}
+
+func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, error) {
+	var res ToggleResponse
+	err := s.db.GetContext(ctx, &res, `UPDATE users SET is_active = NOT is_active WHERE id::text = $1 RETURNING id, is_active`, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, httpx.NotFound("User not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !res.IsActive {
+		go func(uid string) {
+			c, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			s.vpn.RevokeCert(c, uid)
+		}(res.ID)
+	}
+	return &res, nil
+}
+
+type AuditEntry struct {
+	models.AuditLog
+	User *models.UserSummary `json:"user"`
+}
+
+func (s *Service) Audit(ctx context.Context, limit int) ([]AuditEntry, error) {
+	var logs []models.AuditLog
+	if err := s.db.SelectContext(ctx, &logs, `SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT $1`, limit); err != nil {
+		return nil, err
+	}
+	out := make([]AuditEntry, 0, len(logs))
+	for _, l := range logs {
+		e := AuditEntry{AuditLog: l}
+		if l.UserID != nil {
+			var u models.UserSummary
+			if err := s.db.GetContext(ctx, &u, `SELECT id, email, role, is_active, created_at FROM users WHERE id::text = $1`, *l.UserID); err == nil {
+				e.User = &u
+			}
+		}
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+// ----- HTTP -----
+
+type Handler struct {
+	svc    *Service
+	labs   *labs.Service
+	review *review.Service
+}
+
+func NewHandler(s *Service, l *labs.Service, r *review.Service) *Handler {
+	return &Handler{svc: s, labs: l, review: r}
+}
+
+func (h *Handler) Routes(r chi.Router) {
+	r.Post("/templates", httpx.H(h.createTemplate))
+	r.Post("/templates/review", httpx.H(h.submitReview))
+	r.Post("/templates/review/metadata", httpx.H(h.inferMetadata))
+	r.Get("/templates/review/{jobId}", httpx.H(h.reviewStatus))
+	r.Post("/templates/upload-machine", httpx.H(h.uploadMachine))
+	r.Patch("/templates/{id}", httpx.H(h.updateTemplate))
+	r.Get("/instances", httpx.H(h.instances))
+	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
+	r.Get("/users", httpx.H(h.users))
+	r.Patch("/users/{id}/toggle-active", httpx.H(h.toggleUser))
+	r.Post("/flags", httpx.H(h.createFlag))
+	r.Get("/audit", httpx.H(h.audit))
+}
+
+// createTemplate godoc
+//
+//	@Summary	Crear una plantilla de laboratorio
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		CreateTemplateRequest	true	"Plantilla"
+//	@Success	201		{object}	models.LabTemplate
+//	@Failure	403		{object}	httpx.ErrorBody
+//	@Router		/admin/templates [post]
+func (h *Handler) createTemplate(w http.ResponseWriter, r *http.Request) error {
+	var req CreateTemplateRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	t, err := h.svc.CreateTemplate(r.Context(), req)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, t)
+}
+
+func formStr(r *http.Request, k string) string { return strings.TrimSpace(r.FormValue(k)) }
+
+func parseReviewForm(r *http.Request) (review.Request, []review.File, error) {
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		return review.Request{}, nil, httpx.BadRequest("Se esperaba multipart/form-data")
+	}
+	var msgs []string
+	req := review.Request{
+		Name: formStr(r, "name"), DockerImage: formStr(r, "docker_image"), Difficulty: formStr(r, "difficulty"),
+		MemoryLimit: formStr(r, "memory_limit"), Category: formStr(r, "category"),
+		DeliveryMode: formStr(r, "delivery_mode"), Ports: formStr(r, "ports"), Flag: formStr(r, "flag"),
+	}
+	if v := formStr(r, "description"); v != "" {
+		req.Description = &v
+	}
+	if v := formStr(r, "docker_context"); v != "" {
+		req.DockerContext = &v
+	}
+	if req.Name == "" {
+		msgs = append(msgs, "name should not be empty")
+	}
+	switch req.Difficulty {
+	case "easy", "medium", "hard", "insane":
+	default:
+		msgs = append(msgs, "difficulty must be one of the following values: easy, medium, hard, insane")
+	}
+	mt, err := strconv.Atoi(formStr(r, "max_time_minutes"))
+	if err != nil || mt < 5 || mt > 480 {
+		msgs = append(msgs, "max_time_minutes must be a number between 5 and 480")
+	}
+	req.MaxTimeMinutes = mt
+	if v := formStr(r, "cpu_limit"); v != "" {
+		c, err := strconv.ParseFloat(v, 64)
+		if err != nil || c < 0.1 || c > 4 {
+			msgs = append(msgs, "cpu_limit must be a number between 0.1 and 4")
+		}
+		req.CPULimit = c
+	}
+	if len(req.Flag) < 6 {
+		msgs = append(msgs, "flag must be longer than or equal to 6 characters")
+	}
+	pts, err := strconv.Atoi(formStr(r, "points"))
+	if err != nil || pts < 1 || pts > 10000 {
+		msgs = append(msgs, "points must be a number between 1 and 10000")
+	}
+	req.Points = pts
+	if len(msgs) > 0 {
+		return req, nil, &httpx.Error{Status: 400, Message: msgs}
+	}
+	files, err := collectFiles(r, "files")
+	return req, files, err
+}
+
+func collectFiles(r *http.Request, field string) ([]review.File, error) {
+	var files []review.File
+	if r.MultipartForm == nil {
+		return files, nil
+	}
+	for _, fh := range r.MultipartForm.File[field] {
+		data, err := readHeader(fh)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, review.File{Name: fh.Filename, MimeType: fh.Header.Get("Content-Type"), Data: data})
+	}
+	return files, nil
+}
+
+// submitReview godoc
+//
+//	@Summary		Enviar plantilla al pipeline de revisión con IA (DeepSeek); responde 202
+//	@Description	Ruta el envío por RabbitMQ → review-worker → DeepSeek. Solo crea la plantilla si el veredicto es "valid".
+//	@Tags			Admin
+//	@Security		BearerAuth
+//	@Accept			multipart/form-data
+//	@Produce		json
+//	@Param			name				formData	string	true	"Nombre"
+//	@Param			description			formData	string	false	"Descripción"
+//	@Param			docker_image		formData	string	false	"Imagen Docker"
+//	@Param			difficulty			formData	string	true	"Dificultad"	Enums(easy, medium, hard, insane)
+//	@Param			max_time_minutes	formData	int		true	"Tiempo máximo (5-480)"
+//	@Param			cpu_limit			formData	number	false	"CPU (0.1-4)"
+//	@Param			memory_limit		formData	string	false	"Memoria, p.ej. 256m"
+//	@Param			category			formData	string	false	"Categoría"
+//	@Param			delivery_mode		formData	string	false	"container | download"
+//	@Param			ports				formData	string	false	"Puertos separados por coma"
+//	@Param			flag				formData	string	true	"Flag del reto"
+//	@Param			points				formData	int		true	"Puntos (1-10000)"
+//	@Param			files				formData	file	true	"Archivos del reto (o un .zip)"
+//	@Success		202					{object}	review.SubmitResponse
+//	@Router			/admin/templates/review [post]
+func (h *Handler) submitReview(w http.ResponseWriter, r *http.Request) error {
+	req, files, err := parseReviewForm(r)
+	if err != nil {
+		return err
+	}
+	res, err := h.review.Submit(r.Context(), req, files)
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusAccepted, res)
+	return nil
+}
+
+// inferMetadata godoc
+//
+//	@Summary	Inferir metadatos de una plantilla a partir de los archivos subidos
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		files	formData	file	true	"Archivos del reto (o un .zip)"
+//	@Success	201		{object}	map[string]interface{}
+//	@Router		/admin/templates/review/metadata [post]
+func (h *Handler) inferMetadata(w http.ResponseWriter, r *http.Request) error {
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		return httpx.BadRequest("Se esperaba multipart/form-data")
+	}
+	files, err := collectFiles(r, "files")
+	if err != nil {
+		return err
+	}
+	res, err := h.review.InferMetadata(r.Context(), files)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, res)
+}
+
+// reviewStatus godoc
+//
+//	@Summary	Consultar el estado de un trabajo de revisión
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		jobId	path		string	true	"ID del trabajo"
+//	@Success	200		{object}	models.TemplateReview
+//	@Failure	404		{object}	httpx.ErrorBody
+//	@Router		/admin/templates/review/{jobId} [get]
+func (h *Handler) reviewStatus(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.review.Status(r.Context(), chi.URLParam(r, "jobId"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// uploadMachine godoc
+//
+//	@Summary	Subir una plantilla de máquina (Dockerfile + archivos)
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		name				formData	string	true	"Nombre"
+//	@Param		difficulty			formData	string	false	"Dificultad"	Enums(easy, medium, hard, insane)
+//	@Param		max_time_minutes	formData	number	false	"Tiempo máximo (5-480)"
+//	@Param		cpu_limit			formData	number	false	"CPU (0.1-4)"
+//	@Param		memory_limit		formData	string	false	"Memoria, p.ej. 256m"
+//	@Param		context_slug		formData	string	false	"Slug del contexto"
+//	@Param		ports				formData	string	false	"Puertos"
+//	@Param		dockerfile			formData	file	true	"Dockerfile"
+//	@Param		machineFiles		formData	file	false	"Archivos adicionales"
+//	@Success	201					{object}	UploadMachineResponse
+//	@Router		/admin/templates/upload-machine [post]
+func (h *Handler) uploadMachine(w http.ResponseWriter, r *http.Request) error {
+	if err := r.ParseMultipartForm(64 << 20); err != nil {
+		return httpx.BadRequest("Se esperaba multipart/form-data")
+	}
+	var msgs []string
+	req := UploadMachineRequest{
+		Name: formStr(r, "name"), Difficulty: formStr(r, "difficulty"), MemoryLimit: formStr(r, "memory_limit"),
+		ContextSlug: formStr(r, "context_slug"), Ports: formStr(r, "ports"),
+	}
+	if req.Name == "" {
+		msgs = append(msgs, "name should not be empty")
+	}
+	switch req.Difficulty {
+	case "", "easy", "medium", "hard", "insane":
+	default:
+		msgs = append(msgs, "difficulty must be one of the following values: easy, medium, hard, insane")
+	}
+	if v := formStr(r, "max_time_minutes"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 5 || n > 480 {
+			msgs = append(msgs, "max_time_minutes must be a number between 5 and 480")
+		} else {
+			req.MaxTimeMinutes = &n
+		}
+	}
+	if v := formStr(r, "cpu_limit"); v != "" {
+		c, err := strconv.ParseFloat(v, 64)
+		if err != nil || c < 0.1 || c > 4 {
+			msgs = append(msgs, "cpu_limit must be a number between 0.1 and 4")
+		} else {
+			req.CPULimit = &c
+		}
+	}
+	if len(msgs) > 0 {
+		return &httpx.Error{Status: 400, Message: msgs}
+	}
+	var df *multipart.FileHeader
+	if hs := r.MultipartForm.File["dockerfile"]; len(hs) > 0 {
+		df = hs[0]
+	}
+	res, err := h.svc.UploadMachine(r.Context(), req, df, r.MultipartForm.File["machineFiles"])
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, res)
+}
+
+// updateTemplate godoc
+//
+//	@Summary	Actualizar parcialmente una plantilla
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string				true	"ID de la plantilla"
+//	@Param		body	body		labs.TemplatePatch	true	"Campos a actualizar"
+//	@Success	200		{object}	models.LabTemplate
+//	@Failure	404		{object}	httpx.ErrorBody
+//	@Router		/admin/templates/{id} [patch]
+func (h *Handler) updateTemplate(w http.ResponseWriter, r *http.Request) error {
+	var p labs.TemplatePatch
+	if err := httpx.DecodeLoose(r, &p); err != nil {
+		return err
+	}
+	t, err := h.labs.UpdateTemplate(r.Context(), chi.URLParam(r, "id"), p)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, t)
+}
+
+// instances godoc
+//
+//	@Summary	Listar instancias activas de todos los usuarios
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	labs.InstanceWithRelations
+//	@Router		/admin/instances [get]
+func (h *Handler) instances(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.labs.AllActive(r.Context())
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// destroyInstance godoc
+//
+//	@Summary	Forzar la destrucción de una instancia
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id	path		string	true	"ID de la instancia"
+//	@Success	200	{object}	map[string]string
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/admin/instances/{id} [delete]
+func (h *Handler) destroyInstance(w http.ResponseWriter, r *http.Request) error {
+	if err := h.labs.ForceDestroy(r.Context(), chi.URLParam(r, "id")); err != nil {
+		return err
+	}
+	return httpx.OK(w, map[string]string{"message": "Instance destroyed"})
+}
+
+// users godoc
+//
+//	@Summary	Listar usuarios
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	models.UserSummary
+//	@Router		/admin/users [get]
+func (h *Handler) users(w http.ResponseWriter, r *http.Request) error {
+	u, err := h.svc.Users(r.Context())
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, u)
+}
+
+// toggleUser godoc
+//
+//	@Summary	Activar/desactivar un usuario (al desactivar se revoca su certificado VPN)
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id	path		string	true	"ID del usuario"
+//	@Success	200	{object}	ToggleResponse
+//	@Failure	404	{object}	httpx.ErrorBody
+//	@Router		/admin/users/{id}/toggle-active [patch]
+func (h *Handler) toggleUser(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.svc.ToggleUser(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// createFlag godoc
+//
+//	@Summary	Crear una flag para una plantilla
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		CreateFlagRequest	true	"Flag"
+//	@Success	201		{object}	models.Flag
+//	@Router		/admin/flags [post]
+func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
+	var req CreateFlagRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	f, err := h.svc.flags.Create(r.Context(), req.TemplateID, req.Flag, req.Points)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, f)
+}
+
+// audit godoc
+//
+//	@Summary	Consultar los registros de auditoría (últimos 100)
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	AuditEntry
+//	@Router		/admin/audit [get]
+func (h *Handler) audit(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.svc.Audit(r.Context(), 100)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+var (
+	_ = db.StringList{}
+	_ = slog.Info
+)

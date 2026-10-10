@@ -1,0 +1,188 @@
+// Package scanner syncs lab templates from the ctf.* LABELs in /labs/*/Dockerfile.
+package scanner
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/jmoiron/sqlx"
+
+	"ctf-platform/backend/internal/db"
+)
+
+type meta struct {
+	name, slug, description, difficulty, category, challengeType, generatedBy, osType string
+	flagHash                                                                          string
+	points                                                                            int
+	ports                                                                             string
+	timeLimit                                                                         int
+	cpu                                                                               float64
+	memory, contextPath                                                               string
+	cveRefs, hints                                                                    []string
+}
+
+type Service struct {
+	db       *sqlx.DB
+	labsRoot string
+}
+
+func New(d *sqlx.DB, labsRoot string) *Service { return &Service{db: d, labsRoot: labsRoot} }
+
+var (
+	contLine = regexp.MustCompile(`\\\s*\n`)
+	pairRe   = regexp.MustCompile(`(?i)(ctf\.[a-z0-9_]+)=(?:"([^"]*?)"|'([^']*?)'|(\S+))`)
+	diffs    = map[string]bool{"easy": true, "medium": true, "hard": true, "insane": true}
+)
+
+func parseDockerfile(path, dir string) *meta {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	content := contLine.ReplaceAllString(string(raw), " ")
+	labels := map[string]string{}
+	for _, m := range pairRe.FindAllStringSubmatch(content, -1) {
+		v := m[2]
+		if v == "" {
+			v = m[3]
+		}
+		if v == "" {
+			v = m[4]
+		}
+		labels[strings.ToLower(m[1])] = v
+	}
+	def := func(k, d string) string {
+		if v := labels[k]; v != "" {
+			return v
+		}
+		return d
+	}
+	points, _ := strconv.Atoi(def("ctf.points", "0"))
+	name, flagHash := labels["ctf.name"], labels["ctf.flag_hash"]
+	if name == "" || flagHash == "" || points <= 0 {
+		return nil
+	}
+	diff := strings.ToLower(def("ctf.difficulty", "easy"))
+	if !diffs[diff] {
+		diff = "easy"
+	}
+	timeLimit, _ := strconv.Atoi(def("ctf.time_limit", "60"))
+	cpu, err := strconv.ParseFloat(def("ctf.cpu", "0.5"), 64)
+	if err != nil {
+		cpu = 0.5
+	}
+	m := &meta{
+		name: name, slug: def("ctf.slug", dir), description: labels["ctf.description"], difficulty: diff,
+		category: def("ctf.category", "misc"), challengeType: def("ctf.challenge_type", "ctf"),
+		generatedBy: def("ctf.generated_by", "manual"), osType: def("ctf.os_type", "alpine"),
+		flagHash: flagHash, points: points, ports: def("ctf.ports", "80"), timeLimit: timeLimit,
+		cpu: cpu, memory: def("ctf.memory", "256m"), contextPath: dir,
+	}
+	if v := labels["ctf.cve_refs"]; v != "" {
+		m.cveRefs = strings.Split(v, ",")
+	}
+	if v := labels["ctf.hints"]; v != "" {
+		m.hints = strings.Split(v, "|")
+	}
+	return m
+}
+
+// Sync scans the labs directory and upserts templates/flags.
+func (s *Service) Sync(ctx context.Context) error {
+	slog.Info("=== Lab Scanner: scanning Dockerfiles ===")
+	entries, err := os.ReadDir(s.labsRoot)
+	if err != nil {
+		slog.Warn("labs root not found", "path", s.labsRoot)
+		return nil
+	}
+	scanned := map[string]bool{}
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), "reviewed-") {
+			continue
+		}
+		df := filepath.Join(s.labsRoot, e.Name(), "Dockerfile")
+		if _, err := os.Stat(df); err != nil {
+			continue
+		}
+		m := parseDockerfile(df, e.Name())
+		if m == nil {
+			slog.Warn("skipping lab: missing ctf.* labels", "dir", e.Name())
+			continue
+		}
+		if err := s.upsert(ctx, m); err != nil {
+			slog.Error("lab upsert failed", "slug", m.slug, "err", err)
+			continue
+		}
+		scanned[m.slug] = true
+		slog.Info("loaded lab", "slug", m.slug, "difficulty", m.difficulty, "points", m.points)
+	}
+	type row struct {
+		ID            string  `db:"id"`
+		DockerImage   string  `db:"docker_image"`
+		DockerContext *string `db:"docker_context"`
+		GeneratedBy   string  `db:"generated_by"`
+		IsActive      bool    `db:"is_active"`
+	}
+	var all []row
+	if err := s.db.SelectContext(ctx, &all, `SELECT id, docker_image, docker_context, generated_by, is_active FROM lab_templates`); err != nil {
+		return err
+	}
+	for _, t := range all {
+		if t.DockerContext != nil && *t.DockerContext != "" && t.GeneratedBy != "review" && !scanned[t.DockerImage] && t.IsActive {
+			slog.Info("deactivating removed lab", "image", t.DockerImage)
+			if _, err := s.db.ExecContext(ctx, `UPDATE lab_templates SET is_active = false WHERE id = $1`, t.ID); err != nil {
+				return err
+			}
+		}
+	}
+	slog.Info("=== Lab Scanner complete ===", "challenges", len(scanned))
+	return nil
+}
+
+func (s *Service) upsert(ctx context.Context, m *meta) error {
+	var id string
+	err := s.db.GetContext(ctx, &id, `SELECT id FROM lab_templates WHERE docker_image = $1 LIMIT 1`, m.slug)
+	cve, hints := db.StringList(m.cveRefs), db.StringList(m.hints)
+	if cve == nil {
+		cve = db.StringList{}
+	}
+	if hints == nil {
+		hints = db.StringList{}
+	}
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		err = s.db.GetContext(ctx, &id, `INSERT INTO lab_templates
+			(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
+			 is_active, category, challenge_type, generated_by, os_type, cve_references, hints)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15) RETURNING id`,
+			m.name, m.description, m.slug, m.contextPath, m.difficulty, m.timeLimit, m.cpu, m.memory, m.ports,
+			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints)
+	case err == nil:
+		_, err = s.db.ExecContext(ctx, `UPDATE lab_templates SET name=$2, description=$3, difficulty=$4, max_time_minutes=$5,
+			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=true, category=$10, challenge_type=$11,
+			generated_by=$12, os_type=$13, cve_references=$14, hints=$15 WHERE id = $1`,
+			id, m.name, m.description, m.difficulty, m.timeLimit, m.cpu, m.memory, m.contextPath, m.ports,
+			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints)
+	}
+	if err != nil {
+		return err
+	}
+	var flagID string
+	ferr := s.db.GetContext(ctx, &flagID, `SELECT id FROM flags WHERE template_id = $1 LIMIT 1`, id)
+	if errors.Is(ferr, sql.ErrNoRows) {
+		_, err = s.db.ExecContext(ctx, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1,$2,$3)`, id, m.flagHash, m.points)
+		return err
+	}
+	if ferr != nil {
+		return ferr
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE flags SET flag_hash=$2, points=$3 WHERE id = $1`, flagID, m.flagHash, m.points)
+	return err
+}

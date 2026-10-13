@@ -166,7 +166,7 @@ export function SkillTreeScreen() {
           style={{ borderColor: '#2A3350', background: FIGMA.base }}
         >
           <div className="flex items-center gap-3">
-            <Image src="/d8d47.png" alt="Pantera" width={64} height={52} className="h-[52px] w-16 object-contain" />
+            <Image src="/logo-pantera-cabeza.png" alt="Pantera" width={63} height={52} className="h-[52px] w-[63px] object-contain" />
             <span
               className="text-[22px] font-bold uppercase leading-none tracking-[0.08em]"
               style={{ color: FIGMA.accent, textShadow: `0 0 10px ${withAlpha(FIGMA.accent, 0.35)}` }}

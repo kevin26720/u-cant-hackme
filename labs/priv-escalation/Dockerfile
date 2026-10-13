@@ -13,8 +13,10 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir /run/sshd
 
-# Create regular user
-RUN useradd -m -s /bin/bash operator && \
+# Create regular user. Ubuntu already ships a system group called
+# "operator" (GID 37); use it explicitly instead of letting useradd try
+# to create a same-named group, which fails with "group exists".
+RUN useradd -m -s /bin/bash -g operator operator && \
     echo "operator:operator123" | chpasswd
 
 # Plant the flag

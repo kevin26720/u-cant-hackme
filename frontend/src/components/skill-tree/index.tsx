@@ -40,7 +40,7 @@ const BRANCH_IMAGES: Record<string, string> = {
  * backend skill-tree model yet.
  */
 export function SkillTreeScreen() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [ selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<'map' | 'ranking' | 'eventos' | 'admin'>('map');
   const [layoutMode, setLayoutMode] = useState<'map' | 'grid'>('map');
   const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);

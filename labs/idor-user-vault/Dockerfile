@@ -1,0 +1,34 @@
+FROM python:3.11.9-slim-bookworm
+
+LABEL ctf.name="Web: Insecure Direct Object Reference (IDOR)" \
+      ctf.slug="idor-user-vault" \
+      ctf.description="Aplicacion de notas privadas 'SecureVault' donde el endpoint /api/notes?user_id= no verifica que el usuario autenticado sea dueno del user_id consultado (CWE-639, OWASP A01:2021 Broken Access Control). El participante debe explotar esta falta de autorizacion horizontal para acceder a las notas clasificadas del administrador (user_id=1) y obtener la bandera." \
+      ctf.difficulty="easy" \
+      ctf.category="web" \
+      ctf.challenge_type="ctf" \
+      ctf.generated_by="manual" \
+      ctf.flag_hash="f32dcee4a543a191e0f5a4842eb9c56242bb7471da3b00d8e6ffdf26151c7672" \
+      ctf.points="150" \
+      ctf.ports="80" \
+      ctf.time_limit="45" \
+      ctf.cpu="0.5" \
+      ctf.memory="128m" \
+      ctf.hints="El API devuelve las notas segun el parametro user_id sin verificar autorizacion|Explora el endpoint /api/users para descubrir los IDs de otros usuarios|Cambia el valor de user_id en /api/notes?user_id=1 para acceder a las notas del administrador" \
+      ctf.cve_refs="CWE-639,CWE-284"
+
+RUN useradd -m -u 1000 -s /bin/bash ctfplayer
+
+WORKDIR /app
+
+COPY --chown=ctfplayer:ctfplayer app.py .
+
+ARG FLAG_VALUE="CTF{1d0r_br0k3n_4cc3ss_c0ntr0l_2026}"
+RUN echo "${FLAG_VALUE}" > /flag.txt \
+    && chmod 444 /flag.txt \
+    && chown root:ctfplayer /flag.txt
+
+USER ctfplayer
+
+EXPOSE 80
+
+CMD ["python", "app.py"]

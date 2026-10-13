@@ -13,6 +13,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jmoiron/sqlx"
+	"golang.org/x/crypto/bcrypt"
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/httpx"
@@ -148,11 +149,13 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*AuthResponse, e
 	if !u.IsActive {
 		return nil, httpx.Unauthorized("Account deactivated")
 	}
-	if u.LogtoID == nil || *u.LogtoID == "" {
-		if u.PasswordHash != nil && *u.PasswordHash != "" {
-			return nil, httpx.Unauthorized("This account predates Logto — ask an admin to migrate it")
+	if u.PasswordHash != nil && *u.PasswordHash != "" {
+		if err := bcrypt.CompareHashAndPassword([]byte(*u.PasswordHash), []byte(req.Password)); err == nil {
+			return s.OAuthResponse(ctx, u.ID)
 		}
-		return nil, httpx.Unauthorized("This account uses GitHub sign-in")
+	}
+	if u.LogtoID == nil || *u.LogtoID == "" {
+		return nil, httpx.Unauthorized("Invalid credentials")
 	}
 	if _, err := s.logto.VerifyCredentials(ctx, req.Email, req.Password); err != nil {
 		return nil, err

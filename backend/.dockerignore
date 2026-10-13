@@ -2,3 +2,6 @@ server.exe
 server
 *.log
 .git
+node_modules
+dist
+.env

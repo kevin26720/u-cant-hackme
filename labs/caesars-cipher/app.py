@@ -8,9 +8,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         message = 'Encrypted flag: WKHUH LV D VHFUHW'
         self.wfile.write(message.encode())
-        self.wfile.write(b'<br><form action="/" method="post">'
-        self.wfile.write(b'<input type="text" name="message" placeholder="Message">'
-        self.wfile.write(b'<input type="submit" value="Encrypt">'
+        self.wfile.write(b'<br><form action="/" method="post">')
+        self.wfile.write(b'<input type="text" name="message" placeholder="Message">')
+        self.wfile.write(b'<input type="submit" value="Encrypt">')
         self.wfile.write(b'</form>')
     def do_POST(self):
         content_length = int(self.headers['Content-Length'])

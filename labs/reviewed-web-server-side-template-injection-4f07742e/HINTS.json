@@ -1,0 +1,5 @@
+[
+  "El portal utiliza el motor de plantillas Jinja2 para compilar y evaluar dinámicamente las entradas del formulario.",
+  "Comprueba si las expresiones matemáticas entre dobles llaves, como {{ 7 * 7 }}, son evaluadas e impresas como 49 en la salida en vivo.",
+  "Aprovecha la introspección de objetos en Python: utiliza cadenas de clases como ''.__class__.__mro__[1].__subclasses__() o la función cycler.__init__.__globals__['os'].popen('cat /flag.txt').read() para ejecutar comandos en el contenedor y obtener la flag."
+]

@@ -1,0 +1,13 @@
+{
+  "name": "profile-restorer",
+  "version": "1.0.0",
+  "description": "Servicio vulnerable de restauración de perfiles serializados",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.19.2",
+    "node-serialize": "0.0.4"
+  }
+}

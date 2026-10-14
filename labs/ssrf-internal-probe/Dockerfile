@@ -1,0 +1,36 @@
+FROM node:20.18-bookworm-slim
+
+LABEL ctf.name="SSRF: sondeo interno" \
+      ctf.slug="ssrf-internal-probe" \
+      ctf.description="Herramienta de comprobación de estado web vulnerable a SSRF. El servidor solicita URLs sin validar, permitiendo acceder a un servicio interno que expone la flag." \
+      ctf.difficulty="medium" \
+      ctf.category="web" \
+      ctf.challenge_type="ctf" \
+      ctf.generated_by="ai" \
+      ctf.flag_hash="229936294e92d17cac596e7c14cda16a123b5b50fe8153c8686a22906ada47ce" \
+      ctf.points="250" \
+      ctf.ports="80" \
+      ctf.time_limit="30" \
+      ctf.cpu="0.5" \
+      ctf.memory="512m" \
+      ctf.hints="La petición la realiza el servidor, no tu navegador. Piensa en qué direcciones puede alcanzar internamente.|Prueba a usar http://127.0.0.1:3001/ como URL. El puerto 3001 no está expuesto al exterior.|El servicio interno simulado responde con el contenido de /flag.txt cuando recibe una petición GET a la raíz." \
+      ctf.cve_refs="CWE-918" \
+      ctf.stack="nestjs"
+
+WORKDIR /app
+
+COPY package.json ./
+RUN npm install
+
+COPY . .
+RUN npm run build
+
+# Flag leída por el servicio interno (127.0.0.1:3001). Legible por el usuario
+# node (444) pero propiedad de root; solo se alcanza explotando el SSRF.
+RUN echo "CTF{ssrf_al_servicio_interno_3001}" > /flag.txt && chmod 444 /flag.txt
+
+USER node
+
+EXPOSE 80
+
+CMD ["node", "dist/main.js"]

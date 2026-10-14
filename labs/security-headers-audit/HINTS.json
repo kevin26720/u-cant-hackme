@@ -1,0 +1,3 @@
+["Revisa las cabeceras HTTP de la respuesta del servidor. ¿Faltan algunas de seguridad?",
+ "La cookie que se establece al iniciar sesión no tiene HttpOnly. ¿Puedes modificarla desde la consola del navegador?",
+ "Cambia el valor de la cookie 'role' de 'guest' a 'admin' y accede a /admin."]

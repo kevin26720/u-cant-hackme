@@ -1,0 +1,21 @@
+{
+  "name": "ssrf-internal-probe",
+  "version": "1.0.0",
+  "description": "WebStatus Checker - Aplicación vulnerable a SSRF",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "10.3.0",
+    "@nestjs/core": "10.3.0",
+    "@nestjs/platform-express": "10.3.0",
+    "reflect-metadata": "0.1.14",
+    "rxjs": "7.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.11.5",
+    "typescript": "5.3.3"
+  }
+}

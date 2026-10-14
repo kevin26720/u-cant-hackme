@@ -1,0 +1,5 @@
+[
+  "El servicio procesa XML recibido; analiza si permite DTD y entidades externas.",
+  "Prueba una entidad SYSTEM apuntando a file:///flag.txt dentro de un DOCTYPE y referencia su valor.",
+  "Envía por POST a /import un XML como <!DOCTYPE x [<!ENTITY e SYSTEM 'file:///flag.txt'>]><x>&e;</x> y verás la flag en la respuesta."
+]

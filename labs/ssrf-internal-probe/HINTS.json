@@ -1,0 +1,14 @@
+[
+  {
+    "hint": "La petición la realiza el servidor, no tu navegador. Piensa en qué direcciones IP puede alcanzar el servidor directamente.",
+    "order": 1
+  },
+  {
+    "hint": "Prueba a usar http://127.0.0.1:3001/ como URL. El puerto 3001 no está expuesto al exterior, pero el servidor puede acceder a él internamente.",
+    "order": 2
+  },
+  {
+    "hint": "El servicio interno simulado responde con el contenido de /flag.txt cuando se le hace una petición GET a la raíz.",
+    "order": 3
+  }
+]

@@ -1,0 +1,5 @@
+[
+  "Revisa robots.txt y el código fuente de la página principal. Hay rutas ocultas mencionadas.",
+  "El sitemap.xml incluye un endpoint que no debería ser público. Combina esa información con lo que encuentras en /dev/backup.",
+  "Accede a /api/v1/internal para listar endpoints disponibles, luego ve a /api/v1/internal/debug para obtener la flag."
+]

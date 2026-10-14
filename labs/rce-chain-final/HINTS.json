@@ -1,0 +1,5 @@
+[
+  "El archivo robots.txt esconde más de lo que parece. Las rutas prohibidas suelen ser un buen punto de partida para un reconocimiento.",
+  "El endpoint de diagnóstico /api/debug/env expone variables de entorno, incluidas credenciales de administrador. Con ellas puedes autenticarte en /admin mediante Basic Auth.",
+  "En /admin/diagnostico el parámetro host se concatena en un ping ejecutado con exec(). Prueba a inyectar un separador de comandos como ; o && y leer /flag.txt con cat."
+]

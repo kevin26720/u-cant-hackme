@@ -1,0 +1,5 @@
+[
+  "La aplicación cambia el email sin validar el origen de la petición. ¿Puedes forjar una petición desde otro sitio?",
+  "El endpoint /change-email acepta tanto GET como POST. Prueba a crear un formulario HTML que envíe por GET.",
+  "El valor que desbloquea la flag es 'flag@ctf.local'. Construye una página que auto-envíe un formulario GET a http://<IP>/change-email?email=flag@ctf.local"
+]

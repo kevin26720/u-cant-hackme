@@ -13,6 +13,7 @@ import (
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/testutil"
+	"ctf-platform/backend/internal/vpn"
 )
 
 func TestExpiryFor15Minutes(t *testing.T) {
@@ -64,8 +65,15 @@ func TestVPNConfigMatchesLabSubnets(t *testing.T) {
 	if err != nil {
 		t.Skip("openvpn-cluster not found")
 	}
-	if !strings.Contains(string(entry), "-d 172.20.0.0/16 -j ACCEPT") {
-		t.Error("entrypoint.sh must FORWARD tun traffic to 172.20.0.0/16")
+	// tun traffic must go through the backend-managed allow-list and be
+	// dropped otherwise — never a blanket ACCEPT to every lab.
+	for _, want := range []string{"-A FORWARD -i tun+ -j LAB_ACL", "-A FORWARD -i tun+ -j DROP"} {
+		if !strings.Contains(string(entry), want) {
+			t.Errorf("entrypoint.sh missing %q", want)
+		}
+	}
+	if strings.Contains(string(entry), "-d 172.20.0.0/16 -j ACCEPT") {
+		t.Error("entrypoint.sh must not ACCEPT every tun client into all lab subnets")
 	}
 	for _, f := range []string{"server-node1.conf", "server-node2.conf", "server-node3.conf"} {
 		b, err := os.ReadFile(filepath.Join(root, "config", f))
@@ -75,6 +83,68 @@ func TestVPNConfigMatchesLabSubnets(t *testing.T) {
 		if !strings.Contains(string(b), `push "route 172.20.0.0 255.255.0.0"`) {
 			t.Errorf("%s must push the 172.20.0.0/16 route to clients", f)
 		}
+		if !strings.Contains(string(b), "status /run/openvpn-status.log") || !strings.Contains(string(b), "status-version 3") {
+			t.Errorf("%s must write the v3 status file the backend reads", f)
+		}
+	}
+}
+
+// fakeVPN stands in for the VPN cluster: users in `connected` have a tunnel.
+type fakeVPN struct {
+	connected map[string]bool
+	synced    [][]vpn.Grant
+}
+
+func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session, bool) {
+	if f.connected[userID] {
+		return &vpn.Session{Node: "node1", TunnelIP: "10.8.1.2"}, true
+	}
+	return nil, false
+}
+func (f *fakeVPN) SyncACL(_ context.Context, g []vpn.Grant)  { f.synced = append(f.synced, g) }
+func (f *fakeVPN) ConnectNetwork(context.Context, string)    {}
+func (f *fakeVPN) DisconnectNetwork(context.Context, string) {}
+
+func TestStartLabRequiresActiveVPN(t *testing.T) {
+	s := newSvc(t)
+	s.vpn = &fakeVPN{}
+	user := testutil.User(t, s.db, "user", true, 0)
+	tpl := testutil.Template(t, s.db, "easy", 15)
+
+	_, err := s.StartLab(context.Background(), user, tpl, "user")
+	var he *httpx.Error
+	if !errors.As(err, &he) || he.Status != http.StatusPreconditionFailed {
+		t.Fatalf("want 412 VPN required, got %v", err)
+	}
+}
+
+func TestSyncACLGrantsOnlyRunningLabs(t *testing.T) {
+	s := newSvc(t)
+	f := &fakeVPN{}
+	s.vpn = f
+	user := testutil.User(t, s.db, "user", true, 0)
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	running := insertInstance(t, s, user, tpl, time.Now().Add(10*time.Minute), "running")
+	stopped := insertInstance(t, s, user, tpl, time.Now().Add(10*time.Minute), "stopped")
+	for id, ip := range map[string]string{running: "172.20.1.2", stopped: "172.20.2.2"} {
+		if _, err := s.db.Exec(`UPDATE lab_instances SET vpn_ip = $2 WHERE id = $1`, id, ip); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	s.SyncACL(context.Background())
+	if len(f.synced) != 1 {
+		t.Fatalf("want 1 sync, got %d", len(f.synced))
+	}
+	// The test DB is shared, so only look at this user's grants.
+	var got []vpn.Grant
+	for _, g := range f.synced[0] {
+		if g.UserID == user {
+			got = append(got, g)
+		}
+	}
+	if len(got) != 1 || got[0].TargetIP != "172.20.1.2" {
+		t.Errorf("want only the running lab granted, got %+v", got)
 	}
 }
 

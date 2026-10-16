@@ -26,6 +26,7 @@ import (
 	"ctf-platform/backend/internal/llm"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/promptinj"
+	"ctf-platform/backend/internal/vpn"
 )
 
 type Server struct {
@@ -35,6 +36,7 @@ type Server struct {
 	docker   *docker.Service
 	llm      *llm.Client
 	progress *promptinj.Service
+	vpn      *vpn.Service
 	io       *socket.Server
 
 	mu             sync.Mutex
@@ -44,9 +46,9 @@ type Server struct {
 	promptEvents   map[string][]time.Time
 }
 
-func NewServer(cfg *config.Config, d *sqlx.DB, a *auth.Service, dk *docker.Service, l *llm.Client, p *promptinj.Service) *Server {
+func NewServer(cfg *config.Config, d *sqlx.DB, a *auth.Service, dk *docker.Service, l *llm.Client, p *promptinj.Service, v *vpn.Service) *Server {
 	s := &Server{
-		cfg: cfg, db: d, auth: a, docker: dk, llm: l, progress: p,
+		cfg: cfg, db: d, auth: a, docker: dk, llm: l, progress: p, vpn: v,
 		termSessions: map[string]*termSession{}, termEvents: map[string][]time.Time{},
 		promptSessions: map[string]*promptSession{}, promptEvents: map[string][]time.Time{},
 	}
@@ -227,6 +229,16 @@ func (s *Server) terminalStart(c *socket.Socket, userID string) {
 	var inst models.LabInstance
 	if err := s.db.GetContext(ctx, &inst, `SELECT * FROM lab_instances WHERE user_id::text = $1 AND status = 'running' LIMIT 1`, userID); err != nil {
 		c.Emit("err", "No running lab instance. Deploy a lab first.")
+		return
+	}
+	// The terminal reaches into the lab network, so it follows the same rule
+	// as the lab itself: only with the user's VPN tunnel up.
+	if s.vpn == nil {
+		c.Emit("err", "VPN no disponible: la terminal requiere tu túnel VPN activo.")
+		return
+	}
+	if _, ok := s.vpn.ActiveSession(ctx, userID); !ok {
+		c.Emit("err", "Conecta tu VPN para abrir la terminal del laboratorio.")
 		return
 	}
 	cid, mode := s.resolveTerminalContainer(ctx, &inst)

@@ -24,6 +24,7 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/docker/go-connections/nat"
 )
 
@@ -95,9 +96,11 @@ func (s *Service) CreateNetwork(ctx context.Context, name string) (string, error
 		s.mu.Unlock()
 
 		subnet, gateway := LabSubnet(octet)
+		// Internal: no route to the internet or the host. The only way in is
+		// through the VPN nodes attached to it, gated by their LAB_ACL chain.
 		resp, err := s.cli.NetworkCreate(ctx, name, network.CreateOptions{
 			Driver:   "bridge",
-			Internal: false,
+			Internal: true,
 			IPAM: &network.IPAM{
 				Driver: "default",
 				Config: []network.IPAMConfig{{Subnet: subnet, Gateway: gateway}},
@@ -381,4 +384,39 @@ func parseMemory(limit string) int64 {
 func (s *Service) IsRunning(ctx context.Context, id string) bool {
 	info, err := s.cli.ContainerInspect(ctx, id)
 	return err == nil && info.State != nil && info.State.Running
+}
+
+// Exec runs cmd inside a container (as its default user), feeding stdin when
+// non-empty, and returns stdout. A non-zero exit code is an error carrying
+// stderr.
+func Exec(ctx context.Context, cli *client.Client, containerID string, cmd []string, stdin string) (string, error) {
+	ex, err := cli.ContainerExecCreate(ctx, containerID, container.ExecOptions{
+		AttachStdin: stdin != "", AttachStdout: true, AttachStderr: true, Cmd: cmd,
+	})
+	if err != nil {
+		return "", err
+	}
+	hij, err := cli.ContainerExecAttach(ctx, ex.ID, container.ExecAttachOptions{})
+	if err != nil {
+		return "", err
+	}
+	defer hij.Close()
+	if stdin != "" {
+		if _, err := io.WriteString(hij.Conn, stdin); err != nil {
+			return "", err
+		}
+		_ = hij.CloseWrite()
+	}
+	var stdout, stderr bytes.Buffer
+	if _, err := stdcopy.StdCopy(&stdout, &stderr, hij.Reader); err != nil {
+		return "", err
+	}
+	info, err := cli.ContainerExecInspect(ctx, ex.ID)
+	if err != nil {
+		return "", err
+	}
+	if info.ExitCode != 0 {
+		return stdout.String(), fmt.Errorf("exec %s exited %d: %s", strings.Join(cmd, " "), info.ExitCode, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.String(), nil
 }

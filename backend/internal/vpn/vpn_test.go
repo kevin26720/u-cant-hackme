@@ -56,3 +56,48 @@ func TestGenerateCertIsIdempotentWhenCertExists(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+const sampleStatus = "TITLE\tOpenVPN 2.6.12\n" +
+	"TIME\t2026-10-16 03:00:00\t1792116000\n" +
+	"HEADER\tCLIENT_LIST\tCommon Name\tReal Address\tVirtual Address\tVirtual IPv6 Address\tBytes Received\n" +
+	"CLIENT_LIST\tuser-a\t203.0.113.7:51000\t10.8.1.2\t\t1000\n" +
+	"CLIENT_LIST\tuser-b\t198.51.100.9:40000\t10.8.1.3\t\t2000\n" +
+	"CLIENT_LIST\tUNDEF\t192.0.2.1:1234\t\t\t0\n" +
+	"HEADER\tROUTING_TABLE\tVirtual Address\tCommon Name\n" +
+	"ROUTING_TABLE\t10.8.1.2\tuser-a\n" +
+	"END\n"
+
+func TestParseStatusMapsCNToTunnelIP(t *testing.T) {
+	got := ParseStatus(sampleStatus)
+	if len(got) != 2 || got["user-a"] != "10.8.1.2" || got["user-b"] != "10.8.1.3" {
+		t.Errorf("unexpected sessions: %+v", got)
+	}
+}
+
+func TestACLRulesOnlyGrantOwnersOnTheirNode(t *testing.T) {
+	nodes := []string{"n1", "n2"}
+	sessions := map[string][]Session{
+		"user-a": {{Node: "n1", TunnelIP: "10.8.1.2"}},
+		"user-b": {{Node: "n2", TunnelIP: "10.8.2.5"}},
+	}
+	grants := []Grant{
+		{UserID: "user-a", TargetIP: "172.20.1.2"},
+		{UserID: "user-c", TargetIP: "172.20.3.2"}, // not connected: no rule
+	}
+	got := ACLRules(nodes, sessions, grants)
+	if want := []string{"-A LAB_ACL -s 10.8.1.2/32 -d 172.20.1.2/32 -j ACCEPT"}; len(got["n1"]) != 1 || got["n1"][0] != want[0] {
+		t.Errorf("n1 rules = %v, want %v", got["n1"], want)
+	}
+	// n2 must still be present (empty) so its stale rules get flushed.
+	if rules, ok := got["n2"]; !ok || len(rules) != 0 {
+		t.Errorf("n2 rules = %v (present=%v), want empty", rules, ok)
+	}
+}
+
+func TestRestorePayloadReplacesOnlyLabACL(t *testing.T) {
+	p := RestorePayload([]string{"-A LAB_ACL -s 10.8.1.2/32 -d 172.20.1.2/32 -j ACCEPT"})
+	want := "*filter\n:LAB_ACL - [0:0]\n-F LAB_ACL\n-A LAB_ACL -s 10.8.1.2/32 -d 172.20.1.2/32 -j ACCEPT\nCOMMIT\n"
+	if p != want {
+		t.Errorf("payload:\n%s\nwant:\n%s", p, want)
+	}
+}

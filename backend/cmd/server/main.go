@@ -122,7 +122,7 @@ func run() error {
 	root := chi.NewRouter()
 	root.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer, requestLogger, securityHeaders)
 
-	wsServer := ws.NewServer(cfg, database, authSvc, dk, llmClient, progressSvc)
+	wsServer := ws.NewServer(cfg, database, authSvc, dk, llmClient, progressSvc, vpnSvc)
 	defer wsServer.Close()
 	root.Handle("/socket.io/*", wsServer.Handler())
 	root.Handle("/socket.io", wsServer.Handler())
@@ -187,6 +187,8 @@ func run() error {
 
 	// ----- background jobs -----
 	go labsSvc.RunExpirer(ctx)
+	go labsSvc.RunACLSync(ctx)
+	go labsSvc.WarmAttackerImage(ctx)
 	go kothSvc.Run(ctx)
 	go newsSvc.Run(ctx)
 	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {

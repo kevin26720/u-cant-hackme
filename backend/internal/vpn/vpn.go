@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/docker/docker/client"
+
+	"ctf-platform/backend/internal/docker"
 )
 
 type Service struct {
@@ -178,4 +180,120 @@ func (s *Service) DisconnectNetwork(ctx context.Context, networkID string) {
 	}
 }
 
-func (s *Service) IsAvailable() bool { return true }
+// statusFile is where each node writes its client list (status-version 3,
+// refreshed every 5s — see server-node*.conf).
+const statusFile = "/run/openvpn-status.log"
+
+// Session is one connected VPN client: which node holds it and the tunnel IP
+// OpenVPN assigned it. The client cert CN is the user ID.
+type Session struct {
+	Node     string `json:"node"`
+	TunnelIP string `json:"tunnel_ip"`
+}
+
+// Grant lets a user's VPN session reach one lab target.
+type Grant struct {
+	UserID   string `db:"user_id"`
+	TargetIP string `db:"target_ip"`
+}
+
+// ParseStatus extracts CN -> tunnel IP from a status-version 3 file
+// (tab-separated "CLIENT_LIST\tCN\treal\tvirtual\t..." rows). Clients still
+// authenticating (CN "UNDEF") or without an address yet are skipped.
+func ParseStatus(content string) map[string]string {
+	out := map[string]string{}
+	for _, line := range strings.Split(content, "\n") {
+		f := strings.Split(strings.TrimRight(line, "\r"), "\t")
+		if len(f) < 4 || f[0] != "CLIENT_LIST" {
+			continue
+		}
+		cn, ip := f[1], f[3]
+		if cn == "" || cn == "UNDEF" || ip == "" {
+			continue
+		}
+		out[cn] = ip
+	}
+	return out
+}
+
+// Sessions returns every connected client across the cluster, keyed by user
+// ID. Nodes that are down or unreadable are skipped.
+func (s *Service) Sessions(ctx context.Context) map[string][]Session {
+	out := map[string][]Session{}
+	for _, n := range s.vpnNodes {
+		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+		if err != nil {
+			slog.Debug("VPN node status unavailable", "node", n, "err", err)
+			continue
+		}
+		for cn, ip := range ParseStatus(content) {
+			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
+		}
+	}
+	return out
+}
+
+// ActiveSession reports whether userID has a live VPN tunnel.
+func (s *Service) ActiveSession(ctx context.Context, userID string) (*Session, bool) {
+	if ss := s.Sessions(ctx)[userID]; len(ss) > 0 {
+		return &ss[0], true
+	}
+	return nil, false
+}
+
+// ACLRules builds, per node, the LAB_ACL allow rules: one per (session of the
+// grant's owner on that node) -> grant target. Every node gets an entry, even
+// with no rules, so stale rules on it are flushed.
+func ACLRules(nodes []string, sessions map[string][]Session, grants []Grant) map[string][]string {
+	out := make(map[string][]string, len(nodes))
+	for _, n := range nodes {
+		out[n] = nil
+	}
+	for _, g := range grants {
+		if g.TargetIP == "" {
+			continue
+		}
+		for _, sess := range sessions[g.UserID] {
+			if _, ok := out[sess.Node]; !ok {
+				continue
+			}
+			out[sess.Node] = append(out[sess.Node],
+				fmt.Sprintf("-A LAB_ACL -s %s/32 -d %s/32 -j ACCEPT", sess.TunnelIP, g.TargetIP))
+		}
+	}
+	return out
+}
+
+// RestorePayload is the iptables-restore input that atomically replaces the
+// LAB_ACL chain with rules (--noflush leaves every other chain alone).
+func RestorePayload(rules []string) string {
+	var b strings.Builder
+	b.WriteString("*filter\n:LAB_ACL - [0:0]\n-F LAB_ACL\n")
+	for _, r := range rules {
+		b.WriteString(r + "\n")
+	}
+	b.WriteString("COMMIT\n")
+	return b.String()
+}
+
+// SyncACL rewrites every node's LAB_ACL so each grant's owner can reach their
+// lab only through their own current tunnel IP. Anything not granted is
+// dropped by the chain's fall-through in entrypoint.sh.
+func (s *Service) SyncACL(ctx context.Context, grants []Grant) {
+	sessions := s.Sessions(ctx)
+	for node, rules := range ACLRules(s.vpnNodes, sessions, grants) {
+		if _, err := docker.Exec(ctx, s.cli, node, []string{"iptables-restore", "--noflush"}, RestorePayload(rules)); err != nil {
+			slog.Warn("failed to sync VPN lab ACL", "node", node, "err", err)
+		}
+	}
+}
+
+// IsAvailable reports whether at least one VPN node is answering.
+func (s *Service) IsAvailable(ctx context.Context) bool {
+	for _, n := range s.vpnNodes {
+		if _, err := docker.Exec(ctx, s.cli, n, []string{"true"}, ""); err == nil {
+			return true
+		}
+	}
+	return false
+}

@@ -22,9 +22,10 @@ export function EventsScreen() {
   const detail = selected ? getEventDetail(selected, selectedIndex) : null;
 
   // The map screen owns ranking/admin as in-page views, so from here
-  // everything except "eventos" itself goes back to /mapa.
+  // everything except "eventos" itself and "recompensas" goes to /mapa.
   const navigate = (key: NavKey) => {
-    if (key !== 'eventos') router.push('/mapa');
+    if (key === 'recompensas') router.push('/recompensas');
+    else if (key !== 'eventos') router.push('/mapa');
   };
 
   return (

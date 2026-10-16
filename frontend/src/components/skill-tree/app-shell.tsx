@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Award, Calendar, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -22,7 +22,14 @@ export const FIGMA = {
 const SIDEBAR_ITEM =
   'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
-export type NavKey = 'retos' | 'eventos' | 'ranking' | 'admin';
+export type NavKey = 'retos' | 'eventos' | 'ranking' | 'recompensas' | 'admin';
+
+/** Mock "you have unclaimed rewards" flag behind the red "!" on the sidebar's
+ *  recompensas icon. Frontend-only until there's a rewards endpoint to ask. */
+export function useHasNewRewards() {
+  const [hasNewRewards] = useState(true);
+  return hasNewRewards;
+}
 
 /** Session bits the shell needs. AuthUser has no `name` yet — read it
  *  defensively so the avatar lights up as soon as the model gains one, and
@@ -85,8 +92,8 @@ export function AppHeader({ userInitial }: { userInitial: string }) {
   );
 }
 
-/** Left icon rail. Comunidad / recompensas / ajustes have no screen behind
- *  them yet — inert, clearly-disabled placeholders instead of dead links. */
+/** Left icon rail. Comunidad / ajustes have no screen behind them yet —
+ *  inert, clearly-disabled placeholders instead of dead links. */
 export function AppSidebar({
   active,
   isAdmin,
@@ -96,6 +103,7 @@ export function AppSidebar({
   isAdmin: boolean;
   onNavigate: (key: NavKey) => void;
 }) {
+  const hasNewRewards = useHasNewRewards();
   const color = (key: NavKey) => (active === key ? FIGMA.accent : FIGMA.muted);
   return (
     <aside
@@ -118,8 +126,21 @@ export function AppSidebar({
         <Users size={30} />
         comunidad
       </button>
-      <button type="button" disabled title="Próximamente" className={`${SIDEBAR_ITEM} cursor-not-allowed opacity-60`} style={{ color: FIGMA.muted }}>
-        <Trophy size={30} />
+      <button type="button" onClick={() => onNavigate('recompensas')} className={SIDEBAR_ITEM} style={{ color: color('recompensas') }}>
+        <span className="relative">
+          <Trophy size={30} />
+          {/* Unclaimed-rewards badge: Figma's red "!" over the trophy. */}
+          {hasNewRewards && (
+            <span
+              role="img"
+              aria-label="Tienes recompensas nuevas"
+              className="absolute -right-2 -top-2 text-xl font-bold leading-none"
+              style={{ color: 'red', fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace' }}
+            >
+              !
+            </span>
+          )}
+        </span>
         recompensas
       </button>
       <button

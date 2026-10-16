@@ -8,6 +8,8 @@ import { Typewriter } from './typewriter';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 import { api } from '@/lib/api';
 import type { useChallengeSession } from './use-challenge-session';
+import type { VpnConnection } from './use-vpn-connection';
+import { VpnStatusIndicator } from './vpn-status-indicator';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -32,11 +34,13 @@ export function ChallengeBriefingCard({
   node,
   allNodes,
   session,
+  vpn,
   onBack,
 }: {
   node: SkillNode;
   allNodes: SkillNode[];
   session: Session;
+  vpn: VpnConnection;
   onBack: () => void;
 }) {
   const { flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level, handleStart, handleSubmitFlag } = session;
@@ -87,16 +91,22 @@ export function ChallengeBriefingCard({
           </h1>
         </div>
 
-        {/* Only web-category retos need the VPN tunnel up to reach their lab. */}
+        {/* Only web-category retos need the VPN tunnel up to reach their lab:
+            connection status on top, the button that opens the VPN modal
+            underneath. */}
         {node.branch === 'web' && (
-          <button
-            type="button"
-            className="flex shrink-0 items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
-            style={{ background: '#9BE801', color: '#0C1222' }}
-          >
-            <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
-            Prender VPN
-          </button>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <VpnStatusIndicator status={vpn.vpnStatus} ip={vpn.vpnIp} />
+            <button
+              type="button"
+              onClick={vpn.openVpnModal}
+              className="flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
+              style={{ background: '#9BE801', color: '#0C1222' }}
+            >
+              <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
+              Prender VPN
+            </button>
+          </div>
         )}
       </div>
 

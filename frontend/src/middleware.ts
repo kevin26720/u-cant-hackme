@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 // `/mapa` stays public/no-auth for now — it's being built standalone while
 // there's no backend running to actually authenticate against. Wire it back
 // behind auth once it's ready to be the real logged-in app screen.
-const publicPaths = ['/login', '/register', '/mapa', '/eventos'];
+const publicPaths = ['/login', '/register', '/mapa', '/eventos', '/recompensas'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

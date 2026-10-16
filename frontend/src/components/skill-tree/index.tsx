@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AdminView } from './admin/admin-view';
@@ -52,6 +53,7 @@ export function SkillTreeScreen() {
   const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);
   const { user, loadUser } = useAuth();
   const { isAdmin, userInitial } = userShellInfo(user);
+  const router = useRouter();
   useEffect(() => {
     loadUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,7 +153,10 @@ export function SkillTreeScreen() {
           <AppSidebar
             active={view === 'map' ? 'retos' : view}
             isAdmin={isAdmin}
-            onNavigate={(key) => setView(key === 'retos' ? 'map' : key)}
+            onNavigate={(key) => {
+              if (key === 'recompensas') router.push('/recompensas');
+              else setView(key === 'retos' ? 'map' : key);
+            }}
           />
 
           <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">

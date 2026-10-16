@@ -19,10 +19,12 @@ const firaCode = Fira_Code({
   display: 'swap',
 });
 
-// Character face for the PantherMatrix canvas dither (binary digits).
+// Character face for the PantherMatrix canvas dither (binary digits); the
+// 700 weight is the Figma "JetBrains Mono Bold" used by the eventos screen.
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['500'],
+  weight: ['400', '500', '700'],
+  style: ['normal', 'italic'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
 });

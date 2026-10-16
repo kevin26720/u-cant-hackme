@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
-import { CheckCircle2, ArrowLeft, Trophy, Settings, Map, Calendar, ShieldCheck, LayoutGrid, Award, Users, Search, Globe, KeyRound, Syringe, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AdminView } from './admin/admin-view';
 import { TerminalSplash } from '@/components/ui/terminal-splash';
@@ -21,6 +20,7 @@ import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
 import { ICON_IMAGES } from './skill-node';
 import { BRANCH_INFO, TRUNK_LINES } from './data';
+import { AppHeader, AppSidebar, FIGMA, userShellInfo } from './app-shell';
 import type { SkillNode, Branch } from './types';
 
 // Category glyphs from the summary cards in the Figma frames.
@@ -31,23 +31,6 @@ const BRANCH_ICONS: Record<Branch, LucideIcon> = {
 };
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-// Palette from the "PROTOTIPOS DE BAJA FIDELIDAD" frames (Retos (Mapa) /
-// Retos Hover (Mapa)): `accent` and `base` are the Figma tokens
-// (tokens/colors/categories, tokens/colors/primary); the rest are
-// sampled/estimated from the frame renders.
-const FIGMA = {
-  accent: '#9BE801',
-  base: '#0C1222',
-  panel: '#1F2842',
-  edge: '#2A3350',
-  muted: '#7B8194',
-  gold: '#C9A227',
-} as const;
-
-const SIDEBAR_ITEM =
-  'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
-
 /** Fourth category in the design with no skill-tree branch behind it yet —
  *  rendered as an empty 0/0 card so the row matches the frame. */
 const INJECTION_PLACEHOLDER = { label: 'injection', color: '#f97316' } as const;
@@ -66,11 +49,7 @@ export function SkillTreeScreen() {
   const [layoutMode, setLayoutMode] = useState<'map' | 'grid'>('map');
   const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);
   const { user, loadUser } = useAuth();
-  const isAdmin = user?.role === 'admin';
-  // AuthUser has no `name` yet — read it defensively so this lights up as
-  // soon as the backend/model adds one, and stays "K" until then.
-  const displayName = (user as { name?: string } | null)?.name;
-  const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'K';
+  const { isAdmin, userInitial } = userShellInfo(user);
   useEffect(() => {
     loadUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,113 +138,17 @@ export function SkillTreeScreen() {
         className="relative flex h-screen flex-col overflow-hidden font-terminal"
         style={{ background: 'var(--st-bg-base)', color: 'var(--st-text-primary)' }}
       >
-        {/* ── Top bar spans the full width — window chrome + logo on the
-            left, status LED on the right ── */}
-        <header
-          className="relative z-10 flex h-[72px] shrink-0 items-center justify-between border-b px-4"
-          style={{ borderColor: '#2A3350', background: FIGMA.base }}
-        >
-          <div className="flex items-center gap-3">
-            <Image src="/logo-pantera-cabeza.png" alt="Pantera" width={63} height={52} className="h-[52px] w-[63px] object-contain" />
-            <span
-              className="text-[22px] font-bold uppercase leading-none tracking-[0.08em]"
-              style={{ color: FIGMA.accent, textShadow: `0 0 10px ${withAlpha(FIGMA.accent, 0.35)}` }}
-            >
-              U CAN&apos;T HACK ME
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="text-xl font-bold uppercase leading-none tracking-[0.08em]" style={{ color: '#fff' }}>
-              status: <span style={{ color: FIGMA.accent }}>online</span>
-            </span>
-            {/* Simulated session avatar — initial of the logged-in user,
-                falling back to "K" until the auth model carries a name. */}
-            <span
-              aria-label="Usuario"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-2xl font-bold leading-none"
-              style={{ background: FIGMA.accent, color: FIGMA.base }}
-            >
-              {userInitial}
-            </span>
-          </div>
-        </header>
+        <AppHeader userInitial={userInitial} />
 
         {/* Everything below the top bar: the icon rail on the left, the
             rest of the screen on the right — the rail only takes the
             leftover height under the header, not the header's own row. */}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          {/* Slim icon rail — just the two things that live outside this
-              standalone screen's own scope (ranking, account settings),
-              not a full dashboard nav. */}
-          <aside
-            className="relative z-20 flex w-[120px] shrink-0 flex-col items-center gap-3 py-4"
-            style={{ background: FIGMA.panel }}
-          >
-            <button
-              type="button"
-              onClick={() => setView('map')}
-              className={SIDEBAR_ITEM}
-              style={{ color: view === 'map' ? FIGMA.accent : FIGMA.muted }}
-            >
-              <Map size={30} />
-              retos
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('eventos')}
-              className={SIDEBAR_ITEM}
-              style={{ color: view === 'eventos' ? FIGMA.accent : FIGMA.muted }}
-            >
-              <Calendar size={30} />
-              eventos
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('ranking')}
-              className={SIDEBAR_ITEM}
-              style={{ color: view === 'ranking' ? FIGMA.accent : FIGMA.muted }}
-            >
-              <Award size={30} />
-              ranking
-            </button>
-            {/* Comunidad / recompensas / ajustes have no screen behind them
-                in this standalone view yet — inert, clearly-disabled
-                placeholders instead of dead links. */}
-            <button type="button" disabled title="Próximamente" className={`${SIDEBAR_ITEM} cursor-not-allowed opacity-60`} style={{ color: FIGMA.muted }}>
-              <Users size={30} />
-              comunidad
-            </button>
-            <button type="button" disabled title="Próximamente" className={`${SIDEBAR_ITEM} cursor-not-allowed opacity-60`} style={{ color: FIGMA.muted }}>
-              <Trophy size={30} />
-              recompensas
-            </button>
-            <button
-              type="button"
-              disabled
-              title="Próximamente"
-              className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'} cursor-not-allowed opacity-60`}
-              style={{ color: FIGMA.muted }}
-            >
-              <Settings size={30} />
-              ajustes
-            </button>
-
-            {/* Only rendered for real admins — a non-admin never even sees
-                this icon, on top of the backend's own RolesGuard rejecting
-                the underlying API calls either way. */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setView('admin')}
-                className={SIDEBAR_ITEM}
-                style={{ color: view === 'admin' ? FIGMA.accent : FIGMA.muted }}
-              >
-                <ShieldCheck size={30} />
-                admin
-              </button>
-            )}
-          </aside>
+          <AppSidebar
+            active={view === 'map' ? 'retos' : view}
+            isAdmin={isAdmin}
+            onNavigate={(key) => setView(key === 'retos' ? 'map' : key)}
+          />
 
           <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
             <DotMatrixTexture corner="bottom-right" />

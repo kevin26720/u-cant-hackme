@@ -3,7 +3,7 @@ import type { VpnStatus } from './use-vpn-connection';
 const MONO = 'var(--font-jetbrains-mono), ui-monospace, monospace';
 
 /** Lab connectivity badge: solid red dot + OFFLINE, or a pulsing neon-green
- *  dot + ONLINE with the assigned IP. */
+ *  dot + ONLINE with the tunnel IP the VPN server assigned this user. */
 export function VpnStatusIndicator({ status, ip }: { status: VpnStatus; ip: string | null }) {
   const online = status === 'connected';
 

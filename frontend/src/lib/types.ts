@@ -73,7 +73,8 @@ export interface LabInstance {
   attacker_container_id?: string;
   network_id: string;
   vpn_ip: string;
-  host_port: number;
+  /** Always null: labs are reachable only through the VPN (vpn_ip). */
+  host_port: number | null;
   started_at: string;
   expires_at: string;
   status: 'running' | 'stopped' | 'expired' | 'error';

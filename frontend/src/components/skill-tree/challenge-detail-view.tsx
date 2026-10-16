@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Loader2, Download, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Square, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken } from './data';
 import { GlowCard } from '@/components/ui/glow-card';
@@ -60,7 +60,14 @@ export function ChallengeBriefingCard({
   vpn: VpnConnection;
   onBack: () => void;
 }) {
-  const { flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level, handleStart, handleSubmitFlag } = session;
+  const {
+    flag, setFlag, notice, starting, submitting, realTemplate, loadingReal, connected, locked, level, points,
+    instance, stopping, handleStart, handleStop, handleSubmitFlag,
+  } = session;
+  // Container labs live on an isolated network reachable only through the
+  // user's own VPN tunnel; file challenges don't need it.
+  const needsVpn = connected && realTemplate?.delivery_mode !== 'download';
+  const vpnOnline = vpn.vpnStatus === 'connected';
   const missing = node.prerequisiteIds
     .map((id) => allNodes.find((n) => n.id === id))
     .filter((n): n is SkillNode => n != null && n.status !== 'completed');
@@ -108,23 +115,30 @@ export function ChallengeBriefingCard({
           </h1>
         </div>
 
-        {/* Only web-category retos need the VPN tunnel up to reach their lab:
-            connection status on top, the button that opens the VPN modal
-            underneath. */}
-        {node.branch === 'web' && (
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <VpnStatusIndicator status={vpn.vpnStatus} ip={vpn.vpnIp} />
-            <button
-              type="button"
-              onClick={vpn.openVpnModal}
-              className="flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
-              style={{ background: '#9BE801', color: '#0C1222' }}
-            >
-              <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
-              Prender VPN
-            </button>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {/* Real points from the backend template, not the level estimate. */}
+          <div className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: '#f59e0b' }}>
+            <Trophy size={16} />
+            {loadingReal ? '…' : points} pts
           </div>
-        )}
+          {/* Every container lab needs the VPN tunnel up to start and reach
+              it: connection status on top, the button that opens the VPN
+              modal underneath. */}
+          {needsVpn && (
+            <>
+              <VpnStatusIndicator status={vpn.vpnStatus} ip={vpn.tunnelIp} />
+              <button
+                type="button"
+                onClick={vpn.openVpnModal}
+                className="flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
+                style={{ background: '#9BE801', color: '#0C1222' }}
+              >
+                <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
+                Prender VPN
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Briefing — same vintage bash chrome as the sidebar panel, just
@@ -187,17 +201,54 @@ export function ChallengeBriefingCard({
                 </button>
               ))}
             </div>
+          ) : instance ? (
+            // Running: the target is only reachable through the VPN tunnel.
+            <div className="flex flex-col gap-2">
+              <p className="font-mono text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+                objetivo:{' '}
+                <span className="select-all font-semibold" style={{ color: node.color }}>
+                  http://{instance.vpn_ip}
+                </span>
+              </p>
+              {!vpnOnline && (
+                <p className="text-[11px]" style={{ color: '#F87171' }}>
+                  tu VPN está desconectada: el laboratorio sigue activo pero no es accesible.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleStop}
+                disabled={stopping}
+                className="flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-wait disabled:opacity-60"
+                style={{ border: `1px solid ${node.color}`, color: node.color }}
+              >
+                {stopping ? <Loader2 size={14} className="animate-spin" /> : <Square size={12} fill="currentColor" />}
+                {stopping ? 'deteniendo…' : 'detener reto'}
+              </button>
+            </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleStart}
-              disabled={starting}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-wait disabled:opacity-60"
-              style={{ background: node.color, color: skillTreeTheme.bgBase }}
-            >
-              {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} fill="currentColor" />}
-              {starting ? 'iniciando…' : 'iniciar reto'}
-            </button>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={handleStart}
+                disabled={starting || (needsVpn && !vpnOnline)}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ background: node.color, color: skillTreeTheme.bgBase }}
+              >
+                {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} fill="currentColor" />}
+                {starting ? 'iniciando…' : 'iniciar reto'}
+              </button>
+              {needsVpn && !vpnOnline && (
+                <button
+                  type="button"
+                  onClick={vpn.openVpnModal}
+                  className="text-left text-[11px] underline-offset-2 hover:underline"
+                  style={{ color: '#F87171' }}
+                >
+                  conecta tu VPN para iniciar este reto
+                </button>
+              )}
+            </div>
           )}
 
           <form onSubmit={handleSubmitFlag} className="flex flex-1 items-center gap-2">

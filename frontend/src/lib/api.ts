@@ -242,7 +242,9 @@ export const api = {
     },
     generate: () =>
       request<{ message: string }>('/vpn/generate', { method: 'POST' }),
-    status: () => request<{ available: boolean }>('/vpn/status'),
+    /** Whether the user's own OpenVPN tunnel is up (and its tunnel IP). */
+    status: () =>
+      request<{ available: boolean; connected: boolean; tunnel_ip: string | null }>('/vpn/status'),
   },
 
   admin: {

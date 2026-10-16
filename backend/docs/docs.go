@@ -1003,87 +1003,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/github": {
-            "get": {
-                "tags": [
-                    "Auth"
-                ],
-                "summary": "Iniciar el flujo OAuth con GitHub (redirige a GitHub)",
-                "responses": {
-                    "302": {
-                        "description": "Found"
-                    }
-                }
-            }
-        },
-        "/auth/github/callback": {
-            "get": {
-                "tags": [
-                    "Auth"
-                ],
-                "summary": "Callback OAuth de GitHub; redirige al frontend con el token",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Código OAuth",
-                        "name": "code",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Estado anti-CSRF",
-                        "name": "state",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "302": {
-                        "description": "Found"
-                    }
-                }
-            }
-        },
-        "/auth/login": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Auth"
-                ],
-                "summary": "Iniciar sesión y obtener un JWT",
-                "parameters": [
-                    {
-                        "description": "Credenciales",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_auth.LoginRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/internal_auth.AuthResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
-                        }
-                    }
-                }
-            }
-        },
         "/auth/me": {
             "get": {
                 "security": [
@@ -1097,7 +1016,7 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Obtener el perfil del usuario autenticado",
+                "summary": "Obtener el perfil del usuario autenticado (token de acceso de Logto)",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1107,51 +1026,6 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
-                        }
-                    }
-                }
-            }
-        },
-        "/auth/register": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Auth"
-                ],
-                "summary": "Registrar un nuevo usuario",
-                "parameters": [
-                    {
-                        "description": "Credenciales",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_auth.RegisterRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/internal_auth.MessageResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
                         }
@@ -2982,7 +2856,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Indica si el servicio VPN de la plataforma está disponible.",
+                "description": "Indica si el servicio VPN está disponible y si el usuario tiene un túnel activo (con la IP que le asignó el servidor). Los laboratorios con contenedor solo se pueden iniciar y alcanzar con el túnel activo.",
                 "produces": [
                     "application/json"
                 ],
@@ -2994,10 +2868,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "boolean"
-                            }
+                            "$ref": "#/definitions/internal_vpn.StatusResponse"
                         }
                     }
                 }
@@ -3053,7 +2924,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
                     "type": "integer"
                 },
                 "id": {
@@ -3399,7 +3270,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
                     "type": "integer"
                 },
                 "id": {
@@ -3855,54 +3726,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_auth.AuthResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/internal_auth.AuthUser"
-                }
-            }
-        },
-        "internal_auth.AuthUser": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "role": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_auth.LoginRequest": {
-            "type": "object",
-            "required": [
-                "email",
-                "password"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_auth.MessageResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_auth.Profile": {
             "type": "object",
             "properties": {
@@ -3923,22 +3746,6 @@ const docTemplate = `{
                 },
                 "role": {
                     "type": "string"
-                }
-            }
-        },
-        "internal_auth.RegisterRequest": {
-            "type": "object",
-            "required": [
-                "email",
-                "password"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string",
-                    "minLength": 8
                 }
             }
         },
@@ -4683,7 +4490,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
                     "type": "integer"
                 },
                 "id": {
@@ -5015,6 +4822,20 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_vpn.StatusResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "connected": {
+                    "type": "boolean"
+                },
+                "tunnel_ip": {
                     "type": "string"
                 }
             }

@@ -16,11 +16,6 @@ type Config struct {
 
 	DBHost, DBPort, DBUser, DBPassword, DBName string
 
-	JWTSecret     string
-	JWTExpiration time.Duration
-
-	GithubClientID, GithubClientSecret, GithubCallbackURL string
-
 	DockerHost string
 	LabsPath   string
 
@@ -34,8 +29,10 @@ type Config struct {
 	RabbitMQURL string
 
 	LogtoEndpoint, LogtoAdminEndpoint, LogtoPublicHost, LogtoAdminPublicHost string
-	LogtoAppID, LogtoAppSecret, LogtoM2MAppID, LogtoM2MAppSecret             string
-	LogtoRedirectURI                                                         string
+	LogtoM2MAppID, LogtoM2MAppSecret                                         string
+	// Access-token verification: issuer (public <endpoint>/oidc), the API
+	// resource indicator tokens must be issued for, and where to fetch the JWKS.
+	LogtoIssuer, LogtoAPIResource, LogtoJWKSURI string
 
 	AdminEmail, AdminPassword string
 
@@ -94,7 +91,7 @@ func Load() *Config {
 			origins = append(origins, o)
 		}
 	}
-	return &Config{
+	cfg := &Config{
 		Port:        get("PORT", "4000"),
 		Env:         get("NODE_ENV", get("APP_ENV", "development")),
 		CORSOrigins: origins,
@@ -105,13 +102,6 @@ func Load() *Config {
 		DBUser:     get("DATABASE_USER", "ctf_user"),
 		DBPassword: get("DATABASE_PASSWORD", "ctf_secret"),
 		DBName:     get("DATABASE_NAME", "ctf_platform"),
-
-		JWTSecret:     get("JWT_SECRET", "dev-jwt-secret"),
-		JWTExpiration: ParseDuration(get("JWT_EXPIRATION", "1h")),
-
-		GithubClientID:     get("GITHUB_CLIENT_ID", ""),
-		GithubClientSecret: get("GITHUB_CLIENT_SECRET", ""),
-		GithubCallbackURL:  get("GITHUB_CALLBACK_URL", "http://localhost:4000/api/auth/github/callback"),
 
 		DockerHost: get("DOCKER_HOST", ""),
 		LabsPath:   get("LABS_PATH", "/labs"),
@@ -132,11 +122,11 @@ func Load() *Config {
 		LogtoAdminEndpoint:   get("LOGTO_ADMIN_ENDPOINT", "http://logto:3002"),
 		LogtoPublicHost:      get("LOGTO_PUBLIC_HOST", "localhost:3001"),
 		LogtoAdminPublicHost: get("LOGTO_ADMIN_PUBLIC_HOST", "localhost:3002"),
-		LogtoAppID:           get("LOGTO_APP_ID", ""),
-		LogtoAppSecret:       get("LOGTO_APP_SECRET", ""),
 		LogtoM2MAppID:        get("LOGTO_M2M_APP_ID", ""),
 		LogtoM2MAppSecret:    get("LOGTO_M2M_APP_SECRET", ""),
-		LogtoRedirectURI:     get("LOGTO_REDIRECT_URI", "http://localhost:4000/api/auth/logto/callback"),
+		LogtoIssuer:          get("LOGTO_ISSUER", ""),
+		LogtoAPIResource:     get("LOGTO_API_RESOURCE", ""),
+		LogtoJWKSURI:         get("LOGTO_JWKS_URI", ""),
 
 		AdminEmail:    get("ADMIN_EMAIL", ""),
 		AdminPassword: get("ADMIN_PASSWORD", ""),
@@ -155,4 +145,13 @@ func Load() *Config {
 		PromptRateWindowMs:    getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
 		PromptRateMaxEvents:   getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
 	}
+	// Logto stamps `iss` with its public ENDPOINT; the JWKS is fetched over
+	// the internal address (with the public Host header, see package oidc).
+	if cfg.LogtoIssuer == "" {
+		cfg.LogtoIssuer = "http://" + cfg.LogtoPublicHost + "/oidc"
+	}
+	if cfg.LogtoJWKSURI == "" {
+		cfg.LogtoJWKSURI = strings.TrimRight(cfg.LogtoEndpoint, "/") + "/oidc/jwks"
+	}
+	return cfg
 }

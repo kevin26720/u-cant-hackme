@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { X, Minus, Wifi, Shield, Cpu, TerminalSquare, Trash2, Maximize2, Minimize2 } from 'lucide-react';
-import Cookies from 'js-cookie';
+import { api } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { emitEvent } from '@/lib/events';
 
@@ -142,10 +142,11 @@ export default function TerminalConsole({ isRunning, labName, hostPort, targetIn
       w('\x1b[0;36m[*]\x1b[0m Terminal session started.');
       w('');
 
-      const token = Cookies.get('token');
       const socket = io('/terminal', {
         path: '/socket.io',
-        auth: { token },
+        auth: (cb: (data: object) => void) => {
+        api.auth.socketToken().then((token) => cb({ token })).catch(() => cb({}));
+      },
         transports: ['polling', 'websocket'],
       });
       socketRef.current = socket;

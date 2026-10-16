@@ -35,7 +35,8 @@ definitions:
       expires_at:
         type: string
       host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
         type: integer
       id:
         type: string
@@ -267,7 +268,8 @@ definitions:
       expires_at:
         type: string
       host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
         type: integer
       id:
         type: string
@@ -577,37 +579,6 @@ definitions:
       template:
         $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
     type: object
-  internal_auth.AuthResponse:
-    properties:
-      access_token:
-        type: string
-      user:
-        $ref: '#/definitions/internal_auth.AuthUser'
-    type: object
-  internal_auth.AuthUser:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      role:
-        type: string
-    type: object
-  internal_auth.LoginRequest:
-    properties:
-      email:
-        type: string
-      password:
-        type: string
-    required:
-    - email
-    - password
-    type: object
-  internal_auth.MessageResponse:
-    properties:
-      message:
-        type: string
-    type: object
   internal_auth.Profile:
     properties:
       box_credits:
@@ -622,17 +593,6 @@ definitions:
         type: boolean
       role:
         type: string
-    type: object
-  internal_auth.RegisterRequest:
-    properties:
-      email:
-        type: string
-      password:
-        minLength: 8
-        type: string
-    required:
-    - email
-    - password
     type: object
   internal_bitacora.CreateEntry:
     properties:
@@ -1143,7 +1103,8 @@ definitions:
       expires_at:
         type: string
       host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
         type: integer
       id:
         type: string
@@ -1367,6 +1328,15 @@ definitions:
       totalPoints:
         type: integer
       userId:
+        type: string
+    type: object
+  internal_vpn.StatusResponse:
+    properties:
+      available:
+        type: boolean
+      connected:
+        type: boolean
+      tunnel_ip:
         type: string
     type: object
 info:
@@ -2001,58 +1971,6 @@ paths:
         VPN)
       tags:
       - Admin
-  /auth/github:
-    get:
-      responses:
-        "302":
-          description: Found
-      summary: Iniciar el flujo OAuth con GitHub (redirige a GitHub)
-      tags:
-      - Auth
-  /auth/github/callback:
-    get:
-      parameters:
-      - description: Código OAuth
-        in: query
-        name: code
-        required: true
-        type: string
-      - description: Estado anti-CSRF
-        in: query
-        name: state
-        required: true
-        type: string
-      responses:
-        "302":
-          description: Found
-      summary: Callback OAuth de GitHub; redirige al frontend con el token
-      tags:
-      - Auth
-  /auth/login:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Credenciales
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_auth.LoginRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/internal_auth.AuthResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
-      summary: Iniciar sesión y obtener un JWT
-      tags:
-      - Auth
   /auth/me:
     get:
       produces:
@@ -2068,36 +1986,7 @@ paths:
             $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Obtener el perfil del usuario autenticado
-      tags:
-      - Auth
-  /auth/register:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Credenciales
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_auth.RegisterRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/internal_auth.MessageResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
-      summary: Registrar un nuevo usuario
+      summary: Obtener el perfil del usuario autenticado (token de acceso de Logto)
       tags:
       - Auth
   /bitacora/entries:
@@ -3244,16 +3133,16 @@ paths:
       - VPN
   /vpn/status:
     get:
-      description: Indica si el servicio VPN de la plataforma está disponible.
+      description: Indica si el servicio VPN está disponible y si el usuario tiene
+        un túnel activo (con la IP que le asignó el servidor). Los laboratorios con
+        contenedor solo se pueden iniciar y alcanzar con el túnel activo.
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: boolean
-            type: object
+            $ref: '#/definitions/internal_vpn.StatusResponse'
       security:
       - BearerAuth: []
       summary: Estado de la VPN

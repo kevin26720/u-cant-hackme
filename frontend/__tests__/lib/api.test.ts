@@ -1,14 +1,6 @@
-import Cookies from 'js-cookie';
 import { api, ApiError } from '@/lib/api';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
-jest.mock('js-cookie', () => ({
-  get: jest.fn(),
-  set: jest.fn(),
-  remove: jest.fn(),
-}));
-const mockCookies = Cookies as jest.Mocked<typeof Cookies>;
-
 // Helper: mock a fetch response
 function mockFetch(body: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -20,7 +12,6 @@ function mockFetch(body: unknown, status = 200) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockCookies.get.mockReturnValue(undefined);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -47,119 +38,43 @@ describe('ApiError', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// api.auth.login
+// Auth is delegated to Logto: no login/register calls, no client-side token
 // ─────────────────────────────────────────────────────────────────────────────
-describe('api.auth.login()', () => {
-  it('POSTs to /api/auth/login with email and password', async () => {
-    mockFetch({ access_token: 'tok', user: { id: '1', email: 'a@b.com', role: 'user' } });
-
-    await api.auth.login('a@b.com', 'secret');
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/auth/login',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ email: 'a@b.com', password: 'secret' }),
-      }),
-    );
+describe('api.auth', () => {
+  it('no longer exposes login/register (handled by Logto)', () => {
+    expect(api.auth).not.toHaveProperty('login');
+    expect(api.auth).not.toHaveProperty('register');
   });
 
-  it('returns access_token and user on 200', async () => {
-    const payload = { access_token: 'jwt-xyz', user: { id: '1', email: 'a@b.com', role: 'user' } };
-    mockFetch(payload);
+  it('GETs /api/auth/me', async () => {
+    mockFetch({ id: '1', email: 'a@b.com', role: 'user' });
 
-    const result = await api.auth.login('a@b.com', 'secret');
-    expect(result).toEqual(payload);
+    const me = await api.auth.me();
+
+    expect(me).toEqual({ id: '1', email: 'a@b.com', role: 'user' });
+    expect(global.fetch).toHaveBeenCalledWith('/api/auth/me', expect.anything());
   });
 
-  it('throws ApiError with status 401 on bad credentials', async () => {
-    mockFetch({ message: 'Invalid credentials' }, 401);
+  it('never sets an Authorization header — the server proxy adds it from the HttpOnly session', async () => {
+    mockFetch({ id: '1', email: 'a@b.com', role: 'user' });
 
-    await expect(api.auth.login('a@b.com', 'wrong')).rejects.toMatchObject({
-      status: 401,
-      message: 'Invalid credentials',
-    });
-  });
-
-  it('attaches Bearer token header when cookie exists', async () => {
-    mockFetch({ access_token: 'tok', user: { id: '1', email: 'a@b.com', role: 'user' } });
-    mockCookies.get.mockReturnValue('stored-token');
-
-    await api.auth.login('a@b.com', 'secret');
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/auth/login',
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: 'Bearer stored-token',
-        }),
-      }),
-    );
-  });
-
-  it('does NOT include Authorization header when no cookie', async () => {
-    mockFetch({ access_token: 'tok', user: { id: '1', email: 'a@b.com', role: 'user' } });
-    mockCookies.get.mockReturnValue(undefined);
-
-    await api.auth.login('a@b.com', 'secret');
+    await api.auth.me();
 
     const callHeaders = (global.fetch as jest.Mock).mock.calls[0][1].headers;
     expect(callHeaders).not.toHaveProperty('Authorization');
   });
-});
 
-// ─────────────────────────────────────────────────────────────────────────────
-// api.auth.register
-// ─────────────────────────────────────────────────────────────────────────────
-describe('api.auth.register()', () => {
-  it('POSTs to /api/auth/register', async () => {
-    mockFetch({ message: 'Registration successful' });
-
-    await api.auth.register('new@user.com', 'password123');
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/auth/register',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ email: 'new@user.com', password: 'password123' }),
-      }),
-    );
-  });
-
-  it('throws ApiError 409 on duplicate email', async () => {
-    mockFetch({ message: 'Email already registered' }, 409);
-
-    await expect(api.auth.register('dup@user.com', 'pwd')).rejects.toMatchObject({
-      status: 409,
-      message: 'Email already registered',
-    });
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// api.auth.me
-// ─────────────────────────────────────────────────────────────────────────────
-describe('api.auth.me()', () => {
-  it('GETs /api/auth/me with auth header', async () => {
-    mockFetch({ id: '1', email: 'a@b.com', role: 'user' });
-    mockCookies.get.mockReturnValue('my-token');
-
-    await api.auth.me();
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/auth/me',
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: 'Bearer my-token',
-        }),
-      }),
-    );
-  });
-
-  it('throws ApiError 401 when token is invalid', async () => {
+  it('throws ApiError 401 when the session is invalid', async () => {
     mockFetch({ message: 'Unauthorized' }, 401);
 
     await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('GETs the socket token from /api/auth/token', async () => {
+    mockFetch({ token: 'short-lived' });
+
+    await expect(api.auth.socketToken()).resolves.toBe('short-lived');
+    expect(global.fetch).toHaveBeenCalledWith('/api/auth/token', expect.anything());
   });
 });
 
@@ -169,7 +84,6 @@ describe('api.auth.me()', () => {
 describe('api.flags.submit()', () => {
   it('POSTs flag and templateId', async () => {
     mockFetch({ message: 'Correct flag!', points: 100 });
-    mockCookies.get.mockReturnValue('token123');
 
     await api.flags.submit('tmpl-1', 'CTF{test_flag}');
 
@@ -184,7 +98,6 @@ describe('api.flags.submit()', () => {
 
   it('returns message and points on correct flag', async () => {
     mockFetch({ message: 'Correct flag!', points: 100 });
-    mockCookies.get.mockReturnValue('token123');
 
     const result = await api.flags.submit('tmpl-1', 'CTF{test}');
     expect(result).toEqual({ message: 'Correct flag!', points: 100 });
@@ -192,7 +105,6 @@ describe('api.flags.submit()', () => {
 
   it('throws ApiError 400 on incorrect flag', async () => {
     mockFetch({ message: 'Incorrect flag' }, 400);
-    mockCookies.get.mockReturnValue('token123');
 
     await expect(api.flags.submit('tmpl-1', 'CTF{wrong}')).rejects.toMatchObject({
       status: 400,
@@ -202,7 +114,6 @@ describe('api.flags.submit()', () => {
 
   it('throws ApiError 400 on duplicate flag submission', async () => {
     mockFetch({ message: 'Flag already submitted' }, 400);
-    mockCookies.get.mockReturnValue('token123');
 
     await expect(api.flags.submit('tmpl-1', 'CTF{ok}')).rejects.toMatchObject({
       status: 400,
@@ -217,7 +128,6 @@ describe('api.flags.submit()', () => {
 describe('api.labs.start()', () => {
   it('POSTs with templateId', async () => {
     mockFetch({ id: 'inst-1', status: 'running', vpn_ip: '10.8.0.5' });
-    mockCookies.get.mockReturnValue('token123');
 
     await api.labs.start('tmpl-abc');
 
@@ -232,7 +142,6 @@ describe('api.labs.start()', () => {
 
   it('throws ApiError 400 when lab already running', async () => {
     mockFetch({ message: 'You already have a running lab.' }, 400);
-    mockCookies.get.mockReturnValue('token123');
 
     await expect(api.labs.start('tmpl-abc')).rejects.toMatchObject({ status: 400 });
   });
@@ -244,7 +153,6 @@ describe('api.labs.start()', () => {
 describe('api.labs.stop()', () => {
   it('POSTs to /api/labs/stop/:id', async () => {
     mockFetch({ status: 'stopped' });
-    mockCookies.get.mockReturnValue('token123');
 
     await api.labs.stop('inst-123');
 
@@ -297,5 +205,67 @@ describe('request() error body fallback', () => {
       status: 500,
       message: 'Request failed',
     });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 401 loop breaker
+// ─────────────────────────────────────────────────────────────────────────────
+describe('request() 401 loop breaker', () => {
+  const KEY = 'auth:last-signin-redirect';
+  let hrefSets: string[];
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    hrefSets = [];
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        pathname: '/mapa',
+        search: '',
+        set href(v: string) { hrefSets.push(v); },
+        get href() { return 'http://localhost/mapa'; },
+      },
+    });
+  });
+
+  it('first 401 redirects to Logto sign-in and records the attempt', async () => {
+    mockFetch({ message: 'Unauthorized' }, 401);
+
+    await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
+
+    expect(hrefSets).toEqual(['/api/auth/sign-in?redirect=%2Fmapa']);
+    expect(sessionStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it('a second 401 right after does NOT redirect again and raises the blocked event', async () => {
+    mockFetch({ message: 'Unauthorized' }, 401);
+    sessionStorage.setItem(KEY, String(Date.now()));
+    const onBlocked = jest.fn();
+    window.addEventListener('auth:blocked', onBlocked);
+
+    await expect(api.auth.me()).rejects.toMatchObject({ status: 401, details: { authLoop: true } });
+
+    window.removeEventListener('auth:blocked', onBlocked);
+    expect(hrefSets).toEqual([]);
+    expect(onBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('an old attempt (outside the window) redirects again', async () => {
+    mockFetch({ message: 'Unauthorized' }, 401);
+    sessionStorage.setItem(KEY, String(Date.now() - 10 * 60 * 1000));
+
+    await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
+
+    expect(hrefSets).toHaveLength(1);
+  });
+
+  it('a successful request re-arms the breaker', async () => {
+    sessionStorage.setItem(KEY, String(Date.now()));
+    mockFetch({ id: '1', email: 'a@b.com', role: 'user' });
+
+    await api.auth.me();
+
+    expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 });

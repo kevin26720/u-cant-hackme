@@ -66,7 +66,7 @@ export function CyberNewsWidget({ lang = 'es' }: CyberNewsWidgetProps) {
     >
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-base tracking-[0.25em] text-green-300 uppercase">{t.title}</h2>
-        <a href="/login" className="text-sm tracking-[0.2em] text-green-400/70 hover:text-green-300">
+        <a href="/api/auth/sign-in" className="text-sm tracking-[0.2em] text-green-400/70 hover:text-green-300">
           {t.viewAll}
         </a>
       </div>

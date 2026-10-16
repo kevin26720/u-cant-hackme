@@ -18,7 +18,6 @@ function mockFetch(body: unknown, status = 200) {
   } as unknown as Response);
 }
 
-jest.mock('js-cookie', () => ({ get: jest.fn().mockReturnValue('token') }));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // XSS via API response — data should be text, never evaluated as HTML
@@ -28,8 +27,8 @@ describe('XSS — API response handling', () => {
     const xssPayload = '<script>alert("xss")</script>';
     mockFetch({ message: xssPayload });
 
-    // api.auth.register returns the response body as-is (text)
-    const result = await api.auth.register('test@test.com', 'pass');
+    // api.flags.submit returns the response body as-is (text)
+    const result = await api.flags.submit('tmpl-1', 'CTF{test}');
     // The payload must be returned as a plain string, never executed
     expect(result.message).toBe(xssPayload);
     // document should NOT have any injected script tags from the API response
@@ -100,14 +99,14 @@ describe('XSS — URL / redirect parameter sanitization', () => {
   it('sanitizeRedirect blocks javascript: protocol', () => {
     const { sanitizeRedirect } = require('@/lib/utils') as typeof import('@/lib/utils');
     const result = sanitizeRedirect('javascript:alert(document.cookie)');
-    expect(result).toBe('/labs');
+    expect(result).toBe('/mapa');
     expect(result).not.toContain('javascript');
   });
 
   it('sanitizeRedirect blocks data: URI with HTML payload', () => {
     const { sanitizeRedirect } = require('@/lib/utils') as typeof import('@/lib/utils');
     const result = sanitizeRedirect('data:text/html,<script>alert(1)</script>');
-    expect(result).toBe('/labs');
+    expect(result).toBe('/mapa');
     expect(result).not.toContain('data:');
   });
 
@@ -115,7 +114,7 @@ describe('XSS — URL / redirect parameter sanitization', () => {
     const { sanitizeRedirect } = require('@/lib/utils') as typeof import('@/lib/utils');
     // URL-encoded j -> %6A
     const result = sanitizeRedirect('%6Aavascript:alert(1)');
-    expect(result).toBe('/labs');
+    expect(result).toBe('/mapa');
   });
 });
 

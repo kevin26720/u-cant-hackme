@@ -1,5 +1,7 @@
-// Package auth implements registration/login (Logto-backed), GitHub OAuth, JWT
-// issuing/validation middleware and role guards.
+// Package auth authenticates requests with Logto-issued access tokens (JWKS
+// verified: signature, iss, aud, exp), provisions the matching local user on
+// first sight, and enforces role guards. Credentials never touch this service:
+// sign-in and sign-up happen in Logto's Sign-in Experience.
 package auth
 
 import (
@@ -8,62 +10,38 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/jmoiron/sqlx"
-	"golang.org/x/crypto/bcrypt"
 
-	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/logto"
 	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/oidc"
 	"ctf-platform/backend/internal/vpn"
 )
 
-// Claims is the JWT payload: {sub, email}.
-type Claims struct {
-	Email string `json:"email"`
-	jwt.RegisteredClaims
+// TokenVerifier validates a raw access token. *oidc.Verifier implements it.
+type TokenVerifier interface {
+	Verify(ctx context.Context, raw string) (*oidc.Claims, error)
+}
+
+// IdentityDirectory resolves a Logto user id to its profile. *logto.Service implements it.
+type IdentityDirectory interface {
+	GetUser(ctx context.Context, id string) (*logto.User, error)
 }
 
 type Service struct {
-	db     *sqlx.DB
-	secret []byte
-	expiry time.Duration
-	vpn    *vpn.Service
-	logto  *logto.Service
+	db       *sqlx.DB
+	verifier TokenVerifier
+	dir      IdentityDirectory
+	vpn      *vpn.Service
 }
 
-func NewService(db *sqlx.DB, cfg *config.Config, v *vpn.Service, l *logto.Service) *Service {
-	return &Service{db: db, secret: []byte(cfg.JWTSecret), expiry: cfg.JWTExpiration, vpn: v, logto: l}
-}
-
-// Sign issues a JWT for the user.
-func (s *Service) Sign(userID, email string) (string, error) {
-	now := time.Now()
-	claims := Claims{
-		Email: email,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   userID,
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(s.expiry)),
-		},
-	}
-	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
-}
-
-// Parse validates a token and returns its claims.
-func (s *Service) Parse(token string) (*Claims, error) {
-	claims := &Claims{}
-	t, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (any, error) {
-		return s.secret, nil
-	}, jwt.WithValidMethods([]string{"HS256"}))
-	if err != nil || !t.Valid {
-		return nil, errors.New("invalid token")
-	}
-	return claims, nil
+func NewService(db *sqlx.DB, v *vpn.Service, verifier TokenVerifier, dir IdentityDirectory) *Service {
+	return &Service{db: db, verifier: verifier, dir: dir, vpn: v}
 }
 
 func (s *Service) userByID(ctx context.Context, id string) (*models.User, error) {
@@ -75,60 +53,19 @@ func (s *Service) userByID(ctx context.Context, id string) (*models.User, error)
 	return &u, err
 }
 
-func (s *Service) userByEmail(ctx context.Context, email string) (*models.User, error) {
+func (s *Service) userByLogtoID(ctx context.Context, logtoID string) (*models.User, error) {
 	var u models.User
-	err := s.db.GetContext(ctx, &u, `SELECT * FROM users WHERE email = $1`, email)
+	err := s.db.GetContext(ctx, &u, `SELECT * FROM users WHERE logto_id = $1`, logtoID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	return &u, err
 }
 
-type RegisterRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,min=8"`
-}
-
-type LoginRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
-}
-
-type AuthUser struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
-}
-
-type AuthResponse struct {
-	AccessToken string   `json:"access_token"`
-	User        AuthUser `json:"user"`
-}
-
-func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
-	existing, err := s.userByEmail(ctx, req.Email)
-	if err != nil {
-		return err
-	}
-	if existing != nil {
-		return httpx.Conflict("Email already registered")
-	}
-	logtoID, err := s.logto.CreateUser(ctx, req.Email, req.Password)
-	if err != nil {
-		return err
-	}
-	var id string
-	err = s.db.GetContext(ctx, &id,
-		`INSERT INTO users (email, password_hash, logto_id, role, box_credits)
-		 VALUES ($1, NULL, $2, 'user', 400) RETURNING id`, req.Email, logtoID)
-	if err != nil {
-		return err
-	}
-	s.generateCertAsync(id)
-	return nil
-}
-
 func (s *Service) generateCertAsync(userID string) {
+	if s.vpn == nil {
+		return
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -138,89 +75,99 @@ func (s *Service) generateCertAsync(userID string) {
 	}()
 }
 
-func (s *Service) Login(ctx context.Context, req LoginRequest) (*AuthResponse, error) {
-	u, err := s.userByEmail(ctx, req.Email)
+// Authenticate verifies the bearer token and returns the local user it
+// belongs to, creating (or linking) the row on first sight. Inactive users
+// are rejected.
+func (s *Service) Authenticate(ctx context.Context, token string) (*models.User, error) {
+	claims, err := s.verifier.Verify(ctx, token)
+	if err != nil {
+		slog.Warn("access token rejected", "err", err)
+		return nil, httpx.Unauthorized("Unauthorized")
+	}
+	u, err := s.userByLogtoID(ctx, claims.Subject)
 	if err != nil {
 		return nil, err
 	}
 	if u == nil {
-		return nil, httpx.Unauthorized("Invalid credentials")
+		if u, err = s.provision(ctx, claims.Subject); err != nil {
+			return nil, err
+		}
 	}
 	if !u.IsActive {
-		return nil, httpx.Unauthorized("Account deactivated")
+		slog.Warn("authentication refused: account is deactivated", "user", u.ID)
+		return nil, httpx.Unauthorized("Unauthorized")
 	}
-	if u.PasswordHash != nil && *u.PasswordHash != "" {
-		if err := bcrypt.CompareHashAndPassword([]byte(*u.PasswordHash), []byte(req.Password)); err == nil {
-			return s.OAuthResponse(ctx, u.ID)
-		}
-	}
-	if u.LogtoID == nil || *u.LogtoID == "" {
-		return nil, httpx.Unauthorized("Invalid credentials")
-	}
-	if _, err := s.logto.VerifyCredentials(ctx, req.Email, req.Password); err != nil {
+	return u, nil
+}
+
+// provision maps a Logto identity seen for the first time to a local user:
+// an existing row with the same e-mail and no Logto link (pre-Logto accounts,
+// GitHub sign-ins) is linked, otherwise a new 'user' row is created.
+//
+// Linking by e-mail is only safe if Logto verifies e-mail ownership at
+// sign-up — keep "verify e-mail" enabled in the Sign-in Experience.
+func (s *Service) provision(ctx context.Context, logtoID string) (*models.User, error) {
+	ident, err := s.dir.GetUser(ctx, logtoID)
+	if err != nil {
 		return nil, err
 	}
-	return s.OAuthResponse(ctx, u.ID)
-}
-
-type GithubProfile struct {
-	GithubID string
-	Email    string
-	Username *string
-}
-
-func (s *Service) LoginWithGithub(ctx context.Context, p GithubProfile) (*models.User, error) {
-	var user *models.User
-	var err error
 	var u models.User
-	if err = s.db.GetContext(ctx, &u, `SELECT * FROM users WHERE github_id = $1`, p.GithubID); err == nil {
-		user = &u
-	} else if !errors.Is(err, sql.ErrNoRows) {
+	email := ""
+	if ident.PrimaryEmail != nil {
+		email = strings.ToLower(strings.TrimSpace(*ident.PrimaryEmail))
+	}
+	if email != "" {
+		// Only a real e-mail may adopt a pre-existing row.
+		err = s.db.GetContext(ctx, &u,
+			`UPDATE users SET logto_id = $2 WHERE lower(email) = $1 AND logto_id IS NULL RETURNING *`, email, logtoID)
+		if err == nil {
+			return &u, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+	} else {
+		// Username-only sign-up (no e-mail in Logto). users.email is NOT NULL
+		// UNIQUE, so use a placeholder on the reserved .invalid TLD (RFC 2606):
+		// it can never collide with, or be mistaken for, a real mailbox.
+		email = placeholderEmail(ident, logtoID)
+		slog.Warn("Logto identity has no e-mail; using a placeholder (require e-mail in the Sign-in Experience)",
+			"logto_id", logtoID, "email", email)
+	}
+
+	// The e-mail already belongs to a row linked to another Logto identity
+	// (the unique index is case-sensitive, so check case-insensitively).
+	var taken bool
+	if err = s.db.GetContext(ctx, &taken, `SELECT EXISTS (SELECT 1 FROM users WHERE lower(email) = $1)`, email); err != nil {
 		return nil, err
 	}
-	if user == nil {
-		if user, err = s.userByEmail(ctx, p.Email); err != nil {
-			return nil, err
-		}
+	if taken {
+		slog.Warn("provisioning refused: e-mail already linked to another identity", "email", email, "logto_id", logtoID)
+		return nil, httpx.Conflict("Email already registered")
 	}
-	if user == nil {
-		var created models.User
-		err = s.db.GetContext(ctx, &created,
-			`INSERT INTO users (email, role, box_credits, auth_provider, github_id, github_username)
-			 VALUES ($1, 'user', 400, 'github', $2, $3) RETURNING *`, p.Email, p.GithubID, p.Username)
-		if err != nil {
-			return nil, err
-		}
-		user = &created
-		s.generateCertAsync(created.ID)
-	} else {
-		err = s.db.GetContext(ctx, user,
-			`UPDATE users SET github_id = COALESCE(github_id, $2),
-			        github_username = COALESCE($3, github_username), auth_provider = 'github'
-			 WHERE id = $1 RETURNING *`, user.ID, p.GithubID, p.Username)
-		if err != nil {
-			return nil, err
-		}
+
+	err = s.db.GetContext(ctx, &u,
+		`INSERT INTO users (email, password_hash, logto_id, auth_provider, role, box_credits)
+		 VALUES ($1, NULL, $2, 'logto', 'user', 400)
+		 ON CONFLICT (logto_id) DO UPDATE SET logto_id = EXCLUDED.logto_id
+		 RETURNING *`, email, logtoID)
+	if err != nil {
+		// A different Logto identity already owns this e-mail: refuse, never merge.
+		return nil, httpx.Conflict("Email already registered")
 	}
-	if !user.IsActive {
-		return nil, httpx.Unauthorized("Account deactivated")
-	}
-	return user, nil
+	s.generateCertAsync(u.ID)
+	return &u, nil
 }
 
-func (s *Service) OAuthResponse(ctx context.Context, userID string) (*AuthResponse, error) {
-	u, err := s.userByID(ctx, userID)
-	if err != nil {
-		return nil, err
+var nonLocalPart = regexp.MustCompile(`[^a-z0-9._-]`)
+
+// placeholderEmail builds a unique, non-routable address for e-mail-less identities.
+func placeholderEmail(ident *logto.User, logtoID string) string {
+	local := logtoID
+	if ident.Username != nil && strings.TrimSpace(*ident.Username) != "" {
+		local = strings.ToLower(strings.TrimSpace(*ident.Username)) + "." + logtoID
 	}
-	if u == nil {
-		return nil, httpx.Unauthorized("User not found")
-	}
-	tok, err := s.Sign(u.ID, u.Email)
-	if err != nil {
-		return nil, err
-	}
-	return &AuthResponse{AccessToken: tok, User: AuthUser{ID: u.ID, Email: u.Email, Role: u.Role}}, nil
+	return nonLocalPart.ReplaceAllString(strings.ToLower(local), "_") + "@logto.invalid"
 }
 
 type Profile struct {
@@ -245,26 +192,28 @@ func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) 
 
 // ----- middleware -----
 
-// Required validates the Bearer token, loads the user and rejects inactive ones.
+// BearerToken extracts the token from an "Authorization: Bearer" header value.
+func BearerToken(header string) (string, bool) {
+	const prefix = "Bearer "
+	if len(header) <= len(prefix) || !strings.EqualFold(header[:len(prefix)], prefix) {
+		return "", false
+	}
+	return strings.TrimSpace(header[len(prefix):]), true
+}
+
+// Required validates the Bearer access token, loads the user and rejects inactive ones.
 func (s *Service) Required(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := r.Header.Get("Authorization")
-		if !strings.HasPrefix(h, "Bearer ") {
+		token, ok := BearerToken(r.Header.Get("Authorization"))
+		if !ok || token == "" {
+			slog.Warn("request without a usable bearer token", "method", r.Method, "path", r.URL.Path,
+				"has_authorization_header", r.Header.Get("Authorization") != "")
 			httpx.WriteError(w, httpx.Unauthorized("Unauthorized"))
 			return
 		}
-		claims, err := s.Parse(strings.TrimPrefix(h, "Bearer "))
-		if err != nil {
-			httpx.WriteError(w, httpx.Unauthorized("Unauthorized"))
-			return
-		}
-		u, err := s.userByID(r.Context(), claims.Subject)
+		u, err := s.Authenticate(r.Context(), token)
 		if err != nil {
 			httpx.WriteError(w, err)
-			return
-		}
-		if u == nil || !u.IsActive {
-			httpx.WriteError(w, httpx.Unauthorized("Unauthorized"))
 			return
 		}
 		ctx := httpx.WithUser(r.Context(), httpx.User{ID: u.ID, Email: u.Email, Role: u.Role})

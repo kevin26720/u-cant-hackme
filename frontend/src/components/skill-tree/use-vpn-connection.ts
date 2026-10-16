@@ -18,7 +18,8 @@ const POLL_MS = 5000;
  * challenge card) so the status survives opening/closing challenges.
  */
 export function useVpnConnection() {
-  const { token } = useAuth();
+  // Session lives in an HttpOnly cookie; `user` (loaded via /auth/me) is the signed-in signal.
+  const { user } = useAuth();
   const [isVpnModalOpen, setIsVpnModalOpen] = useState(false);
   const [vpnStatus, setVpnStatus] = useState<VpnStatus>('disconnected');
   const [tunnelIp, setTunnelIp] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function useVpnConnection() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!user) return;
     let cancelled = false;
     const poll = () =>
       api.vpn
@@ -43,7 +44,7 @@ export function useVpnConnection() {
       cancelled = true;
       clearInterval(id);
     };
-  }, [token]);
+  }, [user]);
 
   const openVpnModal = useCallback(() => {
     setError(null);

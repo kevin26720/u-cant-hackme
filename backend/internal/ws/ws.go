@@ -78,7 +78,7 @@ func (s *Server) Handler() http.Handler { return s.io.ServeHandler(nil) }
 
 func (s *Server) Close() { s.io.Close(nil) }
 
-// userFromHandshake validates the JWT carried in handshake.auth.token or the Authorization header.
+// userFromHandshake validates the Logto access token carried in handshake.auth.token or the Authorization header.
 func (s *Server) userFromHandshake(c *socket.Socket) (string, bool) {
 	hs := c.Handshake()
 	token := ""
@@ -95,11 +95,13 @@ func (s *Server) userFromHandshake(c *socket.Socket) (string, bool) {
 	if token == "" {
 		return "", false
 	}
-	claims, err := s.auth.Parse(token)
-	if err != nil || claims.Subject == "" {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	u, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
 		return "", false
 	}
-	return claims.Subject, true
+	return u.ID, true
 }
 
 // allow implements a sliding-window rate limiter keyed by socket id.

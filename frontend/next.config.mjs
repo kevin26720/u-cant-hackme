@@ -26,9 +26,11 @@ const nextConfig = {
         { source: '/socket.io/',       destination: `${backendUrl}/socket.io/` },
         { source: '/socket.io/:path*', destination: `${backendUrl}/socket.io/:path*` },
       ],
-      afterFiles: [
-        { source: '/api/:path*', destination: `${backendUrl}/api/:path*` },
-      ],
+      // No catch-all /api rewrite on purpose: rewrites in afterFiles run BEFORE
+      // dynamic routes, so it would shadow app/api/[...path]/route.ts and send
+      // requests to the backend without the Logto Bearer token. That route
+      // handler is the authenticated proxy for everything under /api.
+      afterFiles: [],
       fallback: [],
     };
   },

@@ -39,11 +39,16 @@ iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
 # DENEGAR tráfico de la VPN hacia la red interna de la plataforma (app_network en eth0)
 iptables -A FORWARD -i tun+ -o eth0 -j DROP
 
-# Permitir tráfico de la VPN hacia las subredes de los laboratorios (172.20.x.x)
-iptables -A FORWARD -i tun+ -d 172.20.0.0/16 -j ACCEPT
-
-# Opcional: Denegar explícitamente tráfico entre clientes VPN
+# Denegar explícitamente tráfico entre clientes VPN
 iptables -A FORWARD -i tun+ -o tun+ -j DROP
+
+# Lista de permisos por usuario: el backend la reescribe (iptables-restore)
+# con una regla "-s <IP del túnel>/32 -d <IP de su laboratorio>/32 -j ACCEPT"
+# por cada laboratorio activo cuyo dueño tiene la VPN conectada. Vacía por
+# defecto: ningún cliente VPN alcanza ningún laboratorio sin permiso.
+iptables -N LAB_ACL 2>/dev/null || iptables -F LAB_ACL
+iptables -A FORWARD -i tun+ -j LAB_ACL
+iptables -A FORWARD -i tun+ -j DROP
 
 # Aplicar MASQUERADE solo para el tráfico dirigido a los laboratorios
 iptables -t nat -A POSTROUTING -s 10.8.0.0/16 -d 172.20.0.0/16 -j MASQUERADE

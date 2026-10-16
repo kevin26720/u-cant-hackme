@@ -1,36 +1,79 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export type VpnStatus = 'disconnected' | 'connected';
-export type VpnProtocol = 'UDP' | 'TCP';
 
-/** Fake address handed out by the mock "download certificate" step. */
-const MOCK_VPN_IP = '10.10.14.5';
+/** Matches the VPN nodes' status-file refresh (status ... 5). */
+const POLL_MS = 5000;
 
 /**
- * Frontend-only VPN state for the /mapa screen. There is no VPN endpoint
- * wired yet, so "connecting" is simulated: downloading the certificate flips
- * the status to connected and assigns a mock IP. Lives on the screen (not on
- * the challenge card) so the status survives opening/closing challenges.
+ * VPN state for the /mapa screen. The status comes from the backend, which
+ * reads the OpenVPN nodes' client list: "connected" means this user's own
+ * tunnel is up, and tunnelIp is the address the server assigned it. Container
+ * labs can only be started (and reached) while connected.
+ *
+ * "Descargar certificado" issues the user's client certificate (idempotent on
+ * the backend) and saves the .ovpn profile. Lives on the screen (not on the
+ * challenge card) so the status survives opening/closing challenges.
  */
 export function useVpnConnection() {
+  const { token } = useAuth();
   const [isVpnModalOpen, setIsVpnModalOpen] = useState(false);
   const [vpnStatus, setVpnStatus] = useState<VpnStatus>('disconnected');
-  const [vpnIp, setVpnIp] = useState<string | null>(null);
-  const [vpnProtocol, setVpnProtocol] = useState<VpnProtocol | null>(null);
+  const [tunnelIp, setTunnelIp] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const openVpnModal = useCallback(() => setIsVpnModalOpen(true), []);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const poll = () =>
+      api.vpn
+        .status()
+        .then((s) => {
+          if (cancelled) return;
+          setVpnStatus(s.connected ? 'connected' : 'disconnected');
+          setTunnelIp(s.tunnel_ip);
+        })
+        .catch(() => {});
+    poll();
+    const id = setInterval(poll, POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [token]);
+
+  const openVpnModal = useCallback(() => {
+    setError(null);
+    setIsVpnModalOpen(true);
+  }, []);
   const closeVpnModal = useCallback(() => setIsVpnModalOpen(false), []);
 
-  // `protocol` is the profile the real download will request once the
-  // endpoint exists; for now it's only remembered.
-  const connectVpn = useCallback((protocol: VpnProtocol) => {
-    setVpnProtocol(protocol);
-    setVpnStatus('connected');
-    setVpnIp(MOCK_VPN_IP);
-    setIsVpnModalOpen(false);
+  const connectVpn = useCallback(async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      await api.vpn.generate();
+      const blob = await api.vpn.downloadConfig();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cibersistema.ovpn';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setIsVpnModalOpen(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No se pudo descargar el certificado VPN');
+    } finally {
+      setDownloading(false);
+    }
   }, []);
 
-  return { isVpnModalOpen, vpnStatus, vpnIp, vpnProtocol, openVpnModal, closeVpnModal, connectVpn };
+  return { isVpnModalOpen, vpnStatus, tunnelIp, downloading, error, openVpnModal, closeVpnModal, connectVpn };
 }
 
 export type VpnConnection = ReturnType<typeof useVpnConnection>;

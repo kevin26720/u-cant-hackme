@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { challengeLevel, REWARD_BY_LEVEL, type ChallengeLevel } from './data';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import type { LabTemplate } from '@/lib/types';
+import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
 
 export const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
@@ -36,11 +36,16 @@ export function useChallengeSession(node: SkillNode | null) {
   const [submitting, setSubmitting] = useState(false);
   const [realTemplate, setRealTemplate] = useState<LabTemplate | null>(null);
   const [loadingReal, setLoadingReal] = useState(!!node?.templateId);
+  // This reto's running instance (if any) — its vpn_ip is the target the
+  // user attacks through their VPN tunnel.
+  const [instance, setInstance] = useState<LabInstance | null>(null);
+  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     setRealTemplate(null);
     setNotice(null);
     setFlag('');
+    setInstance(null);
     if (!node?.templateId) {
       setLoadingReal(false);
       return;
@@ -52,6 +57,20 @@ export function useChallengeSession(node: SkillNode | null) {
       .catch(() => setRealTemplate(null))
       .finally(() => setLoadingReal(false));
   }, [node?.templateId]);
+
+  useEffect(() => {
+    if (!node?.templateId || !token) return;
+    let cancelled = false;
+    api.labs
+      .active()
+      .then((active) => {
+        if (!cancelled && active?.template_id === node.templateId) setInstance(active);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [node?.templateId, token]);
 
   const connected = !!node?.templateId;
   const locked = node?.status === 'locked';
@@ -77,9 +96,20 @@ export function useChallengeSession(node: SkillNode | null) {
     setStarting(true);
     setNotice(null);
     try {
-      await api.labs.start(node.templateId!);
-      setNotice({ kind: 'ok', text: 'laboratorio en marcha — tu instancia (con acceso vía VPN) está levantándose.' });
+      const inst = await api.labs.start(node.templateId!);
+      setInstance(inst);
+      setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en http://${inst.vpn_ip} a través de tu VPN.` });
     } catch (err) {
+      // A first start can outlast the proxy while the lab image builds; the
+      // backend still finishes it, so look for the instance before failing.
+      if (!(err instanceof ApiError) || err.status >= 500) {
+        const active = await api.labs.active().catch(() => null);
+        if (active?.template_id === node.templateId) {
+          setInstance(active);
+          setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en http://${active.vpn_ip} a través de tu VPN.` });
+          return;
+        }
+      }
       const message = err instanceof ApiError ? err.message : 'no se pudo iniciar el laboratorio.';
       setNotice({ kind: 'error', text: message });
     } finally {
@@ -113,9 +143,24 @@ export function useChallengeSession(node: SkillNode | null) {
     }
   }
 
+  async function handleStop() {
+    if (!instance) return;
+    setStopping(true);
+    try {
+      await api.labs.stop(instance.id);
+      setInstance(null);
+      setNotice({ kind: 'ok', text: 'laboratorio detenido.' });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'no se pudo detener el laboratorio.';
+      setNotice({ kind: 'error', text: message });
+    } finally {
+      setStopping(false);
+    }
+  }
+
   return {
     flag, setFlag, notice, starting, submitting, realTemplate, loadingReal,
-    connected, locked, level, duration, points,
-    handleStart, handleSubmitFlag,
+    connected, locked, level, duration, points, instance, stopping,
+    handleStart, handleStop, handleSubmitFlag,
   };
 }

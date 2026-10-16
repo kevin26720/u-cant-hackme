@@ -137,7 +137,13 @@ export function SkillTreeScreen() {
           <TerminalSplash />
         </div>
       )}
-      <VpnModal open={vpn.isVpnModalOpen} onClose={vpn.closeVpnModal} onDownload={vpn.connectVpn} />
+      <VpnModal
+        open={vpn.isVpnModalOpen}
+        onClose={vpn.closeVpnModal}
+        onDownload={vpn.connectVpn}
+        downloading={vpn.downloading}
+        error={vpn.error}
+      />
       <div
         className="relative flex h-screen flex-col overflow-hidden font-terminal"
         style={{ background: 'var(--st-bg-base)', color: 'var(--st-text-primary)' }}

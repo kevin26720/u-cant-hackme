@@ -16,6 +16,8 @@ import { RankingView } from './ranking-view';
 import { EventsView } from './events-view';
 import { ChallengeBriefingCard, ChallengeStatCards } from './challenge-detail-view';
 import { useChallengeSession } from './use-challenge-session';
+import { useVpnConnection } from './use-vpn-connection';
+import { VpnModal } from './vpn-modal';
 import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
 import { ICON_IMAGES } from './skill-node';
@@ -62,6 +64,7 @@ export function SkillTreeScreen() {
   const selected = nodes.find((n) => n.id === selectedId) ?? null;
   const activeChallenge = nodes.find((n) => n.id === activeChallengeId) ?? null;
   const challengeSession = useChallengeSession(activeChallenge);
+  const vpn = useVpnConnection();
 
   const handleSelect = (node: SkillNode) => setSelectedId(node.id);
 
@@ -134,6 +137,7 @@ export function SkillTreeScreen() {
           <TerminalSplash />
         </div>
       )}
+      <VpnModal open={vpn.isVpnModalOpen} onClose={vpn.closeVpnModal} onDownload={vpn.connectVpn} />
       <div
         className="relative flex h-screen flex-col overflow-hidden font-terminal"
         style={{ background: 'var(--st-bg-base)', color: 'var(--st-text-primary)' }}
@@ -226,6 +230,7 @@ export function SkillTreeScreen() {
                 node={activeChallenge}
                 allNodes={nodes}
                 session={challengeSession}
+                vpn={vpn}
                 onBack={() => setActiveChallengeId(null)}
               />
             ) : (

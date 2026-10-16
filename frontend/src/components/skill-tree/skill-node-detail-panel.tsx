@@ -1,6 +1,6 @@
 import { X, Lock, Play, Smile, Timer, Gift } from 'lucide-react';
 import type { SkillNode } from './types';
-import { toFlagToken, challengeLevel, type ChallengeLevel } from './data';
+import { toFlagToken, challengeLevel, REWARD_BY_LEVEL, type ChallengeLevel } from './data';
 import { Typewriter } from './typewriter';
 
 const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
@@ -8,15 +8,6 @@ const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
   intermedio: '25 min',
   avanzado: '35 min',
   experto: '50 min',
-};
-
-// Display-only reward tier per level — there is no reward model in the
-// backend yet, so this mirrors how duration is derived above.
-const REWARD_BY_LEVEL: Record<ChallengeLevel, number> = {
-  'básico': 50,
-  intermedio: 100,
-  avanzado: 200,
-  experto: 400,
 };
 
 export function SkillNodeDetailPanel({

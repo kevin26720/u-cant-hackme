@@ -1,18 +1,42 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { toast } from 'sonner';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { api, ApiError } from '@/lib/api';
+
+function comingSoon(label: string) {
+  toast.info(`${label} — página aún no disponible`);
+}
 
 function RegisterForm() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      toast.error('Las contraseñas no coinciden');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.auth.register(email, password);
+      toast.success('Cuenta creada. Ahora inicia sesión.');
+      router.push('/login');
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'No se pudo crear la cuenta';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -35,6 +59,8 @@ function RegisterForm() {
           <input
             type="email"
             id="email"
+            name="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="tucorreo@email.com"
@@ -52,6 +78,9 @@ function RegisterForm() {
             <input
               type={showPassword ? 'text' : 'password'}
               id="password"
+              name="password"
+              autoComplete="new-password"
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mínimo 8 caractéres"
@@ -77,6 +106,8 @@ function RegisterForm() {
             <input
               type={showConfirmPassword ? 'text' : 'password'}
               id="confirmPassword"
+              name="confirmPassword"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repite la contraseña"
@@ -96,9 +127,11 @@ function RegisterForm() {
         {/* Submit Button */}
         <button
           type="submit"
-          className="w-full h-[63px] rounded-[20px] bg-[#0C1222] text-[#9BE801] text-[32px] font-bold transition-opacity hover:opacity-90 mt-8"
+          disabled={loading}
+          className="w-full h-[63px] rounded-[20px] bg-[#0C1222] text-[#9BE801] text-[32px] font-bold transition-opacity hover:opacity-90 mt-8 flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Ingresar
+          {loading && <Loader2 className="h-8 w-8 animate-spin" />}
+          {loading ? 'Creando cuenta…' : 'Ingresar'}
         </button>
       </form>
 
@@ -118,11 +151,11 @@ function RegisterForm() {
 
       {/* Footer Links */}
       <div className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50">
-        <Link href="#" className="hover:text-black transition-colors">Términos</Link>
+        <button type="button" onClick={() => comingSoon('Términos')} className="hover:text-black transition-colors">Términos</button>
         <span>.</span>
-        <Link href="#" className="hover:text-black transition-colors">Privacidad</Link>
+        <button type="button" onClick={() => comingSoon('Privacidad')} className="hover:text-black transition-colors">Privacidad</button>
         <span>.</span>
-        <Link href="#" className="hover:text-black transition-colors">Ayuda</Link>
+        <button type="button" onClick={() => comingSoon('Ayuda')} className="hover:text-black transition-colors">Ayuda</button>
       </div>
     </div>
   );

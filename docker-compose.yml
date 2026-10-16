@@ -12,8 +12,9 @@ services:
       # project's containers on this shared dev machine. Internal
       # service-to-service traffic still uses the container's own 9000, so
       # this only affects host-machine access (e.g. the MinIO console).
-      - '9010:9000'
-      - '9011:9001'
+      # (127.0.0.1:9010 is taken by Logitech G HUB on the dev machine.)
+      - '127.0.0.1:9020:9000'
+      - '127.0.0.1:9021:9001'
     networks:
       - app_network
     restart: unless-stopped
@@ -32,7 +33,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     networks:
       - app_network
     restart: unless-stopped
@@ -54,8 +55,8 @@ services:
       # Host side remapped — same reason as MinIO above: 5672/15672 were
       # already taken by an unrelated project. Internal traffic (backend/
       # review-worker -> rabbitmq:5672) is unaffected.
-      - '5673:5672'
-      - '15673:15672'
+      - '127.0.0.1:5673:5672'
+      - '127.0.0.1:15673:15672'
     networks:
       - app_network
     restart: unless-stopped
@@ -116,7 +117,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:4000/api/auth/github/callback}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:3000/api/auth/github/callback}
       VPN_CONTAINER_NAME: ctf-openvpn
       # Host the .ovpn tells clients to dial. Defaults to this machine only;
       # set it to the server's public IP/hostname for remote users (protocol
@@ -144,7 +145,9 @@ services:
       LOGTO_M2M_APP_SECRET: ${LOGTO_M2M_APP_SECRET:-}
       LOGTO_REDIRECT_URI: ${LOGTO_REDIRECT_URI:-http://localhost:4000/api/auth/logto/callback}
     ports:
-      - '4000:4000'
+      # Loopback only: browsers reach the API through the frontend's /api and
+      # /socket.io proxy (next.config.mjs), so it never needs to be public.
+      - '127.0.0.1:4000:4000'
     volumes:
       - ./labs:/labs
       - shared_pki:/etc/openvpn/pki
@@ -335,8 +338,8 @@ services:
     container_name: cibersistema-logto
     entrypoint: ['sh', '-c', 'npm run cli db seed -- --swe && npm start']
     ports:
-      - '3001:3001' # OIDC / Management / Interaction APIs — what the backend talks to
-      - '3002:3002' # Admin console — one-time setup only, not part of the app's auth flow
+      - '127.0.0.1:3001:3001' # OIDC / Management / Interaction APIs — what the backend talks to
+      - '127.0.0.1:3002:3002' # Admin console — one-time setup only, not part of the app's auth flow
     environment:
       TRUST_PROXY_HEADER: 1
       DB_URL: postgresql://${POSTGRES_USER:-ctf_user}:${POSTGRES_PASSWORD:-ctf_secret}@postgres:5432/logto

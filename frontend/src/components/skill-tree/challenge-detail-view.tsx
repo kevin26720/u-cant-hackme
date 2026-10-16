@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Flag, Gauge, Clock, Trophy, Lock, Play, Loader2, Download, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken } from './data';
 import { GlowCard } from '@/components/ui/glow-card';
@@ -8,6 +8,8 @@ import { Typewriter } from './typewriter';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 import { api } from '@/lib/api';
 import type { useChallengeSession } from './use-challenge-session';
+import type { VpnConnection } from './use-vpn-connection';
+import { VpnStatusIndicator } from './vpn-status-indicator';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -49,14 +51,16 @@ export function ChallengeBriefingCard({
   node,
   allNodes,
   session,
+  vpn,
   onBack,
 }: {
   node: SkillNode;
   allNodes: SkillNode[];
   session: Session;
+  vpn: VpnConnection;
   onBack: () => void;
 }) {
-  const { flag, setFlag, notice, starting, submitting, realTemplate, loadingReal, connected, locked, level, points, handleStart, handleSubmitFlag } = session;
+  const { flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level, handleStart, handleSubmitFlag } = session;
   const missing = node.prerequisiteIds
     .map((id) => allNodes.find((n) => n.id === id))
     .filter((n): n is SkillNode => n != null && n.status !== 'completed');
@@ -104,10 +108,23 @@ export function ChallengeBriefingCard({
           </h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 text-sm font-semibold" style={{ color: '#f59e0b' }}>
-          <Trophy size={16} />
-          {loadingReal ? '…' : points} pts
-        </div>
+        {/* Only web-category retos need the VPN tunnel up to reach their lab:
+            connection status on top, the button that opens the VPN modal
+            underneath. */}
+        {node.branch === 'web' && (
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <VpnStatusIndicator status={vpn.vpnStatus} ip={vpn.vpnIp} />
+            <button
+              type="button"
+              onClick={vpn.openVpnModal}
+              className="flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
+              style={{ background: '#9BE801', color: '#0C1222' }}
+            >
+              <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
+              Prender VPN
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Briefing — same vintage bash chrome as the sidebar panel, just

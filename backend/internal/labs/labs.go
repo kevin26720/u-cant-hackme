@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -31,17 +32,34 @@ const (
 
 var crateCosts = map[string]int{"bronze": 1, "silver": 2, "elite": 3}
 
+// vpnGate is the part of vpn.Service the lab lifecycle needs; an interface so
+// tests can stand in for the VPN cluster.
+type vpnGate interface {
+	ActiveSession(ctx context.Context, userID string) (*vpn.Session, bool)
+	SyncACL(ctx context.Context, grants []vpn.Grant)
+	ConnectNetwork(ctx context.Context, networkID string)
+	DisconnectNetwork(ctx context.Context, networkID string)
+}
+
 type Service struct {
 	db     *sqlx.DB
 	docker *docker.Service
-	vpn    *vpn.Service
+	vpn    vpnGate // nil when no VPN cluster is wired (tests)
 	minio  *storage.Minio
 	// startMu serialises StartLab per user so two concurrent requests cannot both pass the "no running lab" check.
 	startMu sync.Mutex
+	// aclMu keeps concurrent ACL syncs from interleaving their per-node rewrites.
+	aclMu sync.Mutex
+	// attackerBuilding is set while the attacker image is being built.
+	attackerBuilding atomic.Bool
 }
 
 func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio) *Service {
-	return &Service{db: d, docker: dk, vpn: v, minio: m}
+	s := &Service{db: d, docker: dk, minio: m}
+	if v != nil {
+		s.vpn = v
+	}
+	return s
 }
 
 // TemplateInput is the full set of columns accepted when creating a template.
@@ -547,6 +565,14 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 			return nil, httpx.Forbidden("Laboratorio bloqueado. Abre cajas para desbloquear operaciones.")
 		}
 	}
+	// Container labs are only reachable through the user's own VPN tunnel,
+	// so there's no point building one for a user who isn't connected.
+	if s.vpn == nil {
+		return nil, httpx.PreconditionFailed(ErrVPNRequired)
+	}
+	if _, ok := s.vpn.ActiveSession(ctx, userID); !ok {
+		return nil, httpx.PreconditionFailed(ErrVPNRequired)
+	}
 
 	now := time.Now().UnixMilli()
 	short := userID
@@ -580,14 +606,11 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		finalImage = imageTag
 	}
 
+	// The Kali attacker image takes minutes to build, so a start never waits
+	// for it: without it the terminal falls back to the target container.
 	attackerReady := s.docker.ImageExists(bctx, attackerImage)
 	if !attackerReady {
-		slog.Info("building attacker image", "image", attackerImage)
-		if err := s.docker.BuildImage(bctx, attackerContext, attackerImage); err != nil {
-			slog.Warn("attacker image build failed; terminal will fall back to target container", "err", err)
-		} else {
-			attackerReady = true
-		}
+		go s.WarmAttackerImage(context.WithoutCancel(ctx))
 	}
 
 	networkID, err := s.docker.CreateNetwork(bctx, networkName)
@@ -598,7 +621,9 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 
 	created, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
 		Image: finalImage, Name: containerName, NetworkID: networkID,
-		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports, ExposeToHost: true,
+		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports,
+		// Never published on the host: the only way in is the owner's VPN tunnel.
+		ExposeToHost: false,
 	})
 	if err != nil {
 		s.vpn.DisconnectNetwork(bctx, networkID)
@@ -632,14 +657,75 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		hostPort = &created.HostPort
 	}
 	var inst models.LabInstance
-	err = s.db.GetContext(ctx, &inst, `INSERT INTO lab_instances
+	// bctx, not ctx: if the client gave up during a long image build, the
+	// containers above already exist and must still be recorded (and later
+	// expired) instead of being orphaned.
+	err = s.db.GetContext(bctx, &inst, `INSERT INTO lab_instances
 		(user_id, template_id, container_id, attacker_container_id, network_id, vpn_ip, host_port, expires_at, status)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'running') RETURNING *`,
 		userID, templateID, created.ContainerID, attackerID, networkID, created.IPAddress, hostPort, expires)
 	if err != nil {
 		return nil, err
 	}
+	s.SyncACL(bctx)
 	return &inst, nil
+}
+
+// WarmAttackerImage builds the attacker image if it's missing. Called in the
+// background at boot and when a start finds it missing; concurrent calls
+// collapse into one build.
+func (s *Service) WarmAttackerImage(ctx context.Context) {
+	if !s.attackerBuilding.CompareAndSwap(false, true) {
+		return
+	}
+	defer s.attackerBuilding.Store(false)
+	if s.docker.ImageExists(ctx, attackerImage) {
+		return
+	}
+	slog.Info("building attacker image", "image", attackerImage)
+	bctx, cancel := context.WithTimeout(ctx, 60*time.Minute)
+	defer cancel()
+	if err := s.docker.BuildImage(bctx, attackerContext, attackerImage); err != nil {
+		slog.Warn("attacker image build failed; terminal will fall back to target container", "err", err)
+		return
+	}
+	slog.Info("attacker image ready", "image", attackerImage)
+}
+
+// ErrVPNRequired is returned (412) when a container lab is started without
+// an active VPN tunnel.
+const ErrVPNRequired = "Conecta tu VPN antes de iniciar el reto: el laboratorio solo es accesible a través de tu túnel VPN."
+
+// SyncACL pushes the current running labs to the VPN nodes so each owner can
+// reach their lab target, and nobody else's, through their own tunnel.
+func (s *Service) SyncACL(ctx context.Context) {
+	if s.vpn == nil {
+		return
+	}
+	s.aclMu.Lock()
+	defer s.aclMu.Unlock()
+	var grants []vpn.Grant
+	if err := s.db.SelectContext(ctx, &grants, `SELECT user_id::text AS user_id, COALESCE(vpn_ip, '') AS target_ip
+		FROM lab_instances WHERE status = 'running'`); err != nil {
+		slog.Warn("could not load running labs for VPN ACL", "err", err)
+		return
+	}
+	s.vpn.SyncACL(ctx, grants)
+}
+
+// RunACLSync re-syncs the VPN ACL every 5 seconds, picking up reconnects,
+// tunnel-IP changes and disconnects (which drop the user's access).
+func (s *Service) RunACLSync(ctx context.Context) {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.SyncACL(ctx)
+		}
+	}
 }
 
 func (s *Service) Active(ctx context.Context, userID string) (*InstanceWithTemplate, error) {
@@ -738,11 +824,17 @@ func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status 
 		s.docker.RemoveContainer(dctx, *inst.ContainerID)
 	}
 	if inst.NetworkID != nil && *inst.NetworkID != "" {
-		s.vpn.DisconnectNetwork(dctx, *inst.NetworkID)
+		if s.vpn != nil {
+			s.vpn.DisconnectNetwork(dctx, *inst.NetworkID)
+		}
 		s.docker.RemoveNetwork(dctx, *inst.NetworkID)
 	}
 	_, err := s.db.ExecContext(dctx, `UPDATE lab_instances SET status = $2 WHERE id = $1`, inst.ID, status)
-	return err
+	if err != nil {
+		return err
+	}
+	s.SyncACL(dctx)
+	return nil
 }
 
 // ExpiryFor returns when an instance started at `start` must be destroyed.

@@ -110,7 +110,7 @@ type LabInstance struct {
 	NetworkID *string `db:"network_id" json:"network_id"`
 	// IP de la máquina objetivo; alcanzable con la VPN conectada
 	VpnIP *string `db:"vpn_ip" json:"vpn_ip" example:"172.20.1.2"`
-	// Puerto publicado en el host (acceso directo sin VPN)
+	// Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null
 	HostPort  *int      `db:"host_port" json:"host_port"`
 	StartedAt time.Time `db:"started_at" json:"started_at"`
 	ExpiresAt time.Time `db:"expires_at" json:"expires_at"`

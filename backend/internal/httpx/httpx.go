@@ -35,6 +35,9 @@ func NotFound(msg string) *Error     { return newErr(http.StatusNotFound, msg) }
 func Conflict(msg string) *Error     { return newErr(http.StatusConflict, msg) }
 func Internal(msg string) *Error     { return newErr(http.StatusInternalServerError, msg) }
 func Timeout(msg string) *Error      { return newErr(http.StatusRequestTimeout, msg) }
+func PreconditionFailed(msg string) *Error {
+	return newErr(http.StatusPreconditionFailed, msg)
+}
 
 func statusText(status int) string {
 	return http.StatusText(status)

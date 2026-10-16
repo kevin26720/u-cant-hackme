@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
-import { CheckCircle2, ArrowLeft, Trophy, Settings, Map, Calendar, ShieldCheck, LayoutGrid } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AdminView } from './admin/admin-view';
-import { GlowCard } from '@/components/ui/glow-card';
 import { TerminalSplash } from '@/components/ui/terminal-splash';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 import { DotMatrixTexture } from '@/components/ui/dot-matrix-texture';
@@ -18,18 +16,26 @@ import { RankingView } from './ranking-view';
 import { EventsView } from './events-view';
 import { ChallengeBriefingCard, ChallengeStatCards } from './challenge-detail-view';
 import { useChallengeSession } from './use-challenge-session';
+import { useVpnConnection } from './use-vpn-connection';
+import { VpnModal } from './vpn-modal';
 import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
 import { ICON_IMAGES } from './skill-node';
 import { BRANCH_INFO, TRUNK_LINES } from './data';
+import { AppHeader, AppSidebar, FIGMA, userShellInfo } from './app-shell';
 import type { SkillNode, Branch } from './types';
 
-// Same portrait each branch's trunk-root node uses (see data.ts).
-const BRANCH_IMAGES: Record<string, string> = {
-  forense: '/forense.png',
-  web: '/web.png',
-  cripto: '/cripto.png',
+// Category glyphs from the summary cards in the Figma frames.
+const BRANCH_ICONS: Record<Branch, LucideIcon> = {
+  forense: Search,
+  web: Globe,
+  cripto: KeyRound,
 };
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Fourth category in the design with no skill-tree branch behind it yet —
+ *  rendered as an empty 0/0 card so the row matches the frame. */
+const INJECTION_PLACEHOLDER = { label: 'injection', color: '#f97316' } as const;
 
 /**
  * Star Wars Jedi: Fallen Order–style skill tree — one unified constellation
@@ -45,7 +51,7 @@ export function SkillTreeScreen() {
   const [layoutMode, setLayoutMode] = useState<'map' | 'grid'>('map');
   const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);
   const { user, loadUser } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { isAdmin, userInitial } = userShellInfo(user);
   useEffect(() => {
     loadUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,6 +64,7 @@ export function SkillTreeScreen() {
   const selected = nodes.find((n) => n.id === selectedId) ?? null;
   const activeChallenge = nodes.find((n) => n.id === activeChallengeId) ?? null;
   const challengeSession = useChallengeSession(activeChallenge);
+  const vpn = useVpnConnection();
 
   const handleSelect = (node: SkillNode) => setSelectedId(node.id);
 
@@ -130,103 +137,28 @@ export function SkillTreeScreen() {
           <TerminalSplash />
         </div>
       )}
+      <VpnModal open={vpn.isVpnModalOpen} onClose={vpn.closeVpnModal} onDownload={vpn.connectVpn} />
       <div
         className="relative flex h-screen flex-col overflow-hidden font-terminal"
         style={{ background: 'var(--st-bg-base)', color: 'var(--st-text-primary)' }}
       >
-        {/* ── Top bar spans the full width — window chrome + logo on the
-            left, status LED on the right ── */}
-        <header
-          className="relative z-10 flex shrink-0 items-center justify-between border-b px-6 py-3"
-          style={{ borderColor: 'var(--st-border)' }}
-        >
-          <div className="flex items-center gap-3">
-            <Image src="/d8d47.png" alt="Pantera" width={20} height={20} className="h-5 w-5 object-contain" />
-            <span className="text-sm font-semibold uppercase tracking-[0.24em]" style={{ color: 'var(--st-accent)' }}>
-              U CAN&apos;T HACK ME
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="st-led-pulse h-2 w-2 rounded-full" style={{ background: 'var(--st-accent)' }} aria-hidden="true" />
-            <span className="text-xs font-medium uppercase tracking-[0.15em]" style={{ color: 'var(--st-text-secondary)' }}>
-              status: <span style={{ color: 'var(--st-accent)' }}>online</span>
-            </span>
-          </div>
-        </header>
+        <AppHeader userInitial={userInitial} />
 
         {/* Everything below the top bar: the icon rail on the left, the
             rest of the screen on the right — the rail only takes the
             leftover height under the header, not the header's own row. */}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          {/* Slim icon rail — just the two things that live outside this
-              standalone screen's own scope (ranking, account settings),
-              not a full dashboard nav. */}
-          <aside
-            className="relative z-20 flex w-24 shrink-0 flex-col items-center gap-3 border-r py-5"
-            style={{ borderColor: 'var(--st-border)', background: 'rgba(255,255,255,0.02)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setView('map')}
-              className="flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-[10px] uppercase tracking-wide transition-colors hover:bg-white/5"
-              style={{ color: view === 'map' ? 'var(--st-accent)' : 'var(--st-text-secondary)' }}
-            >
-              <Map size={22} />
-              mapa
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('eventos')}
-              className="flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-[10px] uppercase tracking-wide transition-colors hover:bg-white/5"
-              style={{ color: view === 'eventos' ? 'var(--st-accent)' : 'var(--st-text-secondary)' }}
-            >
-              <Calendar size={22} />
-              eventos
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('ranking')}
-              className="flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-[10px] uppercase tracking-wide transition-colors hover:bg-white/5"
-              style={{ color: view === 'ranking' ? 'var(--st-accent)' : 'var(--st-text-secondary)' }}
-            >
-              <Trophy size={22} />
-              ranking
-            </button>
-            {/* No settings page exists yet for this standalone screen — an
-                inert, clearly-disabled placeholder instead of a dead link. */}
-            <button
-              type="button"
-              disabled
-              title="Próximamente"
-              className="flex cursor-not-allowed flex-col items-center gap-1 rounded-lg px-3 py-2 text-[10px] uppercase tracking-wide opacity-40"
-              style={{ color: 'var(--st-text-secondary)' }}
-            >
-              <Settings size={22} />
-              ajustes
-            </button>
-
-            {/* Only rendered for real admins — a non-admin never even sees
-                this icon, on top of the backend's own RolesGuard rejecting
-                the underlying API calls either way. */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setView('admin')}
-                className="mt-auto flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-[10px] uppercase tracking-wide transition-colors hover:bg-white/5"
-                style={{ color: view === 'admin' ? 'var(--st-accent)' : 'var(--st-text-secondary)' }}
-              >
-                <ShieldCheck size={22} />
-                admin
-              </button>
-            )}
-          </aside>
+          <AppSidebar
+            active={view === 'map' ? 'retos' : view}
+            isAdmin={isAdmin}
+            onNavigate={(key) => setView(key === 'retos' ? 'map' : key)}
+          />
 
           <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
             <DotMatrixTexture corner="bottom-right" />
 
-      <main className="relative z-10 min-h-0 flex-1 px-4 py-4 sm:px-6 sm:py-6">
-        <div className="mx-auto flex h-full max-w-6xl flex-col gap-4">
+      <main className="relative z-10 min-h-0 flex-1 px-4 py-3 sm:px-8">
+        <div className="flex h-full w-full flex-col gap-3">
         {view === 'ranking' ? (
           <RankingView />
         ) : view === 'eventos' ? (
@@ -238,85 +170,71 @@ export function SkillTreeScreen() {
           {/* ── Map + selection detail, side by side — or, when a challenge
               is active, the briefing card takes over this exact same slot
               instead of navigating anywhere. ── */}
-          <GlowCard className="!rounded-none flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <h1
+              className="text-4xl font-bold uppercase leading-none tracking-[0.04em] sm:text-5xl"
+              style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}
+            >
+              retos disponibles
+            </h1>
+            <div className="flex items-center gap-3">
+              <SearchFilterBar nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
+              {/* Map ⇄ grid toggle — same nodes, same detail panel, just a
+                  flat scrollable card list instead of the pannable canvas
+                  for anyone who'd rather scan a list than navigate a map. */}
+              <span className="hidden text-[11px] font-semibold uppercase tracking-wide sm:inline" style={{ color: FIGMA.muted }}>
+                cambiar vista: {layoutMode === 'map' ? 'mapa' : 'lista'}
+              </span>
+              <div
+                className="flex shrink-0"
+                style={{
+                  border: `1.5px solid ${withAlpha(skillTreeTheme.accent, 0.4)}`,
+                  boxShadow: `0 0 12px ${withAlpha(skillTreeTheme.accent, 0.25)}`,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('map')}
+                  title="vista de mapa"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-terminal lowercase tracking-wide transition-colors"
+                  style={{
+                    background: layoutMode === 'map' ? withAlpha(skillTreeTheme.accent, 0.18) : 'var(--st-bg-panel)',
+                    color: 'var(--st-accent)',
+                  }}
+                >
+                  <Map size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('grid')}
+                  title="vista de grilla"
+                  className="flex items-center gap-1.5 border-l px-2.5 py-1.5 text-xs font-terminal lowercase tracking-wide transition-colors"
+                  style={{
+                    borderColor: withAlpha(skillTreeTheme.accent, 0.4),
+                    background: layoutMode === 'grid' ? withAlpha(skillTreeTheme.accent, 0.18) : 'var(--st-bg-panel)',
+                    color: 'var(--st-accent)',
+                  }}
+                >
+                  <LayoutGrid size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="flex min-h-0 flex-1 flex-col border p-3"
+            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+          >
             {activeChallenge ? (
               <ChallengeBriefingCard
                 node={activeChallenge}
                 allNodes={nodes}
                 session={challengeSession}
+                vpn={vpn}
                 onBack={() => setActiveChallengeId(null)}
               />
             ) : (
             <>
-            {/* Branch tabs — big filled pills (every inactive tab shares the
-                same bright accent fill; only the selected one flips to a
-                dark navy chip) instead of a passive color-coded legend.
-                Clicking one spotlights that branch's nodes on the map/grid,
-                same highlight channel the search bar drives. Search +
-                filter share this row, over on the right. */}
-            <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-2">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                {branches.map((b) => {
-                  const active = spotlightBranch === b.id;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => toggleBranchSpotlight(b.id)}
-                      className="rounded-full px-4 py-1.5 font-terminal text-xs font-bold uppercase tracking-wide transition-all duration-200"
-                      style={{
-                        color: active ? 'var(--st-accent)' : skillTreeTheme.bgBase,
-                        background: active ? 'var(--st-bg-panel)' : 'var(--st-accent)',
-                        border: `1.5px solid ${active ? 'var(--st-accent)' : 'transparent'}`,
-                        boxShadow: active ? `0 0 14px ${withAlpha(skillTreeTheme.accent, 0.4)}` : `0 0 10px ${withAlpha(skillTreeTheme.accent, 0.35)}`,
-                      }}
-                    >
-                      {b.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center gap-2">
-                <SearchFilterBar nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
-                {/* Map ⇄ grid toggle — same nodes, same detail panel, just a
-                    flat scrollable card list instead of the pannable canvas
-                    for anyone who'd rather scan a list than navigate a map. */}
-                <div
-                  className="flex shrink-0"
-                  style={{
-                    border: `1.5px solid ${withAlpha(skillTreeTheme.accent, 0.4)}`,
-                    boxShadow: `0 0 12px ${withAlpha(skillTreeTheme.accent, 0.25)}`,
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setLayoutMode('map')}
-                    title="vista de mapa"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-terminal lowercase tracking-wide transition-colors"
-                    style={{
-                      background: layoutMode === 'map' ? withAlpha(skillTreeTheme.accent, 0.18) : 'var(--st-bg-panel)',
-                      color: 'var(--st-accent)',
-                    }}
-                  >
-                    <Map size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLayoutMode('grid')}
-                    title="vista de grilla"
-                    className="flex items-center gap-1.5 border-l px-2.5 py-1.5 text-xs font-terminal lowercase tracking-wide transition-colors"
-                    style={{
-                      borderColor: withAlpha(skillTreeTheme.accent, 0.4),
-                      background: layoutMode === 'grid' ? withAlpha(skillTreeTheme.accent, 0.18) : 'var(--st-bg-panel)',
-                      color: 'var(--st-accent)',
-                    }}
-                  >
-                    <LayoutGrid size={13} />
-                  </button>
-                </div>
-              </div>
-            </div>
-
             <div className="flex min-h-0 flex-1 gap-4">
               <div
                 className="relative min-h-0 flex-1 overflow-hidden"
@@ -339,15 +257,14 @@ export function SkillTreeScreen() {
 
               {/* Selection detail — fixed panel, not a floating overlay,
                   so it doesn't cover part of the map when a node is
-                  picked. Border/glow pick up the selected node's own
-                  branch color, so the panel visibly belongs to it instead
-                  of reading as a neutral box next to the map. */}
+                  picked. Once a node is selected the border turns gold, as
+                  in the "Retos Hover (Mapa)" frame. */}
               <div
-                className="hidden w-72 shrink-0 border transition-shadow duration-300 md:block"
+                className="hidden w-[29%] min-w-72 max-w-[454px] shrink-0 border transition-colors duration-300 md:block"
                 style={{
-                  background: 'var(--st-bg-panel)',
-                  borderColor: selected ? withAlpha(selected.color, 0.5) : 'var(--st-border)',
-                  boxShadow: selected ? `0 0 24px ${withAlpha(selected.color, 0.25)}` : undefined,
+                  background: FIGMA.panel,
+                  borderColor: selected ? FIGMA.gold : 'transparent',
+                  boxShadow: selected ? `0 0 14px ${withAlpha(FIGMA.gold, 0.25)}` : undefined,
                 }}
               >
                 {selected ? (
@@ -358,28 +275,27 @@ export function SkillTreeScreen() {
                     onStart={(n) => setActiveChallengeId(n.id)}
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-                    {/* A glowing HUD reticle instead of a bare gray arrow —
-                        reads as an active "awaiting target" console state,
-                        not just idle placeholder text. */}
+                  <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center">
+                    {/* Glowing lime reticle with a left arrow — "awaiting
+                        target" state from the "Retos (Mapa)" frame. */}
                     <div
-                      className="st-arrow-nudge flex h-16 w-16 items-center justify-center rounded-full"
+                      className="st-arrow-nudge flex h-[76px] w-[76px] items-center justify-center rounded-full"
                       style={{
-                        background: withAlpha(skillTreeTheme.accent, 0.1),
-                        border: `1.5px solid ${withAlpha(skillTreeTheme.accent, 0.6)}`,
-                        boxShadow: `0 0 22px ${withAlpha(skillTreeTheme.accent, 0.35)}`,
+                        background: withAlpha(FIGMA.accent, 0.12),
+                        border: `1.5px solid ${withAlpha(FIGMA.accent, 0.7)}`,
+                        boxShadow: `0 0 22px ${withAlpha(FIGMA.accent, 0.35)}`,
                       }}
                     >
-                      <ArrowLeft className="h-7 w-7" style={{ color: 'var(--st-accent)' }} aria-hidden="true" />
+                      <ArrowLeft className="h-9 w-9" style={{ color: FIGMA.accent }} strokeWidth={3} aria-hidden="true" />
                     </div>
                     <span
-                      className="text-sm font-semibold uppercase tracking-[0.18em]"
-                      style={{ color: 'var(--st-accent)', textShadow: `0 0 12px ${withAlpha(skillTreeTheme.accent, 0.5)}` }}
+                      className="max-w-[200px] text-sm font-bold uppercase leading-snug tracking-wide"
+                      style={{ color: FIGMA.accent }}
                     >
-                      seleccioná un nodo del mapa
+                      selecciona un nodo del mapa
                     </span>
-                    <span className="max-w-[190px] text-xs lowercase leading-relaxed" style={{ color: 'var(--st-text-secondary)' }}>
-                      para ver nivel, duración y requisitos del reto
+                    <span className="max-w-[210px] text-[11px] leading-relaxed" style={{ color: FIGMA.muted }}>
+                      para ver el nivel, la duración y requisitos del reto
                     </span>
                   </div>
                 )}
@@ -388,60 +304,83 @@ export function SkillTreeScreen() {
             </div>
             </>
             )}
-          </GlowCard>
+          </div>
 
           {/* ── One summary card per category — or, with a challenge
-              active, this same 3-card row shows that reto's own stats. ── */}
-          <div className="grid shrink-0 grid-cols-3 gap-4">
+              active, this same 3-card row shows that reto's own stats. ──
+              Each category card doubles as the branch spotlight toggle that
+              the old pill row used to be. */}
+          <div className={`grid shrink-0 grid-cols-2 gap-3 ${activeChallenge ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
             {activeChallenge ? (
               <ChallengeStatCards node={activeChallenge} session={challengeSession} />
-            ) : branches.map((b) => {
-              const branchNodes = nodes.filter((n) => n.branch === b.id);
-              const done = branchNodes.filter((n) => n.status === 'completed').length;
-              const pct = Math.round((done / branchNodes.length) * 100);
-              // Same temperature logic as the nodes: under 60% is just the
-              // category color (dim while it's still early), 60-89% shifts
-              // to amber ("getting close"), 90-100% is the category color
-              // again but at full strength, plus a check once it's done.
-              const barColor = pct >= 90 ? b.color : pct >= 60 ? 'var(--st-color-warning)' : withAlpha(b.color, 0.5);
-              return (
-                <GlowCard key={b.id} className="!rounded-none !p-3 font-terminal">
+            ) : (
+              <>
+                {branches.map((b) => {
+                  const branchNodes = nodes.filter((n) => n.branch === b.id);
+                  const done = branchNodes.filter((n) => n.status === 'completed').length;
+                  const pct = Math.round((done / branchNodes.length) * 100);
+                  // Same temperature logic as the nodes: under 60% is just the
+                  // category color (dim while it's still early), 60-89% shifts
+                  // to amber ("getting close"), 90-100% is the category color
+                  // again but at full strength, plus a check once it's done.
+                  const barColor = pct >= 90 ? b.color : pct >= 60 ? 'var(--st-color-warning)' : withAlpha(b.color, 0.5);
+                  const BranchIcon = BRANCH_ICONS[b.id];
+                  const active = spotlightBranch === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleBranchSpotlight(b.id)}
+                      className="flex flex-col gap-2 border p-2.5 text-left font-terminal transition-shadow"
+                      style={{
+                        background: FIGMA.base,
+                        borderColor: active ? b.color : FIGMA.edge,
+                        boxShadow: active ? `0 0 14px ${withAlpha(b.color, 0.4)}` : undefined,
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide" style={{ color: b.color }}>
+                          <BranchIcon size={16} aria-hidden="true" />
+                          <Typewriter text={capitalize(b.label)} speedMs={42} />
+                        </p>
+                        <p className="text-xs font-semibold" style={{ color: '#fff' }}>
+                          {b.score}
+                        </p>
+                      </div>
+                      <p className="mt-3 flex items-center gap-1 text-xs" style={{ color: '#fff' }}>
+                        <Typewriter text={`${done}/${branchNodes.length} retos`} speedMs={42} showCursor={false} />
+                        {pct === 100 && <CheckCircle2 size={12} style={{ color: b.color }} />}
+                      </p>
+                      {/* Fills in from empty on mount — a bit of motion
+                          instead of a static readout. */}
+                      <div className="h-2 overflow-hidden rounded-full" style={{ background: '#E5E7EB' }}>
+                        <div
+                          className="st-progress-fill h-full rounded-full"
+                          style={{ background: barColor, width: `${pct}%`, ['--st-progress-target' as string]: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+                {/* Fourth category from the design — no skill-tree branch
+                    behind it yet, so it renders empty and inert. */}
+                <div
+                  className="hidden flex-col gap-2 border p-2.5 font-terminal lg:flex"
+                  style={{ background: FIGMA.base, borderColor: FIGMA.edge }}
+                >
                   <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold lowercase tracking-[0.15em]" style={{ color: b.color }}>
-                      {/* Same root-portrait artwork as the trunk node itself
-                          — no circle, no fill, just the transparent PNG —
-                          instead of a plain color dot standing in for it.
-                          A colored glow stands in for actually recoloring
-                          the raster artwork, which a CSS filter can't do
-                          cleanly for an arbitrary hue. */}
-                      <img
-                        src={BRANCH_IMAGES[b.id]}
-                        alt=""
-                        aria-hidden="true"
-                        className="h-5 w-5 object-contain"
-                        style={{ filter: `drop-shadow(0 0 3px ${withAlpha(b.color, 0.9)})` }}
-                      />
-                      <Typewriter text={b.label} speedMs={42} />
+                    <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide" style={{ color: INJECTION_PLACEHOLDER.color }}>
+                      <Syringe size={16} aria-hidden="true" />
+                      {capitalize(INJECTION_PLACEHOLDER.label)}
                     </p>
-                    <p className="text-lg font-semibold" style={{ color: 'var(--st-text-primary)' }}>
-                      {b.score}
-                    </p>
+                    <p className="text-xs font-semibold" style={{ color: '#fff' }}>0</p>
                   </div>
-                  <p className="mt-1 flex items-center gap-1 text-xs" style={{ color: 'var(--st-text-primary)' }}>
-                    <Typewriter text={`${done}/${branchNodes.length} nodos`} speedMs={42} showCursor={false} />
-                    {pct === 100 && <CheckCircle2 size={12} style={{ color: b.color }} />}
-                  </p>
-                  {/* Fills in from empty on mount — a bit of motion
-                      instead of a static readout. */}
-                  <div className="mt-2 h-1 overflow-hidden" style={{ background: 'var(--st-border)' }}>
-                    <div
-                      className="st-progress-fill h-full"
-                      style={{ background: barColor, width: `${pct}%`, ['--st-progress-target' as string]: `${pct}%` }}
-                    />
-                  </div>
-                </GlowCard>
-              );
-            })}
+                  <p className="mt-3 text-xs" style={{ color: '#fff' }}>0/0 retos</p>
+                  <div className="h-2 rounded-full" style={{ background: '#E5E7EB' }} />
+                </div>
+              </>
+            )}
           </div>
         </>
         )}

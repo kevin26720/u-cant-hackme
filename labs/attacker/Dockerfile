@@ -22,41 +22,38 @@ ARG KALI_TOOLSET_PROFILE=headless
 
 # Install Kali metapackage toolset + core runtime utilities.
 # The profile is selectable at build time with --build-arg KALI_TOOLSET_PROFILE=...
-# A heredoc RUN instead of nested `bash -lc "..."` strings — the old version
-# double-quoted the whole verification loop inside the outer RUN command, so
-# the *outer* shell expanded every `$t` to empty before `bash -lc` ever saw
-# it, and the check always failed on its first (empty) iteration regardless
-# of whether the tools were actually installed. A heredoc's body is passed
-# through as-is, so `$t` only ever means "the loop variable, inside bash".
-RUN <<'SCRIPT'
-set -e
-apt-get update -qq
-case "${KALI_TOOLSET_PROFILE}" in
-    everything) KALI_META='kali-linux-everything' ;;
-    large)      KALI_META='kali-linux-large' ;;
-    default)    KALI_META='kali-linux-default' ;;
-    *)          KALI_META='kali-linux-headless' ;;
-esac
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    "${KALI_META}" \
-    python3 python3-pip python3-requests \
-    curl wget git vim less jq procps \
-    dnsutils iputils-ping iproute2 net-tools \
-    nmap sqlmap gobuster nikto wfuzz hydra john hashcat netcat-openbsd \
-    openvpn ca-certificates file binutils \
-    exiftool ghidra
-for pkg in theharvester recon-ng amass subfinder \
-    whatweb dmitry dnsenum \
-    steghide foremost volatility3 binwalk \
-    gdb ltrace strace radare2; do
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${pkg}" \
-        || echo "[warn] optional package not available: ${pkg}"
-done
-for t in nmap curl sqlmap gobuster nikto wfuzz hydra john hashcat nc ss netstat; do
-    command -v "$t" >/dev/null 2>&1 || { echo "[error] missing required tool: $t"; exit 1; }
-done
-rm -rf /var/lib/apt/lists/*
-SCRIPT
+# A plain RUN, not a heredoc: the backend builds this image through the
+# Docker API's classic builder, which doesn't support heredocs (the step was
+# silently skipped, so nothing — not even pip3 — got installed). No nested
+# `bash -lc "..."` either, so `$t`/`$pkg` are expanded by this one shell only.
+# Lab networks are internal (no internet), so every tool must be baked in here.
+RUN set -e; \
+    apt-get update -qq; \
+    case "${KALI_TOOLSET_PROFILE}" in \
+        everything) KALI_META='kali-linux-everything' ;; \
+        large)      KALI_META='kali-linux-large' ;; \
+        default)    KALI_META='kali-linux-default' ;; \
+        *)          KALI_META='kali-linux-headless' ;; \
+    esac; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        "${KALI_META}" \
+        python3 python3-pip python3-requests \
+        curl wget git vim less jq procps \
+        dnsutils iputils-ping iproute2 net-tools \
+        nmap sqlmap gobuster nikto wfuzz hydra john hashcat netcat-openbsd \
+        openvpn ca-certificates file binutils \
+        exiftool ghidra; \
+    for pkg in theharvester recon-ng amass subfinder \
+        whatweb dmitry dnsenum \
+        steghide foremost volatility3 binwalk \
+        gdb ltrace strace radare2; do \
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${pkg}" \
+            || echo "[warn] optional package not available: ${pkg}"; \
+    done; \
+    for t in nmap curl sqlmap gobuster nikto wfuzz hydra john hashcat nc ss netstat; do \
+        command -v "$t" >/dev/null 2>&1 || { echo "[error] missing required tool: $t"; exit 1; }; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
 
 # Python security libs
 RUN pip3 install --no-cache-dir --break-system-packages \

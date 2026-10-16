@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS users (
   box_credits integer NOT NULL DEFAULT 400,
   created_at timestamp NOT NULL DEFAULT now()
 );
+-- Databases created before Logto auth lack this column, and CREATE TABLE IF
+-- NOT EXISTS above won't add it to an existing table.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS logto_id varchar UNIQUE;
 
 CREATE TABLE IF NOT EXISTS lab_templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -158,7 +158,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
           <button
-            onClick={() => { clearAuth(); window.location.href = '/login'; }}
+            onClick={() => { clearAuth(); window.location.href = '/api/auth/sign-out'; }}
             title="Cerrar sesión"
             className={cn(
               "flex items-center gap-2 py-2 text-sm text-[#F85149] hover:opacity-80 transition-opacity",
@@ -197,7 +197,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <div className="font-hud hidden sm:block text-sm font-bold text-muted-foreground">
               {time}
             </div>
-            <button onClick={() => { clearAuth(); window.location.href = '/login'; }} className="lg:hidden p-2 text-muted-foreground hover:text-foreground">
+            <button onClick={() => { clearAuth(); window.location.href = '/api/auth/sign-out'; }} className="lg:hidden p-2 text-muted-foreground hover:text-foreground">
               <LogOut className="w-5 h-5" />
             </button>
           </div>

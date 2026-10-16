@@ -29,7 +29,8 @@ export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
  * duplicating the real-template fetch or the flag-submit flow.
  */
 export function useChallengeSession(node: SkillNode | null) {
-  const { token } = useAuth();
+  // Session lives in an HttpOnly cookie; `user` (loaded via /auth/me) is the signed-in signal.
+  const { user } = useAuth();
   const [flag, setFlag] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [starting, setStarting] = useState(false);
@@ -59,7 +60,7 @@ export function useChallengeSession(node: SkillNode | null) {
   }, [node?.templateId]);
 
   useEffect(() => {
-    if (!node?.templateId || !token) return;
+    if (!node?.templateId || !user) return;
     let cancelled = false;
     api.labs
       .active()
@@ -70,7 +71,7 @@ export function useChallengeSession(node: SkillNode | null) {
     return () => {
       cancelled = true;
     };
-  }, [node?.templateId, token]);
+  }, [node?.templateId, user]);
 
   const connected = !!node?.templateId;
   const locked = node?.status === 'locked';
@@ -89,7 +90,7 @@ export function useChallengeSession(node: SkillNode | null) {
       }, 700);
       return;
     }
-    if (!token) {
+    if (!user) {
       setNotice({ kind: 'warn', text: 'necesitas iniciar sesión para lanzar este laboratorio.' });
       return;
     }
@@ -125,7 +126,7 @@ export function useChallengeSession(node: SkillNode | null) {
       setNotice({ kind: 'warn', text: 'la verificación de flags todavía no está conectada a un reto real.' });
       return;
     }
-    if (!token) {
+    if (!user) {
       setNotice({ kind: 'warn', text: 'necesitas iniciar sesión para enviar una flag.' });
       return;
     }

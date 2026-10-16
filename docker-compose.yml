@@ -1,6 +1,6 @@
 services:
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ctf_minio}
@@ -18,11 +18,6 @@ services:
     networks:
       - app_network
     restart: unless-stopped
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 10s
-      timeout: 5s
-      retries: 12
 
   postgres:
     image: postgres:16-alpine
@@ -33,7 +28,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432'
     networks:
       - app_network
     restart: unless-stopped
@@ -110,14 +105,9 @@ services:
       DATABASE_NAME: ${POSTGRES_DB:-ctf_platform}
       DATABASE_USER: ${POSTGRES_USER:-ctf_user}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ctf_secret}
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-prod}
-      JWT_EXPIRATION: ${JWT_EXPIRATION:-1h}
       NODE_ENV: ${NODE_ENV:-development}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:3000/api/auth/github/callback}
       VPN_CONTAINER_NAME: ctf-openvpn
       # Host the .ovpn tells clients to dial. Defaults to this machine only;
       # set it to the server's public IP/hostname for remote users (protocol
@@ -139,11 +129,13 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-ctf-challenges}
       LOGTO_ENDPOINT: ${LOGTO_ENDPOINT:-http://logto:3001}
       LOGTO_ADMIN_ENDPOINT: ${LOGTO_ADMIN_ENDPOINT:-http://logto:3002}
-      LOGTO_APP_ID: ${LOGTO_APP_ID:-}
-      LOGTO_APP_SECRET: ${LOGTO_APP_SECRET:-}
       LOGTO_M2M_APP_ID: ${LOGTO_M2M_APP_ID:-}
       LOGTO_M2M_APP_SECRET: ${LOGTO_M2M_APP_SECRET:-}
-      LOGTO_REDIRECT_URI: ${LOGTO_REDIRECT_URI:-http://localhost:4000/api/auth/logto/callback}
+      # Access-token verification (JWKS). ISSUER must equal what Logto stamps in `iss`
+      # (its public ENDPOINT + /oidc); API_RESOURCE is the API identifier registered in Logto.
+      LOGTO_PUBLIC_HOST: ${LOGTO_PUBLIC_HOST:-localhost:3001}
+      LOGTO_ISSUER: ${LOGTO_ISSUER:-http://localhost:3001/oidc}
+      LOGTO_API_RESOURCE: ${LOGTO_API_RESOURCE:-}
     ports:
       # Loopback only: browsers reach the API through the frontend's /api and
       # /socket.io proxy (next.config.mjs), so it never needs to be public.
@@ -159,7 +151,7 @@ services:
       rabbitmq:
         condition: service_healthy
       minio:
-        condition: service_healthy
+        condition: service_started
       logto:
         condition: service_started
       pki-init:
@@ -334,8 +326,8 @@ services:
   # tenant setup) — the app's own login/register UI drives Logto's
   # Interaction API directly, so end users never see a Logto-branded page.
   logto:
-    image: ghcr.io/logto-io/logto:1.43
-    container_name: cibersistema-logto
+    image: ghcr.io/logto-io/logto:latest
+    container_name: uchm-logto
     entrypoint: ['sh', '-c', 'npm run cli db seed -- --swe && npm start']
     ports:
       - '127.0.0.1:3001:3001' # OIDC / Management / Interaction APIs — what the backend talks to

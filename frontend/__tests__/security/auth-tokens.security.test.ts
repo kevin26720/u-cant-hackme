@@ -1,169 +1,104 @@
 /**
- * SECURITY TEST SUITE — Authentication Tokens & Cookie Security
+ * SECURITY TEST SUITE — Session & Token Handling (Logto)
  *
- * Validates:
- * - JWT stored in cookie, NOT in localStorage or URL
- * - Cookie sameSite flag prevents CSRF
- * - Token is cleared on logout
- * - Expired/tampered tokens are rejected
- * - Token is NOT exposed in page URLs
+ * The session is Logto's encrypted HttpOnly cookie, managed server-side. Validates:
+ * - No token is ever stored by client code (cookie, localStorage, sessionStorage)
+ * - The client never builds an Authorization header
+ * - The client store holds no token and has no way to set one
+ * - Expired/invalid sessions clear the identity
+ * - Tokens never travel in URLs
  */
 
-// ─── Mocks must be hoisted before imports ────────────────────────────────────
-jest.mock('js-cookie', () => ({
-  get: jest.fn(),
-  set: jest.fn(),
-  remove: jest.fn(),
-}));
-
 jest.mock('@/lib/api', () => ({
-  api: { auth: { me: jest.fn(), login: jest.fn(), register: jest.fn() } },
+  api: { auth: { me: jest.fn() } },
 }));
 
 import { act, renderHook } from '@testing-library/react';
-import Cookies from 'js-cookie';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 
-const mockCookies = Cookies as jest.Mocked<typeof Cookies>;
-const mockMe = (api as { auth: { me: jest.Mock } }).auth.me;
+const mockMe = (api as unknown as { auth: { me: jest.Mock } }).auth.me;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockCookies.get.mockReturnValue(undefined);
-  useAuth.setState({ user: null, token: null, isLoading: true });
+  useAuth.setState({ user: null, isLoading: true });
   localStorage.clear();
   sessionStorage.clear();
+  document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Token storage — MUST be cookie, NOT localStorage
-// ─────────────────────────────────────────────────────────────────────────────
 describe('Token Storage Security', () => {
-  it('setAuth stores token in cookie (js-cookie.set)', () => {
+  it('store exposes no token and no way to set one', () => {
     const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'jwt-abc');
-    });
-    expect(mockCookies.set).toHaveBeenCalledWith('token', 'jwt-abc', expect.anything());
+    expect(result.current).not.toHaveProperty('token');
+    expect(result.current).not.toHaveProperty('setAuth');
   });
 
-  it('token is NOT stored in localStorage', () => {
+  it('loading a user does not write any token to web storage or document.cookie', async () => {
+    mockMe.mockResolvedValueOnce({ id: '1', email: 'a@b.com', role: 'user' });
     const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'jwt-abc');
-    });
-    expect(localStorage.getItem('token')).toBeNull();
-    expect(localStorage.getItem('access_token')).toBeNull();
-    expect(localStorage.getItem('jwt')).toBeNull();
-  });
 
-  it('token is NOT stored in sessionStorage', () => {
-    const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'jwt-abc');
-    });
-    expect(sessionStorage.getItem('token')).toBeNull();
+    await act(async () => { await result.current.loadUser(); });
+
+    for (const key of ['token', 'access_token', 'jwt']) {
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(sessionStorage.getItem(key)).toBeNull();
+    }
+    expect(document.cookie).not.toContain('token=');
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Cookie flags — SameSite protection (CSRF mitigation)
-// ─────────────────────────────────────────────────────────────────────────────
-describe('Cookie Security Flags', () => {
-  it('cookie is set with sameSite: lax', () => {
+describe('Cleanup on logout', () => {
+  it('clearAuth nullifies the user', () => {
+    useAuth.setState({ user: { id: '1', email: 'a@b.com', role: 'user' } });
     const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'tok');
-    });
-    expect(mockCookies.set).toHaveBeenCalledWith(
-      'token', 'tok',
-      expect.objectContaining({ sameSite: 'lax' }),
-    );
-  });
-
-  it('cookie has expires = 1 day (no indefinite session)', () => {
-    const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'tok');
-    });
-    expect(mockCookies.set).toHaveBeenCalledWith(
-      'token', 'tok',
-      expect.objectContaining({ expires: 1 }),
-    );
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Token cleared on logout
-// ─────────────────────────────────────────────────────────────────────────────
-describe('Token Cleanup on Logout', () => {
-  it('clearAuth removes the cookie', () => {
-    const { result } = renderHook(() => useAuth());
-    act(() => { result.current.clearAuth(); });
-    expect(mockCookies.remove).toHaveBeenCalledWith('token');
-  });
-
-  it('clearAuth nullifies user and token in state', () => {
-    const { result } = renderHook(() => useAuth());
-    act(() => {
-      result.current.setAuth({ id: '1', email: 'a@b.com', role: 'user' }, 'tok');
-    });
     act(() => { result.current.clearAuth(); });
     expect(result.current.user).toBeNull();
-    expect(result.current.token).toBeNull();
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Token handling on API error (expired/revoked JWT)
-// ─────────────────────────────────────────────────────────────────────────────
-describe('Expired / Tampered Token Handling', () => {
-  it('loadUser clears cookie when /auth/me returns 401', async () => {
-    mockCookies.get.mockReturnValue('expired-or-tampered');
+describe('Expired / invalid session handling', () => {
+  it('loadUser clears the user when /auth/me returns 401', async () => {
+    useAuth.setState({ user: { id: '1', email: 'a@b.com', role: 'user' } });
     mockMe.mockRejectedValueOnce(Object.assign(new Error('401'), { status: 401 }));
 
     const { result } = renderHook(() => useAuth());
     await act(async () => { await result.current.loadUser(); });
 
-    expect(mockCookies.remove).toHaveBeenCalledWith('token');
     expect(result.current.user).toBeNull();
-    expect(result.current.token).toBeNull();
+    expect(result.current.isLoading).toBe(false);
   });
 
-  it('loadUser clears cookie on network error', async () => {
-    mockCookies.get.mockReturnValue('some-token');
+  it('loadUser clears the user on network error', async () => {
     mockMe.mockRejectedValueOnce(new Error('Network Error'));
 
     const { result } = renderHook(() => useAuth());
     await act(async () => { await result.current.loadUser(); });
 
-    expect(mockCookies.remove).toHaveBeenCalledWith('token');
+    expect(result.current.user).toBeNull();
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Token NOT exposed in URLs
-// ─────────────────────────────────────────────────────────────────────────────
-describe('Token NOT in URLs', () => {
-  it('api.auth.login does not append token to URL query string', async () => {
+describe('Token NOT exposed', () => {
+  const actual = () => jest.requireActual<typeof import('@/lib/api')>('@/lib/api').api;
+
+  it('requests never carry an Authorization header or token in the URL', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true, status: 200,
-      json: jest.fn().mockResolvedValue({
-        access_token: 'secret-jwt',
-        user: { id: '1', email: 'a@b.com', role: 'user' },
-      }),
+      json: jest.fn().mockResolvedValue({ id: '1', email: 'a@b.com', role: 'user' }),
     } as unknown as Response);
 
-    const { api: realApi } = jest.requireActual<typeof import('@/lib/api')>('@/lib/api');
-    await realApi.auth.login('a@b.com', 'pass').catch(() => { /* ignore */ });
+    await actual().auth.me();
 
-    const fetchCalls = (global.fetch as jest.Mock).mock.calls;
-    if (fetchCalls.length > 0) {
-      const calledUrl: string = fetchCalls[0][0];
-      expect(calledUrl).not.toContain('token=');
-      expect(calledUrl).not.toContain('access_token=');
-      expect(calledUrl).not.toContain('jwt=');
-    }
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(url).not.toMatch(/token=|access_token=|jwt=/);
+    expect(init.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('a 401 sends the user to Logto sign-in via the server route, not a local login page', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../src/lib/api.ts'), 'utf8');
+    expect(src).toContain('/api/auth/sign-in?redirect=');
+    expect(src).not.toMatch(/['"`]\/login/);
+    expect(src).not.toContain('js-cookie');
   });
 });

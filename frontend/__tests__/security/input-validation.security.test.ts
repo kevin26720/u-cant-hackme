@@ -6,10 +6,8 @@
  * or trigger unintended behavior.
  */
 
-import Cookies from 'js-cookie';
 import { api, ApiError } from '@/lib/api';
 
-jest.mock('js-cookie', () => ({ get: jest.fn().mockReturnValue('token') }));
 
 function mockFetch(body: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -71,79 +69,26 @@ describe('Input Validation — flag submission', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Registration — email and password validation
+// Hostile identifiers — credentials are handled by Logto now, so the client
+// only has to survive hostile values in the ids it sends to the backend
 // ─────────────────────────────────────────────────────────────────────────────
-describe('Input Validation — registration', () => {
-  it('accepts a valid email and password', async () => {
-    mockFetch({ message: 'Registration successful' });
-
-    const result = await api.auth.register('user@example.com', 'SecurePass123!');
-    expect(result.message).toBe('Registration successful');
-  });
-
-  it('handles SQL injection in email gracefully (server returns 400/500)', async () => {
+describe('Input Validation — hostile identifiers', () => {
+  it.each([
+    ["' OR '1'='1"],
+    ['<script>alert(1)</script>'],
+    ['tmpl\x00id'],
+    ['a'.repeat(500)],
+    ['user@test.com\r\nX-Injected: header'],
+    ['__proto__[admin]'],
+  ])('handles %j as a template id without crashing', async (templateId) => {
     mockFetch({ message: 'Bad request' }, 400);
 
-    await expect(
-      api.auth.register("admin'--", 'password'),
-    ).rejects.toMatchObject({ status: 400 });
-  });
+    await expect(api.labs.start(templateId)).rejects.toMatchObject({ status: 400 });
 
-  it('handles XSS in email field gracefully', async () => {
-    mockFetch({ message: 'Bad request' }, 400);
-
-    await expect(
-      api.auth.register('<script>alert(1)</script>@test.com', 'password'),
-    ).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('handles null-byte injection in password', async () => {
-    mockFetch({ message: 'Bad request' }, 400);
-
-    await expect(
-      api.auth.register('user@example.com', 'pass\x00word'),
-    ).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('handles extremely long email without hanging', async () => {
-    mockFetch({ message: 'Bad request' }, 400);
-    const longEmail = 'a'.repeat(500) + '@b.com';
-
-    await expect(api.auth.register(longEmail, 'pass')).rejects.toMatchObject({ status: 400 });
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Login — credentials input
-// ─────────────────────────────────────────────────────────────────────────────
-describe('Input Validation — login', () => {
-  it('handles SQL injection in email field', async () => {
-    mockFetch({ message: 'Invalid credentials' }, 401);
-
-    await expect(
-      api.auth.login("' OR '1'='1", 'anything'),
-    ).rejects.toMatchObject({ status: 401 });
-  });
-
-  it('handles CRLF injection in email', async () => {
-    mockFetch({ message: 'Invalid credentials' }, 401);
-
-    await expect(
-      api.auth.login('user@test.com\r\nX-Injected: header', 'pass'),
-    ).rejects.toMatchObject({ status: 401 });
-  });
-
-  it('handles prototype pollution payload in credentials', async () => {
-    mockFetch({ message: 'Invalid credentials' }, 401);
-    const payload = '__proto__[admin]';
-
-    await expect(
-      api.auth.login(payload, 'pass'),
-    ).rejects.toMatchObject({ status: 401 });
-
+    const callBody: string = (global.fetch as jest.Mock).mock.calls[0][1].body;
+    expect(JSON.parse(callBody).templateId).toBe(templateId);
     // Prototype should NOT have been polluted
-    const obj = {} as Record<string, unknown>;
-    expect(obj['admin']).toBeUndefined();
+    expect(({} as Record<string, unknown>)['admin']).toBeUndefined();
   });
 });
 
@@ -182,9 +127,9 @@ describe('Input Validation — JSON payload integrity', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('Input Validation — Content-Type header', () => {
   it('always sends Content-Type: application/json on POST requests', async () => {
-    mockFetch({ message: 'Registration successful' });
+    mockFetch({ message: 'Correct flag!', points: 100 });
 
-    await api.auth.register('u@test.com', 'pass');
+    await api.flags.submit('tmpl-1', 'CTF{test}');
 
     const callHeaders = (global.fetch as jest.Mock).mock.calls[0][1].headers;
     expect(callHeaders['Content-Type']).toBe('application/json');

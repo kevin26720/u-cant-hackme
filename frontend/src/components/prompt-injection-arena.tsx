@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import Cookies from 'js-cookie';
+import { api } from '@/lib/api';
 
 type ChatMsg = { role: 'user' | 'assistant'; content: string; ts: string };
 type LevelState = {
@@ -32,10 +32,11 @@ export function PromptInjectionArena() {
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const token = Cookies.get('token');
     const s = io('/prompt-chat', {
       path: '/socket.io',
-      auth: { token },
+      auth: (cb: (data: object) => void) => {
+        api.auth.socketToken().then((token) => cb({ token })).catch(() => cb({}));
+      },
       transports: ['polling', 'websocket'],
     });
 

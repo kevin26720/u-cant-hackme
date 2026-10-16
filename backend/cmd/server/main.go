@@ -43,6 +43,7 @@ import (
 	"ctf-platform/backend/internal/logto"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/news"
+	"ctf-platform/backend/internal/oidc"
 	"ctf-platform/backend/internal/payments"
 	"ctf-platform/backend/internal/promptinj"
 	"ctf-platform/backend/internal/ranking"
@@ -95,7 +96,14 @@ func run() error {
 	}
 
 	// ----- services -----
-	authSvc := auth.NewService(database, cfg, vpnSvc, logtoSvc)
+	verifier := oidc.New(oidc.Config{
+		Issuer: cfg.LogtoIssuer, Audience: cfg.LogtoAPIResource,
+		JWKSURI: cfg.LogtoJWKSURI, Host: cfg.LogtoPublicHost,
+	})
+	if cfg.LogtoAPIResource == "" {
+		slog.Error("LOGTO_API_RESOURCE is not set: every authenticated request will be rejected")
+	}
+	authSvc := auth.NewService(database, vpnSvc, verifier, logtoSvc)
 	bitacoraSvc := bitacora.NewService(database)
 	flagsSvc := flags.NewService(database, bitacoraSvc)
 	labsSvc := labs.NewService(database, dk, vpnSvc, minio)
@@ -159,7 +167,7 @@ func run() error {
 		})
 		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
 
-		r.Route("/auth", auth.NewHandler(authSvc, cfg).Routes)
+		r.Route("/auth", auth.NewHandler(authSvc).Routes)
 		r.Route("/labs", labs.NewHandler(labsSvc, required).Routes)
 		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
 		r.Route("/ranking", ranking.NewHandler(database).Routes)

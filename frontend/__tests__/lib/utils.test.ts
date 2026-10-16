@@ -92,36 +92,36 @@ describe('sanitizeRedirect()', () => {
     expect(sanitizeRedirect('/ranking')).toBe('/ranking');
   });
 
-  it('returns /labs for empty string', () => {
-    expect(sanitizeRedirect('')).toBe('/labs');
+  it('returns /mapa for empty string', () => {
+    expect(sanitizeRedirect('')).toBe('/mapa');
   });
 
-  it('returns /labs for null/undefined', () => {
-    expect(sanitizeRedirect(null as any)).toBe('/labs');
-    expect(sanitizeRedirect(undefined as any)).toBe('/labs');
+  it('returns /mapa for null/undefined', () => {
+    expect(sanitizeRedirect(null as any)).toBe('/mapa');
+    expect(sanitizeRedirect(undefined as any)).toBe('/mapa');
   });
 
   it('blocks external http:// URLs', () => {
-    expect(sanitizeRedirect('http://evil.com')).toBe('/labs');
-    expect(sanitizeRedirect('https://evil.com/steal')).toBe('/labs');
+    expect(sanitizeRedirect('http://evil.com')).toBe('/mapa');
+    expect(sanitizeRedirect('https://evil.com/steal')).toBe('/mapa');
   });
 
   it('blocks protocol-relative URLs (//)', () => {
-    expect(sanitizeRedirect('//evil.com')).toBe('/labs');
+    expect(sanitizeRedirect('//evil.com')).toBe('/mapa');
   });
 
   it('blocks javascript: protocol', () => {
-    expect(sanitizeRedirect('javascript:alert(1)')).toBe('/labs');
-    expect(sanitizeRedirect('JAVASCRIPT:alert(1)')).toBe('/labs');
+    expect(sanitizeRedirect('javascript:alert(1)')).toBe('/mapa');
+    expect(sanitizeRedirect('JAVASCRIPT:alert(1)')).toBe('/mapa');
   });
 
   it('blocks data: URIs', () => {
     expect(sanitizeRedirect('data:text/html,<script>alert(1)</script>')).toBe(
-      '/labs',
+      '/mapa',
     );
   });
 
   it('blocks backslash path confusion', () => {
-    expect(sanitizeRedirect('\\evil.com')).toBe('/labs');
+    expect(sanitizeRedirect('\\evil.com')).toBe('/mapa');
   });
 });

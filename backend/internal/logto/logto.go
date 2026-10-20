@@ -1,7 +1,7 @@
-// Package logto talks to a self-hosted Logto instance through its Management
-// API (machine-to-machine). Authentication itself is not done here: users sign
-// in through Logto's own Sign-in Experience, and the backend only verifies the
-// access tokens it issues (see package oidc).
+// Package logto talks to a self-hosted Logto instance: the Management API
+// (machine-to-machine) to create and read identities, and, in login.go, the
+// server-side sign-in flow behind the platform's own login screens. The backend
+// only verifies the access tokens Logto issues (see package oidc).
 package logto
 
 import (
@@ -26,18 +26,21 @@ const managementAPIResource = "https://default.logto.app/api"
 type Service struct {
 	endpoint, publicHost   string
 	m2mAppID, m2mAppSecret string
+	apiResource            string // API resource the platform's own access tokens are issued for
 	http                   *http.Client
 
 	mu          sync.Mutex
 	cachedToken string
 	cachedUntil time.Time
+	loginApp    string // id of the Logto application the login flow runs as (see login.go)
 }
 
 func New(cfg *config.Config) *Service {
 	return &Service{
 		endpoint: cfg.LogtoEndpoint, publicHost: cfg.LogtoPublicHost,
 		m2mAppID: cfg.LogtoM2MAppID, m2mAppSecret: cfg.LogtoM2MAppSecret,
-		http: &http.Client{Timeout: 30 * time.Second},
+		apiResource: cfg.LogtoAPIResource,
+		http:        &http.Client{Timeout: 30 * time.Second},
 	}
 }
 

@@ -2,54 +2,47 @@
  * @jest-environment node
  */
 import { NextRequest } from 'next/server';
-
-const mockGetLogtoContext = jest.fn();
-
-// virtual: the package only declares an ESM "import" export, which Jest's resolver can't see
-jest.mock(
-  '@logto/next/edge',
-  () => ({
-    __esModule: true,
-    default: jest.fn().mockImplementation(() => ({ getLogtoContext: mockGetLogtoContext })),
-  }),
-  { virtual: true },
-);
-jest.mock('@/lib/logto', () => ({ getLogtoConfig: () => ({}) }));
-
 import { middleware, config } from '@/middleware';
 
-function makeRequest(pathname: string): NextRequest {
-  return new NextRequest(`http://localhost${pathname}`);
+function makeRequest(pathname: string, cookie?: string): NextRequest {
+  return new NextRequest(`http://localhost${pathname}`, cookie ? { headers: { cookie } } : undefined);
 }
 
-const signedOut = () => mockGetLogtoContext.mockResolvedValue({ isAuthenticated: false });
-const signedIn = () => mockGetLogtoContext.mockResolvedValue({ isAuthenticated: true });
-
-beforeEach(() => {
-  mockGetLogtoContext.mockReset();
-  signedOut();
-});
+const SIGNED_IN = 'ctf_at=access-token';
+const CAN_REFRESH = 'ctf_rt=refresh-token';
 
 describe('middleware — public routes', () => {
   it.each(['/', '/mapa', '/eventos', '/recompensas'])('allows %s without a session', async (path) => {
     const res = await middleware(makeRequest(path));
     expect(res.status).not.toBe(307);
-    expect(mockGetLogtoContext).not.toHaveBeenCalled();
-  });
-
-  it.each(['/login', '/register'])('no longer treats %s as public', async (path) => {
-    const res = await middleware(makeRequest(path));
-    expect(res.status).toBe(307);
   });
 });
 
-describe('middleware — protected routes redirect to Logto sign-in', () => {
+describe('middleware — the platform login and register screens', () => {
+  it.each(['/login', '/register'])('shows %s to someone without a session', async (path) => {
+    const res = await middleware(makeRequest(path));
+    expect(res.status).not.toBe(307);
+  });
+
+  it.each(['/login', '/register'])('sends a signed-in user from %s to the map', async (path) => {
+    const res = await middleware(makeRequest(path, SIGNED_IN));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location') ?? '').pathname).toBe('/mapa');
+  });
+});
+
+describe('middleware — protected routes redirect to the platform login', () => {
   it.each(['/labs', '/dashboard', '/profile', '/admin'])('redirects %s when signed out', async (path) => {
     const res = await middleware(makeRequest(path));
     expect(res.status).toBe(307);
     const location = new URL(res.headers.get('location') ?? '');
-    expect(location.pathname).toBe('/api/auth/sign-in');
+    expect(location.pathname).toBe('/login');
     expect(location.searchParams.get('redirect')).toBe(path);
+  });
+
+  it('never redirects out to an identity provider', async () => {
+    const res = await middleware(makeRequest('/labs'));
+    expect(new URL(res.headers.get('location') ?? '').origin).toBe('http://localhost');
   });
 
   it('keeps the original path and query in the redirect param', async () => {
@@ -60,15 +53,18 @@ describe('middleware — protected routes redirect to Logto sign-in', () => {
 });
 
 describe('middleware — authenticated requests', () => {
-  it.each(['/labs', '/admin'])('does not redirect %s with a valid session', async (path) => {
-    signedIn();
-    const res = await middleware(makeRequest(path));
+  it.each(['/labs', '/admin'])('does not redirect %s with an access token', async (path) => {
+    const res = await middleware(makeRequest(path, SIGNED_IN));
     expect(res.status).not.toBe(307);
   });
 
-  it('a forged "token" cookie is not enough', async () => {
-    const req = new NextRequest('http://localhost/labs', { headers: { cookie: 'token=forged' } });
-    const res = await middleware(req);
+  it('lets a request through when only the refresh token is left (the proxy renews the session)', async () => {
+    const res = await middleware(makeRequest('/labs', CAN_REFRESH));
+    expect(res.status).not.toBe(307);
+  });
+
+  it('an unrelated "token" cookie is not a session', async () => {
+    const res = await middleware(makeRequest('/labs', 'token=forged'));
     expect(res.status).toBe(307);
   });
 });
@@ -76,7 +72,7 @@ describe('middleware — authenticated requests', () => {
 describe('middleware — config.matcher exclusions', () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
 
-  it.each(['/api/auth/sign-in', '/api/labs/templates', '/_next/static/file.js', '/logo.png'])(
+  it.each(['/api/auth/login', '/api/labs/templates', '/_next/static/file.js', '/logo.png'])(
     'does not run on %s',
     (path) => {
       expect(pattern.test(path)).toBe(false);

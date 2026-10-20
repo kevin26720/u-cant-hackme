@@ -38,12 +38,13 @@ describe('ApiError', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Auth is delegated to Logto: no login/register calls, no client-side token
+// Auth goes through the backend: login/register exist, and the client never holds a token
 // ─────────────────────────────────────────────────────────────────────────────
 describe('api.auth', () => {
-  it('no longer exposes login/register (handled by Logto)', () => {
-    expect(api.auth).not.toHaveProperty('login');
-    expect(api.auth).not.toHaveProperty('register');
+  it('exposes login/register/logout but no way to read or set a token', () => {
+    expect(api.auth).toHaveProperty('login');
+    expect(api.auth).toHaveProperty('register');
+    expect(api.auth).not.toHaveProperty('setToken');
   });
 
   it('GETs /api/auth/me', async () => {
@@ -208,64 +209,65 @@ describe('request() error body fallback', () => {
   });
 });
 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// 401 loop breaker
+// 401 → the session is gone: clear it, then go to the platform's login screen
 // ─────────────────────────────────────────────────────────────────────────────
-describe('request() 401 loop breaker', () => {
-  const KEY = 'auth:last-signin-redirect';
+describe('request() on 401', () => {
   let hrefSets: string[];
 
-  beforeEach(() => {
-    sessionStorage.clear();
-    hrefSets = [];
+  function setLocation(pathname: string, search = '') {
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: {
-        pathname: '/mapa',
-        search: '',
+        pathname,
+        search,
         set href(v: string) { hrefSets.push(v); },
-        get href() { return 'http://localhost/mapa'; },
+        get href() { return `http://localhost${pathname}`; },
       },
     });
+  }
+
+  beforeEach(() => {
+    hrefSets = [];
+    setLocation('/mapa');
   });
 
-  it('first 401 redirects to Logto sign-in and records the attempt', async () => {
+  it('drops the session cookies and sends the user to /login with the page to come back to', async () => {
     mockFetch({ message: 'Unauthorized' }, 401);
 
     await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
 
-    expect(hrefSets).toEqual(['/api/auth/sign-in?redirect=%2Fmapa']);
-    expect(sessionStorage.getItem(KEY)).not.toBeNull();
+    // Without clearing the cookies first, /login would bounce a "signed-in" user back to the app.
+    expect((global.fetch as jest.Mock).mock.calls[1][0]).toBe('/api/auth/sign-out');
+    expect((global.fetch as jest.Mock).mock.calls[1][1]).toMatchObject({ method: 'POST' });
+    expect(hrefSets).toEqual(['/login?redirect=%2Fmapa']);
   });
 
-  it('a second 401 right after does NOT redirect again and raises the blocked event', async () => {
+  it('keeps the query string in the page to come back to', async () => {
+    setLocation('/labs', '?tab=2');
     mockFetch({ message: 'Unauthorized' }, 401);
-    sessionStorage.setItem(KEY, String(Date.now()));
-    const onBlocked = jest.fn();
-    window.addEventListener('auth:blocked', onBlocked);
 
-    await expect(api.auth.me()).rejects.toMatchObject({ status: 401, details: { authLoop: true } });
+    await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
 
-    window.removeEventListener('auth:blocked', onBlocked);
+    expect(hrefSets).toEqual(['/login?redirect=%2Flabs%3Ftab%3D2']);
+  });
+
+  it('a wrong password on the login screen is an error to show, not a session to drop', async () => {
+    mockFetch({ message: 'Credenciales inválidas' }, 401);
+
+    await expect(api.auth.login('a@b.com', 'bad')).rejects.toMatchObject({ status: 401, message: 'Credenciales inválidas' });
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(hrefSets).toEqual([]);
-    expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 
-  it('an old attempt (outside the window) redirects again', async () => {
+  it('does not redirect when already on the login screen', async () => {
+    setLocation('/login');
     mockFetch({ message: 'Unauthorized' }, 401);
-    sessionStorage.setItem(KEY, String(Date.now() - 10 * 60 * 1000));
 
     await expect(api.auth.me()).rejects.toMatchObject({ status: 401 });
 
-    expect(hrefSets).toHaveLength(1);
-  });
-
-  it('a successful request re-arms the breaker', async () => {
-    sessionStorage.setItem(KEY, String(Date.now()));
-    mockFetch({ id: '1', email: 'a@b.com', role: 'user' });
-
-    await api.auth.me();
-
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(hrefSets).toEqual([]);
   });
 });

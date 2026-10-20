@@ -1,7 +1,7 @@
 // Package auth authenticates requests with Logto-issued access tokens (JWKS
 // verified: signature, iss, aud, exp), provisions the matching local user on
-// first sight, and enforces role guards. Credentials never touch this service:
-// sign-in and sign-up happen in Logto's Sign-in Experience.
+// first sight, and enforces role guards. Sign-in and sign-up have their own
+// endpoints (handler.go); the passwords they receive are only forwarded to Logto.
 package auth
 
 import (

@@ -606,6 +606,7 @@ export default function AdminTemplatesPage() {
                 <TableHead>Difficulty</TableHead>
                 <TableHead>Time</TableHead>
                 <TableHead>Flags</TableHead>
+                <TableHead>Shared</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -619,6 +620,23 @@ export default function AdminTemplatesPage() {
                   </TableCell>
                   <TableCell>{t.max_time_minutes}m</TableCell>
                   <TableCell>{t.flags?.length || 0}</TableCell>
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      variant={t.shared ? 'default' : 'outline'}
+                      title="Shared: one container serves all users. Only enable it for labs that cannot be broken or abused by one user (no RCE, no writes)."
+                      onClick={async () => {
+                        try {
+                          const updated = await api.admin.updateTemplate(t.id, { shared: !t.shared });
+                          setTemplates((prev) => prev.map((x) => (x.id === t.id ? { ...x, shared: updated.shared } : x)));
+                        } catch (err) {
+                          toast.error(err instanceof ApiError ? err.message : 'Could not update the template');
+                        }
+                      }}
+                    >
+                      {t.shared ? 'Shared' : 'Dedicated'}
+                    </Button>
+                  </TableCell>
                   <TableCell>
                     <Button
                       size="sm"

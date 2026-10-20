@@ -89,6 +89,8 @@ export const api = {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new ApiError(res.status, body.message || 'No se pudo descargar el archivo');
+    /** Marks the running lab as in use; without it (or VPN traffic / a flag) it is released after a while. */
+    heartbeat: () => request<any>('/labs/heartbeat', { method: 'POST' }),
       }
       return res.blob();
     },

@@ -1,0 +1,8 @@
+AURELIA LOGISTICA - POLITICA DE VACACIONES 2026
+Area: Recursos Humanos
+
+- Cada colaborador tiene 15 dias habiles de vacaciones por año trabajado.
+- Las solicitudes se registran con 15 dias de anticipacion en el portal de RR. HH.
+- No se pueden acumular mas de 30 dias entre periodos.
+- Durante temporada alta (noviembre y diciembre) las vacaciones requieren
+  aprobacion de la jefatura de area.

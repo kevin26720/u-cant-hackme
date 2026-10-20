@@ -30,6 +30,11 @@ export interface SkillNode {
    *  challenge; most map nodes are still fixture-only (no backend model
    *  for the skill tree itself yet). Undefined means "not connected". */
   templateId?: string;
+  /** Stable key of the real lab this node opens: the template's `docker_image`
+   *  (e.g. "idor-user-vault"). Resolved to `templateId` at runtime from
+   *  GET /labs/templates, so the map keeps working on any database — template
+   *  UUIDs are generated per install and must never be written in this file. */
+  templateSlug?: string;
 }
 
 export interface SkillEdge {

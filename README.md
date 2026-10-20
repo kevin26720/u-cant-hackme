@@ -1,22 +1,30 @@
 # OPS:RANGE // CiberSistema CTF Platform
 
-A highly tactical, "Living System" Capture The Flag (CTF) platform built for offensive security training. It features dynamically instantiated Docker laboratories, isolated networking, an embedded Kali Linux Web Terminal, and seamless OpenVPN integration.
+Plataforma de entrenamiento en seguridad ofensiva (CTF): laboratorios en contenedores Docker aislados, a los que cada
+usuario llega solo por su propia VPN, más retos descargables de criptografía y forense.
 
-## 🚀 Key Features
+> **¿Quieres levantarla y trabajar en ella?** Sigue [SETUP.md](SETUP.md): Docker, `.env`, Logto, retos y VPN, paso a paso.
 
-*   **Tactical "Living System" UI**: An immersive, microfrontend-based interface built with Next.js 15, React 19, Framer Motion, and Tailwind CSS. The UI features fluid animations, dynamic grids, and reactive micro-interactions that feel like a real operating system.
-*   **Dual Access Paradigms**:
-    *   **Direct Access (PicoCTF Style)**: Web-based challenges are automatically mapped to random host ports and are accessible instantly via the browser (e.g., `http://your-domain.com:12345`) without requiring a VPN.
-    *   **Internal Network (HTB Style)**: Complex challenges reside in isolated `172.20.x.x` subnets without exposing public ports. Users download auto-generated `.ovpn` profiles to connect their local machines to the vulnerable labs.
-*   **Embedded Web Terminal**: Spawn a fully-functional Kali Linux attacker container equipped with network tools (`nmap`, `python`, `netcat`) directly in your browser. The attacker container joins the victim's isolated Docker network, allowing instant engagement with zero local setup.
-*   **Automated PKI & Orchestration**: Powered by `Dockerode`, the NestJS backend dynamically spins up vulnerable images, assigns subnets, handles OpenVPN cert generation (`easyrsa`), and manages `iptables` network routing on the fly.
+## Características
 
-## 🏗️ Architecture Stack
+*   **Laboratorios aislados por VPN**: cada reto de contenedor vive en su propia red `172.20.x.x` sin puertos publicados en el host. El usuario descarga su perfil `.ovpn`, se conecta con su cliente OpenVPN y ataca desde su propia consola. Una lista de acceso por usuario en los nodos VPN impide ver los retos de otros.
+*   **Retos compartidos y dedicados**: los retos sin estado pueden correr en un único contenedor para todos los usuarios; el resto, uno por usuario. Un límite de capacidad (por defecto 80 % del servidor) evita saturarlo, y los laboratorios inactivos se liberan solos.
+*   **Retos descargables**: archivos de cripto y forense servidos desde MinIO.
+*   **Identidad con Logto** y pantallas propias de inicio de sesión y registro; el backend (Go) inicia la sesión en Logto en nombre del usuario y el navegador solo guarda cookies `HttpOnly`.
+*   **Revisión de retos con IA** (DeepSeek, vía RabbitMQ) antes de publicar un reto nuevo.
+*   **Interfaz táctica** en Next.js: mapa de habilidades, ranking, eventos y recompensas.
 
-*   **Backend**: NestJS 10 + TypeORM + PostgreSQL 16
-*   **Frontend**: Next.js 15 (App Router) + Zustand (Event Bus) + Framer Motion
-*   **Infrastructure Manager**: Dockerode (Container & Network Lifecycle)
-*   **VPN Server**: OpenVPN (UDP 1194) with automatic PKI
+## Stack
+
+*   **Backend**: Go (chi) + PostgreSQL 16 — `backend/`
+*   **Frontend**: Next.js (App Router) + Zustand + Tailwind — `frontend/`
+*   **Identidad**: Logto · **Archivos**: MinIO · **Cola**: RabbitMQ
+*   **VPN**: OpenVPN endurecido, 3 nodos tras HAProxy, PKI automática — `openvpn-cluster/`, `haproxy/`
+*   **Retos**: `labs/` (contenedores) y `challenges/tree/` (descargables)
+
+> Lo que sigue más abajo es documentación de una etapa anterior del proyecto (NestJS, terminal web con Kali) y se conserva como referencia histórica; manda lo de arriba y `SETUP.md`.
+
+---
 
 ### System Architecture Diagram
 

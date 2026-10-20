@@ -22,3 +22,6 @@ challenges/tree/.*.env
 # Generación de retos con DeepSeek (no versionar: prompts y scripts internos)
 challenges/PROMPTS_RETOS_WEB.md
 challenges/gen/
+
+# Ajustes locales de Docker Compose (p. ej. renombrar la red para tener dos copias a la vez)
+docker-compose.override.yml

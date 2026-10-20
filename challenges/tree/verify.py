@@ -29,7 +29,7 @@ def call(method, path, body=None, token=None, raw=False):
         return e.code, e.read()
 
 
-st, res = call("POST", "/auth/login", {"email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})
+st, res = call("POST", "/auth/login", {"identifier": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})
 assert st in (200, 201), f"login falló: {st} {res}"
 token = res["access_token"]
 

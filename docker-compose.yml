@@ -136,6 +136,18 @@ services:
       LOGTO_PUBLIC_HOST: ${LOGTO_PUBLIC_HOST:-localhost:3001}
       LOGTO_ISSUER: ${LOGTO_ISSUER:-http://localhost:3001/oidc}
       LOGTO_API_RESOURCE: ${LOGTO_API_RESOURCE:-}
+      # Capacity (see backend/internal/labs/capacity.go): labs may use up to CAPACITY_PCT of the host,
+      # after reserving what the platform's own services need. Measure the reserve with `docker stats`.
+      CAPACITY_PCT: ${CAPACITY_PCT:-80}
+      PLATFORM_RESERVE_RAM_MB: ${PLATFORM_RESERVE_RAM_MB:-6144}
+      PLATFORM_RESERVE_CPU: ${PLATFORM_RESERVE_CPU:-2}
+      CPU_OVERCOMMIT: ${CPU_OVERCOMMIT:-2.5}
+      MAX_CONCURRENT_BUILDS: ${MAX_CONCURRENT_BUILDS:-2}
+      # A user with no VPN traffic, heartbeat or flag attempt for LAB_IDLE_MINUTES loses their lab;
+      # a shared lab with nobody on it is removed after SHARED_EMPTY_GRACE_SECONDS.
+      LAB_IDLE_MINUTES: ${LAB_IDLE_MINUTES:-20}
+      VPN_DOWN_GRACE_MINUTES: ${VPN_DOWN_GRACE_MINUTES:-5}
+      SHARED_EMPTY_GRACE_SECONDS: ${SHARED_EMPTY_GRACE_SECONDS:-120}
     ports:
       # Loopback only: browsers reach the API through the frontend's /api and
       # /socket.io proxy (next.config.mjs), so it never needs to be public.
@@ -185,6 +197,10 @@ services:
     entrypoint: ["/usr/local/bin/init-pki.sh"]
     volumes:
       - shared_pki:/pki
+    # Sin esto Compose crea una red "default" con una subred automática, que puede ser 172.20.0.0/16
+    # y dejar sin rango a las redes de los labs (172.20.N.0/24).
+    networks:
+      - app_network
     restart: "no"
 
   haproxy:
@@ -354,3 +370,9 @@ networks:
   app_network:
     name: ctf_app_network
     driver: bridge
+    ipam:
+      config:
+        # Subred fija y FUERA de 172.20.0.0/16: ese rango es el de las redes de los labs
+        # (docker.LabSubnetPrefix en el backend) y el que las VPN enrutan a los usuarios.
+        # Con subred automática Docker puede asignar justo 172.20.0.0/16 y ningún reto arranca.
+        - subnet: 172.30.0.0/24

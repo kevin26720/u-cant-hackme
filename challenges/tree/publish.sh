@@ -1,13 +1,24 @@
 #!/bin/bash
-# Regenera, publica (MinIO + Postgres) y verifica los retos de archivos.
-# Requiere el stack levantado. Ejecutar desde la raíz del repo.
+# Regenera, publica (MinIO + Postgres) y verifica los retos de archivos del árbol (cripto y forense).
+# Idempotente: se puede ejecutar las veces que haga falta. Requiere el stack levantado
+# (docker compose up -d). Ejecutar desde la raíz del repo:  challenges/tree/publish.sh
+#
+# Los archivos de estos retos NO están en git: build.py los genera y seed.py los sube a MinIO y crea
+# su plantilla y su flag en Postgres. Por eso este script es el paso de "primer arranque" en una
+# máquina nueva (ver SETUP.md). El mapa del frontend los encuentra por nombre, no por UUID.
 set -e
 T="$(pwd -W 2>/dev/null || pwd)/challenges/tree"
 E=challenges/tree/.publish.env
 trap 'rm -f $E' EXIT
+
+# Red del stack en marcha (ctf_app_network, o la que haya renombrado un docker-compose.override.yml).
+BACKEND=$(docker compose ps -q backend)
+[ -n "$BACKEND" ] || { echo "El backend no está levantado: ejecuta primero 'docker compose up -d'"; exit 1; }
+NET=${NET:-$(docker inspect "$BACKEND" -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')}
+
 { grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|MINIO_ROOT_USER|MINIO_ROOT_PASSWORD|MINIO_BUCKET|ADMIN_PASSWORD)=' .env | tr -d '\r'
   echo "ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ops.range}"; echo "PGHOST=postgres"; } > $E
 export MSYS_NO_PATHCONV=1
 docker run --rm -v "$T:/w" -w /w python:3.11-slim python build.py
-docker run --rm --network ctf_app_network --env-file $E -v "$T:/w" -w /w python:3.11-slim \
+docker run --rm --network "$NET" --env-file $E -v "$T:/w" -w /w python:3.11-slim \
   sh -c "pip install -q minio psycopg2-binary 2>&1 | grep -i error; python seed.py | tail -1; python verify.py | grep -v '^ok'"

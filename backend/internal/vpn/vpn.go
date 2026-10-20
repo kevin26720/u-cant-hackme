@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/docker/docker/client"
@@ -296,4 +297,41 @@ func (s *Service) IsAvailable(ctx context.Context) bool {
 		}
 	}
 	return false
+}
+
+// ParseTraffic extracts CN -> total bytes (received + sent) from a
+// status-version 3 file. Columns: CLIENT_LIST, CN, real addr, virtual addr,
+// virtual IPv6, bytes received, bytes sent, ...
+func ParseTraffic(content string) map[string]int64 {
+	out := map[string]int64{}
+	for _, line := range strings.Split(content, "\n") {
+		f := strings.Split(strings.TrimRight(line, "\r"), "\t")
+		if len(f) < 7 || f[0] != "CLIENT_LIST" || f[1] == "" || f[1] == "UNDEF" {
+			continue
+		}
+		rx, err1 := strconv.ParseInt(f[5], 10, 64)
+		tx, err2 := strconv.ParseInt(f[6], 10, 64)
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		out[f[1]] += rx + tx
+	}
+	return out
+}
+
+// Traffic returns, for every user currently connected, the bytes their tunnel
+// has moved (summed over the nodes holding it). A user absent from the map has
+// no live tunnel.
+func (s *Service) Traffic(ctx context.Context) map[string]int64 {
+	out := map[string]int64{}
+	for _, n := range s.vpnNodes {
+		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+		if err != nil {
+			continue
+		}
+		for cn, b := range ParseTraffic(content) {
+			out[cn] += b
+		}
+	}
+	return out
 }

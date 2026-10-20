@@ -9,25 +9,21 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"path"
 	"regexp"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/jmoiron/sqlx"
 
+	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/storage"
 	"ctf-platform/backend/internal/vpn"
-)
-
-const (
-	attackerImage   = "ctf-lab-attacker:latest"
-	attackerContext = "/labs/attacker"
 )
 
 var crateCosts = map[string]int{"bronze": 1, "silver": 2, "elite": 3}
@@ -37,6 +33,7 @@ var crateCosts = map[string]int{"bronze": 1, "silver": 2, "elite": 3}
 type vpnGate interface {
 	ActiveSession(ctx context.Context, userID string) (*vpn.Session, bool)
 	SyncACL(ctx context.Context, grants []vpn.Grant)
+	Traffic(ctx context.Context) map[string]int64
 	ConnectNetwork(ctx context.Context, networkID string)
 	DisconnectNetwork(ctx context.Context, networkID string)
 }
@@ -46,16 +43,44 @@ type Service struct {
 	docker *docker.Service
 	vpn    vpnGate // nil when no VPN cluster is wired (tests)
 	minio  *storage.Minio
-	// startMu serialises StartLab per user so two concurrent requests cannot both pass the "no running lab" check.
+	// startMu serialises StartLab so two concurrent requests cannot both pass the "no running lab"
+	// check, and two users cannot both create the same shared container. It assumes one backend replica.
 	startMu sync.Mutex
 	// aclMu keeps concurrent ACL syncs from interleaving their per-node rewrites.
 	aclMu sync.Mutex
-	// attackerBuilding is set while the attacker image is being built.
-	attackerBuilding atomic.Bool
+
+	limits Limits
+	usage  hostUsage
+	cfg    *config.Config
+
+	// mu guards the in-memory bookkeeping below.
+	mu sync.Mutex
+	// emptyShared: shared containers with no user on them, kept until their grace period ends
+	// so the next user to arrive reuses them instead of paying a new start.
+	emptyShared map[string]*emptyShared // by template id
+	// vpnDownSince / lastBytes feed idle detection (see idle.go).
+	vpnDownSince map[string]time.Time
+	lastBytes    map[string]int64
 }
 
-func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio) *Service {
-	s := &Service{db: d, docker: dk, minio: m}
+func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio, cfg *config.Config) *Service {
+	s := &Service{
+		db: d, docker: dk, minio: m, cfg: cfg,
+		emptyShared:  map[string]*emptyShared{},
+		vpnDownSince: map[string]time.Time{},
+		lastBytes:    map[string]int64{},
+	}
+	if cfg != nil {
+		s.limits = Limits{
+			Pct:        cfg.CapacityPct,
+			ReserveRAM: int64(cfg.PlatformReserveRAMMB) * 1024 * 1024,
+			ReserveCPU: cfg.PlatformReserveCPU,
+			Overcommit: cfg.CPUOvercommit,
+		}
+		if dk != nil {
+			dk.SetMaxBuilds(cfg.MaxConcurrentBuilds)
+		}
+	}
 	if v != nil {
 		s.vpn = v
 	}
@@ -78,6 +103,7 @@ type TemplateInput struct {
 	GeneratedBy      string
 	ArtifactPrefix   *string
 	ArtifactManifest any
+	Shared           bool
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models.LabTemplate, error) {
@@ -112,10 +138,10 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
-		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest)
+		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +162,7 @@ type TemplatePatch struct {
 	DeliveryMode   *string  `json:"delivery_mode"`
 	Ports          *string  `json:"ports"`
 	IsActive       *bool    `json:"is_active"`
+	Shared         *bool    `json:"shared"`
 }
 
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
@@ -176,13 +203,16 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	if p.Ports != nil {
 		t.Ports = *p.Ports
 	}
+	if p.Shared != nil {
+		t.Shared = *p.Shared
+	}
 	if p.IsActive != nil {
 		t.IsActive = *p.IsActive
 	}
 	err = s.db.GetContext(ctx, t, `UPDATE lab_templates SET name=$2, description=$3, docker_image=$4, docker_context=$5,
-		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13
+		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13, shared=$14
 		WHERE id = $1 RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
-		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive)
+		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive, t.Shared)
 	return t, err
 }
 
@@ -213,6 +243,7 @@ func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([
 		by[f.TemplateID] = append(by[f.TemplateID], f)
 	}
 	for i, t := range tpls {
+		t.Key = labKey(t)
 		t.ArtifactPrefix = nil // never expose the storage prefix
 		fs := by[t.ID]
 		if fs == nil {
@@ -533,165 +564,6 @@ func friendlyBuildError(name, dockerContext string, err error) string {
 	return fmt.Sprintf(`No se pudo iniciar el laboratorio "%s" porque fallo la construccion de su imagen Docker en /labs/%s. Revisa el Dockerfile y los archivos del contexto.`, name, dockerContext)
 }
 
-func (s *Service) StartLab(ctx context.Context, userID, templateID, role string) (*models.LabInstance, error) {
-	s.startMu.Lock()
-	defer s.startMu.Unlock()
-
-	if active, err := s.runningInstance(ctx, userID); err != nil {
-		return nil, err
-	} else if active != nil {
-		return nil, httpx.BadRequest("You already have a running lab. Stop it before starting a new one.")
-	}
-	tv, err := s.Template(ctx, templateID)
-	if err != nil {
-		return nil, err
-	}
-	tpl := tv.LabTemplate
-	if tpl.DeliveryMode == "download" {
-		return nil, httpx.BadRequest("Este reto se entrega mediante archivos; descárgalos desde su página")
-	}
-	if role != models.RoleAdmin {
-		list, err := s.TemplatesWithUnlocks(ctx, userID, role)
-		if err != nil {
-			return nil, err
-		}
-		unlocked := false
-		for _, t := range list {
-			if t.ID == templateID {
-				unlocked = t.Unlocked
-			}
-		}
-		if !unlocked {
-			return nil, httpx.Forbidden("Laboratorio bloqueado. Abre cajas para desbloquear operaciones.")
-		}
-	}
-	// Container labs are only reachable through the user's own VPN tunnel,
-	// so there's no point building one for a user who isn't connected.
-	if s.vpn == nil {
-		return nil, httpx.PreconditionFailed(ErrVPNRequired)
-	}
-	if _, ok := s.vpn.ActiveSession(ctx, userID); !ok {
-		return nil, httpx.PreconditionFailed(ErrVPNRequired)
-	}
-
-	now := time.Now().UnixMilli()
-	short := userID
-	if len(short) > 8 {
-		short = short[:8]
-	}
-	networkName := fmt.Sprintf("lab_net_%s_%d", short, now)
-	suffix := fmt.Sprintf("%s_%d", short, now)
-	containerName := "lab_" + suffix
-	attackerName := "attacker_" + suffix
-	imageTag := fmt.Sprintf("ctf-lab-%s:latest", tpl.DockerImage)
-
-	// Image builds/pulls outlive the HTTP request.
-	bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Minute)
-	defer cancel()
-
-	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
-		contextPath := "/labs/" + *tpl.DockerContext
-		slog.Info("building lab image", "image", imageTag, "context", contextPath)
-		if err := s.docker.BuildImage(bctx, contextPath, imageTag); err != nil {
-			slog.Error("failed to build lab image", "template", tpl.ID, "err", err)
-			return nil, httpx.BadRequest(friendlyBuildError(tpl.Name, *tpl.DockerContext, err))
-		}
-	} else if !s.docker.ImageExists(bctx, tpl.DockerImage) {
-		if err := s.docker.PullImage(bctx, tpl.DockerImage); err != nil {
-			return nil, err
-		}
-	}
-	finalImage := tpl.DockerImage
-	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
-		finalImage = imageTag
-	}
-
-	// The Kali attacker image takes minutes to build, so a start never waits
-	// for it: without it the terminal falls back to the target container.
-	attackerReady := s.docker.ImageExists(bctx, attackerImage)
-	if !attackerReady {
-		go s.WarmAttackerImage(context.WithoutCancel(ctx))
-	}
-
-	networkID, err := s.docker.CreateNetwork(bctx, networkName)
-	if err != nil {
-		return nil, err
-	}
-	s.vpn.ConnectNetwork(bctx, networkID)
-
-	created, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
-		Image: finalImage, Name: containerName, NetworkID: networkID,
-		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports,
-		// Never published on the host: the only way in is the owner's VPN tunnel.
-		ExposeToHost: false,
-	})
-	if err != nil {
-		s.vpn.DisconnectNetwork(bctx, networkID)
-		s.docker.RemoveNetwork(bctx, networkID)
-		return nil, err
-	}
-
-	var attackerID *string
-	if attackerReady {
-		cpu := tpl.CPULimit
-		if cpu < 0.25 {
-			cpu = 0.25
-		}
-		if cpu > 1 {
-			cpu = 1
-		}
-		att, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
-			Image: attackerImage, Name: attackerName, NetworkID: networkID,
-			CPULimit: cpu, MemoryLimit: "512m", ExposeToHost: false,
-		})
-		if err != nil {
-			slog.Warn("could not create attacker container; terminal will use target container", "err", err)
-		} else {
-			attackerID = &att.ContainerID
-		}
-	}
-
-	expires := ExpiryFor(time.Now(), tpl.MaxTimeMinutes)
-	var hostPort *int
-	if created.HostPort != 0 {
-		hostPort = &created.HostPort
-	}
-	var inst models.LabInstance
-	// bctx, not ctx: if the client gave up during a long image build, the
-	// containers above already exist and must still be recorded (and later
-	// expired) instead of being orphaned.
-	err = s.db.GetContext(bctx, &inst, `INSERT INTO lab_instances
-		(user_id, template_id, container_id, attacker_container_id, network_id, vpn_ip, host_port, expires_at, status)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'running') RETURNING *`,
-		userID, templateID, created.ContainerID, attackerID, networkID, created.IPAddress, hostPort, expires)
-	if err != nil {
-		return nil, err
-	}
-	s.SyncACL(bctx)
-	return &inst, nil
-}
-
-// WarmAttackerImage builds the attacker image if it's missing. Called in the
-// background at boot and when a start finds it missing; concurrent calls
-// collapse into one build.
-func (s *Service) WarmAttackerImage(ctx context.Context) {
-	if !s.attackerBuilding.CompareAndSwap(false, true) {
-		return
-	}
-	defer s.attackerBuilding.Store(false)
-	if s.docker.ImageExists(ctx, attackerImage) {
-		return
-	}
-	slog.Info("building attacker image", "image", attackerImage)
-	bctx, cancel := context.WithTimeout(ctx, 60*time.Minute)
-	defer cancel()
-	if err := s.docker.BuildImage(bctx, attackerContext, attackerImage); err != nil {
-		slog.Warn("attacker image build failed; terminal will fall back to target container", "err", err)
-		return
-	}
-	slog.Info("attacker image ready", "image", attackerImage)
-}
-
 // ErrVPNRequired is returned (412) when a container lab is started without
 // an active VPN tunnel.
 const ErrVPNRequired = "Conecta tu VPN antes de iniciar el reto: el laboratorio solo es accesible a través de tu túnel VPN."
@@ -779,6 +651,11 @@ func (s *Service) Logs(ctx context.Context, userID, instanceID string, tail int)
 	if inst.Status != models.LabRunning && inst.Status != models.LabStopped {
 		return nil, httpx.BadRequest("Instance is not in a readable state")
 	}
+	var shared bool
+	if err := s.db.GetContext(ctx, &shared, `SELECT shared FROM lab_templates WHERE id = $1`, inst.TemplateID); err == nil && shared {
+		// One container serves several users: its logs would show what the others are doing.
+		return nil, httpx.Forbidden("Los registros no están disponibles en retos compartidos")
+	}
 	cid := deref(inst.ContainerID)
 	return &LogsResponse{Lines: s.docker.GetLogs(ctx, cid, tail), InstanceID: inst.ID, ContainerID: cid}, nil
 }
@@ -814,29 +691,6 @@ func (s *Service) ForceDestroy(ctx context.Context, instanceID string) error {
 	return s.Destroy(ctx, &inst, models.LabStopped)
 }
 
-func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status string) error {
-	slog.Info("destroying instance", "id", inst.ID)
-	dctx := context.WithoutCancel(ctx)
-	if inst.AttackerContainer != nil && *inst.AttackerContainer != "" {
-		s.docker.RemoveContainer(dctx, *inst.AttackerContainer)
-	}
-	if inst.ContainerID != nil && *inst.ContainerID != "" {
-		s.docker.RemoveContainer(dctx, *inst.ContainerID)
-	}
-	if inst.NetworkID != nil && *inst.NetworkID != "" {
-		if s.vpn != nil {
-			s.vpn.DisconnectNetwork(dctx, *inst.NetworkID)
-		}
-		s.docker.RemoveNetwork(dctx, *inst.NetworkID)
-	}
-	_, err := s.db.ExecContext(dctx, `UPDATE lab_instances SET status = $2 WHERE id = $1`, inst.ID, status)
-	if err != nil {
-		return err
-	}
-	s.SyncACL(dctx)
-	return nil
-}
-
 // ExpiryFor returns when an instance started at `start` must be destroyed.
 func ExpiryFor(start time.Time, maxMinutes int) time.Time {
 	return start.Add(time.Duration(maxMinutes) * time.Minute)
@@ -861,7 +715,8 @@ func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// RunExpirer auto-expires instances every 30 seconds.
+// RunExpirer, every 30 seconds: expires leases past their limit, releases idle users and
+// removes shared labs that stayed empty.
 func (s *Service) RunExpirer(ctx context.Context) {
 	t := time.NewTicker(30 * time.Second)
 	defer t.Stop()
@@ -873,6 +728,18 @@ func (s *Service) RunExpirer(ctx context.Context) {
 			if _, err := s.ExpireOnce(ctx); err != nil {
 				slog.Warn("expirer failed", "err", err)
 			}
+			s.ReleaseIdle(ctx)
+			s.ReapEmptyShared(ctx)
 		}
 	}
+}
+
+// labKey is the stable public name of a template: the docker image of a container lab, or the last
+// folder of the storage prefix of a downloadable one ("challenges/tree-padding-oracle" -> "tree-padding-oracle").
+// The prefix itself is never exposed.
+func labKey(t models.LabTemplate) string {
+	if t.DeliveryMode == "download" && t.ArtifactPrefix != nil && *t.ArtifactPrefix != "" {
+		return path.Base(*t.ArtifactPrefix)
+	}
+	return t.DockerImage
 }

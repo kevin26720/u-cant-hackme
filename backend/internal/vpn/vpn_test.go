@@ -101,3 +101,14 @@ func TestRestorePayloadReplacesOnlyLabACL(t *testing.T) {
 		t.Errorf("payload:\n%s\nwant:\n%s", p, want)
 	}
 }
+
+func TestParseTrafficSumsBytesPerUser(t *testing.T) {
+	status := "TITLE\tOpenVPN 2.6\n" +
+		"CLIENT_LIST\tuser-a\t203.0.113.5:50000\t10.8.1.2\t\t1000\t500\t2026-10-18\t0\tUNDEF\t1\t0\tAES-256-GCM\n" +
+		"CLIENT_LIST\tUNDEF\t198.51.100.9:40000\t\t\t10\t10\n" +
+		"CLIENT_LIST\tuser-b\t198.51.100.9:40001\t10.8.1.3\t\t2000\t300\t2026-10-18\t0\tUNDEF\t2\t0\tAES-256-GCM\n"
+	got := ParseTraffic(status)
+	if got["user-a"] != 1500 || got["user-b"] != 2300 || len(got) != 2 {
+		t.Fatalf("unexpected traffic map: %v", got)
+	}
+}

@@ -6,7 +6,9 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +23,7 @@ import (
 
 	"github.com/docker/docker/api/types/build"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
@@ -33,6 +36,12 @@ type Service struct {
 
 	mu            sync.Mutex
 	subnetCounter int
+
+	// buildSlots bounds concurrent image builds (they use CPU/RAM outside any lab's limits).
+	buildSlots chan struct{}
+	// tagLocks serialises builds of one image tag so concurrent starts build it once.
+	tagMu    sync.Mutex
+	tagLocks map[string]*sync.Mutex
 }
 
 // NewClient builds a Docker client honouring DOCKER_HOST (tcp://host:port) and
@@ -52,7 +61,7 @@ func New(dockerHost string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{cli: cli}, nil
+	return &Service{cli: cli, buildSlots: make(chan struct{}, 2), tagLocks: map[string]*sync.Mutex{}}, nil
 }
 
 // Client exposes the raw client to the terminal gateway and VPN service.
@@ -67,6 +76,11 @@ type CreateContainerOptions struct {
 	ExposeToHost     bool
 	Ports            string
 	EphemeralVolumes []string
+	// Labels are set on the container (ctf.shared, ctf.template) so a restart can reconcile them.
+	Labels map[string]string
+	// Hardened drops every capability, forbids privilege escalation, caps PIDs and mounts a read-only
+	// root fs (writes go to tmpfs). Used for shared labs, where one container serves many users.
+	Hardened bool
 }
 
 type CreatedContainer struct {
@@ -154,21 +168,31 @@ func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions)
 		tmpfs[vol] = "rw,noexec,nosuid,size=64m"
 	}
 
-	isAttacker, _ := regexp.MatchString(`(?i)attacker|kali`, o.Image+o.Name)
-	var capAdd []string
-	if isAttacker {
-		capAdd = []string{"NET_ADMIN", "NET_RAW"}
-	}
-
+	pids := int64(512)
 	hostCfg := &container.HostConfig{
 		NetworkMode: container.NetworkMode(o.NetworkID),
 		Resources: container.Resources{
-			NanoCPUs: int64(o.CPULimit * 1e9),
-			Memory:   parseMemory(o.MemoryLimit),
+			NanoCPUs:  int64(o.CPULimit * 1e9),
+			Memory:    parseMemory(o.MemoryLimit),
+			PidsLimit: &pids,
 		},
 		Privileged:     false,
 		ReadonlyRootfs: false,
-		CapAdd:         capAdd,
+	}
+	if o.Hardened {
+		// One container serves many users: nobody inside it may gain privileges or
+		// persist changes. NET_BIND_SERVICE keeps services on :80 working.
+		hardenedPids := int64(256)
+		hostCfg.Resources.PidsLimit = &hardenedPids
+		hostCfg.CapDrop = []string{"ALL"}
+		hostCfg.CapAdd = []string{"NET_BIND_SERVICE"}
+		hostCfg.SecurityOpt = []string{"no-new-privileges:true"}
+		hostCfg.ReadonlyRootfs = true
+		if tmpfs["/tmp"] == "" {
+			tmpfs["/tmp"] = "rw,noexec,nosuid,size=64m"
+		}
+		tmpfs["/run"] = "rw,noexec,nosuid,size=16m"
+		tmpfs["/var/tmp"] = "rw,noexec,nosuid,size=16m"
 	}
 	if o.ExposeToHost {
 		hostCfg.PortBindings = bindings
@@ -176,7 +200,7 @@ func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions)
 	if len(tmpfs) > 0 {
 		hostCfg.Tmpfs = tmpfs
 	}
-	cfg := &container.Config{Image: o.Image}
+	cfg := &container.Config{Image: o.Image, Labels: o.Labels}
 	if o.ExposeToHost {
 		cfg.ExposedPorts = exposed
 	}
@@ -419,4 +443,111 @@ func Exec(ctx context.Context, cli *client.Client, containerID string, cmd []str
 		return stdout.String(), fmt.Errorf("exec %s exited %d: %s", strings.Join(cmd, " "), info.ExitCode, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.String(), nil
+}
+
+// SetMaxBuilds bounds how many image builds may run at once (default 2).
+func (s *Service) SetMaxBuilds(n int) {
+	if n < 1 {
+		n = 1
+	}
+	s.buildSlots = make(chan struct{}, n)
+}
+
+// ParseMemory converts a Docker-style limit ("256m", "1g") to bytes.
+func ParseMemory(limit string) int64 { return parseMemory(limit) }
+
+// ContextTag returns a short content hash of every file under contextPath. Two
+// builds with the same hash are byte-identical inputs, so the image can be reused.
+func ContextTag(contextPath string) (string, error) {
+	h := sha256.New()
+	err := filepath.Walk(contextPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(contextPath, path)
+		if err != nil || rel == "." {
+			return err
+		}
+		fmt.Fprintf(h, "%s\x00%d\x00", filepath.ToSlash(rel), info.Mode())
+		if info.Mode().IsRegular() {
+			f, err := os.Open(path)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			if _, err := io.Copy(h, f); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil))[:12], nil
+}
+
+func (s *Service) tagLock(tag string) *sync.Mutex {
+	s.tagMu.Lock()
+	defer s.tagMu.Unlock()
+	l, ok := s.tagLocks[tag]
+	if !ok {
+		l = &sync.Mutex{}
+		s.tagLocks[tag] = l
+	}
+	return l
+}
+
+// EnsureImage returns "<repo>:<content hash>", building it only when no image
+// with that exact content exists yet. Images are immutable and every container
+// starts from a fresh writable layer, so reusing one never leaks state between
+// users. built reports whether a build actually ran.
+func (s *Service) EnsureImage(ctx context.Context, contextPath, repo string) (ref string, built bool, err error) {
+	tag, err := ContextTag(contextPath)
+	if err != nil {
+		return "", false, err
+	}
+	ref = repo + ":" + tag
+	l := s.tagLock(ref)
+	l.Lock()
+	defer l.Unlock()
+	if s.ImageExists(ctx, ref) {
+		return ref, false, nil
+	}
+	select {
+	case s.buildSlots <- struct{}{}:
+		defer func() { <-s.buildSlots }()
+	case <-ctx.Done():
+		return "", false, ctx.Err()
+	}
+	if err := s.BuildImage(ctx, contextPath, ref); err != nil {
+		return "", false, err
+	}
+	return ref, true, nil
+}
+
+// ListByLabel returns the IDs of every container (running or not) carrying key=value.
+func (s *Service) ListByLabel(ctx context.Context, key, value string) ([]string, error) {
+	list, err := s.cli.ContainerList(ctx, container.ListOptions{All: true, Filters: filters.NewArgs(filters.Arg("label", key+"="+value))})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(list))
+	for _, c := range list {
+		ids = append(ids, c.ID)
+	}
+	return ids, nil
+}
+
+// ContainerNetworks returns the IDs of the networks a container is attached to.
+func (s *Service) ContainerNetworks(ctx context.Context, id string) []string {
+	info, err := s.cli.ContainerInspect(ctx, id)
+	if err != nil || info.NetworkSettings == nil {
+		return nil
+	}
+	var out []string
+	for _, n := range info.NetworkSettings.Networks {
+		out = append(out, n.NetworkID)
+	}
+	return out
 }

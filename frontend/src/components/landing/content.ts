@@ -3,7 +3,7 @@ export type Lang = 'es' | 'en';
 // Auth entry points: Next route handlers that redirect to Logto's Sign-in
 // Experience (Authorization Code + PKCE). Plain <a> so the browser does a
 // full navigation to the redirect instead of a client-side route change.
-export const AUTH_LINKS = { login: '/api/auth/sign-in', register: '/api/auth/sign-up' } as const;
+export const AUTH_LINKS = { login: '/login', register: '/register' } as const;
 
 export interface LandingCopy {
   navModules: string;

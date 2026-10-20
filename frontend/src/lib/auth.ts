@@ -10,15 +10,19 @@ interface AuthUser {
 interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
+  /** Signed in: the server already stored the session in HttpOnly cookies, only the profile lives here. */
+  setUser: (user: AuthUser) => void;
   clearAuth: () => void;
   loadUser: () => Promise<void>;
 }
 
-// The session lives in Logto's HttpOnly cookie, so the browser never sees a
+// The session lives in HttpOnly cookies set by the Next.js server, so the browser never sees a
 // token: identity is always resolved through the proxied backend (/auth/me).
 export const useAuth = create<AuthState>((set) => ({
   user: null,
   isLoading: true,
+
+  setUser: (user) => set({ user, isLoading: false }),
 
   clearAuth: () => set({ user: null, isLoading: false }),
 

@@ -12,17 +12,6 @@
  * These tests verify that sanitizeRedirect() protects against this.
  */
 
-jest.mock(
-  '@logto/next/edge',
-  () => ({
-    __esModule: true,
-    default: jest.fn().mockImplementation(() => ({
-      getLogtoContext: jest.fn().mockResolvedValue({ isAuthenticated: false }),
-    })),
-  }),
-  { virtual: true },
-);
-jest.mock('@/lib/logto', () => ({ getLogtoConfig: () => ({}) }));
 
 import { sanitizeRedirect } from '@/lib/utils';
 import { NextRequest } from 'next/server';

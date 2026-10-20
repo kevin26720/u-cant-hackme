@@ -5,7 +5,6 @@ import {
 } from 'next/font/google';
 import { Toaster } from 'sonner';
 import { MotionProvider } from '@/components/motion-provider';
-import { AuthBlockedBanner } from '@/components/auth-blocked-banner';
 import './globals.css';
 
 const inter = Inter({
@@ -79,7 +78,6 @@ export default function RootLayout({
     >
       <body className="font-sans">
         <MotionProvider>{children}</MotionProvider>
-        <AuthBlockedBanner />
         <Toaster
           theme="dark"
           position="bottom-right"

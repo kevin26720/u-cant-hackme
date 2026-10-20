@@ -4,27 +4,8 @@ import type { CrateOpenResult, CrateStatus, CrateType, LabTemplate, EventItem } 
 // Works on localhost, ngrok, any origin — no CORS issues.
 const API_BASE = '';
 
-// Loop breaker: a 401 sends the user to Logto sign-in, and Logto (which still
-// has a session) sends them straight back. If the backend keeps rejecting the
-// token, that would repeat forever, so a second 401 within the window is shown
-// as an error instead of redirecting again.
-const SIGNIN_ATTEMPT_KEY = 'auth:last-signin-redirect';
-const SIGNIN_LOOP_WINDOW_MS = 2 * 60 * 1000;
-export const AUTH_BLOCKED_EVENT = 'auth:blocked';
-
-function storage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.sessionStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-/** True when a sign-in redirect already happened moments ago. */
-function signInLoopDetected(): boolean {
-  const last = Number(storage()?.getItem(SIGNIN_ATTEMPT_KEY) ?? 0);
-  return last > 0 && Date.now() - last < SIGNIN_LOOP_WINDOW_MS;
-}
+// Sign-in/up are the only calls where a 401 means "wrong credentials", not "session gone".
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
 
 export class ApiError extends Error {
   constructor(
@@ -34,6 +15,18 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+/**
+ * The server rejected the session (expired and not renewable, revoked, forged).
+ * Drop the cookies first — otherwise the login screen would see them and bounce
+ * the user straight back — then go to the login screen and return here afterwards.
+ */
+async function endSession(): Promise<void> {
+  if (/^\/(login|register)(\/|$)/.test(window.location.pathname)) return;
+  await fetch('/api/auth/sign-out', { method: 'POST' }).catch(() => {});
+  const redirect = `${window.location.pathname}${window.location.search}`;
+  window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
 }
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
@@ -51,33 +44,31 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
       ? body.message.join(', ')
       : body?.message || body?.error || 'Request failed';
 
-    if (res.status === 401 && typeof window !== 'undefined') {
-      if (signInLoopDetected()) {
-        // Signed in at Logto but the backend still refuses the session.
-        storage()?.removeItem(SIGNIN_ATTEMPT_KEY);
-        window.dispatchEvent(new CustomEvent(AUTH_BLOCKED_EVENT));
-        throw new ApiError(res.status, 'No se pudo validar tu sesión con el servidor.', { ...body, authLoop: true });
-      }
-      // The HttpOnly Logto session is gone/expired: start a fresh sign-in.
-      storage()?.setItem(SIGNIN_ATTEMPT_KEY, String(Date.now()));
-      const redirect = `${window.location.pathname}${window.location.search}`;
-      window.location.href = `/api/auth/sign-in?redirect=${encodeURIComponent(redirect)}`;
+    if (res.status === 401 && typeof window !== 'undefined' && !AUTH_ENDPOINTS.has(endpoint)) {
+      await endSession();
       throw new ApiError(res.status, 'Sesion expirada. Inicia sesion nuevamente.', body);
     }
 
     throw new ApiError(res.status, message, body);
   }
 
-  // A request got through: the session is healthy, re-arm the loop breaker.
-  storage()?.removeItem(SIGNIN_ATTEMPT_KEY);
   if (res.status === 204) return {} as T;
   return res.json();
 }
 
+type SessionUser = { id: string; email: string; role: string };
+
 export const api = {
   auth: {
-    me: () => request<{ id: string; email: string; role: string }>('/auth/me'),
-    /** Short-lived access token for the socket.io handshake (session cookie is HttpOnly). */
+    me: () => request<SessionUser>('/auth/me'),
+    /** Signs in through the backend; the session is stored in HttpOnly cookies by the server. */
+    login: (identifier: string, password: string) =>
+      request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+    /** Creates the account and leaves the user signed in. */
+    register: (email: string, password: string) =>
+      request<{ user: SessionUser }>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
+    /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
     socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),
   },
 
@@ -89,8 +80,6 @@ export const api = {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new ApiError(res.status, body.message || 'No se pudo descargar el archivo');
-    /** Marks the running lab as in use; without it (or VPN traffic / a flag) it is released after a while. */
-    heartbeat: () => request<any>('/labs/heartbeat', { method: 'POST' }),
       }
       return res.blob();
     },
@@ -100,6 +89,8 @@ export const api = {
         body: JSON.stringify({ templateId }),
       }),
     active: () => request<any | null>('/labs/active'),
+    /** Marks the running lab as in use; without it (or VPN traffic / a flag) it is released after a while. */
+    heartbeat: () => request<any>('/labs/heartbeat', { method: 'POST' }),
     stop: (instanceId: string) =>
       request<any>(`/labs/stop/${instanceId}`, { method: 'POST' }),
     /** Retrieves the last `tail` log lines for an instance (Actividad B-12). */

@@ -1,7 +1,7 @@
 /**
- * SECURITY TEST SUITE — Session & Token Handling (Logto)
+ * SECURITY TEST SUITE — Session & Token Handling
  *
- * The session is Logto's encrypted HttpOnly cookie, managed server-side. Validates:
+ * The session lives in HttpOnly cookies managed server-side. Validates:
  * - No token is ever stored by client code (cookie, localStorage, sessionStorage)
  * - The client never builds an Authorization header
  * - The client store holds no token and has no way to set one
@@ -95,10 +95,11 @@ describe('Token NOT exposed', () => {
     expect(init.headers).not.toHaveProperty('Authorization');
   });
 
-  it('a 401 sends the user to Logto sign-in via the server route, not a local login page', () => {
+  it('a 401 clears the session and sends the user to the platform login page, not to an identity provider', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../src/lib/api.ts'), 'utf8');
-    expect(src).toContain('/api/auth/sign-in?redirect=');
-    expect(src).not.toMatch(/['"`]\/login/);
+    expect(src).toContain('/login?redirect=');
+    expect(src).toContain('/api/auth/sign-out');
+    expect(src).not.toContain('sign-in');
     expect(src).not.toContain('js-cookie');
   });
 });

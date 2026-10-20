@@ -73,7 +73,6 @@ CREATE TABLE IF NOT EXISTS lab_instances (
   user_id uuid NOT NULL REFERENCES users(id),
   template_id uuid NOT NULL REFERENCES lab_templates(id),
   container_id varchar,
-  attacker_container_id varchar,
   network_id varchar,
   vpn_ip varchar,
   host_port integer,
@@ -81,6 +80,12 @@ CREATE TABLE IF NOT EXISTS lab_instances (
   expires_at timestamptz NOT NULL,
   status lab_instances_status_enum NOT NULL DEFAULT 'running'
 );
+
+-- El terminal web y el contenedor Kali por usuario se eliminaron: el usuario trabaja desde su propia consola por VPN.
+ALTER TABLE lab_instances DROP COLUMN IF EXISTS attacker_container_id;
+-- Una fila de lab_instances es la "lease" de un usuario; en retos shared varios usuarios comparten contenedor.
+ALTER TABLE lab_instances ADD COLUMN IF NOT EXISTS last_activity_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS shared boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS user_lab_unlocks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

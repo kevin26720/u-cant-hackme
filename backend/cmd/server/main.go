@@ -106,7 +106,7 @@ func run() error {
 	authSvc := auth.NewService(database, vpnSvc, verifier, logtoSvc)
 	bitacoraSvc := bitacora.NewService(database)
 	flagsSvc := flags.NewService(database, bitacoraSvc)
-	labsSvc := labs.NewService(database, dk, vpnSvc, minio)
+	labsSvc := labs.NewService(database, dk, vpnSvc, minio, cfg)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio)
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc)
 	kothSvc := koth.NewService(database)
@@ -130,7 +130,7 @@ func run() error {
 	root := chi.NewRouter()
 	root.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer, requestLogger, securityHeaders)
 
-	wsServer := ws.NewServer(cfg, database, authSvc, dk, llmClient, progressSvc, vpnSvc)
+	wsServer := ws.NewServer(cfg, database, authSvc, llmClient, progressSvc)
 	defer wsServer.Close()
 	root.Handle("/socket.io/*", wsServer.Handler())
 	root.Handle("/socket.io", wsServer.Handler())
@@ -194,9 +194,10 @@ func run() error {
 	}
 
 	// ----- background jobs -----
+	labsSvc.Reconcile(ctx)
 	go labsSvc.RunExpirer(ctx)
 	go labsSvc.RunACLSync(ctx)
-	go labsSvc.WarmAttackerImage(ctx)
+	go labsSvc.RunCapacitySampler(ctx)
 	go kothSvc.Run(ctx)
 	go newsSvc.Run(ctx)
 	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {

@@ -35,6 +35,12 @@ func NotFound(msg string) *Error     { return newErr(http.StatusNotFound, msg) }
 func Conflict(msg string) *Error     { return newErr(http.StatusConflict, msg) }
 func Internal(msg string) *Error     { return newErr(http.StatusInternalServerError, msg) }
 func Timeout(msg string) *Error      { return newErr(http.StatusRequestTimeout, msg) }
+func TooManyRequests(msg string) *Error {
+	return newErr(http.StatusTooManyRequests, msg)
+}
+func ServiceUnavailable(msg string) *Error {
+	return newErr(http.StatusServiceUnavailable, msg)
+}
 func PreconditionFailed(msg string) *Error {
 	return newErr(http.StatusPreconditionFailed, msg)
 }

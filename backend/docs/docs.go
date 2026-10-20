@@ -2912,10 +2912,6 @@ const docTemplate = `{
         "ctf-platform_backend_internal_labs.InstanceWithRelations": {
             "type": "object",
             "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
-                    "type": "string"
-                },
                 "container_id": {
                     "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
@@ -3258,10 +3254,6 @@ const docTemplate = `{
         "ctf-platform_backend_internal_models.LabInstance": {
             "type": "object",
             "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
-                    "type": "string"
-                },
                 "container_id": {
                     "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
@@ -4478,10 +4470,6 @@ const docTemplate = `{
         "internal_labs.InstanceWithTemplate": {
             "type": "object",
             "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
-                    "type": "string"
-                },
                 "container_id": {
                     "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"

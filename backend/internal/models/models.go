@@ -69,6 +69,11 @@ type LabTemplate struct {
 	OSType           *string       `db:"os_type" json:"os_type"`
 	CVEReferences    db.StringList `db:"cve_references" json:"cve_references"`
 	Hints            db.StringList `db:"hints" json:"hints"`
+	// Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)
+	Shared bool `db:"shared" json:"shared"`
+	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+	Key string `db:"-" json:"key"`
 }
 
 // PublicFlag hides flag_hash.
@@ -104,8 +109,6 @@ type LabInstance struct {
 	TemplateID string `db:"template_id" json:"template_id"`
 	// ID del contenedor de la máquina objetivo
 	ContainerID *string `db:"container_id" json:"container_id"`
-	// ID del contenedor atacante (Kali) en la misma red; usado por la terminal web
-	AttackerContainer *string `db:"attacker_container_id" json:"attacker_container_id"`
 	// Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN
 	NetworkID *string `db:"network_id" json:"network_id"`
 	// IP de la máquina objetivo; alcanzable con la VPN conectada
@@ -115,6 +118,8 @@ type LabInstance struct {
 	StartedAt time.Time `db:"started_at" json:"started_at"`
 	ExpiresAt time.Time `db:"expires_at" json:"expires_at"`
 	Status    string    `db:"status" json:"status"`
+	// Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)
+	LastActivityAt time.Time `db:"last_activity_at" json:"last_activity_at"`
 }
 
 type UserLabUnlock struct {

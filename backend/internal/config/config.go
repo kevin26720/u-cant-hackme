@@ -40,12 +40,19 @@ type Config struct {
 
 	AutoGenerateCron string
 
-	TerminalMaxInputBytes int
-	TerminalRateWindowMs  int
-	TerminalRateMaxEvents int
-	PromptMaxInputChars   int
-	PromptRateWindowMs    int
-	PromptRateMaxEvents   int
+	PromptMaxInputChars int
+	PromptRateWindowMs  int
+	PromptRateMaxEvents int
+
+	// Capacity: how much of the host the labs may commit (see labs/capacity.go).
+	CapacityPct          float64 // max share of the host used by platform + labs (default 80)
+	PlatformReserveRAMMB int     // RAM kept for Postgres, Logto, RabbitMQ, MinIO, backend, frontend, VPN...
+	PlatformReserveCPU   float64 // cores kept for the platform itself
+	CPUOvercommit        float64 // labs are mostly idle: cpu limits may be oversold by this factor
+	MaxConcurrentBuilds  int
+	LabIdleMinutes       int // no VPN traffic, heartbeat or flag for this long releases the user's lab
+	VPNDownGraceMinutes  int // VPN disconnected for this long releases the user's lab
+	SharedEmptyGraceSecs int // a shared lab with no users is kept this long before being removed
 }
 
 func get(key, def string) string {
@@ -138,12 +145,18 @@ func Load() *Config {
 
 		AutoGenerateCron: get("AUTO_GENERATE_CRON", ""),
 
-		TerminalMaxInputBytes: getInt("TERMINAL_MAX_INPUT_BYTES", 4096),
-		TerminalRateWindowMs:  getInt("TERMINAL_RATE_WINDOW_MS", 2000),
-		TerminalRateMaxEvents: getInt("TERMINAL_RATE_MAX_EVENTS", 30),
-		PromptMaxInputChars:   getInt("PROMPT_CHAT_MAX_INPUT_CHARS", 2000),
-		PromptRateWindowMs:    getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
-		PromptRateMaxEvents:   getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
+		PromptMaxInputChars: getInt("PROMPT_CHAT_MAX_INPUT_CHARS", 2000),
+		PromptRateWindowMs:  getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
+		PromptRateMaxEvents: getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
+
+		CapacityPct:          getFloat("CAPACITY_PCT", 80),
+		PlatformReserveRAMMB: getInt("PLATFORM_RESERVE_RAM_MB", 6144),
+		PlatformReserveCPU:   getFloat("PLATFORM_RESERVE_CPU", 2),
+		CPUOvercommit:        getFloat("CPU_OVERCOMMIT", 2.5),
+		MaxConcurrentBuilds:  getInt("MAX_CONCURRENT_BUILDS", 2),
+		LabIdleMinutes:       getInt("LAB_IDLE_MINUTES", 20),
+		VPNDownGraceMinutes:  getInt("VPN_DOWN_GRACE_MINUTES", 5),
+		SharedEmptyGraceSecs: getInt("SHARED_EMPTY_GRACE_SECONDS", 120),
 	}
 	// Logto stamps `iss` with its public ENDPOINT; the JWKS is fetched over
 	// the internal address (with the public Host header, see package oidc).
@@ -154,4 +167,13 @@ func Load() *Config {
 		cfg.LogtoJWKSURI = strings.TrimRight(cfg.LogtoEndpoint, "/") + "/oidc/jwks"
 	}
 	return cfg
+}
+
+func getFloat(key string, def float64) float64 {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
+		}
+	}
+	return def
 }

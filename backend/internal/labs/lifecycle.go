@@ -1,0 +1,314 @@
+package labs
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
+)
+
+// emptyShared is a shared container that has no user left. It is kept for a
+// short grace period so the next user to arrive joins it instead of paying a
+// new start; once the grace ends (and nobody joined) it is removed.
+type emptyShared struct {
+	containerID string
+	networkID   string
+	ip          string
+	ramBytes    int64
+	cpu         float64
+	since       time.Time
+}
+
+// labRuntime is the container (and network) a lease points at.
+type labRuntime struct {
+	containerID string
+	networkID   string
+	ip          string
+}
+
+// StartLab starts a lab for userID. Dedicated labs get their own network and
+// container. A shared lab runs once: the first user creates it and the rest
+// join it (a lease is just a lab_instances row pointing at the same container),
+// so the VPN ACL, expiry and per-user progress all keep working per user.
+func (s *Service) StartLab(ctx context.Context, userID, templateID, role string) (*models.LabInstance, error) {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+
+	if active, err := s.runningInstance(ctx, userID); err != nil {
+		return nil, err
+	} else if active != nil {
+		return nil, httpx.BadRequest("You already have a running lab. Stop it before starting a new one.")
+	}
+	tv, err := s.Template(ctx, templateID)
+	if err != nil {
+		return nil, err
+	}
+	tpl := tv.LabTemplate
+	if tpl.DeliveryMode == "download" {
+		return nil, httpx.BadRequest("Este reto se entrega mediante archivos; descárgalos desde su página")
+	}
+	if role != models.RoleAdmin {
+		list, err := s.TemplatesWithUnlocks(ctx, userID, role)
+		if err != nil {
+			return nil, err
+		}
+		unlocked := false
+		for _, t := range list {
+			if t.ID == templateID {
+				unlocked = t.Unlocked
+			}
+		}
+		if !unlocked {
+			return nil, httpx.Forbidden("Laboratorio bloqueado. Abre cajas para desbloquear operaciones.")
+		}
+	}
+	// Container labs are only reachable through the user's own VPN tunnel,
+	// so there's no point building one for a user who isn't connected.
+	if s.vpn == nil {
+		return nil, httpx.PreconditionFailed(ErrVPNRequired)
+	}
+	if _, ok := s.vpn.ActiveSession(ctx, userID); !ok {
+		return nil, httpx.PreconditionFailed(ErrVPNRequired)
+	}
+
+	// A shared lab that is already up costs nothing: join it.
+	if tpl.Shared {
+		if rt, ok := s.findSharedRuntime(ctx, tpl.ID); ok {
+			return s.insertLease(ctx, userID, tpl.ID, tpl.MaxTimeMinutes, rt)
+		}
+	}
+
+	// A new container must fit in the capacity budget (see capacity.go).
+	if err := s.admit(ctx, tpl.MemoryLimit, tpl.CPULimit); err != nil {
+		return nil, err
+	}
+
+	now := time.Now().UnixMilli()
+	short := userID
+	if len(short) > 8 {
+		short = short[:8]
+	}
+	suffix := fmt.Sprintf("%s_%d", short, now)
+	networkName := "lab_net_" + suffix
+	containerName := "lab_" + suffix
+	if tpl.Shared {
+		suffix = fmt.Sprintf("%s_%d", tpl.DockerImage, now)
+		networkName = "lab_net_shared_" + suffix
+		containerName = "lab_shared_" + suffix
+	}
+
+	// Image builds/pulls outlive the HTTP request.
+	bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Minute)
+	defer cancel()
+
+	finalImage := tpl.DockerImage
+	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
+		contextPath := "/labs/" + *tpl.DockerContext
+		ref, built, err := s.docker.EnsureImage(bctx, contextPath, "ctf-lab-"+tpl.DockerImage)
+		if err != nil {
+			slog.Error("failed to build lab image", "template", tpl.ID, "err", err)
+			return nil, httpx.BadRequest(friendlyBuildError(tpl.Name, *tpl.DockerContext, err))
+		}
+		if built {
+			slog.Info("built lab image", "image", ref)
+		}
+		finalImage = ref
+	} else if !s.docker.ImageExists(bctx, tpl.DockerImage) {
+		if err := s.docker.PullImage(bctx, tpl.DockerImage); err != nil {
+			return nil, err
+		}
+	}
+
+	networkID, err := s.docker.CreateNetwork(bctx, networkName)
+	if err != nil {
+		return nil, err
+	}
+	s.vpn.ConnectNetwork(bctx, networkID)
+
+	labels := map[string]string{"ctf.lab": "true", "ctf.template": tpl.ID}
+	if tpl.Shared {
+		labels["ctf.shared"] = "true"
+	}
+	created, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
+		Image: finalImage, Name: containerName, NetworkID: networkID,
+		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports,
+		// Never published on the host: the only way in is the owner's VPN tunnel.
+		ExposeToHost: false,
+		Labels:       labels,
+		Hardened:     tpl.Shared,
+	})
+	if err != nil {
+		s.vpn.DisconnectNetwork(bctx, networkID)
+		s.docker.RemoveNetwork(bctx, networkID)
+		return nil, err
+	}
+
+	// bctx, not ctx: if the client gave up during a long image build, the
+	// container above already exists and must still be recorded (and later
+	// expired) instead of being orphaned.
+	return s.insertLease(bctx, userID, tpl.ID, tpl.MaxTimeMinutes, labRuntime{
+		containerID: created.ContainerID, networkID: networkID, ip: created.IPAddress,
+	})
+}
+
+// insertLease records userID's use of rt and opens their VPN path to it.
+func (s *Service) insertLease(ctx context.Context, userID, templateID string, maxMinutes int, rt labRuntime) (*models.LabInstance, error) {
+	var inst models.LabInstance
+	err := s.db.GetContext(ctx, &inst, `INSERT INTO lab_instances
+		(user_id, template_id, container_id, network_id, vpn_ip, expires_at, status)
+		VALUES ($1,$2,$3,$4,$5,$6,'running') RETURNING *`,
+		userID, templateID, rt.containerID, rt.networkID, rt.ip, ExpiryFor(time.Now(), maxMinutes))
+	if err != nil {
+		return nil, err
+	}
+	s.SyncACL(ctx)
+	return &inst, nil
+}
+
+// findSharedRuntime returns the live container of a shared template, either one
+// with users on it or one parked in its grace period. A dead container is
+// cleaned up and reported as absent so the caller creates a fresh one.
+func (s *Service) findSharedRuntime(ctx context.Context, templateID string) (labRuntime, bool) {
+	s.mu.Lock()
+	e := s.emptyShared[templateID]
+	delete(s.emptyShared, templateID)
+	s.mu.Unlock()
+	if e != nil {
+		if s.docker.IsRunning(ctx, e.containerID) {
+			return labRuntime{containerID: e.containerID, networkID: e.networkID, ip: e.ip}, true
+		}
+		s.teardown(ctx, e.containerID, e.networkID)
+	}
+
+	var row struct {
+		ContainerID string `db:"container_id"`
+		NetworkID   string `db:"network_id"`
+		IP          string `db:"vpn_ip"`
+	}
+	err := s.db.GetContext(ctx, &row, `SELECT container_id, COALESCE(network_id,'') AS network_id, COALESCE(vpn_ip,'') AS vpn_ip
+		FROM lab_instances WHERE template_id = $1 AND status = 'running' AND container_id IS NOT NULL
+		ORDER BY started_at LIMIT 1`, templateID)
+	if err != nil {
+		return labRuntime{}, false
+	}
+	if s.docker.IsRunning(ctx, row.ContainerID) {
+		return labRuntime{containerID: row.ContainerID, networkID: row.NetworkID, ip: row.IP}, true
+	}
+	// The shared container died under its users: expire their leases and clean up.
+	slog.Warn("shared lab container is not running; recreating", "template", templateID, "container", row.ContainerID)
+	_, _ = s.db.ExecContext(ctx, `UPDATE lab_instances SET status = 'expired' WHERE container_id = $1 AND status = 'running'`, row.ContainerID)
+	s.teardown(ctx, row.ContainerID, row.NetworkID)
+	s.SyncACL(ctx)
+	return labRuntime{}, false
+}
+
+// teardown removes a lab container and its network.
+func (s *Service) teardown(ctx context.Context, containerID, networkID string) {
+	if containerID != "" {
+		s.docker.RemoveContainer(ctx, containerID)
+	}
+	if networkID != "" {
+		if s.vpn != nil {
+			s.vpn.DisconnectNetwork(ctx, networkID)
+		}
+		s.docker.RemoveNetwork(ctx, networkID)
+	}
+}
+
+// Destroy ends one user's lease. The container and network go away only when
+// no other user is still on them; a shared container is first parked for a
+// grace period (see ReapEmptyShared).
+func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status string) error {
+	slog.Info("destroying instance", "id", inst.ID)
+	dctx := context.WithoutCancel(ctx)
+	if _, err := s.db.ExecContext(dctx, `UPDATE lab_instances SET status = $2 WHERE id = $1`, inst.ID, status); err != nil {
+		return err
+	}
+	defer s.SyncACL(dctx)
+
+	containerID, networkID := deref(inst.ContainerID), deref(inst.NetworkID)
+	if containerID == "" {
+		s.teardown(dctx, "", networkID)
+		return nil
+	}
+	var others int
+	if err := s.db.GetContext(dctx, &others, `SELECT count(*) FROM lab_instances WHERE container_id = $1 AND status = 'running'`, containerID); err != nil {
+		return err
+	}
+	if others > 0 {
+		return nil // someone else is still solving it on the same container
+	}
+
+	var t struct {
+		Shared bool    `db:"shared"`
+		Memory string  `db:"memory_limit"`
+		CPU    float64 `db:"cpu_limit"`
+	}
+	err := s.db.GetContext(dctx, &t, `SELECT shared, memory_limit, cpu_limit FROM lab_templates WHERE id = $1`, inst.TemplateID)
+	if err == nil && t.Shared {
+		s.mu.Lock()
+		s.emptyShared[inst.TemplateID] = &emptyShared{
+			containerID: containerID, networkID: networkID, ip: deref(inst.VpnIP),
+			ramBytes: docker.ParseMemory(t.Memory), cpu: t.CPU, since: time.Now(),
+		}
+		s.mu.Unlock()
+		return nil
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("could not read template while destroying", "template", inst.TemplateID, "err", err)
+	}
+	s.teardown(dctx, containerID, networkID)
+	return nil
+}
+
+// ReapEmptyShared removes shared containers that stayed empty past the grace period.
+func (s *Service) ReapEmptyShared(ctx context.Context) {
+	grace := 120 * time.Second
+	if s.cfg != nil {
+		grace = time.Duration(s.cfg.SharedEmptyGraceSecs) * time.Second
+	}
+	s.mu.Lock()
+	var due []*emptyShared
+	for tid, e := range s.emptyShared {
+		if time.Since(e.since) >= grace {
+			due = append(due, e)
+			delete(s.emptyShared, tid)
+		}
+	}
+	s.mu.Unlock()
+	for _, e := range due {
+		slog.Info("removing empty shared lab", "container", e.containerID)
+		s.teardown(ctx, e.containerID, e.networkID)
+	}
+}
+
+// Reconcile removes lab containers (and their networks) that no running lease
+// points at: leftovers of a crash or restart. Call once at boot.
+func (s *Service) Reconcile(ctx context.Context) {
+	ids, err := s.docker.ListByLabel(ctx, "ctf.lab", "true")
+	if err != nil {
+		slog.Warn("reconcile: could not list lab containers", "err", err)
+		return
+	}
+	for _, id := range ids {
+		var n int
+		if err := s.db.GetContext(ctx, &n, `SELECT count(*) FROM lab_instances WHERE container_id = $1 AND status = 'running'`, id); err != nil || n > 0 {
+			continue
+		}
+		slog.Info("reconcile: removing orphaned lab container", "container", id[:12])
+		nets := s.docker.ContainerNetworks(ctx, id)
+		s.docker.RemoveContainer(ctx, id)
+		for _, nid := range nets {
+			if s.vpn != nil {
+				s.vpn.DisconnectNetwork(ctx, nid)
+			}
+			s.docker.RemoveNetwork(ctx, nid)
+		}
+	}
+}

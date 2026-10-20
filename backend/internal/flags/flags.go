@@ -44,6 +44,8 @@ type SubmitResponse struct {
 }
 
 func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) (*SubmitResponse, error) {
+	// Any attempt, right or wrong, shows the user is still working on their lab.
+	_, _ = s.db.ExecContext(ctx, `UPDATE lab_instances SET last_activity_at = now() WHERE user_id::text = $1 AND status = 'running'`, userID)
 	var flag models.Flag
 	err := s.db.GetContext(ctx, &flag, `SELECT * FROM flags WHERE template_id::text = $1 AND flag_hash = $2`,
 		req.TemplateID, Hash(req.Flag))

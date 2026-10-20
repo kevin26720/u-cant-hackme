@@ -12,6 +12,7 @@ import (
 
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/testutil"
 	"ctf-platform/backend/internal/vpn"
 )
@@ -104,6 +105,7 @@ func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session,
 func (f *fakeVPN) SyncACL(_ context.Context, g []vpn.Grant)  { f.synced = append(f.synced, g) }
 func (f *fakeVPN) ConnectNetwork(context.Context, string)    {}
 func (f *fakeVPN) DisconnectNetwork(context.Context, string) {}
+func (f *fakeVPN) Traffic(context.Context) map[string]int64  { return nil }
 
 func TestStartLabRequiresActiveVPN(t *testing.T) {
 	s := newSvc(t)
@@ -150,7 +152,7 @@ func TestSyncACLGrantsOnlyRunningLabs(t *testing.T) {
 
 func newSvc(t *testing.T) *Service {
 	t.Helper()
-	return NewService(testutil.DB(t), nil, nil, nil)
+	return NewService(testutil.DB(t), nil, nil, nil, nil)
 }
 
 func insertInstance(t *testing.T, s *Service, userID, tplID string, expires time.Time, status string) string {
@@ -301,5 +303,17 @@ func TestActiveReturnsNilWhenNothingRunning(t *testing.T) {
 	got, err := s.Active(context.Background(), user)
 	if err != nil || got != nil {
 		t.Fatalf("got %v err %v, want nil,nil", got, err)
+	}
+}
+
+func TestLabKeyIsStableAndHidesTheStoragePrefix(t *testing.T) {
+	prefix := "challenges/tree-padding-oracle"
+	dl := models.LabTemplate{DeliveryMode: "download", DockerImage: "static-artifact", ArtifactPrefix: &prefix}
+	if got := labKey(dl); got != "tree-padding-oracle" {
+		t.Fatalf("download key = %q, want the folder name", got)
+	}
+	ct := models.LabTemplate{DeliveryMode: "container", DockerImage: "idor-user-vault"}
+	if got := labKey(ct); got != "idor-user-vault" {
+		t.Fatalf("container key = %q, want the docker image", got)
 	}
 }

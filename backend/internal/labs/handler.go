@@ -46,6 +46,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.auth).Post("/start", httpx.H(h.start))
 	r.With(h.auth).Get("/active", httpx.H(h.active))
 	r.With(h.auth).Post("/stop/{id}", httpx.H(h.stop))
+	r.With(h.auth).Post("/heartbeat", httpx.H(h.heartbeat))
 	r.With(h.auth).Get("/{id}/logs", httpx.H(h.logs))
 }
 
@@ -291,4 +292,24 @@ func (h *Handler) logs(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.OK(w, res)
+}
+
+// heartbeat godoc
+//
+//	@Summary		Marcar el laboratorio activo como en uso
+//	@Description	El frontend lo llama cada minuto mientras la página del reto está visible. Sin latidos, tráfico VPN ni envío de flags durante LAB_IDLE_MINUTES el laboratorio del usuario se libera.
+//	@Tags			Labs
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Success		200	{object}	map[string]string
+//	@Router			/labs/heartbeat [post]
+func (h *Handler) heartbeat(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	if err := h.svc.Heartbeat(r.Context(), u.ID); err != nil {
+		return err
+	}
+	return httpx.OK(w, map[string]string{"status": "ok"})
 }

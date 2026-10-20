@@ -1,5 +1,5 @@
 import type { Branch, BranchInfo, SkillNode, SkillEdge, TrunkLine } from './types';
-import { TREE_TEMPLATE_IDS } from './template-ids';
+import { TREE_TEMPLATE_KEYS } from './template-keys';
 
 // ── One unified map, fanned out from a shared trunk ──────────────────────
 // All three branches are traced from public/arbol3.png (a higher-contrast
@@ -46,7 +46,7 @@ export const BRANCH_INFO: Record<Branch, BranchInfo> = {
 function forenseNode(
   maskId: number, x: number, y: number, size: number, icon: string, title: string,
   description: string, status: SkillNode['status'], prerequisiteIds: number[],
-  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string },
+  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string; templateSlug?: string },
 ): SkillNode {
   return {
     id: `forense-${maskId}`, branch: 'forense', color: BRANCH_INFO.forense.color,
@@ -68,7 +68,7 @@ const FORENSE_NODES: SkillNode[] = [
     'completed', [40]),
   forenseNode(38, 505, 781, 37, 'eye', 'Metadatos EXIF',
     'Datos ocultos en fotos y documentos que delatan origen y edición.',
-    'completed', [40], { templateId: 'f079fe98-1cec-4a75-b8fa-8dda4c6df20a' }),
+    'completed', [40], { templateSlug: 'digital-footprint' }),
   forenseNode(28, 591, 634, 37, 'bulb', 'Timestamps del sistema de archivos',
     'MACB times en NTFS/ext4 y qué revelan sobre la actividad real.',
     'in_progress', [34], { progress: { current: 2, total: 4 } }),
@@ -92,7 +92,7 @@ const FORENSE_NODES: SkillNode[] = [
     'locked', [19]),
   forenseNode(26, 187, 597, 37, 'chain', 'Correlación de eventos',
     'Cruzar evidencia de varias fuentes para confirmar una hipótesis.',
-    'locked', [27], { isFinal: true, templateId: '1100d723-1d7f-4c5e-b0ea-7fd921b970ec' }),
+    'locked', [27], { isFinal: true, templateSlug: 'forensic-file-analysis' }),
   forenseNode(10, 289, 419, 37, 'bulb', 'Reconstrucción de la línea de tiempo',
     'Unir toda la evidencia recolectada en una cronología coherente del incidente.',
     'locked', [11, 17], { isFinal: true }),
@@ -108,7 +108,7 @@ const FORENSE_NODES: SkillNode[] = [
 function criptoNode(
   maskId: number, x: number, y: number, size: number, icon: string, title: string,
   description: string, status: SkillNode['status'], prerequisiteIds: number[],
-  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string },
+  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string; templateSlug?: string },
 ): SkillNode {
   return {
     id: `cripto-${maskId}`, branch: 'cripto', color: BRANCH_INFO.cripto.color,
@@ -124,13 +124,13 @@ const CRIPTO_NODES: SkillNode[] = [
     'completed', [], { isRoot: true, image: '/cripto.png' }),
   criptoNode(29, 744, 636, 37, 'bulb', 'César y sustitución',
     'Cifrados clásicos y por qué ceden ante análisis de frecuencias.',
-    'completed', [39], { templateId: 'ab8fc177-63ca-445b-aadc-a2779f22eb4d' }),
+    'completed', [39], { templateSlug: 'caesars-cipher' }),
   criptoNode(30, 1017, 636, 37, 'node', 'XOR y operaciones a nivel de bit',
     'Debilidades de un cifrado XOR con clave corta o reutilizada.',
     'completed', [39]),
   criptoNode(21, 744, 563, 37, 'eye', 'Análisis de frecuencias',
     'Explotar la distribución estadística del lenguaje para romper una sustitución.',
-    'completed', [29], { templateId: 'e890ca00-de09-4b38-8fae-432f88c5429d' }),
+    'completed', [29], { templateSlug: 'crypto-starter' }),
   criptoNode(22, 1017, 563, 37, 'question', 'Cifrado de Vigenère',
     'Recuperar la longitud de clave y romper una polialfabética.',
     'in_progress', [30], { progress: { current: 1, total: 3 } }),
@@ -145,7 +145,7 @@ const CRIPTO_NODES: SkillNode[] = [
     'locked', [13, 14]),
   criptoNode(8, 1017, 344, 37, 'node', 'AES en modo ECB',
     'Patrones filtrados por un modo de operación sin encadenamiento.',
-    'locked', [14], { templateId: '404b26af-d1bd-4946-ac9c-25b1d0914646' }),
+    'locked', [14], { templateSlug: 'broken-aes' }),
   criptoNode(2, 743, 270, 37, 'lock', 'Padding oracle',
     'Descifrar byte a byte abusando de los errores de relleno del servidor.',
     'locked', [6]),
@@ -174,7 +174,7 @@ const CRIPTO_NODES: SkillNode[] = [
 function webNode(
   maskId: number, x: number, y: number, size: number, icon: string, title: string,
   description: string, status: SkillNode['status'], prerequisiteIds: number[],
-  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string },
+  extra?: { isRoot?: boolean; isFinal?: boolean; progress?: { current: number; total: number }; image?: string; templateId?: string; templateSlug?: string },
 ): SkillNode {
   return {
     id: `web-${maskId}`, branch: 'web', color: BRANCH_INFO.web.color,
@@ -187,49 +187,49 @@ function webNode(
 const WEB_NODES: SkillNode[] = [
   webNode(44, 1054, 880, 66, 'start', 'Reconocimiento',
     'El punto de partida: mapear la superficie de ataque de una app web.',
-    'completed', [], { isRoot: true, image: '/web.png', templateId: '9671a40c-5c9a-4c0e-a85d-80b17fa5dde2' }),
+    'completed', [], { isRoot: true, image: '/web.png', templateSlug: 'basic-web' }),
   webNode(36, 1221, 743, 37, 'shield', 'Cabeceras y cookies',
     'Auditoría de cabeceras de seguridad y flags de cookies.',
-    'completed', [44], { templateId: '0fd8820e-a5c8-4521-9563-b3f0fd0853ae' }),
+    'completed', [44], { templateSlug: 'security-headers-audit' }),
   webNode(43, 1239, 852, 37, 'eye', 'Enumeración',
     'Descubrir rutas, parámetros y endpoints ocultos.',
-    'completed', [44, 36], { progress: { current: 5, total: 5 }, templateId: '39fe570f-cd8e-40f6-92a3-60748e44f211' }),
+    'completed', [44, 36], { progress: { current: 5, total: 5 }, templateSlug: 'endpoint-enumeration' }),
   webNode(32, 1221, 664, 37, 'question', 'IDOR',
     'Acceso indebido a recursos ajenos manipulando IDs.',
-    'available', [36], { templateId: 'e46131dd-3c89-4c75-b5a8-74f50203b2f3' }),
+    'available', [36], { templateSlug: 'idor-user-vault' }),
   webNode(41, 1307, 813, 37, 'gem', 'Inyección SQL',
     'Extracción de datos vía consultas SQL manipuladas.',
-    'in_progress', [43], { progress: { current: 3, total: 5 }, templateId: '1d014cd3-b91c-43b3-8561-8241895a9593' }),
+    'in_progress', [43], { progress: { current: 3, total: 5 }, templateSlug: 'sql-injection' }),
   webNode(24, 1305, 577, 66, 'flag', 'XSS almacenado',
     'Persistencia de payload malicioso en la app.',
-    'locked', [32], { templateId: '9e454b99-be96-4801-b6d6-474afeb2c7bd' }),
+    'locked', [32], { templateSlug: 'xss-attack' }),
   webNode(37, 1407, 755, 65, 'node', 'Path Traversal',
     'Escapar del directorio esperado para leer archivos arbitrarios del servidor.',
-    'locked', [41, 24], { templateId: '72a7d272-ca6e-4912-9fa5-e25462f53ece' }),
+    'locked', [41, 24], { templateSlug: 'file-upload' }),
   webNode(15, 1456, 490, 37, 'skull', 'Command Injection',
     'Ejecutar comandos del sistema operativo a través de un input mal saneado.',
-    'locked', [24], { templateId: '934a9e6d-baeb-4e54-a1c3-f943f2e00eb1' }),
+    'locked', [24], { templateSlug: 'command-injection' }),
   webNode(25, 1507, 578, 37, 'key', 'JWT / sesiones',
     'Forjar o manipular tokens de sesión.',
-    'locked', [37], { progress: { current: 0, total: 3 }, templateId: 'd54f126d-36be-4704-9313-67ace26e4262' }),
+    'locked', [37], { progress: { current: 0, total: 3 }, templateSlug: 'jwt-bypass' }),
   webNode(33, 1558, 668, 37, 'node', 'SSRF (opcional)',
     'Forzar al servidor a hacer peticiones internas.',
-    'locked', [37], { templateId: 'e27cb6b6-f8dc-434a-bc16-25108ab9b61b' }),
+    'locked', [37], { templateSlug: 'ssrf-internal-probe' }),
   webNode(12, 1522, 451, 37, 'shield', 'CSRF',
     'Forzar al navegador de una víctima autenticada a ejecutar una acción sin su consentimiento.',
-    'locked', [15], { templateId: '3d58d52c-a20f-4b57-9e02-7a6b3b84a239' }),
+    'locked', [15], { templateSlug: 'csrf-account-takeover' }),
   webNode(18, 1574, 539, 37, 'question', 'XXE (XML External Entity)',
     'Abusar de un parser XML para leer archivos locales o hacer SSRF.',
-    'locked', [25, 12], { templateId: '6260608e-dc59-489a-b70c-6fc98a28ac6a' }),
+    'locked', [25, 12], { templateSlug: 'xxe-file-disclosure' }),
   webNode(31, 1625, 629, 37, 'chain', 'Deserialización',
     'Ejecución remota de código vía objetos deserializados.',
-    'locked', [33, 18], { isFinal: true, templateId: 'eceed66a-fe11-4140-b18a-113966670836' }),
+    'locked', [33, 18], { isFinal: true, templateSlug: 'insecure-deserialization' }),
   webNode(9, 1672, 365, 66, 'bulb', 'SSTI',
     'Inyectar sintaxis de motor de plantillas del lado del servidor para lograr RCE.',
-    'locked', [12, 18], { isFinal: true, templateId: '586fdb88-f0f0-4cc8-97ea-28801a85c792' }),
+    'locked', [12, 18], { isFinal: true, templateSlug: 'ssti-template-vault' }),
   webNode(23, 1744, 543, 26, 'skull', 'Cadena de RCE',
     'Encadenar todo lo anterior para lograr RCE completo.',
-    'locked', [18], { isFinal: true, templateId: 'b5464ff1-a792-450b-8a5b-301a71dba0ec' }),
+    'locked', [18], { isFinal: true, templateSlug: 'rce-chain-final' }),
 ];
 
 const FANNED_NODES: Record<Branch, SkillNode[]> = {
@@ -250,7 +250,7 @@ export const TRUNK_LINES: TrunkLine[] = (Object.keys(FANNED_NODES) as Branch[]).
 export function getAllNodes(): SkillNode[] {
   return (Object.keys(FANNED_NODES) as Branch[])
     .flatMap((b) => FANNED_NODES[b])
-    .map((n) => (n.templateId ? n : { ...n, templateId: TREE_TEMPLATE_IDS[n.id] }));
+    .map((n) => (n.templateSlug ? n : { ...n, templateSlug: TREE_TEMPLATE_KEYS[n.id] }));
 }
 
 export function getAllEdges(): SkillEdge[] {

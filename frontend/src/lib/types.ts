@@ -21,6 +21,8 @@ export interface LabTemplate {
   /** How the challenge was created */
   generated_by?: 'manual' | 'ai' | 'review';
   delivery_mode?: 'container' | 'download';
+  /** One container serves every user solving it (only for stateless labs; see admin Templates). */
+  shared?: boolean;
   artifact_manifest?: Array<{ name: string; size: number; content_type: string }>;
   /** OS type for machines (ubuntu, raspberry-pi-os, alpine, etc.) */
   os_type?: string;
@@ -70,7 +72,6 @@ export interface LabInstance {
   user_id: string;
   template_id: string;
   container_id: string;
-  attacker_container_id?: string;
   network_id: string;
   vpn_ip: string;
   /** Always null: labs are reachable only through the VPN (vpn_ip). */

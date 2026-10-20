@@ -62,7 +62,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="flex h-screen w-full overflow-hidden bg-background font-sans text-foreground"
-      /* Expose sidebar width as CSS variable so terminal-console.tsx can read it */
+      /* Expose sidebar width as CSS variable for layout components that need it */
       style={{ '--sidebar-w': sidebarOpen ? '256px' : '56px' } as React.CSSProperties}
     >
       <LabsTopProgress />

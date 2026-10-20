@@ -36,7 +36,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     heroTag: 'CYBER RANGE · SEGURIDAD OFENSIVA',
     heroTitle: ['U CAN’T', 'HACK ME'],
     heroBody:
-      'Despliega contenedores Kali aislados, explota vulnerabilidades reales y escala posiciones en el ranking, todo desde tu navegador.',
+      'Despliega laboratorios aislados, explota vulnerabilidades reales desde tu propia consola y escala posiciones en el ranking.',
     ctaSecondary: 'Ver módulos',
     stats: [
       { value: '40+', label: 'Laboratorios' },
@@ -48,7 +48,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     modulesSub: 'Cuatro módulos, una sola plataforma.',
     modules: [
       { tag: 'RETOS', title: 'Mapa de retos', desc: 'Un árbol de habilidades con categorías de web, forense, cripto y más. Desbloquea cada nodo resolviendo el anterior.' },
-      { tag: 'KALI', title: 'Terminal en el navegador', desc: 'Máquina atacante Kali con Nmap, Python y Netcat listos, sin instalar nada.' },
+      { tag: 'VPN', title: 'Tu propia consola', desc: 'Conéctate con OpenVPN y ataca los laboratorios con tus herramientas, sin instalar nada en la plataforma.' },
       { tag: 'EVENTOS', title: 'Competencias y eventos', desc: 'Compite en CTFs y eventos por equipos con puntuación en vivo.' },
       { tag: 'LOOT', title: 'Recompensas', desc: 'Gana cajas de botín, insignias y avatares con cada reto superado.' },
     ],
@@ -56,7 +56,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     howSub: 'Sin infraestructura propia. Sin configuración.',
     steps: [
       { title: 'Crea tu cuenta', desc: 'Acceso seguro con inicio de sesión centralizado.' },
-      { title: 'Conecta tu entorno', desc: 'Terminal web o perfil OVPN para usar tus propias herramientas.' },
+      { title: 'Conecta tu entorno', desc: 'Descarga tu perfil OpenVPN y usa tus propias herramientas.' },
       { title: 'Rompe, aprende, sube', desc: 'Resuelve retos, gana recompensas y sube en el ranking.' },
     ],
     newsTitle: 'Noticias',
@@ -72,7 +72,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     heroTag: 'CYBER RANGE · OFFENSIVE SECURITY',
     heroTitle: ['U CAN’T', 'HACK ME'],
     heroBody:
-      'Deploy isolated Kali containers, exploit real vulnerabilities, and climb the leaderboard, all from your browser.',
+      'Deploy isolated labs, exploit real vulnerabilities from your own console, and climb the leaderboard.',
     ctaSecondary: 'See modules',
     stats: [
       { value: '40+', label: 'Labs' },
@@ -84,7 +84,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     modulesSub: 'Four modules, one platform.',
     modules: [
       { tag: 'CHALLENGES', title: 'Challenge map', desc: 'A skill tree across web, forensics, crypto and more. Unlock each node by solving the previous one.' },
-      { tag: 'KALI', title: 'In-browser terminal', desc: 'Kali attacker machine with Nmap, Python and Netcat ready, nothing to install.' },
+      { tag: 'VPN', title: 'Your own console', desc: 'Connect with OpenVPN and attack the labs with your own tools, nothing to install on the platform.' },
       { tag: 'EVENTS', title: 'Contests & events', desc: 'Compete in CTFs and team events with live scoring.' },
       { tag: 'LOOT', title: 'Rewards', desc: 'Earn loot boxes, badges and avatars for every challenge cleared.' },
     ],
@@ -92,7 +92,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     howSub: 'No infrastructure of your own. No setup.',
     steps: [
       { title: 'Create your account', desc: 'Secure access through centralized sign-in.' },
-      { title: 'Connect your setup', desc: 'Web terminal or an OVPN profile to use your own tools.' },
+      { title: 'Connect your setup', desc: 'Download your OpenVPN profile and use your own tools.' },
       { title: 'Break, learn, rank up', desc: 'Solve challenges, earn rewards and climb the ranking.' },
     ],
     newsTitle: 'News',

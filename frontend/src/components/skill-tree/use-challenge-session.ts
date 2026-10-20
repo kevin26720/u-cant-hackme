@@ -73,6 +73,22 @@ export function useChallengeSession(node: SkillNode | null) {
     };
   }, [node?.templateId, user]);
 
+  // While the challenge page is visible, tell the backend the lab is in use. Without
+  // heartbeats (and without VPN traffic or flag attempts) the lab is released after a while.
+  useEffect(() => {
+    if (!instance) return;
+    const beat = () => {
+      if (document.visibilityState === 'visible') api.labs.heartbeat().catch(() => {});
+    };
+    beat();
+    const timer = setInterval(beat, 60_000);
+    document.addEventListener('visibilitychange', beat);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', beat);
+    };
+  }, [instance?.id]);
+
   const connected = !!node?.templateId;
   const locked = node?.status === 'locked';
   const level = node ? (realTemplate ? BACKEND_LEVEL[realTemplate.difficulty] : challengeLevel(node)) : 'básico';

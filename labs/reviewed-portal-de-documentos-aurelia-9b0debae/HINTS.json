@@ -1,0 +1,5 @@
+[
+  "El visor construye la ruta del archivo a partir del parámetro doc de la URL. ¿Qué pasa si pides un nombre que no existe?",
+  "Prueba ../ en el parámetro y observa en el mensaje de error qué nombre llega realmente al servidor: el filtro modifica tu entrada.",
+  "El filtro elimina la secuencia ../ una sola vez. Piensa qué queda al borrar ../ de ....// y cuántos niveles hay desde /app/docs hasta la raíz."
+]

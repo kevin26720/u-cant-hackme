@@ -1,0 +1,17 @@
+AURELIA LOGISTICA - MANUAL DE CALIDAD EN BODEGA
+Version 3.2 - Area: Operaciones
+
+1. Objetivo
+   Asegurar que cada pedido salga de bodega completo, identificado y en buen estado.
+
+2. Controles obligatorios
+   - Verificar el sello del pallet al recibirlo y al despacharlo.
+   - Contar las unidades por referencia y registrar diferencias en el acta.
+   - Mantener los pasillos despejados y los productos pesados en los niveles bajos.
+
+3. Indicadores
+   - Exactitud de inventario: meta 99,5 %.
+   - Pedidos despachados sin novedad: meta 98 %.
+
+4. Registros
+   Los registros de calidad se conservan 24 meses en el sistema de gestion documental.

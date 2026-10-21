@@ -23,13 +23,14 @@ export const FIGMA = {
 const SIDEBAR_ITEM =
   'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
-export type NavKey = 'retos' | 'eventos' | 'ranking' | 'recompensas' | 'admin';
+export type NavKey = 'retos' | 'eventos' | 'ranking' | 'comunidad' | 'recompensas' | 'admin';
 
 /** Route behind each sidebar entry. Admin is an in-page view of /mapa. */
 const NAV_ROUTES: Record<NavKey, string> = {
   retos: '/mapa',
   eventos: '/eventos',
   ranking: '/ranking',
+  comunidad: '/comunidad',
   recompensas: '/recompensas',
   admin: '/mapa',
 };
@@ -111,8 +112,8 @@ export function AppHeader({ userInitial }: { userInitial: string }) {
   );
 }
 
-/** Left icon rail. Comunidad / ajustes have no screen behind them yet —
- *  inert, clearly-disabled placeholders instead of dead links. */
+/** Left icon rail. Ajustes has no screen behind it yet — an inert,
+ *  clearly-disabled placeholder instead of a dead link. */
 export function AppSidebar({
   active,
   isAdmin,
@@ -141,7 +142,7 @@ export function AppSidebar({
         <Award size={30} />
         ranking
       </button>
-      <button type="button" disabled title="Próximamente" className={`${SIDEBAR_ITEM} cursor-not-allowed opacity-60`} style={{ color: FIGMA.muted }}>
+      <button type="button" onClick={() => onNavigate('comunidad')} className={SIDEBAR_ITEM} style={{ color: color('comunidad') }}>
         <Users size={30} />
         comunidad
       </button>

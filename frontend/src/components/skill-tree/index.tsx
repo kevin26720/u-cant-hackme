@@ -158,10 +158,11 @@ export function SkillTreeScreen() {
             active={view === 'map' ? 'retos' : view}
             isAdmin={isAdmin}
             onNavigate={(key) => {
-              // Eventos, ranking and recompensas are their own routes; admin
+              // Eventos, ranking, comunidad and recompensas are their own routes; admin
               // stays an in-page view of /mapa.
               if (key === 'eventos') router.push('/eventos');
               else if (key === 'ranking') router.push('/ranking');
+              else if (key === 'comunidad') router.push('/comunidad');
               else if (key === 'recompensas') router.push('/recompensas');
               else setView(key === 'retos' ? 'map' : key);
             }}

@@ -1,0 +1,55 @@
+'use client';
+
+import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
+import { RankingPodium } from './ranking-podium';
+import { RankingRow } from './ranking-row';
+import { MONO_BOLD, RANKING_SIZE, cq, mockRanking } from './ranking-data';
+
+/** /ranking — "Ranking" frame of PROTOTIPOS DE BAJA FIDELIDAD. Standalone like
+ *  /mapa. Renders `mockRanking`; to go live, replace that array with the
+ *  response of `api.ranking.get()` mapped to `RankingPlayer`. */
+export function RankingScreen() {
+  const { isAdmin, userInitial } = useShellUser();
+  const navigate = useShellNavigate('ranking');
+
+  // One slot per place: the player holding that rank, or null while it's vacant.
+  // Matching by `rank` means the backend can return any number of entries, in
+  // any order, and every place that isn't filled stays an empty slot.
+  const places = Array.from(
+    { length: RANKING_SIZE },
+    (_, i) => mockRanking.find((p) => p.rank === i + 1) ?? null,
+  );
+
+  return (
+    <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>
+      <AppHeader userInitial={userInitial} />
+
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <AppSidebar active="ranking" isAdmin={isAdmin} onNavigate={navigate} />
+
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
+          <h1
+            className="text-[clamp(26px,3.33vw,64px)] leading-tight"
+            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
+          >
+            TOP GLOBALES
+          </h1>
+
+          {/* Below ~820px the layout stops shrinking and scrolls sideways
+              instead of squashing the podium. */}
+          <div className="overflow-x-auto">
+            <div className="mx-auto min-w-[820px] max-w-[2000px] [container-type:inline-size]">
+              <RankingPodium top3={places.slice(0, 3)} />
+
+              <ol className="flex flex-col" style={{ rowGap: cq(16) }} aria-label="Top 10">
+                {places.map((player, i) => (
+                  <RankingRow key={i + 1} rank={i + 1} player={player} />
+                ))}
+              </ol>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

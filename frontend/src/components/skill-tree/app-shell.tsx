@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Award, Calendar, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { withAlpha } from '@/lib/skill-tree-theme';
@@ -23,6 +24,24 @@ const SIDEBAR_ITEM =
   'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
 export type NavKey = 'retos' | 'eventos' | 'ranking' | 'recompensas' | 'admin';
+
+/** Route behind each sidebar entry. Admin is an in-page view of /mapa. */
+const NAV_ROUTES: Record<NavKey, string> = {
+  retos: '/mapa',
+  eventos: '/eventos',
+  ranking: '/ranking',
+  recompensas: '/recompensas',
+  admin: '/mapa',
+};
+
+/** Sidebar `onNavigate` for the standalone route screens: stays put when the
+ *  clicked entry is the screen you're already on, otherwise pushes its route. */
+export function useShellNavigate(current: NavKey) {
+  const router = useRouter();
+  return (key: NavKey) => {
+    if (key !== current) router.push(NAV_ROUTES[key]);
+  };
+}
 
 /** Mock "you have unclaimed rewards" flag behind the red "!" on the sidebar's
  *  recompensas icon. Frontend-only until there's a rewards endpoint to ask. */

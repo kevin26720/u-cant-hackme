@@ -5,7 +5,7 @@ import { hasSession } from '@/lib/session-cookies';
 // `/mapa` stays public/no-auth for now — it's being built standalone while
 // there's no backend running to actually authenticate against. Wire it back
 // behind auth once it's ready to be the real logged-in app screen.
-const publicPaths = ['/mapa', '/eventos', '/recompensas'];
+const publicPaths = ['/mapa', '/eventos', '/ranking', '/recompensas'];
 // The platform's own sign-in / sign-up screens.
 const authPaths = ['/login', '/register'];
 

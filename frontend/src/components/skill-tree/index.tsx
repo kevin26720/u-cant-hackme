@@ -13,8 +13,6 @@ import { SkillMapCanvas } from './skill-map-canvas';
 import { SkillGridView } from './skill-grid-view';
 import { SkillNodeDetailPanel } from './skill-node-detail-panel';
 import { SearchFilterBar } from './search-filter-bar';
-import { RankingView } from './ranking-view';
-import { EventsView } from './events-view';
 import { ChallengeBriefingCard, ChallengeStatCards } from './challenge-detail-view';
 import { useChallengeSession } from './use-challenge-session';
 import { useVpnConnection } from './use-vpn-connection';
@@ -48,7 +46,7 @@ const INJECTION_PLACEHOLDER = { label: 'injection', color: '#f97316' } as const;
  */
 export function SkillTreeScreen() {
   const [ selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<'map' | 'ranking' | 'eventos' | 'admin'>('map');
+  const [view, setView] = useState<'map' | 'admin'>('map');
   const [layoutMode, setLayoutMode] = useState<'map' | 'grid'>('map');
   const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);
   const { user, loadUser } = useAuth();
@@ -160,7 +158,11 @@ export function SkillTreeScreen() {
             active={view === 'map' ? 'retos' : view}
             isAdmin={isAdmin}
             onNavigate={(key) => {
-              if (key === 'recompensas') router.push('/recompensas');
+              // Eventos, ranking and recompensas are their own routes; admin
+              // stays an in-page view of /mapa.
+              if (key === 'eventos') router.push('/eventos');
+              else if (key === 'ranking') router.push('/ranking');
+              else if (key === 'recompensas') router.push('/recompensas');
               else setView(key === 'retos' ? 'map' : key);
             }}
           />
@@ -170,11 +172,7 @@ export function SkillTreeScreen() {
 
       <main className="relative z-10 min-h-0 flex-1 px-4 py-3 sm:px-8">
         <div className="flex h-full w-full flex-col gap-3">
-        {view === 'ranking' ? (
-          <RankingView />
-        ) : view === 'eventos' ? (
-          <EventsView />
-        ) : view === 'admin' ? (
+        {view === 'admin' ? (
           isAdmin ? <AdminView /> : null
         ) : (
         <>

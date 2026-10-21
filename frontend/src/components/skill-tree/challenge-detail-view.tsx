@@ -61,7 +61,7 @@ export function ChallengeBriefingCard({
   onBack: () => void;
 }) {
   const {
-    flag, setFlag, notice, starting, submitting, realTemplate, loadingReal, connected, locked, level, points,
+    flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level,
     instance, stopping, handleStart, handleStop, handleSubmitFlag,
   } = session;
   // Container labs live on an isolated network reachable only through the
@@ -116,11 +116,6 @@ export function ChallengeBriefingCard({
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-2">
-          {/* Real points from the backend template, not the level estimate. */}
-          <div className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: '#f59e0b' }}>
-            <Trophy size={16} />
-            {loadingReal ? '…' : points} pts
-          </div>
           {/* Every container lab needs the VPN tunnel up to start and reach
               it: connection status on top, the button that opens the VPN
               modal underneath. */}

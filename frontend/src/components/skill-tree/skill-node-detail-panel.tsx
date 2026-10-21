@@ -82,7 +82,7 @@ export function SkillNodeDetailPanel({
         ) : (
           <>
             <Play size={13} strokeWidth={2.2} />
-            {node.status === 'completed' ? 'Repasar' : node.status === 'in_progress' ? 'Continuar' : 'Intentar'}
+            {node.status === 'in_progress' ? 'Continuar' : 'Intentar'}
           </>
         )}
       </button>

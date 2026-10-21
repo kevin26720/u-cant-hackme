@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AppHeader, AppSidebar, FIGMA, useShellUser, type NavKey } from '@/components/skill-tree/app-shell';
+import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { EventCalendarGrid } from './event-calendar-grid';
 import { EventDetailView } from './event-detail-view';
 import { EventListPanel } from './event-list-panel';
@@ -13,7 +12,6 @@ import { EVENT_COLORS, MOCK_EVENTS, MONO_BOLD, TODAY_DAY } from './events-data';
  *  FIDELIDAD. Standalone like /mapa; runs on the mock data in events-data.ts
  *  and event-detail-data.ts for now. */
 export function EventsScreen() {
-  const router = useRouter();
   const { isAdmin, userInitial } = useShellUser();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -21,12 +19,7 @@ export function EventsScreen() {
   const selected = selectedIndex >= 0 ? MOCK_EVENTS[selectedIndex] : null;
   const detail = selected ? getEventDetail(selected, selectedIndex) : null;
 
-  // The map screen owns ranking/admin as in-page views, so from here
-  // everything except "eventos" itself and "recompensas" goes to /mapa.
-  const navigate = (key: NavKey) => {
-    if (key === 'recompensas') router.push('/recompensas');
-    else if (key !== 'eventos') router.push('/mapa');
-  };
+  const navigate = useShellNavigate('eventos');
 
   return (
     <div

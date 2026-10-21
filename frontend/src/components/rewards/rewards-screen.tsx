@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AppHeader, AppSidebar, FIGMA, useShellUser, type NavKey } from '@/components/skill-tree/app-shell';
+import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { LootboxCard } from './lootbox-card';
 import { InventorySection, InventorySlot } from './inventory-section';
 import { BannerItem, ExtraChallengeItem, NicknameItem, RoundRewardItem } from './inventory-items';
@@ -30,7 +29,6 @@ const PAGE_TITLE_STYLE = { ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px
 /** /recompensas — "Recompensas" frame of PROTOTIPOS DE BAJA FIDELIDAD.
  *  Standalone like /mapa; runs on the mock data in rewards-data.ts. */
 export function RewardsScreen() {
-  const router = useRouter();
   const { isAdmin, userInitial } = useShellUser();
 
   const [points, setPoints] = useState(INITIAL_POINTS);
@@ -56,12 +54,7 @@ export function RewardsScreen() {
     setCount(kind, (n) => n + 1);
   };
 
-  // Ranking/admin are in-page views of /mapa, so everything that isn't this
-  // module or the events screen goes back there.
-  const navigate = (key: NavKey) => {
-    if (key === 'eventos') router.push('/eventos');
-    else if (key !== 'recompensas') router.push('/mapa');
-  };
+  const navigate = useShellNavigate('recompensas');
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>

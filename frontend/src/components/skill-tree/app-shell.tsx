@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Award, Calendar, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { Award, Calendar, LogOut, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { nicknameInitial } from '@/lib/nickname';
 import { withAlpha } from '@/lib/skill-tree-theme';
 
 // Palette from the "PROTOTIPOS DE BAJA FIDELIDAD" frames: `accent`, `base`,
@@ -51,14 +52,13 @@ export function useHasNewRewards() {
   return hasNewRewards;
 }
 
-/** Session bits the shell needs. AuthUser has no `name` yet — read it
- *  defensively so the avatar lights up as soon as the model gains one, and
- *  stays "K" until then. */
-export function userShellInfo(user: { role?: string } | null) {
-  const displayName = (user as { name?: string } | null)?.name;
+/** Session bits the shell needs. The avatar shows the first letter of the
+ *  user's nickname (chosen at sign-up), or "U" while there is none — signed-out
+ *  visitors and accounts created before nicknames existed. */
+export function userShellInfo(user: { role?: string; nickname?: string | null } | null) {
   return {
     isAdmin: user?.role === 'admin',
-    userInitial: displayName ? displayName.charAt(0).toUpperCase() : 'K',
+    userInitial: nicknameInitial(user?.nickname),
   };
 }
 
@@ -70,6 +70,67 @@ export function useShellUser() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return userShellInfo(user);
+}
+
+/** Avatar button with its sign-out dropdown. Closes on an outside click or Escape. */
+function UserMenu({ userInitial }: { userInitial: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  // A full navigation (not next/link): the route revokes the refresh token and
+  // clears the HttpOnly cookies, then answers with a redirect to /login.
+  const signOut = () => {
+    window.location.href = '/api/auth/sign-out';
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label="Menú de usuario"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-11 w-11 items-center justify-center rounded-full text-2xl font-bold leading-none transition-shadow hover:shadow-[0_0_0_3px_rgba(155,232,1,0.35)] focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(155,232,1,0.6)]"
+        style={{ background: FIGMA.accent, color: FIGMA.base }}
+      >
+        {userInitial}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 min-w-[190px] overflow-hidden rounded-md border shadow-lg"
+          style={{ background: FIGMA.base, borderColor: FIGMA.edge }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={signOut}
+            className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-slate-200 transition-colors hover:bg-[#9BE801]/10 hover:text-[#9BE801] focus-visible:bg-[#9BE801]/10 focus-visible:text-[#9BE801] focus-visible:outline-none"
+          >
+            <LogOut size={18} />
+            Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Top bar spans the full width — pantera head + wordmark on the left,
@@ -99,14 +160,7 @@ export function AppHeader({ userInitial }: { userInitial: string }) {
         <span className="text-xl font-bold uppercase leading-none tracking-[0.08em]" style={{ color: '#fff' }}>
           status: <span style={{ color: FIGMA.accent }}>online</span>
         </span>
-        {/* Simulated session avatar — initial of the logged-in user. */}
-        <span
-          aria-label="Usuario"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-2xl font-bold leading-none"
-          style={{ background: FIGMA.accent, color: FIGMA.base }}
-        >
-          {userInitial}
-        </span>
+        <UserMenu userInitial={userInitial} />
       </div>
     </header>
   );

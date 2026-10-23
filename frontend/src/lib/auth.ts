@@ -5,6 +5,8 @@ interface AuthUser {
   id: string;
   email: string;
   role: string;
+  /** Public display name chosen at sign-up; null for accounts created before it existed. */
+  nickname?: string | null;
 }
 
 interface AuthState {

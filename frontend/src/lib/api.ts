@@ -56,7 +56,7 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
-type SessionUser = { id: string; email: string; role: string };
+type SessionUser = { id: string; email: string; role: string; nickname?: string | null };
 
 export const api = {
   auth: {
@@ -65,8 +65,11 @@ export const api = {
     login: (identifier: string, password: string) =>
       request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
     /** Creates the account and leaves the user signed in. */
-    register: (email: string, password: string) =>
-      request<{ user: SessionUser }>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    register: (email: string, password: string, nickname: string) =>
+      request<{ user: SessionUser }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, nickname }),
+      }),
     logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
     /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
     socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),

@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS users (
 -- Databases created before Logto auth lack this column, and CREATE TABLE IF
 -- NOT EXISTS above won't add it to an existing table.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS logto_id varchar UNIQUE;
+-- Public display name chosen at sign-up (3-20 chars: ASCII letters, digits, _ and -).
+-- NULL for accounts created before it existed; unique ignoring case so two
+-- players can't pose as each other.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname varchar(20);
+CREATE UNIQUE INDEX IF NOT EXISTS users_nickname_lower_key ON users (lower(nickname));
 
 CREATE TABLE IF NOT EXISTS lab_templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

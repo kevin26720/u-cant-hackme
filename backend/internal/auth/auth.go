@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/httpx"
@@ -173,6 +174,7 @@ func placeholderEmail(ident *logto.User, logtoID string) string {
 type Profile struct {
 	ID         string    `json:"id"`
 	Email      string    `json:"email"`
+	Nickname   *string   `json:"nickname"`
 	Role       string    `json:"role"`
 	IsActive   bool      `json:"is_active"`
 	BoxCredits int       `json:"box_credits"`
@@ -187,7 +189,26 @@ func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) 
 	if u == nil {
 		return nil, httpx.Unauthorized("Unauthorized")
 	}
-	return &Profile{ID: u.ID, Email: u.Email, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits, CreatedAt: u.CreatedAt}, nil
+	return &Profile{ID: u.ID, Email: u.Email, Nickname: u.Nickname, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits, CreatedAt: u.CreatedAt}, nil
+}
+
+// NicknameTaken reports whether another account already uses the nickname
+// (case-insensitively).
+func (s *Service) NicknameTaken(ctx context.Context, nickname string) (bool, error) {
+	var taken bool
+	err := s.db.GetContext(ctx, &taken, `SELECT EXISTS (SELECT 1 FROM users WHERE lower(nickname) = lower($1))`, nickname)
+	return taken, err
+}
+
+// SetNickname stores the nickname chosen at sign-up. The unique index is the
+// final arbiter if two registrations race for the same name.
+func (s *Service) SetNickname(ctx context.Context, userID, nickname string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE users SET nickname = $2 WHERE id = $1`, userID, nickname)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return httpx.Conflict("Ese nickname ya está en uso")
+	}
+	return err
 }
 
 // ----- middleware -----

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { NICKNAME_MAX, NICKNAME_MIN, sanitizeNickname, validateNickname } from '@/lib/nickname';
 
 function comingSoon(label: string) {
   toast.info(`${label} — página aún no disponible`);
@@ -16,14 +17,28 @@ function RegisterForm() {
   const router = useRouter();
   const { setUser } = useAuth();
   const [email, setEmail] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [nicknameTouched, setNicknameTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const nicknameError = validateNickname(nickname);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Same cleanup the field applies while typing, repeated here so nothing
+    // unsanitized (autofill, paste) can reach the request.
+    const cleanNickname = sanitizeNickname(nickname);
+    const nicknameProblem = validateNickname(cleanNickname);
+    if (nicknameProblem) {
+      setNicknameTouched(true);
+      toast.error(nicknameProblem);
+      document.getElementById('nickname')?.focus();
+      return;
+    }
     if (password !== confirmPassword) {
       toast.error('Las contraseñas no coinciden');
       return;
@@ -31,7 +46,7 @@ function RegisterForm() {
     setLoading(true);
     try {
       // The backend creates the account and signs the user in.
-      const { user } = await api.auth.register(email.trim(), password);
+      const { user } = await api.auth.register(email.trim(), password, cleanNickname);
       setUser(user);
       toast.success('¡Cuenta creada! Bienvenido.');
       router.replace('/mapa');
@@ -71,6 +86,39 @@ function RegisterForm() {
             required
             className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
           />
+        </div>
+
+        {/* Nickname Field */}
+        <div className="flex flex-col gap-2">
+          <label htmlFor="nickname" className="text-[32px] text-black">
+            Nickname
+          </label>
+          <input
+            type="text"
+            id="nickname"
+            name="nickname"
+            autoComplete="nickname"
+            autoCapitalize="none"
+            spellCheck={false}
+            minLength={NICKNAME_MIN}
+            maxLength={NICKNAME_MAX}
+            value={nickname}
+            onChange={(e) => setNickname(sanitizeNickname(e.target.value))}
+            onBlur={() => setNicknameTouched(true)}
+            placeholder="Tu apodo en la plataforma"
+            required
+            aria-invalid={nicknameTouched && nicknameError !== null}
+            aria-describedby="nickname-hint"
+            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
+          />
+          <p
+            id="nickname-hint"
+            className={`text-[18px] ${nicknameTouched && nicknameError ? 'text-red-600' : 'text-black/50'}`}
+          >
+            {nicknameTouched && nicknameError
+              ? nicknameError
+              : `De ${NICKNAME_MIN} a ${NICKNAME_MAX} caracteres: letras, números, _ y -`}
+          </p>
         </div>
 
         {/* Password Field */}

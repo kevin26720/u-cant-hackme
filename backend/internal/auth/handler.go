@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -64,7 +65,14 @@ type LoginRequest struct {
 type RegisterRequest struct {
 	Email    string `json:"email" validate:"required,email,max=254"`
 	Password string `json:"password" validate:"required,min=8,max=256"`
+	// Public display name: 3-20 characters, ASCII letters, digits, "_" and "-".
+	Nickname string `json:"nickname" validate:"required,min=3,max=20"`
 }
+
+// nicknamePattern is the allowed shape of a nickname (see RegisterRequest).
+// ASCII only on purpose: letters from other alphabets that look identical to
+// Latin ones (homoglyphs) would let someone pose as another player.
+var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 // RefreshRequest is the body of POST /auth/refresh and POST /auth/logout.
 type RefreshRequest struct {
@@ -151,6 +159,17 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 	if !h.registerLimit.allow(r.RemoteAddr) || !h.registerLimit.allow(in.Email) {
 		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
 	}
+	// Validate the nickname and make sure it is free BEFORE creating the Logto
+	// identity, so a rejected nickname never leaves an orphan account behind.
+	nickname := strings.TrimSpace(in.Nickname)
+	if len([]rune(nickname)) < 3 || !nicknamePattern.MatchString(nickname) {
+		return httpx.BadRequest("El nickname solo admite letras (sin tildes), números, guion y guion bajo (3 a 20 caracteres)")
+	}
+	if taken, err := h.svc.NicknameTaken(r.Context(), nickname); err != nil {
+		return err
+	} else if taken {
+		return httpx.Conflict("Ese nickname ya está en uso")
+	}
 	if _, err := h.creds.CreateUser(r.Context(), in.Email, in.Password); err != nil {
 		return err
 	}
@@ -162,6 +181,10 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err := h.svc.SetNickname(r.Context(), res.User.ID, nickname); err != nil {
+		return err
+	}
+	res.User.Nickname = &nickname
 	return httpx.Created(w, res)
 }
 

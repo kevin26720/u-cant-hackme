@@ -26,6 +26,7 @@ type User struct {
 	AuthProvider   string    `db:"auth_provider" json:"auth_provider"`
 	GithubID       *string   `db:"github_id" json:"github_id"`
 	GithubUsername *string   `db:"github_username" json:"github_username"`
+	Nickname       *string   `db:"nickname" json:"nickname"`
 	Role           string    `db:"role" json:"role"`
 	IsActive       bool      `db:"is_active" json:"is_active"`
 	BoxCredits     int       `db:"box_credits" json:"box_credits"`

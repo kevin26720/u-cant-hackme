@@ -35,7 +35,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_admin.AuditEntry"
+                                "$ref": "#/definitions/admin.AuditEntry"
                             }
                         }
                     }
@@ -66,7 +66,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.CreateFlagRequest"
+                            "$ref": "#/definitions/admin.CreateFlagRequest"
                         }
                     }
                 ],
@@ -74,7 +74,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Flag"
+                            "$ref": "#/definitions/models.Flag"
                         }
                     }
                 }
@@ -98,7 +98,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.CategoriesResponse"
+                            "$ref": "#/definitions/generator.CategoriesResponse"
                         }
                     }
                 }
@@ -128,7 +128,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.ChatRequest"
+                            "$ref": "#/definitions/generator.ChatRequest"
                         }
                     }
                 ],
@@ -136,7 +136,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.ChatResponse"
+                            "$ref": "#/definitions/generator.ChatResponse"
                         }
                     }
                 }
@@ -178,7 +178,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -187,7 +187,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -196,7 +196,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -204,7 +204,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -250,7 +250,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_generator.CveEntry"
+                                "$ref": "#/definitions/generator.CveEntry"
                             }
                         }
                     }
@@ -275,7 +275,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_llm.Health"
+                            "$ref": "#/definitions/llm.Health"
                         }
                     }
                 }
@@ -310,7 +310,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                                "$ref": "#/definitions/models.GenerationJob"
                             }
                         }
                     }
@@ -344,7 +344,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -386,7 +386,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -395,7 +395,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -404,7 +404,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -412,7 +412,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -454,7 +454,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -463,7 +463,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -472,7 +472,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -480,7 +480,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -506,7 +506,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_labs.InstanceWithRelations"
+                                "$ref": "#/definitions/labs.InstanceWithRelations"
                             }
                         }
                     }
@@ -549,7 +549,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -579,7 +579,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.CreateTemplateRequest"
+                            "$ref": "#/definitions/admin.CreateTemplateRequest"
                         }
                     }
                 ],
@@ -587,13 +587,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                            "$ref": "#/definitions/models.LabTemplate"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -713,7 +713,7 @@ const docTemplate = `{
                     "202": {
                         "description": "Accepted",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_review.SubmitResponse"
+                            "$ref": "#/definitions/review.SubmitResponse"
                         }
                     }
                 }
@@ -783,13 +783,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.TemplateReview"
+                            "$ref": "#/definitions/models.TemplateReview"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -880,7 +880,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.UploadMachineResponse"
+                            "$ref": "#/definitions/admin.UploadMachineResponse"
                         }
                     }
                 }
@@ -917,7 +917,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_labs.TemplatePatch"
+                            "$ref": "#/definitions/labs.TemplatePatch"
                         }
                     }
                 ],
@@ -925,13 +925,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                            "$ref": "#/definitions/models.LabTemplate"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -957,7 +957,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
+                                "$ref": "#/definitions/models.UserSummary"
                             }
                         }
                     }
@@ -991,13 +991,92 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.ToggleResponse"
+                            "$ref": "#/definitions/admin.ToggleResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "description": "El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Iniciar sesión con correo (o usuario) y contraseña",
+                "parameters": [
+                    {
+                        "description": "Credenciales",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.LoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Cerrar sesión (revoca el refresh token en Logto)",
+                "parameters": [
+                    {
+                        "description": "Refresh token",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RefreshRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.MessageResponse"
                         }
                     }
                 }
@@ -1021,13 +1100,98 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.Profile"
+                            "$ref": "#/definitions/auth.Profile"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/refresh": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Renovar el token de acceso con el refresh token",
+                "parameters": [
+                    {
+                        "description": "Refresh token",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RefreshRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "description": "Crea la identidad en Logto (Management API) y deja al usuario con la sesión iniciada.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Crear una cuenta e iniciar sesión",
+                "parameters": [
+                    {
+                        "description": "Datos de la cuenta",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1068,7 +1232,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                                "$ref": "#/definitions/models.BitacoraEntry"
                             }
                         }
                     }
@@ -1097,7 +1261,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.CreateEntry"
+                            "$ref": "#/definitions/bitacora.CreateEntry"
                         }
                     }
                 ],
@@ -1105,7 +1269,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     }
                 }
@@ -1138,13 +1302,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1179,7 +1343,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.CreateEntry"
+                            "$ref": "#/definitions/bitacora.CreateEntry"
                         }
                     }
                 ],
@@ -1187,7 +1351,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     }
                 }
@@ -1245,7 +1409,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.Export"
+                            "$ref": "#/definitions/bitacora.Export"
                         }
                     }
                 }
@@ -1347,7 +1511,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostPage"
+                            "$ref": "#/definitions/community.PostPage"
                         }
                     }
                 }
@@ -1375,7 +1539,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_community.CreatePostRequest"
+                            "$ref": "#/definitions/community.CreatePostRequest"
                         }
                     }
                 ],
@@ -1383,7 +1547,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     }
                 }
@@ -1485,7 +1649,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostPage"
+                            "$ref": "#/definitions/community.PostPage"
                         }
                     }
                 }
@@ -1527,13 +1691,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1570,7 +1734,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_community.CreateCommentRequest"
+                            "$ref": "#/definitions/community.CreateCommentRequest"
                         }
                     }
                 ],
@@ -1580,7 +1744,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityComment"
+                                "$ref": "#/definitions/models.CommunityComment"
                             }
                         }
                     }
@@ -1693,13 +1857,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1720,7 +1884,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityTag"
+                                "$ref": "#/definitions/models.CommunityTag"
                             }
                         }
                     }
@@ -1742,7 +1906,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                                "$ref": "#/definitions/models.Event"
                             }
                         }
                     }
@@ -1771,7 +1935,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_events.CreateRequest"
+                            "$ref": "#/definitions/events.CreateRequest"
                         }
                     }
                 ],
@@ -1779,7 +1943,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                            "$ref": "#/definitions/models.Event"
                         }
                     }
                 }
@@ -1821,7 +1985,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1856,7 +2020,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_events.UpdateRequest"
+                            "$ref": "#/definitions/events.UpdateRequest"
                         }
                     }
                 ],
@@ -1864,13 +2028,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                            "$ref": "#/definitions/models.Event"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1894,7 +2058,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.Progress"
+                            "$ref": "#/definitions/flags.Progress"
                         }
                     }
                 }
@@ -1924,7 +2088,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.SubmitRequest"
+                            "$ref": "#/definitions/flags.SubmitRequest"
                         }
                     }
                 ],
@@ -1932,13 +2096,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.SubmitResponse"
+                            "$ref": "#/definitions/flags.SubmitResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1959,7 +2123,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                                "$ref": "#/definitions/models.KothArena"
                             }
                         }
                     }
@@ -1988,7 +2152,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.CreateArenaRequest"
+                            "$ref": "#/definitions/koth.CreateArenaRequest"
                         }
                     }
                 ],
@@ -1996,7 +2160,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                            "$ref": "#/definitions/models.KothArena"
                         }
                     }
                 }
@@ -2029,7 +2193,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2062,7 +2226,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2092,7 +2256,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_koth.LeaderboardEntry"
+                                "$ref": "#/definitions/koth.LeaderboardEntry"
                             }
                         }
                     }
@@ -2126,7 +2290,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.MyStatus"
+                            "$ref": "#/definitions/koth.MyStatus"
                         }
                     }
                 }
@@ -2159,7 +2323,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2196,7 +2360,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.VerifyFlagRequest"
+                            "$ref": "#/definitions/koth.VerifyFlagRequest"
                         }
                     }
                 ],
@@ -2204,7 +2368,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.VerifyResponse"
+                            "$ref": "#/definitions/koth.VerifyResponse"
                         }
                     }
                 }
@@ -2229,7 +2393,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.InstanceWithTemplate"
+                            "$ref": "#/definitions/labs.InstanceWithTemplate"
                         }
                     }
                 }
@@ -2258,7 +2422,7 @@ const docTemplate = `{
                         "name": "body",
                         "in": "body",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.OpenCrateRequest"
+                            "$ref": "#/definitions/labs.OpenCrateRequest"
                         }
                     }
                 ],
@@ -2266,13 +2430,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.OpenCrateResponse"
+                            "$ref": "#/definitions/labs.OpenCrateResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2296,7 +2460,35 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.CrateStatus"
+                            "$ref": "#/definitions/labs.CrateStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/heartbeat": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "El frontend lo llama cada minuto mientras la página del reto está visible. Sin latidos, tráfico VPN ni envío de flags durante LAB_IDLE_MINUTES el laboratorio del usuario se libera.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Marcar el laboratorio activo como en uso",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     }
                 }
@@ -2327,7 +2519,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.StartRequest"
+                            "$ref": "#/definitions/labs.StartRequest"
                         }
                     }
                 ],
@@ -2335,19 +2527,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabInstance"
+                            "$ref": "#/definitions/models.LabInstance"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2389,7 +2581,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2410,7 +2602,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplateView"
+                                "$ref": "#/definitions/models.LabTemplateView"
                             }
                         }
                     }
@@ -2437,7 +2629,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_labs.TemplateUnlock"
+                                "$ref": "#/definitions/labs.TemplateUnlock"
                             }
                         }
                     }
@@ -2466,13 +2658,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplateView"
+                            "$ref": "#/definitions/models.LabTemplateView"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2518,7 +2710,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2558,13 +2750,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.LogsResponse"
+                            "$ref": "#/definitions/labs.LogsResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2592,7 +2784,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_news.Latest"
+                            "$ref": "#/definitions/news.Latest"
                         }
                     }
                 }
@@ -2616,7 +2808,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_news.Latest"
+                            "$ref": "#/definitions/news.Latest"
                         }
                     }
                 }
@@ -2646,7 +2838,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.CheckoutRequest"
+                            "$ref": "#/definitions/payments.CheckoutRequest"
                         }
                     }
                 ],
@@ -2654,7 +2846,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.CheckoutResponse"
+                            "$ref": "#/definitions/payments.CheckoutResponse"
                         }
                     }
                 }
@@ -2687,13 +2879,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.ConfirmResponse"
+                            "$ref": "#/definitions/payments.ConfirmResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2719,7 +2911,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.MockPayment"
+                                "$ref": "#/definitions/models.MockPayment"
                             }
                         }
                     }
@@ -2746,7 +2938,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_payments.Plan"
+                                "$ref": "#/definitions/payments.Plan"
                             }
                         }
                     }
@@ -2777,7 +2969,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_ranking.Entry"
+                                "$ref": "#/definitions/ranking.Entry"
                             }
                         }
                     }
@@ -2809,7 +3001,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2843,7 +3035,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2868,7 +3060,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_vpn.StatusResponse"
+                            "$ref": "#/definitions/vpn.StatusResponse"
                         }
                     }
                 }
@@ -2876,711 +3068,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "ctf-platform_backend_internal_db.JSONText": {
-            "type": "object",
-            "properties": {
-                "raw": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                }
-            }
-        },
-        "ctf-platform_backend_internal_httpx.ErrorBody": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "Bad Request"
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Bad Request"
-                },
-                "statusCode": {
-                    "type": "integer",
-                    "example": 400
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2026-01-01T00:00:00.000Z"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_labs.InstanceWithRelations": {
-            "type": "object",
-            "properties": {
-                "container_id": {
-                    "description": "ID del contenedor de la máquina objetivo",
-                    "type": "string"
-                },
-                "expires_at": {
-                    "type": "string"
-                },
-                "host_port": {
-                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "network_id": {
-                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
-                    "type": "string"
-                },
-                "started_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "vpn_ip": {
-                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
-                    "type": "string",
-                    "example": "172.20.1.2"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_labs.TemplatePatch": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard",
-                        "insane"
-                    ]
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_llm.Health": {
-            "type": "object",
-            "properties": {
-                "model": {
-                    "type": "string"
-                },
-                "ok": {
-                    "type": "boolean"
-                },
-                "provider": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.AuthorRef": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.BitacoraEntry": {
-            "type": "object",
-            "properties": {
-                "commands_executed": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "entry_type": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "lab_instance_id": {
-                    "type": "string"
-                },
-                "lab_template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
-                },
-                "lab_template_id": {
-                    "type": "string"
-                },
-                "phase": {
-                    "type": "string"
-                },
-                "screenshots": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "tools_used": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.CommunityComment": {
-            "type": "object",
-            "properties": {
-                "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
-                },
-                "author_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.CommunityTag": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.Event": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "ends_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "starts_at": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.Flag": {
-            "type": "object",
-            "properties": {
-                "flag_hash": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "points": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.GenerationJob": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "cve_context": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "error": {
-                    "type": "string"
-                },
-                "generated_slug": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "llm_prompt": {
-                    "type": "string"
-                },
-                "llm_response": {
-                    "type": "string"
-                },
-                "retry_count": {
-                    "type": "integer"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.KothArena": {
-            "type": "object",
-            "properties": {
-                "controller_since": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "current_controller_user_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "points_per_interval": {
-                    "type": "integer"
-                },
-                "score_interval_seconds": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabInstance": {
-            "type": "object",
-            "properties": {
-                "container_id": {
-                    "description": "ID del contenedor de la máquina objetivo",
-                    "type": "string"
-                },
-                "expires_at": {
-                    "type": "string"
-                },
-                "host_port": {
-                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "network_id": {
-                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
-                    "type": "string"
-                },
-                "started_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "vpn_ip": {
-                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
-                    "type": "string",
-                    "example": "172.20.1.2"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabTemplate": {
-            "type": "object",
-            "properties": {
-                "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "artifact_prefix": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "cve_references": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "generated_by": {
-                    "type": "string"
-                },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "os_type": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                },
-                "solution_md": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabTemplateView": {
-            "type": "object",
-            "properties": {
-                "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "artifact_prefix": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "cve_references": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "flags": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.PublicFlag"
-                    }
-                },
-                "generated_by": {
-                    "type": "string"
-                },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "os_type": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                },
-                "solution_md": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.MockPayment": {
-            "type": "object",
-            "properties": {
-                "amount_usd": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "credits": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "plan_id": {
-                    "type": "string"
-                },
-                "provider": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.PublicFlag": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "points": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.TagRef": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.TemplateReview": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "filename": {
-                    "type": "string"
-                },
-                "findings": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "job_id": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "progress": {
-                    "type": "integer"
-                },
-                "reviewed_at": {
-                    "type": "string"
-                },
-                "score": {
-                    "type": "integer"
-                },
-                "stage": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "verdict": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.UserSummary": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "role": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_review.SubmitResponse": {
-            "type": "object",
-            "properties": {
-                "jobId": {
-                    "type": "string"
-                },
-                "review": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.TemplateReview"
-                }
-            }
-        },
-        "internal_admin.AuditEntry": {
+        "admin.AuditEntry": {
             "type": "object",
             "properties": {
                 "action": {
@@ -3590,20 +3078,20 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "metadata": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
+                    "$ref": "#/definitions/db.JSONText"
                 },
                 "timestamp": {
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
+                    "$ref": "#/definitions/models.UserSummary"
                 },
                 "user_id": {
                     "type": "string"
                 }
             }
         },
-        "internal_admin.CreateFlagRequest": {
+        "admin.CreateFlagRequest": {
             "type": "object",
             "required": [
                 "flag",
@@ -3625,7 +3113,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.CreateTemplateRequest": {
+        "admin.CreateTemplateRequest": {
             "type": "object",
             "required": [
                 "difficulty",
@@ -3690,7 +3178,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.ToggleResponse": {
+        "admin.ToggleResponse": {
             "type": "object",
             "properties": {
                 "id": {
@@ -3701,7 +3189,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.UploadMachineResponse": {
+        "admin.UploadMachineResponse": {
             "type": "object",
             "properties": {
                 "contextPath": {
@@ -3714,11 +3202,37 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                    "$ref": "#/definitions/models.LabTemplate"
                 }
             }
         },
-        "internal_auth.Profile": {
+        "auth.LoginRequest": {
+            "type": "object",
+            "required": [
+                "identifier",
+                "password"
+            ],
+            "properties": {
+                "identifier": {
+                    "description": "Correo electrónico o nombre de usuario",
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 256
+                }
+            }
+        },
+        "auth.MessageResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "auth.Profile": {
             "type": "object",
             "properties": {
                 "box_credits": {
@@ -3741,7 +3255,54 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_bitacora.CreateEntry": {
+        "auth.RefreshRequest": {
+            "type": "object",
+            "required": [
+                "refresh_token"
+            ],
+            "properties": {
+                "refresh_token": {
+                    "type": "string",
+                    "maxLength": 4096
+                }
+            }
+        },
+        "auth.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 8
+                }
+            }
+        },
+        "auth.SessionResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/auth.Profile"
+                }
+            }
+        },
+        "bitacora.CreateEntry": {
             "type": "object",
             "properties": {
                 "commands_executed": {
@@ -3795,13 +3356,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_bitacora.Export": {
+        "bitacora.Export": {
             "type": "object",
             "properties": {
                 "entries": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                        "$ref": "#/definitions/models.BitacoraEntry"
                     }
                 },
                 "exported_at": {
@@ -3811,14 +3372,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "stats": {
-                    "$ref": "#/definitions/internal_bitacora.Stats"
+                    "$ref": "#/definitions/bitacora.Stats"
                 },
                 "user_id": {
                     "type": "string"
                 }
             }
         },
-        "internal_bitacora.Stats": {
+        "bitacora.Stats": {
             "type": "object",
             "properties": {
                 "flags_captured": {
@@ -3844,7 +3405,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.CreateCommentRequest": {
+        "community.CreateCommentRequest": {
             "type": "object",
             "required": [
                 "content"
@@ -3858,7 +3419,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.CreatePostRequest": {
+        "community.CreatePostRequest": {
             "type": "object",
             "required": [
                 "content",
@@ -3890,11 +3451,11 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostDetail": {
+        "community.PostDetail": {
             "type": "object",
             "properties": {
                 "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
+                    "$ref": "#/definitions/models.AuthorRef"
                 },
                 "author_id": {
                     "type": "string"
@@ -3902,7 +3463,7 @@ const docTemplate = `{
                 "comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityComment"
+                        "$ref": "#/definitions/models.CommunityComment"
                     }
                 },
                 "commentsCount": {
@@ -3929,7 +3490,7 @@ const docTemplate = `{
                 "tags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.TagRef"
+                        "$ref": "#/definitions/models.TagRef"
                     }
                 },
                 "title": {
@@ -3943,11 +3504,11 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostOut": {
+        "community.PostOut": {
             "type": "object",
             "properties": {
                 "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
+                    "$ref": "#/definitions/models.AuthorRef"
                 },
                 "author_id": {
                     "type": "string"
@@ -3976,7 +3537,7 @@ const docTemplate = `{
                 "tags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.TagRef"
+                        "$ref": "#/definitions/models.TagRef"
                     }
                 },
                 "title": {
@@ -3990,13 +3551,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostPage": {
+        "community.PostPage": {
             "type": "object",
             "properties": {
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_community.PostOut"
+                        "$ref": "#/definitions/community.PostOut"
                     }
                 },
                 "limit": {
@@ -4013,7 +3574,15 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_events.CreateRequest": {
+        "db.JSONText": {
+            "type": "object",
+            "properties": {
+                "raw": {
+                    "type": "object"
+                }
+            }
+        },
+        "events.CreateRequest": {
             "type": "object",
             "required": [
                 "starts_at",
@@ -4043,7 +3612,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_events.UpdateRequest": {
+        "events.UpdateRequest": {
             "type": "object",
             "properties": {
                 "category": {
@@ -4066,7 +3635,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.Progress": {
+        "flags.Progress": {
             "type": "object",
             "properties": {
                 "solvedCount": {
@@ -4075,7 +3644,7 @@ const docTemplate = `{
                 "submissions": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_flags.Submission"
+                        "$ref": "#/definitions/flags.Submission"
                     }
                 },
                 "totalPoints": {
@@ -4083,7 +3652,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.Submission": {
+        "flags.Submission": {
             "type": "object",
             "properties": {
                 "flagId": {
@@ -4103,7 +3672,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.SubmitRequest": {
+        "flags.SubmitRequest": {
             "type": "object",
             "required": [
                 "flag",
@@ -4120,7 +3689,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.SubmitResponse": {
+        "flags.SubmitResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -4133,7 +3702,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.CategoriesResponse": {
+        "generator.CategoriesResponse": {
             "type": "object",
             "properties": {
                 "ctf": {
@@ -4162,7 +3731,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.ChatRequest": {
+        "generator.ChatRequest": {
             "type": "object",
             "required": [
                 "message"
@@ -4175,7 +3744,7 @@ const docTemplate = `{
                 "history": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_generator.ChatTurn"
+                        "$ref": "#/definitions/generator.ChatTurn"
                     }
                 },
                 "message": {
@@ -4184,24 +3753,24 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.ChatResponse": {
+        "generator.ChatResponse": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string"
                 },
                 "job": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                    "$ref": "#/definitions/models.GenerationJob"
                 },
                 "reply": {
                     "type": "string"
                 },
                 "suggested_generation": {
-                    "$ref": "#/definitions/internal_generator.SuggestedGeneration"
+                    "$ref": "#/definitions/generator.SuggestedGeneration"
                 }
             }
         },
-        "internal_generator.ChatTurn": {
+        "generator.ChatTurn": {
             "type": "object",
             "required": [
                 "content",
@@ -4220,7 +3789,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.CveEntry": {
+        "generator.CveEntry": {
             "type": "object",
             "properties": {
                 "attackVector": {
@@ -4252,7 +3821,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.GenerateRequest": {
+        "generator.GenerateRequest": {
             "type": "object",
             "required": [
                 "category",
@@ -4306,7 +3875,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.SuggestedGeneration": {
+        "generator.SuggestedGeneration": {
             "type": "object",
             "properties": {
                 "category": {
@@ -4326,18 +3895,39 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.ArenaMessage": {
+        "httpx.ErrorBody": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "Bad Request"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Bad Request"
+                },
+                "statusCode": {
+                    "type": "integer",
+                    "example": 400
+                },
+                "timestamp": {
+                    "type": "string",
+                    "example": "2026-01-01T00:00:00.000Z"
+                }
+            }
+        },
+        "koth.ArenaMessage": {
             "type": "object",
             "properties": {
                 "arena": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                    "$ref": "#/definitions/models.KothArena"
                 },
                 "message": {
                     "type": "string"
                 }
             }
         },
-        "internal_koth.CreateArenaRequest": {
+        "koth.CreateArenaRequest": {
             "type": "object",
             "required": [
                 "name"
@@ -4363,7 +3953,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.LeaderboardEntry": {
+        "koth.LeaderboardEntry": {
             "type": "object",
             "properties": {
                 "holdSeconds": {
@@ -4383,7 +3973,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.MyStatus": {
+        "koth.MyStatus": {
             "type": "object",
             "properties": {
                 "arenaId": {
@@ -4406,7 +3996,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.VerifyFlagRequest": {
+        "koth.VerifyFlagRequest": {
             "type": "object",
             "required": [
                 "flag"
@@ -4418,7 +4008,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.VerifyResponse": {
+        "koth.VerifyResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -4432,7 +4022,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.CrateStatus": {
+        "labs.CrateStatus": {
             "type": "object",
             "properties": {
                 "availableBoxes": {
@@ -4467,7 +4057,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.InstanceWithTemplate": {
+        "labs.InstanceWithRelations": {
             "type": "object",
             "properties": {
                 "container_id": {
@@ -4484,6 +4074,10 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
+                    "type": "string"
+                },
                 "network_id": {
                     "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
                     "type": "string"
@@ -4495,7 +4089,57 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                    "$ref": "#/definitions/models.LabTemplate"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/models.UserSummary"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "vpn_ip": {
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
+                }
+            }
+        },
+        "labs.InstanceWithTemplate": {
+            "type": "object",
+            "properties": {
+                "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "host_port": {
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
+                    "type": "string"
+                },
+                "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template": {
+                    "$ref": "#/definitions/models.LabTemplate"
                 },
                 "template_id": {
                     "type": "string"
@@ -4510,7 +4154,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.LogsResponse": {
+        "labs.LogsResponse": {
             "type": "object",
             "properties": {
                 "containerId": {
@@ -4527,7 +4171,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.OpenCrateRequest": {
+        "labs.OpenCrateRequest": {
             "type": "object",
             "properties": {
                 "type": {
@@ -4541,21 +4185,21 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.OpenCrateResponse": {
+        "labs.OpenCrateResponse": {
             "type": "object",
             "properties": {
                 "message": {
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/internal_labs.CrateStatus"
+                    "$ref": "#/definitions/labs.CrateStatus"
                 },
                 "unlocked": {
-                    "$ref": "#/definitions/internal_labs.UnlockedLab"
+                    "$ref": "#/definitions/labs.UnlockedLab"
                 }
             }
         },
-        "internal_labs.StartRequest": {
+        "labs.StartRequest": {
             "type": "object",
             "required": [
                 "templateId"
@@ -4567,11 +4211,61 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.TemplateUnlock": {
+        "labs.TemplatePatch": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard",
+                        "insane"
+                    ]
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "shared": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "labs.TemplateUnlock": {
             "type": "object",
             "properties": {
                 "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
+                    "$ref": "#/definitions/db.JSONText"
                 },
                 "artifact_prefix": {
                     "type": "string"
@@ -4609,7 +4303,7 @@ const docTemplate = `{
                 "flags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.PublicFlag"
+                        "$ref": "#/definitions/models.PublicFlag"
                     }
                 },
                 "generated_by": {
@@ -4627,6 +4321,10 @@ const docTemplate = `{
                 "is_active": {
                     "type": "boolean"
                 },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
                 "max_time_minutes": {
                     "type": "integer"
                 },
@@ -4641,6 +4339,10 @@ const docTemplate = `{
                 },
                 "ports": {
                     "type": "string"
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
                 },
                 "solution_md": {
                     "type": "string"
@@ -4659,7 +4361,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.UnlockedLab": {
+        "labs.UnlockedLab": {
             "type": "object",
             "properties": {
                 "category": {
@@ -4676,7 +4378,594 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_news.Item": {
+        "llm.Health": {
+            "type": "object",
+            "properties": {
+                "model": {
+                    "type": "string"
+                },
+                "ok": {
+                    "type": "boolean"
+                },
+                "provider": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.AuthorRef": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BitacoraEntry": {
+            "type": "object",
+            "properties": {
+                "commands_executed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "entry_type": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lab_instance_id": {
+                    "type": "string"
+                },
+                "lab_template": {
+                    "$ref": "#/definitions/models.LabTemplate"
+                },
+                "lab_template_id": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "screenshots": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tools_used": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CommunityComment": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "$ref": "#/definitions/models.AuthorRef"
+                },
+                "author_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CommunityTag": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.Event": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.Flag": {
+            "type": "object",
+            "properties": {
+                "flag_hash": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.GenerationJob": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "cve_context": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "generated_slug": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "llm_prompt": {
+                    "type": "string"
+                },
+                "llm_response": {
+                    "type": "string"
+                },
+                "retry_count": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.KothArena": {
+            "type": "object",
+            "properties": {
+                "controller_since": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "current_controller_user_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "points_per_interval": {
+                    "type": "integer"
+                },
+                "score_interval_seconds": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.LabInstance": {
+            "type": "object",
+            "properties": {
+                "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "host_port": {
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
+                    "type": "string"
+                },
+                "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "vpn_ip": {
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
+                }
+            }
+        },
+        "models.LabTemplate": {
+            "type": "object",
+            "properties": {
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "hints": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "solution_md": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.LabTemplateView": {
+            "type": "object",
+            "properties": {
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PublicFlag"
+                    }
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "hints": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "solution_md": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.MockPayment": {
+            "type": "object",
+            "properties": {
+                "amount_usd": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "credits": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.PublicFlag": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TagRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TemplateReview": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "findings": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "job_id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "progress": {
+                    "type": "integer"
+                },
+                "reviewed_at": {
+                    "type": "string"
+                },
+                "score": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "verdict": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.UserSummary": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.Item": {
             "type": "object",
             "properties": {
                 "id": {
@@ -4706,13 +4995,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_news.Latest": {
+        "news.Latest": {
             "type": "object",
             "properties": {
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_news.Item"
+                        "$ref": "#/definitions/news.Item"
                     }
                 },
                 "lastRefreshAt": {
@@ -4720,7 +5009,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.CheckoutRequest": {
+        "payments.CheckoutRequest": {
             "type": "object",
             "required": [
                 "planId"
@@ -4737,7 +5026,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.CheckoutResponse": {
+        "payments.CheckoutResponse": {
             "type": "object",
             "properties": {
                 "amountUsd": {
@@ -4763,7 +5052,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.ConfirmResponse": {
+        "payments.ConfirmResponse": {
             "type": "object",
             "properties": {
                 "creditsAdded": {
@@ -4780,7 +5069,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.Plan": {
+        "payments.Plan": {
             "type": "object",
             "properties": {
                 "amountUsd": {
@@ -4797,7 +5086,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_ranking.Entry": {
+        "ranking.Entry": {
             "type": "object",
             "properties": {
                 "email": {
@@ -4814,7 +5103,18 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_vpn.StatusResponse": {
+        "review.SubmitResponse": {
+            "type": "object",
+            "properties": {
+                "jobId": {
+                    "type": "string"
+                },
+                "review": {
+                    "$ref": "#/definitions/models.TemplateReview"
+                }
+            }
+        },
+        "vpn.StatusResponse": {
             "type": "object",
             "properties": {
                 "available": {

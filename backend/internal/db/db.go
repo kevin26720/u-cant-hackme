@@ -111,7 +111,7 @@ func (l *StringList) UnmarshalJSON(b []byte) error {
 // JSONText maps TypeORM's "simple-json" (JSON stored in a text column) and
 // jsonb columns to an arbitrary JSON value.
 type JSONText struct {
-	Raw json.RawMessage
+	Raw json.RawMessage `swaggertype:"object"`
 }
 
 func (j *JSONText) Scan(src any) error {

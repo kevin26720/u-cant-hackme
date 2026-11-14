@@ -1,0 +1,13 @@
+/cibersistema-haproxy-lb user=haproxy caps_drop=<no value> caps_add=<no value> ro=false secopt=[no-new-privileges:true] pids=<no value> mem=0 cpu=0 priv=false
+/cibersistema-openvpn-node1 user= caps_drop=[ALL] caps_add=[CAP_NET_ADMIN CAP_SETGID CAP_SETUID] ro=true secopt=[no-new-privileges:true] pids=<no value> mem=268435456 cpu=0 priv=false
+/cibersistema-openvpn-node2 user= caps_drop=[ALL] caps_add=[CAP_NET_ADMIN CAP_SETGID CAP_SETUID] ro=true secopt=[no-new-privileges:true] pids=<no value> mem=268435456 cpu=0 priv=false
+/cibersistema-openvpn-node3 user= caps_drop=[ALL] caps_add=[CAP_NET_ADMIN CAP_SETGID CAP_SETUID] ro=true secopt=[no-new-privileges:true] pids=<no value> mem=268435456 cpu=0 priv=false
+/uchm-logto user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-backend-1 user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-dockerproxy-1 user=root caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-frontend-1 user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-minio-1 user=65532 caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-pki-init-1 user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-postgres-1 user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-rabbitmq-1 user= caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false
+/zzzizzztemazziberzeguridad-review-worker-1 user=node caps_drop=<no value> caps_add=<no value> ro=false secopt=<no value> pids=<no value> mem=0 cpu=0 priv=false

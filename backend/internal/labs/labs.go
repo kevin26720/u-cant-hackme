@@ -38,10 +38,28 @@ type vpnGate interface {
 	DisconnectNetwork(ctx context.Context, networkID string)
 }
 
+// dockerAPI is the part of docker.Service the lab lifecycle needs; an interface so
+// tests can stand in for the Docker daemon (see fakeDocker in labs_test.go).
+type dockerAPI interface {
+	EnsureImage(ctx context.Context, contextPath, repo string) (ref string, built bool, err error)
+	ImageExists(ctx context.Context, ref string) bool
+	PullImage(ctx context.Context, ref string) error
+	CreateNetwork(ctx context.Context, name string) (string, error)
+	CreateContainer(ctx context.Context, o docker.CreateContainerOptions) (*docker.CreatedContainer, error)
+	RemoveContainer(ctx context.Context, id string)
+	RemoveNetwork(ctx context.Context, id string)
+	GetLogs(ctx context.Context, id string, tail int) []string
+	ListByLabel(ctx context.Context, key, value string) ([]string, error)
+	ContainerNetworks(ctx context.Context, id string) []string
+	IsRunning(ctx context.Context, id string) bool
+}
+
+var _ dockerAPI = (*docker.Service)(nil)
+
 type Service struct {
 	db     *sqlx.DB
-	docker *docker.Service
-	vpn    vpnGate // nil when no VPN cluster is wired (tests)
+	docker dockerAPI // nil when no Docker daemon is wired (tests)
+	vpn    vpnGate   // nil when no VPN cluster is wired (tests)
 	minio  *storage.Minio
 	// startMu serialises StartLab so two concurrent requests cannot both pass the "no running lab"
 	// check, and two users cannot both create the same shared container. It assumes one backend replica.
@@ -65,7 +83,7 @@ type Service struct {
 
 func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio, cfg *config.Config) *Service {
 	s := &Service{
-		db: d, docker: dk, minio: m, cfg: cfg,
+		db: d, minio: m, cfg: cfg,
 		emptyShared:  map[string]*emptyShared{},
 		vpnDownSince: map[string]time.Time{},
 		lastBytes:    map[string]int64{},
@@ -80,6 +98,11 @@ func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio
 		if dk != nil {
 			dk.SetMaxBuilds(cfg.MaxConcurrentBuilds)
 		}
+	}
+	// Assigned only when non-nil: a nil *docker.Service / *vpn.Service stored in the interface
+	// would compare != nil and be called.
+	if dk != nil {
+		s.docker = dk
 	}
 	if v != nil {
 		s.vpn = v
@@ -163,6 +186,20 @@ type TemplatePatch struct {
 	Ports          *string  `json:"ports"`
 	IsActive       *bool    `json:"is_active"`
 	Shared         *bool    `json:"shared"`
+	// Hardening (see effectiveProfile). Only for templates the scanner does not manage
+	// (uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.
+	SecurityProfile *string   `json:"security_profile" enums:"standard,strict"`
+	ExtraCaps       *[]string `json:"extra_caps"`
+	NoNewPrivileges *bool     `json:"no_new_privileges"`
+	TmpfsPaths      *[]string `json:"tmpfs_paths"`
+}
+
+// scannerManaged reports whether the lab scanner owns t's metadata (a repo lab under
+// LABS_PATH): its hardening comes from the Dockerfile labels and is rewritten at every boot,
+// so changing it through the API would silently be lost. Same rule the scanner uses.
+func scannerManaged(t *models.LabTemplate) bool {
+	return t.DockerContext != nil && *t.DockerContext != "" && t.GeneratedBy != "review" &&
+		!strings.HasPrefix(*t.DockerContext, "reviewed-")
 }
 
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
@@ -209,10 +246,32 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	if p.IsActive != nil {
 		t.IsActive = *p.IsActive
 	}
+	if p.SecurityProfile != nil || p.ExtraCaps != nil || p.NoNewPrivileges != nil || p.TmpfsPaths != nil {
+		if scannerManaged(t) {
+			return nil, httpx.BadRequest("La seguridad de este reto se define con las etiquetas ctf.* de su Dockerfile (ctf.security_profile, ctf.caps, ctf.no_new_privileges, ctf.tmpfs)")
+		}
+		if p.SecurityProfile != nil {
+			t.SecurityProfile = *p.SecurityProfile
+		}
+		if p.ExtraCaps != nil {
+			t.ExtraCaps = docker.NormalizeCaps(*p.ExtraCaps)
+		}
+		if p.NoNewPrivileges != nil {
+			t.NoNewPrivileges = *p.NoNewPrivileges
+		}
+		if p.TmpfsPaths != nil {
+			t.TmpfsPaths = *p.TmpfsPaths
+		}
+		if err := validateProfile(t.SecurityProfile, t.ExtraCaps, t.TmpfsPaths); err != nil {
+			return nil, httpx.BadRequest(err.Error())
+		}
+	}
 	err = s.db.GetContext(ctx, t, `UPDATE lab_templates SET name=$2, description=$3, docker_image=$4, docker_context=$5,
-		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13, shared=$14
+		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13, shared=$14,
+		security_profile=$15, extra_caps=$16, no_new_privileges=$17, tmpfs_paths=$18
 		WHERE id = $1 RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
-		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive, t.Shared)
+		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive, t.Shared,
+		t.SecurityProfile, t.ExtraCaps, t.NoNewPrivileges, t.TmpfsPaths)
 	return t, err
 }
 

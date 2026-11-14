@@ -1,0 +1,287 @@
+[
+    {
+        "Id": "21085eaa492e674163af973873edf83656840079365826d913571fe63f683ce1",
+        "Created": "2026-11-14T20:29:24.690063888Z",
+        "Path": "/app/server",
+        "Args": [],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 19272,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T20:29:36.610212247Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:4b0b3cfc808ba5a7e4e7b95537dee0be3181ccf122cdf36678b9a0a9ed18e3d7",
+        "ResolvConfPath": "/var/lib/docker/containers/21085eaa492e674163af973873edf83656840079365826d913571fe63f683ce1/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/21085eaa492e674163af973873edf83656840079365826d913571fe63f683ce1/hostname",
+        "HostsPath": "/var/lib/docker/containers/21085eaa492e674163af973873edf83656840079365826d913571fe63f683ce1/hosts",
+        "LogPath": "",
+        "Name": "/zzzizzztemazziberzeguridad-backend-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\labs:/labs:rw",
+                "zzzizzztemazziberzeguridad_shared_pki:/etc/openvpn/pki:rw"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {
+                "4000/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "4000"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\labs",
+                "Destination": "/labs",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "volume",
+                "Name": "zzzizzztemazziberzeguridad_shared_pki",
+                "Source": "/var/lib/docker/volumes/zzzizzztemazziberzeguridad_shared_pki/_data",
+                "Destination": "/etc/openvpn/pki",
+                "Driver": "local",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "21085eaa492e",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "4000/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "ADMIN_PASSWORD=<redacted>",
+                "ADMIN_EMAIL=admin@ops.range",
+                "LOGTO_M2M_APP_ID=<redacted>",
+                "PLATFORM_RESERVE_CPU=2",
+                "PLATFORM_RESERVE_RAM_MB=6144",
+                "MINIO_ENDPOINT=minio",
+                "MINIO_USE_SSL=false",
+                "DEEPSEEK_API_KEY=<redacted>",
+                "MINIO_ROOT_PASSWORD=<redacted>",
+                "DATABASE_NAME=ctf_platform",
+                "DATABASE_USER=ctf_user",
+                "LAB_IDLE_MINUTES=20",
+                "LOGTO_API_RESOURCE=",
+                "MINIO_PORT=9000",
+                "MINIO_BUCKET=ctf-challenges",
+                "MAX_CONCURRENT_BUILDS=2",
+                "LOGTO_ISSUER=http://localhost:3001/oidc",
+                "DATABASE_PORT=5432",
+                "VPN_CONTAINER_NAME=ctf-openvpn",
+                "DATABASE_PASSWORD=<redacted>",
+                "LOGTO_M2M_APP_SECRET=<redacted>",
+                "NODE_ENV=development",
+                "DATABASE_HOST=postgres",
+                "MINIO_ROOT_USER=ctf_minio",
+                "CAPACITY_PCT=80",
+                "LOGTO_ENDPOINT=http://logto:3001",
+                "VPN_DOWN_GRACE_MINUTES=5",
+                "DEEPSEEK_GENERATOR_MODEL=deepseek-v4-pro",
+                "DEEPSEEK_BASE_URL=<redacted>",
+                "FRONTEND_URL=<redacted>",
+                "RABBITMQ_URL=<redacted>",
+                "CPU_OVERCOMMIT=2.5",
+                "LOGTO_ADMIN_ENDPOINT=http://logto:3002",
+                "LABS_PATH=/labs",
+                "DEEPSEEK_PROMPT_MODEL=deepseek-v4-flash",
+                "CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000",
+                "DOCKER_HOST=tcp://dockerproxy:2375",
+                "SHARED_EMPTY_GRACE_SECONDS=120",
+                "VPN_SERVER_URL=<redacted>",
+                "LOGTO_PUBLIC_HOST=localhost:3001",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": [
+                "/app/server"
+            ],
+            "Image": "zzzizzztemazziberzeguridad-backend",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "com.docker.compose.config-hash": "45359d171f343eea4b644bb4cab4ddfd68afa73a416e8598089c4ca3fe5fae83",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "minio:service_started:false,logto:service_started:false,pki-init:service_completed_successfully:false,dockerproxy:service_started:false,postgres:service_healthy:false,rabbitmq:service_healthy:false",
+                "com.docker.compose.image": "sha256:02742a35772c41b5c5206913d937f1240da057c0029991e133a59d5ee8eeb96d",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "backend",
+                "com.docker.compose.version": "5.6.0"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "dd8a5b4d6ca8f26fd2a3966d355f6c10c48c33269efc0440d328ae59f87d0101",
+            "SandboxKey": "/var/run/docker/netns/dd8a5b4d6ca8",
+            "Ports": {
+                "4000/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "4000"
+                    }
+                ]
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "zzzizzztemazziberzeguridad-backend-1",
+                        "backend"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "23d3561096f9564be9d06b29157cf2e6c9e0d19c499ef68199e09da86d9e8e1d",
+                    "EndpointID": "70042549a5b50780a6ce9ad841751d0a5cfa5603873ad4f8574e67606c7543d2",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.10",
+                    "MacAddress": "86:bc:1f:c7:8d:c9",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "zzzizzztemazziberzeguridad-backend-1",
+                        "backend",
+                        "21085eaa492e"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:02742a35772c41b5c5206913d937f1240da057c0029991e133a59d5ee8eeb96d",
+            "size": 1052,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

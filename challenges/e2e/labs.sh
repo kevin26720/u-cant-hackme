@@ -7,7 +7,7 @@ API=localhost:4000/api
 PG="docker exec zzzizzztemazziberzeguridad-postgres-1 psql -U ctf_user -d ctf_platform -tA -F|"
 W=challenges/e2e/.work; mkdir -p $W; trap 'docker rm -f e2e-vpn >/dev/null 2>&1; rm -rf "$W"' EXIT
 PW=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
-TOK=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' -d "{\"email\":\"admin@ops.range\",\"password\":\"$PW\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+TOK=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' -d "{\"identifier\":\"admin@ops.range\",\"password\":\"$PW\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 H="Authorization: Bearer $TOK"
 curl -s -X POST $API/vpn/generate -H "$H" >/dev/null
 curl -s $API/vpn/config -H "$H" | sed 's/^remote localhost 1194/remote cibersistema-haproxy-lb 1194/' > "$W/c.ovpn"
@@ -20,6 +20,8 @@ docker run -d --name e2e-vpn --network ctf_app_network --cap-add NET_ADMIN --dev
   -c 'openvpn --config /c.ovpn --daemon --log /tmp/o.log; sleep 100000' >/dev/null
 for i in $(seq 1 25); do docker exec e2e-vpn sh -c 'ip addr show tun0 2>/dev/null | grep -q inet' && break; sleep 1; done
 docker exec e2e-vpn sh -c 'ip addr show tun0 | grep inet' || { echo "VPN NO CONECTÓ"; docker exec e2e-vpn tail -5 /tmp/o.log; exit 1; }
+# El backend lee el estado de los nodos cada pocos segundos: sin esta espera los primeros retos dan 412.
+for i in $(seq 1 40); do curl -s $API/vpn/status -H "$H" | grep -q '"connected":true' && break; sleep 1; done
 
 if [ $# -gt 0 ]; then IDS="$*"; else
   IDS=$($PG -c "select id from lab_templates where delivery_mode='container' and is_active order by category,name"); fi

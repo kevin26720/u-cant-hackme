@@ -75,12 +75,17 @@ type CreateContainerOptions struct {
 	MemoryLimit      string
 	ExposeToHost     bool
 	Ports            string
+	// EphemeralVolumes are extra tmpfs mounts (writable, noexec, nosuid, 64 MiB), e.g. an
+	// upload directory of a lab that otherwise runs with a read-only root fs.
 	EphemeralVolumes []string
 	// Labels are set on the container (ctf.shared, ctf.template) so a restart can reconcile them.
 	Labels map[string]string
-	// Hardened drops every capability, forbids privilege escalation, caps PIDs and mounts a read-only
-	// root fs (writes go to tmpfs). Used for shared labs, where one container serves many users.
-	Hardened bool
+	// Profile is ProfileStandard (default when empty) or ProfileStrict; see profile.go.
+	Profile string
+	// ExtraCaps are added after dropping ALL (on top of NET_BIND_SERVICE); each must be in AllowedCaps.
+	ExtraCaps []string
+	// AllowPrivilegeEscalation removes no-new-privileges (only for SUID-escalation labs).
+	AllowPrivilegeEscalation bool
 }
 
 type CreatedContainer struct {
@@ -136,8 +141,22 @@ func (s *Service) CreateNetwork(ctx context.Context, name string) (string, error
 	return "", fmt.Errorf("no free subnet in %s.0.0/16 for lab networks: %w", LabSubnetPrefix, lastErr)
 }
 
-func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions) (*CreatedContainer, error) {
-	slog.Info("creating container", "name", o.Name, "image", o.Image)
+// buildSpec turns the options into the Docker container and host configuration. It is pure (no
+// daemon calls) so the hardening applied to lab containers can be unit-tested. primary is the
+// first declared port, the one whose host binding CreateContainer reports. It is the single
+// place every lab container goes through, so the capability allowlist is enforced here.
+func buildSpec(o CreateContainerOptions) (cfg *container.Config, hostCfg *container.HostConfig, primary string, err error) {
+	if err := ValidateProfile(o.Profile); err != nil {
+		return nil, nil, "", err
+	}
+	if err := ValidateCaps(o.ExtraCaps); err != nil {
+		return nil, nil, "", err
+	}
+	for _, p := range o.EphemeralVolumes {
+		if err := ValidateTmpfsPath(p); err != nil {
+			return nil, nil, "", err
+		}
+	}
 	ports := o.Ports
 	if ports == "" {
 		ports = "80"
@@ -151,7 +170,7 @@ func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions)
 	if len(containerPorts) == 0 {
 		containerPorts = []string{"80"}
 	}
-	primary := containerPorts[0]
+	primary = containerPorts[0]
 
 	exposed := nat.PortSet{}
 	bindings := nat.PortMap{}
@@ -168,26 +187,33 @@ func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions)
 		tmpfs[vol] = "rw,noexec,nosuid,size=64m"
 	}
 
+	strict := o.Profile == ProfileStrict
 	pids := int64(512)
-	hostCfg := &container.HostConfig{
+	if strict {
+		pids = 256
+	}
+	mem := parseMemory(o.MemoryLimit)
+	hostCfg = &container.HostConfig{
 		NetworkMode: container.NetworkMode(o.NetworkID),
 		Resources: container.Resources{
-			NanoCPUs:  int64(o.CPULimit * 1e9),
-			Memory:    parseMemory(o.MemoryLimit),
-			PidsLimit: &pids,
+			NanoCPUs: int64(o.CPULimit * 1e9),
+			Memory:   mem,
+			// Equal to Memory: no swap on top of the limit (Docker's default allows as much again).
+			MemorySwap: mem,
+			PidsLimit:  &pids,
 		},
-		Privileged:     false,
-		ReadonlyRootfs: false,
+		Privileged: false,
+		// Every capability is dropped; NET_BIND_SERVICE keeps services on :80 working when they
+		// run as root. Templates may add allowlisted capabilities (validated above).
+		CapDrop:        []string{"ALL"},
+		CapAdd:         NormalizeCaps(append([]string{"NET_BIND_SERVICE"}, o.ExtraCaps...)),
+		ReadonlyRootfs: strict,
 	}
-	if o.Hardened {
-		// One container serves many users: nobody inside it may gain privileges or
-		// persist changes. NET_BIND_SERVICE keeps services on :80 working.
-		hardenedPids := int64(256)
-		hostCfg.Resources.PidsLimit = &hardenedPids
-		hostCfg.CapDrop = []string{"ALL"}
-		hostCfg.CapAdd = []string{"NET_BIND_SERVICE"}
+	if !o.AllowPrivilegeEscalation {
 		hostCfg.SecurityOpt = []string{"no-new-privileges:true"}
-		hostCfg.ReadonlyRootfs = true
+	}
+	if strict {
+		// One container may serve many users: nobody may persist changes in it. Writes go to tmpfs.
 		if tmpfs["/tmp"] == "" {
 			tmpfs["/tmp"] = "rw,noexec,nosuid,size=64m"
 		}
@@ -200,9 +226,18 @@ func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions)
 	if len(tmpfs) > 0 {
 		hostCfg.Tmpfs = tmpfs
 	}
-	cfg := &container.Config{Image: o.Image, Labels: o.Labels}
+	cfg = &container.Config{Image: o.Image, Labels: o.Labels}
 	if o.ExposeToHost {
 		cfg.ExposedPorts = exposed
+	}
+	return cfg, hostCfg, primary, nil
+}
+
+func (s *Service) CreateContainer(ctx context.Context, o CreateContainerOptions) (*CreatedContainer, error) {
+	slog.Info("creating container", "name", o.Name, "image", o.Image, "profile", o.Profile, "extra_caps", o.ExtraCaps)
+	cfg, hostCfg, primary, err := buildSpec(o)
+	if err != nil {
+		return nil, err
 	}
 
 	created, err := s.cli.ContainerCreate(ctx, cfg, hostCfg, nil, nil, o.Name)

@@ -1,0 +1,238 @@
+[
+    {
+        "Id": "1135edefc63fc8fb6ff143014e338c17dc4e216ee2a2ce8e831373af89f4c3f9",
+        "Created": "2026-11-14T22:46:38.28353121Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "node",
+            "dist/main.js"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 32200,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T22:46:38.346427575Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:bac8b7e3be752d8a01615e05f99c169dafb0052e04f14a6f65f0f7b5ab62f4c7",
+        "ResolvConfPath": "/var/lib/docker/containers/1135edefc63fc8fb6ff143014e338c17dc4e216ee2a2ce8e831373af89f4c3f9/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/1135edefc63fc8fb6ff143014e338c17dc4e216ee2a2ce8e831373af89f4c3f9/hostname",
+        "HostsPath": "/var/lib/docker/containers/1135edefc63fc8fb6ff143014e338c17dc4e216ee2a2ce8e831373af89f4c3f9/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794696397981",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "3861d71862e2068bb33dcdaaed6508ee127fa3056810d8b13db01ad5f2bbb6f7",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "rw,noexec,nosuid,size=16m",
+                "/tmp": "rw,noexec,nosuid,size=64m",
+                "/var/tmp": "rw,noexec,nosuid,size=16m"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 536870912,
+            "NanoCpus": 1000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 536870912,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "1135edefc63f",
+            "Domainname": "",
+            "User": "node",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=20.18.3",
+                "YARN_VERSION=1.22.22",
+                "ADMIN_USER=admin",
+                "ADMIN_PASSWORD=<redacted>"
+            ],
+            "Cmd": [
+                "node",
+                "dist/main.js"
+            ],
+            "Image": "ctf-lab-rce-chain-final:633e12882c61",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "1",
+                "ctf.cve_refs": "CWE-200,CWE-78",
+                "ctf.description": "Encadena una fuga de información que revela credenciales de administración con una inyección de comandos en un panel NestJS para leer /flag.txt",
+                "ctf.difficulty": "insane",
+                "ctf.flag_hash": "6a4509356d3750839ad4785ad08aab93030088b14e84bae7f01bf2af11aaaea4",
+                "ctf.generated_by": "ai",
+                "ctf.hints": "El archivo robots.txt esconde más de lo que parece. Las rutas prohibidas suelen ser un buen punto de partida para un reconocimiento.|El endpoint de diagnóstico /api/debug/env expone variables de entorno, incluidas credenciales de administrador. Con ellas puedes autenticarte en /admin mediante Basic Auth.|En /admin/diagnostico el parámetro host se concatena en un ping ejecutado con exec(). Prueba a inyectar un separador de comandos como ; o \u0026\u0026 y leer /flag.txt con cat.",
+                "ctf.lab": "true",
+                "ctf.memory": "512m",
+                "ctf.name": "Cadena de RCE",
+                "ctf.points": "500",
+                "ctf.ports": "80",
+                "ctf.slug": "rce-chain-final",
+                "ctf.stack": "nestjs",
+                "ctf.template": "b5464ff1-a792-450b-8a5b-301a71dba0ec",
+                "ctf.time_limit": "60"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "24b02ba2d77fef6712eacb36fe51fb321cf3a9baa8f568146f265491ccc9fc2a",
+            "SandboxKey": "/var/run/docker/netns/24b02ba2d77f",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794696397981": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "3861d71862e2068bb33dcdaaed6508ee127fa3056810d8b13db01ad5f2bbb6f7",
+                    "EndpointID": "71d6149e98edc55fc75a8b54c087332601b7d84e41a59eb4243473849126a85a",
+                    "Gateway": "",
+                    "IPAddress": "172.20.49.5",
+                    "MacAddress": "e6:80:bc:da:2e:c2",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794696397981",
+                        "1135edefc63f"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:bac8b7e3be752d8a01615e05f99c169dafb0052e04f14a6f65f0f7b5ab62f4c7",
+            "size": 3140,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

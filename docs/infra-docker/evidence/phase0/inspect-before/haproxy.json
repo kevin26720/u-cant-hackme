@@ -1,0 +1,265 @@
+[
+    {
+        "Id": "17a00cffb468872f4e5b3bcdf459965ef8fded5f87d10c2de9e3d22407aa4af0",
+        "Created": "2026-11-14T20:29:24.686161887Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "sh",
+            "-c",
+            "sed \"s/\\$LB_ALGORITHM/$LB_ALGORITHM/g\" /usr/local/etc/haproxy/haproxy.cfg \u003e /tmp/haproxy.cfg \u0026\u0026 exec haproxy -f /tmp/haproxy.cfg"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 18100,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T20:29:26.677853362Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:1cb3b38bd67e1733c9f1a7c24e7e14809b23a711ae90f211a9eb0e6003d909fd",
+        "ResolvConfPath": "/var/lib/docker/containers/17a00cffb468872f4e5b3bcdf459965ef8fded5f87d10c2de9e3d22407aa4af0/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/17a00cffb468872f4e5b3bcdf459965ef8fded5f87d10c2de9e3d22407aa4af0/hostname",
+        "HostsPath": "/var/lib/docker/containers/17a00cffb468872f4e5b3bcdf459965ef8fded5f87d10c2de9e3d22407aa4af0/hosts",
+        "LogPath": "",
+        "Name": "/cibersistema-haproxy-lb",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\haproxy\\haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {
+                "1194/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "1194"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\haproxy\\haproxy.cfg",
+                "Destination": "/usr/local/etc/haproxy/haproxy.cfg",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "17a00cffb468",
+            "Domainname": "",
+            "User": "haproxy",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "1194/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "LB_ALGORITHM=leastconn",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "HAPROXY_VERSION=2.8.30",
+                "HAPROXY_URL=<redacted>",
+                "HAPROXY_SHA256=0fc891c8609474d460750a31947a103635653e3bf8d618222df8aff78c3e30d9"
+            ],
+            "Cmd": [
+                "sh",
+                "-c",
+                "sed \"s/\\$LB_ALGORITHM/$LB_ALGORITHM/g\" /usr/local/etc/haproxy/haproxy.cfg \u003e /tmp/haproxy.cfg \u0026\u0026 exec haproxy -f /tmp/haproxy.cfg"
+            ],
+            "Image": "haproxy:2.8-alpine",
+            "Volumes": null,
+            "WorkingDir": "/var/lib/haproxy",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "810355a586760f80e2ecf09798bf3b73d82121ebf6e029fc57929225f6debd60",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "openvpn-node3:service_started:false,openvpn-node1:service_started:false,openvpn-node2:service_started:false",
+                "com.docker.compose.image": "sha256:1cc274599e2e1fbcd47e4a1b40dadda366f7c35a7e041d9f00eff8397027d0b2",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "haproxy",
+                "com.docker.compose.version": "5.6.0"
+            },
+            "StopSignal": "SIGUSR1"
+        },
+        "NetworkSettings": {
+            "SandboxID": "680f08ecc751be8afe7c4ae815d06c20145f2e65dd88a6b2adfe1dd1b38478fb",
+            "SandboxKey": "/var/run/docker/netns/680f08ecc751",
+            "Ports": {
+                "1194/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "1194"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "1194"
+                    }
+                ]
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "cibersistema-haproxy-lb",
+                        "haproxy"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "23d3561096f9564be9d06b29157cf2e6c9e0d19c499ef68199e09da86d9e8e1d",
+                    "EndpointID": "3d1d2c54c1f9e36b86d439609d12f3c88f567c6d70fd14d5f1e507d1e2cd6d6e",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.9",
+                    "MacAddress": "9e:0c:f8:25:6b:4b",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "cibersistema-haproxy-lb",
+                        "haproxy",
+                        "17a00cffb468"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:1cc274599e2e1fbcd47e4a1b40dadda366f7c35a7e041d9f00eff8397027d0b2",
+            "size": 2101,
+            "annotations": {
+                "com.docker.official-images.bashbrew.arch": "amd64",
+                "org.opencontainers.image.base.digest": "sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395",
+                "org.opencontainers.image.base.name": "alpine:3.24",
+                "org.opencontainers.image.created": "2026-09-29T00:33:37Z",
+                "org.opencontainers.image.revision": "1eb1e770ccadfd8c7f7296df8afaf5106c4614e5",
+                "org.opencontainers.image.source": "https://github.com/docker-library/haproxy.git#1eb1e770ccadfd8c7f7296df8afaf5106c4614e5:2.8/alpine",
+                "org.opencontainers.image.url": "https://hub.docker.com/_/haproxy",
+                "org.opencontainers.image.version": "2.8.30-alpine"
+            },
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

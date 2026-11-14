@@ -1,0 +1,9 @@
+    inet 10.8.1.2/24 brd 10.8.1.255 scope global tun0
+    inet6 fe80::c8d3:4789:d862:ddd8/64 scope link stable-privacy proto kernel_ll 
+Error response from daemon: container 98ffc9829d61bf53a4f0fafb40d376bfb04d1ada52a3b0c4d2630f2eabf28376 is not running
+FAIL Crypto Starter: Broken Caesar Cipher ->sin respuesta HTTP por VPN (172.20.25.5:80); flag no encontrada en /flag.txt
+FAIL JWT Bypass: Algorithm Confusion ->; flag no encontrada en /flag.txt
+FAIL Crypto Challenge: Broken AES ->; flag no encontrada en /flag.txt
+FAIL Crypto Challenge: Caesar's Cipher ->; flag no encontrada en /flag.txt
+
+0 ok, 4 fallaron

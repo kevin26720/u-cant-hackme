@@ -15,6 +15,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/docker"
 )
 
 type meta struct {
@@ -26,6 +27,10 @@ type meta struct {
 	cpu                                                                               float64
 	memory, contextPath                                                               string
 	cveRefs, hints                                                                    []string
+	// hardening (ctf.security_profile, ctf.caps, ctf.no_new_privileges, ctf.tmpfs)
+	profile         string
+	caps, tmpfs     []string
+	noNewPrivileges bool
 }
 
 type Service struct {
@@ -91,7 +96,47 @@ func parseDockerfile(path, dir string) *meta {
 	if v := labels["ctf.hints"]; v != "" {
 		m.hints = strings.Split(v, "|")
 	}
+	parseHardening(m, labels, dir)
 	return m
+}
+
+// parseHardening reads the security labels. Invalid values never reach Docker: an unknown
+// profile falls back to "standard", and capabilities or tmpfs paths outside the allowlist are
+// dropped (the lab still loads, with a log line saying what was ignored).
+func parseHardening(m *meta, labels map[string]string, dir string) {
+	m.profile = strings.ToLower(strings.TrimSpace(labels["ctf.security_profile"]))
+	if m.profile == "" {
+		m.profile = docker.ProfileStandard
+	}
+	if err := docker.ValidateProfile(m.profile); err != nil {
+		slog.Error("ignoring ctf.security_profile", "dir", dir, "err", err)
+		m.profile = docker.ProfileStandard
+	}
+	m.caps = []string{}
+	for _, c := range docker.NormalizeCaps(strings.Split(labels["ctf.caps"], ",")) {
+		if err := docker.ValidateCaps([]string{c}); err != nil {
+			slog.Error("ignoring capability", "dir", dir, "err", err)
+			continue
+		}
+		m.caps = append(m.caps, c)
+	}
+	m.tmpfs = []string{}
+	for _, p := range strings.Split(labels["ctf.tmpfs"], ",") {
+		if p = strings.TrimSpace(p); p == "" {
+			continue
+		}
+		if err := docker.ValidateTmpfsPath(p); err != nil {
+			slog.Error("ignoring tmpfs path", "dir", dir, "err", err)
+			continue
+		}
+		m.tmpfs = append(m.tmpfs, p)
+	}
+	switch strings.ToLower(strings.TrimSpace(labels["ctf.no_new_privileges"])) {
+	case "false", "0", "no", "off":
+		m.noNewPrivileges = false
+	default:
+		m.noNewPrivileges = true
+	}
 }
 
 // Sync scans the labs directory and upserts templates/flags.
@@ -160,16 +205,22 @@ func (s *Service) upsert(ctx context.Context, m *meta) error {
 	case errors.Is(err, sql.ErrNoRows):
 		err = s.db.GetContext(ctx, &id, `INSERT INTO lab_templates
 			(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-			 is_active, category, challenge_type, generated_by, os_type, cve_references, hints)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15) RETURNING id`,
+			 is_active, category, challenge_type, generated_by, os_type, cve_references, hints,
+			 security_profile, extra_caps, no_new_privileges, tmpfs_paths)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
 			m.name, m.description, m.slug, m.contextPath, m.difficulty, m.timeLimit, m.cpu, m.memory, m.ports,
-			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints)
+			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs))
 	case err == nil:
+		// The hardening columns are owned by the labels (labs.UpdateTemplate refuses to change them
+		// for repo labs). `shared` is not touched: it is an admin decision.
 		_, err = s.db.ExecContext(ctx, `UPDATE lab_templates SET name=$2, description=$3, difficulty=$4, max_time_minutes=$5,
 			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=true, category=$10, challenge_type=$11,
-			generated_by=$12, os_type=$13, cve_references=$14, hints=$15 WHERE id = $1`,
+			generated_by=$12, os_type=$13, cve_references=$14, hints=$15,
+			security_profile=$16, extra_caps=$17, no_new_privileges=$18, tmpfs_paths=$19 WHERE id = $1`,
 			id, m.name, m.description, m.difficulty, m.timeLimit, m.cpu, m.memory, m.contextPath, m.ports,
-			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints)
+			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs))
 	}
 	if err != nil {
 		return err

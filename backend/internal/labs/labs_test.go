@@ -94,6 +94,8 @@ func TestVPNConfigMatchesLabSubnets(t *testing.T) {
 type fakeVPN struct {
 	connected map[string]bool
 	synced    [][]vpn.Grant
+	// networks the lifecycle attached to / detached from the VPN nodes
+	attached, detached []string
 }
 
 func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session, bool) {
@@ -103,9 +105,11 @@ func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session,
 	return nil, false
 }
 func (f *fakeVPN) SyncACL(_ context.Context, g []vpn.Grant)  { f.synced = append(f.synced, g) }
-func (f *fakeVPN) ConnectNetwork(context.Context, string)    {}
-func (f *fakeVPN) DisconnectNetwork(context.Context, string) {}
-func (f *fakeVPN) Traffic(context.Context) map[string]int64  { return nil }
+func (f *fakeVPN) ConnectNetwork(_ context.Context, id string) { f.attached = append(f.attached, id) }
+func (f *fakeVPN) DisconnectNetwork(_ context.Context, id string) {
+	f.detached = append(f.detached, id)
+}
+func (f *fakeVPN) Traffic(context.Context) map[string]int64 { return nil }
 
 func TestStartLabRequiresActiveVPN(t *testing.T) {
 	s := newSvc(t)

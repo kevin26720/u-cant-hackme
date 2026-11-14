@@ -47,7 +47,9 @@ LABEL ctf.name="Privilege Escalation: SUID Exploit" \
       ctf.ports="22,80" \
       ctf.time_limit="120" \
       ctf.cpu="1" \
-      ctf.memory="512m"
+      ctf.memory="512m" \
+      ctf.caps="SETUID,SETGID,SYS_CHROOT,CHOWN,DAC_OVERRIDE,AUDIT_WRITE,KILL" \
+      ctf.no_new_privileges="false"
 
 # Install only runtime packages (no build tools)
 RUN apt-get update && \

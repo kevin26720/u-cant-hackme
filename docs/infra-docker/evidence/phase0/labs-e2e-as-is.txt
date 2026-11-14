@@ -1,0 +1,4 @@
+Device "tun0" does not exist.
+VPN NO CONECTÓ
+tail: can't open '/tmp/o.log': No such file or directory
+tail: no files

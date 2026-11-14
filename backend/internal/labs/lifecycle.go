@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path"
 	"time"
 
 	"ctf-platform/backend/internal/docker"
@@ -84,6 +85,14 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		}
 	}
 
+	// Refuse a template whose hardening is invalid before building or creating anything
+	// (buildSpec enforces the same rules; this only avoids a useless build and network).
+	prof := effectiveProfile(tpl)
+	if err := validateProfile(prof.profile, prof.caps, prof.tmpfs); err != nil {
+		slog.Error("lab template has an invalid security profile", "template", tpl.ID, "err", err)
+		return nil, httpx.BadRequest("El reto tiene una configuración de seguridad no válida; avisa a un administrador.")
+	}
+
 	// A new container must fit in the capacity budget (see capacity.go).
 	if err := s.admit(ctx, tpl.MemoryLimit, tpl.CPULimit); err != nil {
 		return nil, err
@@ -109,7 +118,7 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 
 	finalImage := tpl.DockerImage
 	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
-		contextPath := "/labs/" + *tpl.DockerContext
+		contextPath := path.Join(s.labsPath(), *tpl.DockerContext)
 		ref, built, err := s.docker.EnsureImage(bctx, contextPath, "ctf-lab-"+tpl.DockerImage)
 		if err != nil {
 			slog.Error("failed to build lab image", "template", tpl.ID, "err", err)
@@ -139,9 +148,12 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		Image: finalImage, Name: containerName, NetworkID: networkID,
 		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports,
 		// Never published on the host: the only way in is the owner's VPN tunnel.
-		ExposeToHost: false,
-		Labels:       labels,
-		Hardened:     tpl.Shared,
+		ExposeToHost:             false,
+		Labels:                   labels,
+		Profile:                  prof.profile,
+		ExtraCaps:                prof.caps,
+		AllowPrivilegeEscalation: prof.allowEscalation,
+		EphemeralVolumes:         prof.tmpfs,
 	})
 	if err != nil {
 		s.vpn.DisconnectNetwork(bctx, networkID)
@@ -155,6 +167,56 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 	return s.insertLease(bctx, userID, tpl.ID, tpl.MaxTimeMinutes, labRuntime{
 		containerID: created.ContainerID, networkID: networkID, ip: created.IPAddress,
 	})
+}
+
+// labProfile is the hardening a template's container runs with.
+type labProfile struct {
+	profile         string
+	caps            []string
+	allowEscalation bool
+	tmpfs           []string
+}
+
+// effectiveProfile is the single place that decides a lab's hardening:
+//   - shared labs always run "strict" and their exceptions are ignored: one container serves
+//     several users, so nobody may escalate inside it or persist changes for the others;
+//   - every other lab runs what its template says ("standard" unless set otherwise). Repo labs
+//     get it from their ctf.* labels (scanner); uploaded (reviewed) labs keep the defaults until
+//     an admin changes them.
+func effectiveProfile(t models.LabTemplate) labProfile {
+	if t.Shared {
+		return labProfile{profile: docker.ProfileStrict, tmpfs: t.TmpfsPaths}
+	}
+	p := t.SecurityProfile
+	if p == "" {
+		p = docker.ProfileStandard
+	}
+	return labProfile{profile: p, caps: t.ExtraCaps, allowEscalation: !t.NoNewPrivileges, tmpfs: t.TmpfsPaths}
+}
+
+// validateProfile checks a profile name, capability list and tmpfs paths against the
+// rules docker.buildSpec enforces.
+func validateProfile(profile string, caps, tmpfs []string) error {
+	if err := docker.ValidateProfile(profile); err != nil {
+		return err
+	}
+	if err := docker.ValidateCaps(caps); err != nil {
+		return err
+	}
+	for _, p := range tmpfs {
+		if err := docker.ValidateTmpfsPath(p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// labsPath is where lab build contexts live (LABS_PATH, /labs inside the backend container).
+func (s *Service) labsPath() string {
+	if s.cfg != nil && s.cfg.LabsPath != "" {
+		return s.cfg.LabsPath
+	}
+	return "/labs"
 }
 
 // insertLease records userID's use of rt and opens their VPN path to it.

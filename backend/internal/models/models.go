@@ -72,6 +72,11 @@ type LabTemplate struct {
 	Hints            db.StringList `db:"hints" json:"hints"`
 	// Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)
 	Shared bool `db:"shared" json:"shared"`
+	// Container hardening (see labs.effectiveProfile). Shared labs ignore these and run "strict".
+	SecurityProfile string        `db:"security_profile" json:"security_profile" enums:"standard,strict"`
+	ExtraCaps       db.StringList `db:"extra_caps" json:"extra_caps"`
+	NoNewPrivileges bool          `db:"no_new_privileges" json:"no_new_privileges"`
+	TmpfsPaths      db.StringList `db:"tmpfs_paths" json:"tmpfs_paths"`
 	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
 	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
 	Key string `db:"-" json:"key"`

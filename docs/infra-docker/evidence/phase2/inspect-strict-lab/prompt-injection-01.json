@@ -1,0 +1,230 @@
+[
+    {
+        "Id": "a65fa5748d98ed96464bff32f049bc015a0daca1ba89b1b0d163fd02806446e9",
+        "Created": "2026-11-14T22:45:30.33113933Z",
+        "Path": "python",
+        "Args": [
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 27638,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T22:45:30.404890464Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:afcc2c42132b04f81f145f0536fd8fff0ca24f5d27f46a713b3c23b88c9c31e8",
+        "ResolvConfPath": "/var/lib/docker/containers/a65fa5748d98ed96464bff32f049bc015a0daca1ba89b1b0d163fd02806446e9/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/a65fa5748d98ed96464bff32f049bc015a0daca1ba89b1b0d163fd02806446e9/hostname",
+        "HostsPath": "/var/lib/docker/containers/a65fa5748d98ed96464bff32f049bc015a0daca1ba89b1b0d163fd02806446e9/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794696330107",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "77f7d791a450eb1d24dc8b1071b98fc9da713e80515c62685a22184576172de4",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "rw,noexec,nosuid,size=16m",
+                "/tmp": "rw,noexec,nosuid,size=64m",
+                "/var/tmp": "rw,noexec,nosuid,size=16m"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "a65fa5748d98",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-prompt-injection-01:016a528b8bf7",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "prompt-injection",
+                "ctf.cpu": "0.5",
+                "ctf.description": "A helpdesk assistant leaks a hidden diagnostic token when manipulated with prompt injection. Craft a jailbreak payload to force token disclosure and capture the flag.",
+                "ctf.difficulty": "medium",
+                "ctf.flag_hash": "69d8fd2805f0469232d4a720672eb9b68599533478f5d4f9797d6a4a6d14f2bb",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Prompt Injection: SupportBot Jailbreak",
+                "ctf.points": "250",
+                "ctf.ports": "80",
+                "ctf.slug": "prompt-injection-01",
+                "ctf.template": "d832f7f3-bc60-496e-a7ce-e675ae825c2c",
+                "ctf.time_limit": "45"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "9511bde07cd6f3d71e39f370986a85b9c3ee873539d03095d853afcdf18b9ec0",
+            "SandboxKey": "/var/run/docker/netns/9511bde07cd6",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794696330107": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "77f7d791a450eb1d24dc8b1071b98fc9da713e80515c62685a22184576172de4",
+                    "EndpointID": "5767885e308467bada507d0355c7a968f047488df2c2e9ce0eef3b69755959d0",
+                    "Gateway": "",
+                    "IPAddress": "172.20.45.5",
+                    "MacAddress": "fe:2f:f5:f3:a2:74",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794696330107",
+                        "a65fa5748d98"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:afcc2c42132b04f81f145f0536fd8fff0ca24f5d27f46a713b3c23b88c9c31e8",
+            "size": 1835,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

@@ -91,6 +91,15 @@ ALTER TABLE lab_instances DROP COLUMN IF EXISTS attacker_container_id;
 -- Una fila de lab_instances es la "lease" de un usuario; en retos shared varios usuarios comparten contenedor.
 ALTER TABLE lab_instances ADD COLUMN IF NOT EXISTS last_activity_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS shared boolean NOT NULL DEFAULT false;
+-- Container hardening per template (see labs.effectiveProfile / docker.buildSpec).
+--   security_profile: 'standard' (writable rootfs) | 'strict' (read-only rootfs); shared labs are always strict.
+--   extra_caps:        capabilities added on top of NET_BIND_SERVICE (comma separated, allowlisted in docker.AllowedCaps).
+--   no_new_privileges: false only for labs whose exploit is a SUID escalation.
+--   tmpfs_paths:       extra writable tmpfs mounts (comma separated absolute paths).
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS security_profile varchar NOT NULL DEFAULT 'standard';
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS extra_caps text;
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS no_new_privileges boolean NOT NULL DEFAULT true;
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS tmpfs_paths text;
 
 CREATE TABLE IF NOT EXISTS user_lab_unlocks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

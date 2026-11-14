@@ -1,0 +1,32 @@
+Crypto Challenge: Broken AES|broken-aes|f|80
+Crypto Challenge: Caesar's Cipher|caesars-cipher|f|80
+Crypto Starter: Broken Caesar Cipher|crypto-starter|f|80
+JWT Bypass: Algorithm Confusion|jwt-bypass|f|80
+Digital Footprint: Hidden Tracker|test-dup-b|f|80
+Digital Footprint: Metadata Mishap|digital-footprint|f|80
+Forensic Analysis: Hidden Messages|test-dup-a|f|80
+Forensic File Analysis: Hidden Message|forensic-file-analysis|f|80
+Privilege Escalation: SUID Exploit|priv-escalation|f|22,80
+Prompt Injection: SupportBot Jailbreak|prompt-injection-01|f|80
+Agua CyberReport Studio - SSTI|reviewed-agua-cyberreport-studio-ssti-bf4f0ab4|f|80
+Blind SQLi: The Dark Side|blind-sqli-dark-side|f|80
+CSRF: cambio de estado sin token|csrf-account-takeover|f|80
+Cabeceras y cookies|security-headers-audit|f|80
+Cadena de RCE|rce-chain-final|f|80
+Challenge Name: Blind SQLi|blind-sqli-1|f|80
+Command Injection: NetDiag Tool|command-injection|f|80
+CyberReport Studio|reviewed-cyberreport-studio-de14f621|f|80
+Deserialización Insegura|insecure-deserialization|f|80
+Enumeración de endpoints|endpoint-enumeration|f|80
+File Upload: Path Traversal|file-upload|f|80
+Hacker's Haven: SQL Injection|hackers-haven-sqli|f|80
+Portal de Documentos Aurelia|reviewed-portal-de-documentos-aurelia-85827ecf|f|80
+Recon: Hidden Endpoints|basic-web|f|80
+SQL Injection: SecureCorp Login|sql-injection|f|80
+SQLi Lab: Extracting Secrets|sqli-lab|f|80
+SSRF: sondeo interno|ssrf-internal-probe|f|80
+Web: Insecure Direct Object Reference (IDOR)|idor-user-vault|f|80
+Web: Server-Side Template Injection|reviewed-web-server-side-template-injection-4f07742e|f|80
+Web: Server-Side Template Injection (SSTI)|ssti-template-vault|f|80
+XSS: GuestBook Exploit|xss-attack|f|80
+XXE: lectura de archivos|xxe-file-disclosure|f|80

@@ -1,4 +1,4 @@
-FROM node:20.18-bookworm-slim
+FROM node:22-bookworm-slim
 
 LABEL ctf.name="SSRF: sondeo interno" \
       ctf.slug="ssrf-internal-probe" \

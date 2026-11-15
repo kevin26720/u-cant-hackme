@@ -1,0 +1,4 @@
+image	digest	os	critical	high	critical_fixable	high_fixable
+node:24-bookworm-slim	?	debian 12.15	1	44	0	6
+node:22-alpine	?	alpine 3.24.4	0	10	0	10
+node:24-alpine	?	alpine 3.24.4	0	6	0	6

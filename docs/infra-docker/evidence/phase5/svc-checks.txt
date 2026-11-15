@@ -1,0 +1,22 @@
+ok   service postgres is running
+ok   service rabbitmq is running
+ok   service review-worker is running
+ok   service dockerproxy is running
+ok   service logto is running
+ok   service minio is running
+ok   service backend is running
+ok   service frontend is running
+ok   service openvpn-node1 is running
+ok   service openvpn-node2 is running
+ok   service openvpn-node3 is running
+ok   service haproxy is running
+ok   login through Logto (backend -> logto, logto -> postgres)
+ok   backend API answers (backend -> postgres)
+ok   frontend serves pages
+ok   frontend proxies /api to the backend
+ok   VPN profile generation (easy-rsa writes the PKI)
+ok   artifact download (backend -> minio)
+ok   review queue reachable (rabbitmq consumers >= 1)
+ok   backend -> docker API (lists lab images through the proxy)
+
+20 ok, 0 failed

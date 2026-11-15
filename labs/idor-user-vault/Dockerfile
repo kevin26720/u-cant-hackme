@@ -1,4 +1,4 @@
-FROM python:3.11.9-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 LABEL ctf.name="Web: Insecure Direct Object Reference (IDOR)" \
       ctf.slug="idor-user-vault" \

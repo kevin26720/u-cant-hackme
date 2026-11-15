@@ -1,4 +1,4 @@
-FROM node:20.18-bookworm-slim
+FROM node:22-bookworm-slim
 
 # Instalar libcap2-bin para setcap (permitir que node escuche en puerto 80 como no-root)
 RUN apt-get update && apt-get install -y libcap2-bin && rm -rf /var/lib/apt/lists/*

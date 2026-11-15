@@ -1,4 +1,4 @@
-FROM node:20.18-bookworm-slim
+FROM node:22-bookworm-slim
 
 # Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
 COPY ctf-init.sh /usr/local/bin/ctf-init.sh

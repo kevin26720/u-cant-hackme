@@ -1,0 +1,16 @@
+image	digest	os	critical	high	critical_fixable	high_fixable
+python:3.11-slim-bookworm	?	debian 12.15	2	102	0	2
+python:3.11.9-slim-bookworm	?	debian 12.7	11	163	11	59
+python:3.12-slim-bookworm	?	debian 12.15	2	100	0	0
+python:3.13-slim-bookworm	?	debian 12.15	2	49	0	5
+node:20.18-bookworm-slim	?	debian 12.9	7	79	7	41
+node:20-bookworm-slim	?	debian 12.13	7	73	7	35
+node:22-bookworm-slim	?	debian 12.15	1	48	0	10
+ubuntu:22.04	?	ubuntu 22.04	0	0	0	0
+ubuntu:24.04	?	ubuntu 24.04	0	0	0	0
+debian:bookworm-slim	?	debian 12.15	1	38	0	0
+alpine:3.20	?	alpine 3.20.10	0	2	0	2
+alpine:3.21	?	alpine 3.21.10	0	0	0	0
+alpine:3.22	?	alpine 3.22.8	0	0	0	0
+nginx:stable-alpine	?	alpine 3.24.4	0	3	0	3
+php:8.3-apache-bookworm	?	debian 12.15	8	348	5	32

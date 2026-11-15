@@ -10,7 +10,8 @@ LABEL ctf.name="XSS: GuestBook Exploit" \
       ctf.ports="80" \
       ctf.time_limit="60" \
       ctf.cpu="0.5" \
-      ctf.memory="128m"
+      ctf.memory="128m" \
+      ctf.flag_base="CTF{st0r3d_xss_c00ki3_th3ft}"
 
 RUN apt-get update \
       && apt-get install -y --no-install-recommends curl iproute2 net-tools procps \

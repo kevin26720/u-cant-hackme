@@ -17,9 +17,11 @@ LABEL ctf.memory="128m"
 LABEL ctf.hints="Revisa primero robots.txt y el código fuente de la portada.|El sitemap.xml incluye rutas no indexadas. Combina lo que ves en /dev/backup y el sitemap.|La ruta /api/v1/internal te llevará a un endpoint de depuración."
 LABEL ctf.cve_refs="CWE-200; CWE-538"
 LABEL ctf.stack="python"
+LABEL ctf.flag_base="CTF{hidden_endpoints_are_not_security}"
 
-# Crear flag
-RUN echo "CTF{hidden_endpoints_are_not_security}" > /flag.txt && chmod 444 /flag.txt
+# Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 # Copiar aplicación. El contenedor corre como root para poder escuchar en el
 # puerto 80 (igual que otros labs del proyecto); la flag es de solo lectura y
@@ -29,4 +31,5 @@ COPY app.py /app/app.py
 
 EXPOSE 80
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

@@ -144,3 +144,15 @@ func TestSyncUpsertsAndDeactivatesRemovedLabs(t *testing.T) {
 		t.Fatalf("lab should be deactivated: %+v %v", row, err)
 	}
 }
+
+func TestParseDockerfileFlagBase(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "Dockerfile")
+	os.WriteFile(p, []byte(`LABEL ctf.name="A" ctf.flag_hash="h" ctf.points="10" ctf.flag_base="CTF{b4se}"`), 0o644)
+	if m := parseDockerfile(p, "d"); m.flagMode != "dynamic" || m.flagBase == nil || *m.flagBase != "CTF{b4se}" {
+		t.Fatalf("ctf.flag_base must make the lab dynamic: %+v", m)
+	}
+	os.WriteFile(p, []byte(`LABEL ctf.name="A" ctf.flag_hash="h" ctf.points="10"`), 0o644)
+	if m := parseDockerfile(p, "d"); m.flagMode != "static" || m.flagBase != nil {
+		t.Fatalf("without ctf.flag_base the lab stays static: %+v", m)
+	}
+}

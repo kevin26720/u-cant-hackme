@@ -100,6 +100,14 @@ ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS security_profile varchar NOT 
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS extra_caps text;
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS no_new_privileges boolean NOT NULL DEFAULT true;
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS tmpfs_paths text;
+-- Per-instance flags (see flags.Generate / labs.StartLab / flags.Submit).
+--   flag_mode 'static':  one flag per template (flags.flag_hash), as before.
+--   flag_mode 'dynamic': every new container gets flag_base + a random suffix in CTF_FLAG; only its
+--                        hash is kept, on each lease (lab_instances.flag_hash).
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS flag_mode varchar NOT NULL DEFAULT 'static';
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS flag_base text;
+ALTER TABLE lab_instances ADD COLUMN IF NOT EXISTS flag_hash varchar;
+CREATE INDEX IF NOT EXISTS lab_instances_user_template_idx ON lab_instances (user_id, template_id);
 
 CREATE TABLE IF NOT EXISTS user_lab_unlocks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

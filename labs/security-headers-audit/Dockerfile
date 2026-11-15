@@ -1,7 +1,8 @@
 FROM node:20.18-bookworm-slim
 
-# Crear flag como root (necesario antes de cambiar a usuario no root)
-RUN echo "CTF{cabeceras_y_cookies_auditadas}" > /flag.txt && chmod 444 /flag.txt
+# Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 WORKDIR /app
 
@@ -31,5 +32,7 @@ LABEL ctf.memory="256m"
 LABEL ctf.hints="Revisa las cabeceras HTTP de la respuesta del servidor. ¿Faltan algunas de seguridad?|La cookie que se establece al iniciar sesión no tiene HttpOnly. ¿Puedes modificarla desde la consola del navegador?|Cambia el valor de la cookie 'role' de 'guest' a 'admin' y accede a /admin."
 LABEL ctf.cve_refs="CWE-1004;CWE-614;CWE-693"
 LABEL ctf.stack="express"
+LABEL ctf.flag_base="CTF{cabeceras_y_cookies_auditadas}"
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["node", "server.js"]

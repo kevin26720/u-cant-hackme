@@ -20,6 +20,7 @@ import (
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/storage"
@@ -127,6 +128,9 @@ type TemplateInput struct {
 	ArtifactPrefix   *string
 	ArtifactManifest any
 	Shared           bool
+	// FlagMode "dynamic" needs FlagBase (see flags.Generate); empty means "static".
+	FlagMode string
+	FlagBase *string
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models.LabTemplate, error) {
@@ -154,6 +158,12 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	if in.GeneratedBy == "" {
 		in.GeneratedBy = "manual"
 	}
+	if in.FlagMode == "" {
+		in.FlagMode = flags.ModeStatic
+	}
+	if in.FlagMode == flags.ModeDynamic && (in.FlagBase == nil || *in.FlagBase == "") {
+		return nil, httpx.BadRequest("A dynamic-flag template needs a flag base")
+	}
 	var manifest db.JSONText
 	if in.ArtifactManifest != nil {
 		manifest = db.NewJSON(in.ArtifactManifest)
@@ -161,10 +171,11 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
-		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared)
+		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared,
+		in.FlagMode, in.FlagBase)
 	if err != nil {
 		return nil, err
 	}

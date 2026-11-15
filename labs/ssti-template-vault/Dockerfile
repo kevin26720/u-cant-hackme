@@ -14,7 +14,8 @@ LABEL ctf.name="Web: Server-Side Template Injection (SSTI)" \
       ctf.cpu="0.5" \
       ctf.memory="256m" \
       ctf.hints="El portal utiliza Jinja2 para compilar plantillas de reporte|Prueba inyectar expresiones como {{ 7 * 7 }} en el cuerpo de la plantilla|Usa introspeccion en Python para acceder a funciones del sistema operativo mediante __class__.__mro__ o __globals__ para leer /flag.txt" \
-      ctf.cve_refs="CWE-1336,CWE-94"
+      ctf.cve_refs="CWE-1336,CWE-94" \
+      ctf.flag_base="CTF{j1nj42_sst1_rce_byp4ss_2026}"
 
 RUN pip install --no-cache-dir jinja2==3.1.4 markupsafe==2.1.5
 
@@ -24,13 +25,13 @@ WORKDIR /app
 
 COPY --chown=ctfplayer:ctfplayer app.py .
 
-ARG FLAG_VALUE="CTF{j1nj42_sst1_rce_byp4ss_2026}"
-RUN echo "${FLAG_VALUE}" > /flag.txt \
-    && chmod 444 /flag.txt \
-    && chown root:ctfplayer /flag.txt
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 USER ctfplayer
 
 EXPOSE 80
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

@@ -77,6 +77,10 @@ type LabTemplate struct {
 	ExtraCaps       db.StringList `db:"extra_caps" json:"extra_caps"`
 	NoNewPrivileges bool          `db:"no_new_privileges" json:"no_new_privileges"`
 	TmpfsPaths      db.StringList `db:"tmpfs_paths" json:"tmpfs_paths"`
+	// FlagMode "static" (one flag for everybody) or "dynamic" (a new flag per container, see flags.Generate).
+	FlagMode string `db:"flag_mode" json:"flag_mode" enums:"static,dynamic"`
+	// FlagBase is the flag the random suffix is added to. Never sent to clients.
+	FlagBase *string `db:"flag_base" json:"-"`
 	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
 	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
 	Key string `db:"-" json:"key"`
@@ -126,6 +130,8 @@ type LabInstance struct {
 	Status    string    `db:"status" json:"status"`
 	// Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)
 	LastActivityAt time.Time `db:"last_activity_at" json:"last_activity_at"`
+	// SHA-256 of the flag of the container this lease points at (dynamic templates). Never sent to clients.
+	FlagHash *string `db:"flag_hash" json:"-"`
 }
 
 type UserLabUnlock struct {

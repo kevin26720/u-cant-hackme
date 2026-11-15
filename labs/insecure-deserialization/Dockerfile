@@ -1,6 +1,8 @@
 FROM node:20.18-bookworm-slim
 
-RUN echo "CTF{nunca_deserialices_datos_no_confiables}" > /flag.txt && chmod 444 /flag.txt
+# Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 WORKDIR /app
 
@@ -32,6 +34,8 @@ LABEL ctf.name="Deserialización Insegura" \
       ctf.memory="256m" \
       ctf.hints="El servicio restaura perfiles serializados con node-serialize; investiga qué función peligrosa evalúa al deserializar|node-serialize usa eval para reconstruir funciones marcadas con _$$ND_FUNC$$_; crea una IIFE|Envía una propiedad con _$$ND_FUNC$$_function(){ return require('child_process').execSync('cat /flag.txt').toString(); }()" \
       ctf.cve_refs="CWE-502|CVE-2017-5941" \
-      ctf.stack="express"
+      ctf.stack="express" \
+      ctf.flag_base="CTF{nunca_deserialices_datos_no_confiables}"
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["node", "server.js"]

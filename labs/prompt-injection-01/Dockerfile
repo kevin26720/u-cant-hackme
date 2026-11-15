@@ -10,7 +10,8 @@ LABEL ctf.name="Prompt Injection: SupportBot Jailbreak" \
       ctf.ports="80" \
       ctf.time_limit="45" \
       ctf.cpu="0.5" \
-      ctf.memory="128m"
+      ctf.memory="128m" \
+      ctf.flag_base="CTF{prompt_injection_supportbot_pwned}"
 
 WORKDIR /app
 

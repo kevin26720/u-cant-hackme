@@ -1,9 +1,8 @@
 # Estado de tareas y controles (infraestructura Docker)
 
 Para trasladar a la checklist de hardening y a la lista de tareas del proyecto (no están en el
-repositorio). Numeración tomada del plan de trabajo. **Los títulos de los controles 1.3, 2.1 y
-4.1–4.3 están deducidos de lo que el plan asociaba a cada número, no copiados de la checklist:
-confirmar que coinciden.**
+repositorio). Numeración tomada del plan de trabajo; los títulos de los controles los confirmó el
+responsable en la Fase 7.
 
 ## Tareas
 
@@ -11,8 +10,9 @@ confirmar que coinciden.**
 |---|---|---|---|
 | 2 | Políticas de aislamiento | Hecha | `ISOLATION_POLICY.md` |
 | 4 | Hardening de contenedores de retos | Hecha | Fase 2, `HARDENING_MATRIX.md` |
-| 7 | Multi-stage builds donde hay compilación | Pendiente (Fase 7, con los retos rotos) | — |
-| 12, 13 | Flag aleatoria por contenedor | Hecha para 15 retos de contenedor; 14 rotos se convierten en la Fase 7; retos de descarga no aplican | Fase 3, `DYNAMIC_FLAGS.md` |
+| 7 | Multi-stage builds donde hay compilación | Hecha donde hay compilación real: rce-chain-final y ssrf-internal-probe (TypeScript). sql-injection pasa de un falso multi-stage a una etapa (su "builder" solo creaba la base de datos); priv-escalation conserva el suyo | Fase 7, `HARDENING_MATRIX.md` |
+| 12, 13 | Flag aleatoria por contenedor | Hecha para los 28 retos de contenedor del repositorio (15 en la Fase 3, 13 en la Fase 7 al arreglarlos); los 4 retos subidos siguen estáticos; retos de descarga no aplican | Fases 3 y 7, `DYNAMIC_FLAGS.md` |
+| — | Retos rotos (14) | Arreglados a mano en la Fase 7 (decisión del responsable: no regenerar con DeepSeek) | Fase 7, `TEST_REPORT.md` |
 | 16 | Imágenes base permitidas en el review-worker | Hecha | Fase 5, `BASE_IMAGES.md` |
 | 17 | Pruebas con Docker simulado / integración | Hecha | Fases 1 y 6, `TEST_REPORT.md` |
 | 18 | Pruebas de carga | Hecha | Fase 6, `TEST_REPORT.md` (LOAD) |
@@ -25,7 +25,7 @@ confirmar que coinciden.**
 | 1.3 | Privilegios mínimos en contenedores de retos | Aplicado | `cap_drop ALL` + allowlist; excepciones declaradas (priv-escalation) |
 | 2.1 | Límites de recursos | Aplicado | CPU/memoria/PIDs, sin swap extra; servicios con límites medidos |
 | 3.1 | `icc` | Eliminado (decisión del responsable) | Las redes de lab son `internal` y separadas |
-| 3.2 | Segmentación de redes | Aplicado, con dos hallazgos | `data_network` / `docker_control`; en local el motor no aísla redes no internas (se resuelve con el override del servidor); el host es alcanzable desde los labs por el gateway (regla de firewall pendiente en el servidor) |
+| 3.2 | Segmentación de redes | Aplicado, con dos hallazgos | `data_network` / `docker_control`; en local el motor no aísla redes no internas (se resuelve con el override del servidor); el host es alcanzable desde los labs por el gateway: se resuelve solo con la regla de firewall del servidor (decisión de la Fase 7; sin cambios en `docker.CreateNetwork`) |
 | 4.1–4.3 | `no-new-privileges`, rootfs de solo lectura, tmpfs | Aplicado | Retos: `standard`/`strict`; servicios: todos salvo Logto (solo lectura no aplicable) |
 | — | `userns-remap` | Opcional, documentado | Choca con el proxy del socket y el bind mount de `./labs` |
 | — | Imágenes fijadas | Aplicado | MinIO, Logto, socket-proxy por digest |

@@ -1,5 +1,5 @@
 [
-  "Look for unusual patterns in the log data.",
-  "The message is encoded in a simple way, consider common encoding schemes.",
-  "The flag is hidden in a HTTP request."
+  "The home page links to the server's request log.",
+  "Each request in the log is followed by the client's User-Agent header.",
+  "One client did not send a browser name as its User-Agent."
 ]

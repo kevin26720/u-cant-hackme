@@ -1,5 +1,5 @@
 [
-  "Check the metadata of the PDF file",
-  "Look for the 'Author' field in the metadata",
-  "The flag is hidden in plain sight, but you need to analyze the metadata to find it"
+  "Download document.pdf. The visible text is not the interesting part.",
+  "PDF files carry metadata (author, title, subject...). Tools: exiftool, pdfinfo, or open the file in a text editor and look for the /Info dictionary.",
+  "One metadata value is written as a hex string between < and >. Decode it."
 ]

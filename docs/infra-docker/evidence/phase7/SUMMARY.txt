@@ -1,0 +1,21 @@
+run started 2026-11-15T21:28:16Z
+lab containers before: 0, lab networks before: 0
+UT         rc=0     98s  ut-go-test.txt  [PASS ok  	ctf-platform/backend/internal/ws	0.160s ]
+RW         rc=0      2s  rw-node-test.txt  [# pass 18 # fail 0 ]
+SVC        rc=0     11s  svc-checks.txt  [20 ok, 0 failed ]
+INF        rc=1     37s  inf-checks.txt  [101 ok, 3 failed ]
+TRIAGE-STD rc=0    802s  triage-standard.log  []
+TRIAGE-STR rc=0    797s  triage-strict.log  []
+E2E-LABS   rc=0    451s  e2e-labs.txt  [31 ok, 1 fallaron ]
+E2E-SHARED rc=0    224s  e2e-shared.txt  [23 ok, 0 fallaron ]
+E2E-FLAGS  rc=0     66s  e2e-flags.txt  [18 ok, 0 fallaron ]
+SEC        rc=1     76s  sec-probes.txt  [38 ok, 4 fallaron ]
+IT         rc=0    668s  it-test.txt  [PASS ok  	ctf-platform/backend/internal/labs	663.231s ]
+LOAD       rc=0    400s  load-test.txt  [PASS ok  	ctf-platform/backend/internal/labs	395.390s ]
+LOAD N=5 started=5 rejected_503=0 failed=0 running_at_peak=5 p50=857ms p95=1.154s max=1.494s service_time_median=300ms wall=1.494s teardown=27s leftover_containers=0 leftover_networks=0
+LOAD N=10 started=10 rejected_503=0 failed=0 running_at_peak=10 p50=1.447s p95=2.629s max=3.011s service_time_median=290ms wall=3.011s teardown=54.033s leftover_containers=0 leftover_networks=0
+LOAD N=20 started=20 rejected_503=0 failed=0 running_at_peak=20 p50=2.885s p95=5.775s max=6.232s service_time_median=301ms wall=6.232s teardown=1m48.271s leftover_containers=0 leftover_networks=0
+LOAD N=40 started=33 rejected_503=7 failed=0 running_at_peak=33 p50=5.134s p95=9.584s max=10.238s service_time_median=312ms wall=10.247s teardown=2m58.644s leftover_containers=0 leftover_networks=0
+SVC-AFTER  rc=0     10s  svc-checks-after.txt  [20 ok, 0 failed ]
+lab containers after: 0, lab networks after: 0
+run finished 2026-11-15T22:29:01Z

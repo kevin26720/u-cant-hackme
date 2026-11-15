@@ -5,7 +5,9 @@ LABEL ctf.name="SQLi Lab: Extracting Secrets" \
       ctf.difficulty="easy" \
       ctf.category="web" \
       ctf.challenge_type="ctf" \
-      ctf.flag_hash="3c6b3f5c9a3f4a3d3c2b1a0d9c8b7a6" \
+      ctf.flag_hash="15c0e935adc36b84c645a0577d05255f2c9e3ec292312fa815c0b53678e2fb68" \
+      ctf.flag_base="CTF{SQLi_is_fun}" \
+      ctf.security_profile="standard" \
       ctf.points="100" \
       ctf.ports="80" \
       ctf.time_limit="30" \
@@ -13,14 +15,18 @@ LABEL ctf.name="SQLi Lab: Extracting Secrets" \
       ctf.memory="128m" \
       ctf.generated_by="ai" \
       ctf.os_type="debian"
+
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
 WORKDIR /app
-RUN apt-get update \
-      && apt-get install -y --no-install-recommends curl sqlite3 \
-      && rm -rf /var/lib/apt/lists/*
-COPY app.py .
-COPY index.html .
-COPY style.css .
-COPY setup_db.py .
-RUN python setup_db.py
+COPY app.py index.html style.css setup_db.py ./
+
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag and runs
+# setup_db.py (CTF_SEED), which creates /tmp/users.db with the flag as the admin's password.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh /app/setup_db.py
+ENV CTF_SEED=/app/setup_db.py
+
+USER ctfplayer
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

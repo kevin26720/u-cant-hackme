@@ -27,14 +27,19 @@ if [ $# -gt 0 ]; then IDS="$*"; else
   IDS=$($PG -c "select id from lab_templates where delivery_mode='container' and is_active order by category,name"); fi
 pass=0; fail=0
 for TID in $IDS; do
-  IFS='|' read NAME PORT <<<"$($PG -c "select name, split_part(ports,',',1) from lab_templates where id='$TID'")"
+  IFS='|' read NAME PORTS <<<"$($PG -c "select name, ports from lab_templates where id='$TID'")"
   R=$(curl -s -m 280 -X POST $API/labs/start -H "$H" -H 'Content-Type: application/json' -d "{\"templateId\":\"$TID\"}")
   IID=$(echo "$R" | sed -nE 's/.*"id":"([^"]+)".*/\1/p'); IP=$(echo "$R" | sed -nE 's/.*"vpn_ip":"([^"]+)".*/\1/p')
   CID=$(echo "$R" | sed -nE 's/.*"container_id":"([^"]+)".*/\1/p')
   if [ -z "$IID" ]; then echo "FAIL $NAME -> no inició: $(echo $R | head -c 160)"; fail=$((fail+1)); continue; fi
   sleep 3; err=""
-  CODE=$(docker exec e2e-vpn sh -c "wget -S -qO /dev/null -T 8 http://$IP:${PORT:-80}/ 2>&1 | head -1" | tr -d '\r')
-  echo "$CODE" | grep -q "HTTP/1" || err="sin respuesta HTTP por VPN ($IP:${PORT:-80})"
+  # Al menos un puerto declarado debe responder HTTP (un reto puede declarar también SSH, p. ej. 22,80).
+  CODE=""
+  for PORT in $(echo "${PORTS:-80}" | tr ',' ' '); do
+    CODE=$(docker exec e2e-vpn sh -c "wget -S -qO /dev/null -T 8 http://$IP:$PORT/ 2>&1 | head -1" | tr -d '\r')
+    echo "$CODE" | grep -q "HTTP/1" && break
+  done
+  echo "$CODE" | grep -q "HTTP/1" || err="sin respuesta HTTP por VPN ($IP:${PORTS:-80})"
   # Flag del contenedor: /run/ctf/flag (retos con ctf-init.sh), CTF_FLAG del proceso (retos que la leen
   # del entorno) o /flag.txt. En un reto dinámico debe coincidir con el hash de ESTA instancia; en uno
   # estático, con el registrado en flags.

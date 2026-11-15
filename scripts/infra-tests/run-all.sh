@@ -1,11 +1,13 @@
 #!/bin/bash
 # Runs every test suite of the Docker infrastructure work and writes the raw output to
-# docs/infra-docker/evidence/<run>/ (default: phase6). Summary in <dir>/SUMMARY.txt.
+# docs/infra-docker/evidence/<run>/ (default: phase7). Summary in <dir>/SUMMARY.txt.
 #
 #   scripts/infra-tests/run-all.sh            (stack up, from Git Bash; ~1.5 h)
 #
 # Environment:
-#   EVIDENCE=dir        output directory (default docs/infra-docker/evidence/phase6)
+#   EVIDENCE=dir        output directory (default docs/infra-docker/evidence/phase7)
+#   STRICT_SLUGS="a b"  labs for the forced-strict triage (default: every lab; phase 6 used the
+#                       18 labs that worked at baseline, listed in evidence/phase2/triage-strict.txt)
 #   SKIP="LOAD IT ..."  suites to skip
 #   LOAD_N=5,10,20,40   simultaneous starts for the load test
 #
@@ -18,7 +20,7 @@
 # configuration is running. MSYS_NO_PATHCONV is set per command, never exported (shared.sh,
 # flags.sh and sec-probes.sh need Git Bash path conversion for curl's cookie jar).
 cd "$(dirname "$0")/../.." || exit 1
-E=${EVIDENCE:-docs/infra-docker/evidence/phase6}
+E=${EVIDENCE:-docs/infra-docker/evidence/phase7}
 mkdir -p "$E"
 S="$E/SUMMARY.txt"
 echo "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$S"
@@ -44,7 +46,8 @@ if ! skip TRIAGE; then
   rm -f "$E/triage-standard.txt" "$E/triage-strict.txt"
   run TRIAGE-STD triage-standard.log env OUT="$E/triage-standard.txt" SNAPSHOT_DIR="$E/inspect-lab" \
     BASELINE=docs/infra-docker/evidence/phase3/triage-standard.txt bash scripts/infra-tests/triage-labs.sh
-  IDS=$(for s in $(cut -d'|' -f2 docs/infra-docker/evidence/phase2/triage-strict.txt); do
+  IDS=""  # empty: triage-labs.sh runs every container template
+  [ -n "${STRICT_SLUGS:-}" ] && IDS=$(for s in $STRICT_SLUGS; do
     docker exec "$(docker compose ps -q postgres)" psql -U ctf_user -d ctf_platform -tA -c "select id from lab_templates where docker_context='$s'"; done)
   run TRIAGE-STR triage-strict.log env OUT="$E/triage-strict.txt" FORCE_PROFILE=strict \
     BASELINE=docs/infra-docker/evidence/phase3/triage-standard.txt bash scripts/infra-tests/triage-labs.sh $IDS

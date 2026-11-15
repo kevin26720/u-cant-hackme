@@ -1,67 +1,26 @@
 # Writeup: Digital Footprint: Metadata Mishap
 
-> Generado automáticamente por IA — verificar antes de usar
+## Attack vector
 
-## Vector de Ataque
+The leaked PDF (`/document.pdf`) keeps the metadata of the tool that produced it. The `Author`
+field names the leaker and the `Subject` field holds the flag, stored as a PDF hex string
+(`<...>`), so a plain `strings | grep CTF` does not find it but any metadata reader does.
 
-Metadata analysis of a PDF file
+## Tools
 
-## Herramientas Necesarias
+- `curl`, and `exiftool` or `pdfinfo` (poppler-utils), or `xxd`
 
-- `pdfinfo`
-- `exiftool`
-
-## Pasos
-
-### Reconnaissance
-
-Download the PDF file from the server
+## Steps
 
 ```bash
-curl http://target:80/document.pdf -o document.pdf
-```
-
-### Exploitation
-
-Analyze the metadata of the PDF file using pdfinfo or exiftool
-
-```bash
+curl -s -o document.pdf http://TARGET/document.pdf
+exiftool document.pdf      # Author: John Doe, Subject: CTF{...}
+# or
 pdfinfo document.pdf
-exiftool document.pdf
-```
-
-### Flag_capture
-
-Find the flag hidden in the metadata
-
-```bash
-Look for the 'Subject' field in the metadata
+# or by hand: the Info dictionary is plain text in the file
+grep -a '/Subject' document.pdf | sed -E 's/.*\/Subject <([0-9a-f]+)>.*/\1/' | xxd -r -p
 ```
 
 ## Flag
 
-`CTF{leaked_by_john_doe}`
-
-## Writeup Detallado
-
-## Introduction
-The challenge presents a PDF file with hidden metadata. The goal is to analyze the metadata and find the flag.
-## Step 1: Download the PDF file
-Use curl to download the PDF file from the server.
-```bash
-curl http://target:80/document.pdf -o document.pdf
-```
-## Step 2: Analyze the metadata
-Use pdfinfo or exiftool to analyze the metadata of the PDF file.
-```bash
-pdfinfo document.pdf
-exiftool document.pdf
-```
-## Step 3: Find the flag
-Look for the 'Subject' field in the metadata to find the flag.
-```plain
-title: Confidential Document
-author: John Doe
-subject: CTF{leaked_by_john_doe}
-```
-
+The document's Subject, generated for each lab instance: `CTF{leaked_by_john_doe_<16 hex chars>}`.

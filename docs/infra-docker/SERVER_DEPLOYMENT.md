@@ -46,9 +46,13 @@ indica de dónde sale, para poder revisar el motivo.
       (los labs no necesitan nada del host; los puertos publicados por Docker ya salen filtrados).
       Comprobar desde un lab que el gateway da *timeout* (`scripts/infra-tests/sec-probes.sh`,
       SEC-09). *(Fase 6)*
-- [ ] Pendiente de decisión del responsable de la VPN: desde un lab se alcanza el puerto 1194
-      del nodo OpenVPN conectado a su red (SEC-02). No permite entrar sin certificado y tls-crypt,
-      pero el nodo podría escuchar solo en `app_network` o filtrar 1194 en las interfaces de lab. *(Fase 6)*
+      Es la única medida contra este hallazgo (F1): se decidió **no** cambiar la plataforma
+      (opción de bridge `inhibit_ipv4` en `docker.CreateNetwork`), así que sin esta regla el
+      servidor queda expuesto a los retos. *(Fase 6; decisión confirmada en la Fase 7)*
+- [ ] Decisión del responsable de la VPN (queda documentado, sin cambios en este trabajo): desde un
+      lab se alcanza el puerto 1194 del nodo OpenVPN conectado a su red (SEC-02, F3). No permite
+      entrar sin certificado y tls-crypt, pero el nodo podría escuchar solo en `app_network` o
+      filtrar 1194 en las interfaces de lab. *(Fase 6; confirmado en la Fase 7)*
 
 ## 4. Logto (una vez por servidor; ver SETUP.md, paso 4)
 
@@ -96,16 +100,31 @@ indica de dónde sale, para poder revisar el motivo.
       nombre ni por IP (ver `docs/infra-docker/APP_SERVICES_HARDENING.md`). *(Fase 4)*
 - [ ] `challenges/e2e/labs.sh`, `shared.sh`, `flags.sh` (desde bash; `shared.sh`/`flags.sh` sin
       exportar `MSYS_NO_PATHCONV`). *(Fases 0–3)*
-- [ ] Campaña completa: `scripts/infra-tests/run-all.sh` (≈45 min). La prueba de carga arranca
+- [ ] Campaña completa: `scripts/infra-tests/run-all.sh` (≈1 h desde la Fase 7, medido: el triage
+      `strict` cubre los 32 retos y la integración los 28 del repositorio). La prueba de carga arranca
       hasta 40 labs: ejecutarla **antes** de abrir la plataforma a usuarios, o saltarla con
       `SKIP=LOAD`. `inf-checks.sh` debe dar 0 FAIL con el override del servidor (en local da 3,
       hallazgo F2 de `TEST_REPORT.md`). *(Fase 6)*
 - [ ] Desde un lab, el gateway debe dar *timeout* en todos los puertos (SEC-09) una vez aplicada
       la regla de firewall del punto 3. *(Fase 6)*
-- [ ] Pre-construir las imágenes de los retos antes de abrir la plataforma (arrancar cada reto una
-      vez, p. ej. con `triage-labs.sh`): `StartLab` construye la imagen con un único candado, y
-      un primer arranque en frío haría esperar a todos los usuarios que inicien un reto a la vez.
-      *(Fase 6)*
+- [ ] **Obligatorio: pre-construir las imágenes de los retos antes de abrir la plataforma**
+      (arrancar cada reto una vez, p. ej. con `scripts/infra-tests/triage-labs.sh`): `StartLab`
+      construye la imagen dentro de un único candado, y un primer arranque en frío hace esperar a
+      todos los usuarios que inicien un reto a la vez (limitación L2). Se decidió no cambiar el
+      backend, así que esta es la medida. Repetirlo **cada vez que cambie algo en `labs/`**: la
+      caché de imágenes va por contenido y cualquier edición de un reto obliga a reconstruirlo.
+      *(Fase 6; decisión confirmada en la Fase 7)*
+- [ ] Algunos retos descargan paquetes al construirse (`pip install` en broken-aes, `npm install`
+      en los retos Node, `apt-get` en command-injection, file-upload y priv-escalation): la
+      **construcción** necesita salida a internet (o un mirror) en el servidor, aunque los
+      contenedores de los retos no la tengan. Otra razón para pre-construir antes de abrir.
+      *(Fase 7)*
+- [ ] Antes de desplegar cambios en los retos: `scripts/infra-tests/check-flag-labels.sh` debe dar
+      0 failed (hash SHA-256 válido, `ctf.flag_base` coherente con `ctf.flag_hash`, `ctf-init.sh`
+      igual al de la plantilla, sin CRLF). Un `flag_hash` que no es SHA-256 hace el reto
+      irresoluble sin ningún error visible (pasó con 11 retos). *(Fase 7)*
+- [ ] Después de cambiar etiquetas de los retos, **reiniciar el backend**: el escáner lee
+      `labs/*/Dockerfile` solo al arrancar. *(Fase 7)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
       (ver `HARDENING_MATRIX.md`). *(Fase 2)*

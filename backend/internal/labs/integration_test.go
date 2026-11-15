@@ -40,11 +40,14 @@ import (
 	"ctf-platform/backend/internal/testutil"
 )
 
-// Repo labs that work at baseline (docs/infra-docker/evidence/phase0/BASELINE.md). The uploaded
+// Every scanner-managed repo lab: the 15 that worked at baseline
+// (docs/infra-docker/evidence/phase0/BASELINE.md) plus the 13 fixed in Phase 7. The uploaded
 // (reviewed-*) labs are not managed by the scanner and are covered by triage-labs.sh instead.
 const defaultITLabs = "basic-web,command-injection,csrf-account-takeover,endpoint-enumeration,file-upload," +
 	"idor-user-vault,insecure-deserialization,jwt-bypass,prompt-injection-01,rce-chain-final," +
-	"security-headers-audit,ssrf-internal-probe,ssti-template-vault,xss-attack,xxe-file-disclosure"
+	"security-headers-audit,ssrf-internal-probe,ssti-template-vault,xss-attack,xxe-file-disclosure," +
+	"blind-sqli-1,blind-sqli-dark-side,sql-injection,sqli-lab,hackers-haven-sqli,crypto-starter," +
+	"caesars-cipher,broken-aes,digital-footprint,forensic-file-analysis,test-dup-a,test-dup-b,priv-escalation"
 
 type itEnv struct {
 	s     *Service

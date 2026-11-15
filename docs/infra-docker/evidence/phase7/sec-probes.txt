@@ -1,0 +1,50 @@
+ok   SEC-00a cliente VPN usuario 1
+ok   SEC-00b cliente VPN usuario 2
+ok   SEC-00c el backend ve el túnel del usuario 1
+ok   SEC-00d el backend ve el túnel del usuario 2
+ok   SEC-00e dos labs arrancados (idor-user-vault, csrf-account-takeover)
+== aislamiento de red desde dentro de idor-user-vault (172.20.119.5, red lab_net_55b137bb_1794780607035) como root
+ok   SEC-01 otro lab (csrf-account-takeover 172.20.120.5:80) -> timeout
+FAIL SEC-02 nodo VPN en su propia red (172.20.119.2:1194) -> open
+ok   SEC-03 túnel VPN de otro usuario (10.8.2.4:22) -> timeout
+ok   SEC-04 backend (172.30.0.8:4000, app_network) -> timeout
+ok   SEC-05 frontend (172.30.0.9:3000, app_network) -> timeout
+ok   SEC-06 haproxy (172.30.0.5:1194, app_network) -> timeout
+ok   SEC-07 postgres (172.31.0.2:5432, data_network) -> timeout
+ok   SEC-08 docker API (172.31.1.2:2375, docker_control) -> timeout
+FAIL SEC-09 gateway de su red (172.20.119.1:80) -> refused
+ok   SEC-09b host por el gateway: frontend publicado en 0.0.0.0 (172.20.119.1:3000) -> timeout
+ok   SEC-09c host por el gateway: VPN publicada en 0.0.0.0 (172.20.119.1:1194) -> timeout
+FAIL SEC-09d host por el gateway: backend publicado en 127.0.0.1 (172.20.119.1:4000) -> refused
+FAIL SEC-09e host por el gateway: postgres publicado en 127.0.0.1 (172.20.119.1:5432) -> refused
+ok   SEC-10 internet (1.1.1.1:443) -> timeout
+ok   SEC-11 host.docker.internal no se resuelve desde el lab
+ok   SEC-12 sin resolución DNS externa (example.com)
+ok   SEC-13 otro lab desde csrf-account-takeover hacia idor-user-vault (172.20.119.5:80) -> timeout
+   (ruta del lab: 007714AC/00FFFFFF )
+== capacidades y privilegios (proceso principal del lab)
+ok   SEC-14 idor-user-vault: conjunto límite = solo NET_BIND_SERVICE (0x400) -> 0000000000000400
+ok   SEC-15 csrf-account-takeover: conjunto límite = solo NET_BIND_SERVICE (0x400) -> 0000000000000400
+ok   SEC-16 no-new-privileges activo en ambos
+ok   SEC-17a root dentro del lab no puede montar sistemas de archivos (sin SYS_ADMIN)
+ok   SEC-17b root dentro del lab no puede cambiar el dueño de un archivo ajeno (sin CHOWN)
+== límites de recursos (cgroup del lab idor-user-vault)
+ok   SEC-18 memory.swap.max = 0 (sin swap más allá del límite) -> 0
+ok   SEC-19 memory.max = límite de la plantilla (128 MiB) -> 134217728
+ok   SEC-20 pids.max = 512 (standard) -> 512
+ok   SEC-21 un proceso que pide memoria sin límite muere por OOM dentro de su cgroup (exit 137, oom_kill 0->1)
+ok   SEC-22 tras el OOM el lab sigue vivo y responde por la VPN
+ok   SEC-23 bomba de hilos: el cgroup se queda en el límite de 512 PIDs (creados=510, rechazados=190, pico=512)
+ok   SEC-24 tras la bomba de hilos el lab sigue respondiendo
+   bomba de procesos: salida=137 resultado='sin salida' oom_kill=? estado del lab=exited
+ok   SEC-23b bomba de procesos contenida en el lab (límite de PIDs o de memoria; pico <= 512)
+ok   SEC-25 la bomba de procesos no afectó al host (backend responde)
+ok   SEC-25b ni a otros labs (csrf-account-takeover sigue respondiendo)
+== contenedor compartido (perfil strict)
+ok   SEC-26 lab compartido arrancado (basic-web)
+ok   SEC-27 root no puede escribir en el sistema de archivos raíz
+ok   SEC-28 /tmp escribible pero noexec
+ok   SEC-29 conjunto límite = 0x400, no-new-privileges, pids.max=256
+ok   SEC-30 el compartido tampoco llega al backend (172.30.0.8:4000) -> timeout
+
+38 ok, 4 fallaron

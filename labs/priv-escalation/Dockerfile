@@ -19,10 +19,6 @@ RUN apt-get update && \
 RUN useradd -m -s /bin/bash -g operator operator && \
     echo "operator:operator123" | chpasswd
 
-# Plant the flag
-RUN echo "CTF{pr1v_3sc4l4t10n_r00t3d}" > /root/flag.txt && \
-    chmod 600 /root/flag.txt
-
 # VULNERABLE: SUID binary — python3 has SUID bit
 RUN chmod u+s /usr/bin/python3.10
 
@@ -49,7 +45,8 @@ LABEL ctf.name="Privilege Escalation: SUID Exploit" \
       ctf.cpu="1" \
       ctf.memory="512m" \
       ctf.caps="SETUID,SETGID,SYS_CHROOT,CHOWN,DAC_OVERRIDE,AUDIT_WRITE,KILL" \
-      ctf.no_new_privileges="false"
+      ctf.no_new_privileges="false" \
+      ctf.flag_base="CTF{pr1v_3sc4l4t10n_r00t3d}"
 
 # Install only runtime packages (no build tools)
 RUN apt-get update && \
@@ -63,7 +60,6 @@ COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /etc/shadow /etc/shadow
 COPY --from=builder /etc/group /etc/group
 COPY --from=builder /home/operator /home/operator
-COPY --from=builder /root/flag.txt /root/flag.txt
 COPY --from=builder /etc/ssh/sshd_config /etc/ssh/sshd_config
 
 # Re-apply SUID (binary paths are the same in the runtime image)
@@ -74,4 +70,11 @@ EXPOSE 22 80
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Per-instance flag (see labs/_template): ctf-init.sh (run as root) writes $CTF_FLAG to
+# /run/ctf/flag, root-only (600) like the original /root/flag.txt, then execs entrypoint.sh.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /root/flag.txt
+ENV CTF_FLAG_MODE=600
+
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["/entrypoint.sh"]

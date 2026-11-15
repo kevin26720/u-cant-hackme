@@ -3,7 +3,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 import sqlite3, html, json
 
-DB_PATH = "/app/database.db"
+DB_PATH = "/tmp/sqli.db"
 
 LOGIN_HTML = """<!DOCTYPE html>
 <html>

@@ -28,11 +28,21 @@ The request contract of `POST /api/flags/submit` (`templateId`, `flag`) is uncha
 | Flag in a file | command-injection, file-upload (`/root/flag.txt`, 600); csrf-account-takeover, endpoint-enumeration, idor-user-vault, insecure-deserialization, rce-chain-final, security-headers-audit, ssrf-internal-probe, ssti-template-vault, xxe-file-disclosure (`/flag.txt`, 444) | `ctf-init.sh` entrypoint + symlink; the `RUN echo "CTF{...}" > /flag.txt` line is gone |
 | Flag constant in source | basic-web, jwt-bypass, prompt-injection-01, xss-attack | `FLAG = os.environ.get("CTF_FLAG") or "<old flag>"` (the model already used by idor-user-vault) |
 | Not converted | the 4 `reviewed-*` labs | Uploaded labs are not managed by the scanner (no labels). One of them is outside the repository. They stay `static`; new uploads that read `CTF_FLAG` are dynamic. |
-| Not converted (yet) | the 14 labs broken at baseline | Converted in Phase 7 together with their fix |
+| Flag in a file (Phase 7) | priv-escalation (`/root/flag.txt`, 600) | Same as above; `ctf-init.sh` runs as root before `entrypoint.sh` (sshd) |
+| Flag in a database (Phase 7) | blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab, hackers-haven-sqli | `ctf-init.sh` runs the lab's `setup_db.py` as the `CTF_SEED` hook: the SQLite database is created at start in `/tmp` (writable under both profiles) with the instance flag in it (admin password or a secrets table). hackers-haven-sqli reads `/run/ctf/flag` for its admin panel instead |
+| Artefact generated from the flag (Phase 7) | crypto-starter, caesars-cipher, broken-aes, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b | The app reads `/run/ctf/flag` once at start and builds the artefact in memory: ROT13 / Caesar ciphertext, AES-ECB oracle secret, PDF metadata, log files. Nothing is written to disk, so they also run read-only |
+| Not converted | the 4 `reviewed-*` labs | Uploaded labs are not managed by the scanner (no labels). One of them is outside the repository. They stay `static`; new uploads that read `CTF_FLAG` are dynamic. reviewed-web-server-side-template-injection-4f07742e was fixed in Phase 7 (page rendering) and stays static |
 | Not applicable | downloadable challenges (`delivery_mode = download`) | Files in MinIO, not containers: static flag |
 
-For each converted lab, `ctf.flag_base` was checked to hash to the lab's existing `ctf.flag_hash`
-(i.e. the base is the original flag).
+For each lab converted in Phase 3, `ctf.flag_base` was checked to hash to the lab's existing
+`ctf.flag_hash` (i.e. the base is the original flag). The 13 labs converted in Phase 7 had no
+usable hash (11 were not SHA-256 at all, `sql-injection` and `priv-escalation` were valid): their
+base is the flag the lab's own code or SOLUTION.md intended, and `ctf.flag_hash` was set to its
+SHA-256. `scripts/infra-tests/check-flag-labels.sh` checks this for every lab (28/28,
+`evidence/phase7/check-flag-labels.txt`).
+
+The Phase 7 labs never read `CTF_FLAG` from the environment: the app reads the flag file (or the
+seed hook puts it in the database), so `CTF_FLAG` is not in `/proc/<pid>/environ` of the lab process.
 
 ## Results
 
@@ -44,6 +54,7 @@ For each converted lab, `ctf.flag_base` was checked to hash to the lab's existin
 | E2E `challenges/e2e/flags.sh` (two throw-away users, real VPN, `idor-user-vault`) | 18/18 | `flags-e2e.txt` |
 | E2E `shared.sh`: both leases of a shared dynamic lab carry the container's flag hash | PASS (23/23) | `shared-e2e.txt` |
 | Triage, 15 converted labs, `standard` and `strict`: flag present and equal to the instance hash; the 10 probed exploits return the instance flag; `CTF_FLAG` absent from the lab process (ctf-init labs); flag file mode/owner as before | PASS | `triage-standard.txt`, `triage-strict.txt` |
+| Phase 7, the 13 labs converted with their fix (`evidence/phase7/`): triage under `standard` and `strict` (flag equal to the instance hash, `CTF_FLAG` absent from PID 1, flag file 444 or 600:root, intended exploit returns the instance flag); IT (second start and second user get different flags, another user's flag rejected, own accepted); labels (`flag_base` hashes to `flag_hash`) | PASS (13/13; priv-escalation under `strict` after its `/run/sshd` fix) | `phase7/triage-standard.txt`, `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt`, `phase7/it-test.txt`, `phase7/check-flag-labels.txt` |
 
 ## Where the plaintext flag still exists (limitations)
 

@@ -1,49 +1,22 @@
 # Writeup: Forensic Analysis: Hidden Messages
 
-> Generado automáticamente por IA — verificar antes de usar
+## Attack vector
 
-## Vector de Ataque
+`/log` is the web server's request log: every request line is followed by the client's
+`User-Agent`. One `POST /contact` request carries the flag as its User-Agent.
 
-Analysis of the provided log file.
+## Tools
 
-## Herramientas Necesarias
+- `curl`, `grep`, `sort`, `uniq`
 
-- `text editor`
-
-## Pasos
-
-### Reconnaissance
-
-Download the log file from the server.
+## Steps
 
 ```bash
-curl http://target/log > log.txt
+curl -s http://TARGET/log -o log.txt
+# List the User-Agents seen and how often: the odd one appears once
+grep '^User-Agent:' log.txt | sort | uniq -c | sort -n
 ```
-
-### Exploitation
-
-Examine the log file for unusual patterns or hidden messages.
-
-```bash
-cat log.txt
-```
-
-### Flag_capture
-
-Identify the flag hidden within the log data.
 
 ## Flag
 
-`CTF{HIDDEN_IN_PLAIN_SIGHT}`
-
-## Writeup Detallado
-
-# Forensic Analysis: Hidden Messages
-## Introduction
-The challenge provides a log file that requires analysis to uncover a hidden message.
-## Solution
-1. Download the log file from the server using `curl`.
-2. Examine the log file using a text editor or `cat` command.
-3. Identify the flag hidden within the log data.
-## Flag
-The flag is `CTF{HIDDEN_IN_PLAIN_SIGHT}`.
+The odd User-Agent, generated for each lab instance: `CTF{HIDDEN_IN_PLAIN_SIGHT_<16 hex chars>}`.

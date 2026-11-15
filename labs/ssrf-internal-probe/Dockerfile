@@ -1,3 +1,14 @@
+# Multi-stage (tarea 7): la compilación TypeScript solo existe en la etapa builder; la imagen
+# final lleva dist/ y las dependencias de producción (antes `COPY . .` metía también el código
+# fuente y este Dockerfile en la imagen).
+FROM node:22-bookworm-slim AS builder
+
+WORKDIR /build
+COPY package.json tsconfig.json ./
+RUN npm install
+COPY src ./src
+RUN npm run build && npm prune --omit=dev
+
 FROM node:22-bookworm-slim
 
 LABEL ctf.name="SSRF: sondeo interno" \
@@ -20,11 +31,9 @@ LABEL ctf.name="SSRF: sondeo interno" \
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install
-
-COPY . .
-RUN npm run build
+COPY --from=builder /build/package.json ./
+COPY --from=builder /build/node_modules ./node_modules
+COPY --from=builder /build/dist ./dist
 
 # Flag leída por el servicio interno (127.0.0.1:3001); solo se alcanza explotando el SSRF.
 # Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)

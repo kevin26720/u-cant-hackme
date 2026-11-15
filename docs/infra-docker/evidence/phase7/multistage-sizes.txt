@@ -1,0 +1,27 @@
+Task 7 - multi-stage builds of the two NestJS labs (2026-11-15, Docker Desktop, engine 29.8.2)
+
+Procedure: the previous Dockerfiles (git HEAD 84bfdf9, extracted with `git archive`) and the new ones
+were built locally with `docker build`; size from `docker image inspect -f '{{.Size}}'`; contents of
+/app and of node_modules listed in the new images; then each new image was started like the backend
+does (cap_drop ALL + NET_BIND_SERVICE, no-new-privileges, flag tmpfs, CTF_FLAG) and its exploit was
+run from another container on the same network.
+
+lab                  old image (bytes)  new image (bytes)  difference
+rce-chain-final      521983711          378950674          -143 MB (-27 %)
+ssrf-internal-probe  483529769          352713805          -131 MB (-27 %)
+
+Contents of /app in the new images
+rce-chain-final      dist node_modules package.json public
+ssrf-internal-probe  dist node_modules package.json
+  (old ssrf image: Dockerfile HINTS.json SOLUTION.md ctf-init.sh dist node_modules package-lock.json
+   package.json src tsconfig.json - `COPY . .` put the sources, the writeup and the Dockerfile,
+   whose ctf.flag_base label holds the flag base, inside the image)
+node_modules: typescript removed (108 -> 106 entries); node_modules/@types left as an empty directory
+by `npm prune --omit=dev`.
+
+Exploits against the new images
+rce-chain-final      GET / 200; robots.txt lists /admin and /api/debug; POST /admin/diagnostico with
+                     the leaked Basic credentials and host="x;cat /flag.txt" -> {"ok":true,"output":
+                     "<instance flag>"}  OK
+ssrf-internal-probe  GET / 200; GET /check?url=http://127.0.0.1:3001/ -> page with the instance flag  OK
+(Both labs are also covered through the VPN by the Phase 7 triage and IT runs.)

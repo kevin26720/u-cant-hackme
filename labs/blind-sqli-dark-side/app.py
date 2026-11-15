@@ -1,37 +1,49 @@
+"""Dark Side Blog: a login form with a blind SQL injection."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import sqlite3
 import urllib.parse
 
-class RequestHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header('Content-type', 'text/html')
-        self.end_headers()
-        with open('index.html', 'rb') as file:
-            self.wfile.write(file.read())
+DB_PATH = "/tmp/darkside.db"
 
-    def do_POST(self):
-        content_length = int(self.headers['Content-Length'])
-        body = self.rfile.read(content_length)
-        data = urllib.parse.parse_qs(body.decode('utf-8'))
-        username = data.get('username', [''])[0]
-        password = data.get('password', [''])[0]
-        conn = sqlite3.connect('database.db')
-        cursor = conn.cursor()
-        cursor.execute('SELECT * FROM users WHERE username = '' + username + '' AND password = '' + password + ''')
-        if cursor.fetchone():
-            self.send_response(200)
-            self.send_header('Content-type', 'text/html')
-            self.end_headers()
-            with open('login_success.html', 'rb') as file:
-                self.wfile.write(file.read())
-        else:
-            self.send_response(200)
-            self.send_header('Content-type', 'text/html')
-            self.end_headers()
-            with open('login_failure.html', 'rb') as file:
-                self.wfile.write(file.read())
+
+def page(name):
+    with open(name, "rb") as f:
+        return f.read()
+
+
+def login(username, password):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        # VULNERABLE: user input concatenated into the query (CWE-89).
+        query = ("SELECT username FROM users WHERE username = '" + username +
+                 "' AND password = '" + password + "'")
+        return conn.execute(query).fetchone() is not None
+    except sqlite3.Error:
+        return False  # errors look like a failed login: the only signal is success/failure
+    finally:
         conn.close()
 
-httpd = HTTPServer(('0.0.0.0', 80), RequestHandler)
-httpd.serve_forever()
+
+class RequestHandler(BaseHTTPRequestHandler):
+    def _html(self, body):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self._html(page("index.html"))
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        data = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        ok = login(data.get("username", [""])[0], data.get("password", [""])[0])
+        self._html(page("login_success.html" if ok else "login_failure.html"))
+
+    def log_message(self, format, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print("Dark Side Blog on :80", flush=True)
+    HTTPServer(("0.0.0.0", 80), RequestHandler).serve_forever()

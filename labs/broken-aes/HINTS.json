@@ -1,5 +1,5 @@
 [
-  "Look at the encryption mode used.",
-  "ECB mode can leak information about the encrypted data.",
-  "Try to exploit the pattern leakage in ECB mode to break the encryption."
+  "Encrypt 32 identical bytes (e.g. 41 repeated 32 times). Do two blocks of the answer look the same? That is ECB mode.",
+  "The service encrypts your data followed by its secret token. By choosing how long your data is, you choose where the token's bytes fall inside a 16-byte block.",
+  "Byte-at-a-time: send 15 known bytes so that one unknown byte of the token ends the block, then try all 256 values of that byte with the same 15-byte prefix until one block matches. Repeat for every byte."
 ]

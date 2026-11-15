@@ -1,5 +1,5 @@
 [
-  "Caesar's Cipher is a simple substitution cipher where each letter is shifted by a fixed number of positions.",
-  "The shift value might be small, try brute-forcing it.",
-  "The encrypted flag is: WKHUH LV D VHFUHW"
+  "The service encrypts any message you give it with the same key it used for the flag.",
+  "Encrypt the letter 'a' and see which letter comes out: that is the shift.",
+  "There are only 25 possible shifts: you can also try them all on the encrypted flag."
 ]

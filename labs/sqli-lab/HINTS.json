@@ -1,5 +1,5 @@
 [
-  "Look for SQL injection vulnerabilities in the login form",
-  "Use a tool like Burp Suite to analyze and modify HTTP requests",
-  "The password is hashed using SHA-256, but you don't need to crack it"
+  "The page greets you by the name it found in the database. What else could it print?",
+  "Try a single quote in the username: the database error tells you the query is built by string concatenation.",
+  "The query returns one column. A UNION SELECT with one column can make the greeting print any value, such as the admin's password."
 ]

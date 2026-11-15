@@ -1,0 +1,12 @@
+cibersistema-haproxy-lb                       peakCPU=   0.1% peakMem=   15.7MiB peakPIDs=  16 samples=113
+cibersistema-openvpn-node1                    peakCPU=  10.8% peakMem=    8.9MiB peakPIDs=   1 samples=113
+cibersistema-openvpn-node2                    peakCPU=  12.2% peakMem=    7.9MiB peakPIDs=   7 samples=113
+cibersistema-openvpn-node3                    peakCPU=   9.6% peakMem=   14.6MiB peakPIDs=   7 samples=113
+uchm-logto                                    peakCPU=  42.9% peakMem=  284.4MiB peakPIDs=  35 samples=113
+zzzizzztemazziberzeguridad-backend-1          peakCPU=  19.1% peakMem=   20.9MiB peakPIDs=  17 samples=113
+zzzizzztemazziberzeguridad-dockerproxy-1      peakCPU=   3.0% peakMem=   40.9MiB peakPIDs=  17 samples=113
+zzzizzztemazziberzeguridad-frontend-1         peakCPU=   0.7% peakMem=   39.2MiB peakPIDs=  11 samples=113
+zzzizzztemazziberzeguridad-minio-1            peakCPU=   9.3% peakMem=   74.0MiB peakPIDs=  21 samples=113
+zzzizzztemazziberzeguridad-postgres-1         peakCPU=   8.0% peakMem=   57.8MiB peakPIDs=  18 samples=113
+zzzizzztemazziberzeguridad-rabbitmq-1         peakCPU= 451.2% peakMem=  221.8MiB peakPIDs= 108 samples=113
+zzzizzztemazziberzeguridad-review-worker-1    peakCPU=   0.1% peakMem=   36.6MiB peakPIDs=  22 samples=113

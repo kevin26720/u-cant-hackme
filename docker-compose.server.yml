@@ -1,0 +1,33 @@
+# Override for the physical server (reachable only from the internal LAN).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d
+#
+# docker-compose.yml keeps developer conveniences: the data services publish ports on 127.0.0.1
+# for local debugging, which forces data_network to be a normal (non-internal) bridge. On some
+# engines (Docker Desktop 29 on WSL2 was measured) traffic between non-internal bridges is not
+# blocked, so the frontend could reach postgres/minio/rabbitmq by IP. On the server:
+#
+#   - the data services publish no ports, and data_network becomes internal: only the containers
+#     attached to it can reach postgres, minio and rabbitmq, whatever the engine does;
+#   - the Logto admin console (3002) is not published;
+#   - exposed to the LAN remain only the frontend (3000) and the VPN load balancer (1194).
+#     The backend (4000) and Logto's API (3001) stay bound to 127.0.0.1 on the server itself.
+#
+# Optional host settings (not applied by Compose): docker/daemon.json (daemon defaults such as
+# no-new-privileges, log rotation, live-restore). userns-remap is NOT recommended here: it conflicts
+# with the backend's access to the Docker socket proxy and with the ./labs bind mount.
+
+services:
+  postgres:
+    ports: !reset []
+  minio:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  logto:
+    ports: !override
+      - '127.0.0.1:3001:3001'
+
+networks:
+  data_network:
+    internal: true

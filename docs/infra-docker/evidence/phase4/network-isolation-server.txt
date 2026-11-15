@@ -1,0 +1,9 @@
+[server override] frontend -> postgres:5432 by name: blocked | by IP 172.31.0.2: blocked
+[server override] frontend -> minio:9000 by name: blocked | by IP 172.31.0.3: blocked
+[server override] frontend -> rabbitmq:5672 by name: blocked | by IP 172.31.0.4: blocked
+[server override] frontend -> dockerproxy:2375 by name: blocked | by IP 172.31.1.2: blocked
+[server override] host 127.0.0.1:5432 closed
+[server override] host 127.0.0.1:9020 closed
+[server override] host 127.0.0.1:5673 closed
+[server override] host 127.0.0.1:3002 closed
+[server override] review-worker -> api.deepseek.com: 401

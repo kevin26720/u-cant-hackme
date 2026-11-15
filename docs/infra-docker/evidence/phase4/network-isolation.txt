@@ -1,0 +1,10 @@
+frontend -> postgres:5432 by name: blocked | by IP 172.31.0.5: REACHABLE
+frontend -> minio:9000 by name: blocked | by IP 172.31.0.4: REACHABLE
+frontend -> rabbitmq:5672 by name: blocked | by IP 172.31.0.7: REACHABLE
+frontend -> dockerproxy:2375 by name: blocked | by IP 172.31.1.2: blocked
+backend -> postgres:5432: reachable
+backend -> minio:9000: reachable
+backend -> rabbitmq:5672: reachable
+backend -> dockerproxy:2375: reachable
+backend -> logto:3001: reachable
+dockerproxy -> internet: no-egress

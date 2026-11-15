@@ -8,7 +8,8 @@ set -a; . ./.env; set +a
 API=${API:-http://localhost:4000/api}
 LOGTO=${LOGTO:-http://localhost:3001}
 BACKEND_CID=$(docker compose ps -q backend)
-NET=$(docker inspect "$BACKEND_CID" -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')
+# Red donde está el balanceador de la VPN (el backend está en varias redes desde la Fase 4).
+NET=$(docker inspect cibersistema-haproxy-lb -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')
 PG_CID=$(docker compose ps -q postgres)
 PG="docker exec $PG_CID psql -U ${POSTGRES_USER:-ctf_user} -d ${POSTGRES_DB:-ctf_platform} -tA"
 E2E_TMP=${E2E_TMP:-$(mktemp -d)}

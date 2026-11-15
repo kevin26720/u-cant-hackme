@@ -1,0 +1,38 @@
+    inet 10.8.1.2/24 brd 10.8.1.255 scope global tun0
+    inet6 fe80::e351:5826:69c6:cd5b/64 scope link stable-privacy proto kernel_ll 
+FAIL Crypto Challenge: Broken AES ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+FAIL Crypto Challenge: Caesar's Cipher ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+Error response from daemon: container 1890a23eb735b676a4d473699771edfed467fb0dd5b0289620ccf596ece14d3a is not running
+FAIL Crypto Starter: Broken Caesar Cipher ->sin respuesta HTTP por VPN (172.20.3.5:80); flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+ok   JWT Bypass: Algorithm Confusion
+FAIL Digital Footprint: Hidden Tracker ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+FAIL Digital Footprint: Metadata Mishap ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+FAIL Forensic Analysis: Hidden Messages ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+FAIL Forensic File Analysis: Hidden Message ->; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+Error response from daemon: container 814fe85c3dcc4c28ccd4c5718f3640b1a927be2027d31b2d07748536c1025580 is not running
+FAIL Privilege Escalation: SUID Exploit ->sin respuesta HTTP por VPN (172.20.9.5:22); flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+ok   Prompt Injection: SupportBot Jailbreak
+ok   Agua CyberReport Studio - SSTI
+FAIL Blind SQLi: The Dark Side -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"Blind SQLi: The Dark Side\" porque fallo la construccion de su imagen Docker en /labs/blin
+ok   CSRF: cambio de estado sin token
+ok   Cabeceras y cookies
+ok   Cadena de RCE
+FAIL Challenge Name: Blind SQLi -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"Challenge Name: Blind SQLi\" porque fallo la construccion de su imagen Docker en /labs/bli
+ok   Command Injection: NetDiag Tool
+ok   CyberReport Studio
+ok   Deserialización Insegura
+ok   Enumeración de endpoints
+ok   File Upload: Path Traversal
+FAIL Hacker's Haven: SQL Injection ->sin respuesta HTTP por VPN (172.20.20.5:80); flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)
+ok   Portal de Documentos Aurelia
+ok   Recon: Hidden Endpoints
+FAIL SQL Injection: SecureCorp Login -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"SQL Injection: SecureCorp Login\" porque fallo la construccion de su imagen Docker en /lab
+FAIL SQLi Lab: Extracting Secrets -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"SQLi Lab: Extracting Secrets\" porque fallo la construccion de su imagen Docker en /labs/s
+ok   SSRF: sondeo interno
+ok   Web: Insecure Direct Object Reference (IDOR)
+FAIL Web: Server-Side Template Injection ->sin respuesta HTTP por VPN (172.20.25.5:80)
+ok   Web: Server-Side Template Injection (SSTI)
+ok   XSS: GuestBook Exploit
+ok   XXE: lectura de archivos
+
+18 ok, 14 fallaron

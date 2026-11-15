@@ -1,4 +1,4 @@
-FROM python:3.11.9-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 LABEL ctf.name="XXE: lectura de archivos" \
       ctf.slug="xxe-file-disclosure" \

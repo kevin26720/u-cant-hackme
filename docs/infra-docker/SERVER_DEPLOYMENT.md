@@ -59,6 +59,14 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Si se cambia la versión de Logto con una base de datos existente:
       `docker compose run --rm --no-deps --entrypoint sh logto -c "npm run cli db alteration deploy -- latest"`. *(Fase 0)*
 
+- [ ] **Re-escanear las imágenes base permitidas** antes de desplegar (y periódicamente):
+      `scripts/infra-tests/scan-base-images.sh $(...lista de allowed-images.json...)`. Si alguna
+      tiene ahora vulnerabilidades HIGH/CRITICAL corregibles en el sistema o el runtime, cambiar
+      la etiqueta en `review-worker/src/allowed-images.json` y en los `FROM` de los labs, y
+      reconstruir el review-worker. *(Fase 5)*
+- [ ] Los retos subidos con una imagen base fuera de la lista se rechazan sin pasar por la IA;
+      avisar a quien suba retos de la lista (`docs/infra-docker/BASE_IMAGES.md`). *(Fase 5)*
+
 ## 6. Capacidad
 
 - [ ] Ajustar `PLATFORM_RESERVE_RAM_MB` / `PLATFORM_RESERVE_CPU` al servidor. La suma de los

@@ -1,4 +1,4 @@
-FROM python:3.11.9-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 # Metadata de la plataforma. La flag de abajo es parte del reto: es un
 # laboratorio didáctico aislado, sin salida a Internet y accesible solo por VPN.

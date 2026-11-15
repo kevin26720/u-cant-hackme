@@ -1,0 +1,26 @@
+{
+  "policy": "Base images allowed in uploaded challenges. A challenge may be vulnerable by design in its own code; the base image must not be the vulnerability. An image is allowed when a Trivy scan finds no fixable HIGH/CRITICAL vulnerability in the operating system or in the language runtime. Fixable findings that are only inside the package manager's own bundled tooling (npm's node_modules, setuptools' vendored libraries) are accepted and listed: a challenge's server process does not load them. Unpinned tags and :latest are never allowed.",
+  "scan": "Trivy 0.76.2 (aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb), 2026-11-15, severities HIGH and CRITICAL. Evidence: docs/infra-docker/evidence/phase5/. Re-scan before adding or bumping an image: scripts/infra-tests/scan-base-images.sh",
+  "images": [
+    { "image": "python:3.11-slim-bookworm", "scan": "0 fixable HIGH/CRITICAL in OS and runtime; 2 fixable HIGH only in setuptools' vendored jaraco.context and wheel (packaging tooling)" },
+    { "image": "python:3.12-slim-bookworm", "scan": "0 fixable HIGH/CRITICAL" },
+    { "image": "node:22-bookworm-slim", "scan": "0 fixable HIGH/CRITICAL in OS and runtime; 10 fixable HIGH only in npm's bundled node_modules (brace-expansion, pacote, ip-address, picomatch, sigstore)" },
+    { "image": "node:24-bookworm-slim", "scan": "0 fixable HIGH/CRITICAL in OS and runtime; 6 fixable HIGH only in npm's bundled node_modules (undici, brace-expansion)" },
+    { "image": "debian:bookworm-slim", "scan": "0 fixable HIGH/CRITICAL" },
+    { "image": "ubuntu:22.04", "scan": "0 HIGH/CRITICAL" },
+    { "image": "ubuntu:24.04", "scan": "0 HIGH/CRITICAL" },
+    { "image": "alpine:3.21", "scan": "0 HIGH/CRITICAL" },
+    { "image": "alpine:3.22", "scan": "0 HIGH/CRITICAL" }
+  ],
+  "excluded": [
+    { "image": "python:3.11.9-slim-bookworm", "reason": "11 CRITICAL / 59 HIGH fixable (Debian 12.7 packages, old patch release); use python:3.11-slim-bookworm" },
+    { "image": "python:3.13-slim-bookworm", "reason": "5 fixable HIGH in installed Python packages (urllib3, msgpack, setuptools)" },
+    { "image": "node:20.18-bookworm-slim", "reason": "7 CRITICAL / 41 HIGH fixable, including OS packages (gnutls, perl-base); Node 20 is end of life" },
+    { "image": "node:20-bookworm-slim", "reason": "7 CRITICAL / 35 HIGH fixable, including OS packages (gnutls, perl-base)" },
+    { "image": "node:22-alpine", "reason": "same npm-only findings as node:22-bookworm-slim; not needed (Debian variant kept for compatibility with the existing labs)" },
+    { "image": "node:24-alpine", "reason": "same npm-only findings as node:24-bookworm-slim; not needed" },
+    { "image": "alpine:3.20", "reason": "2 fixable HIGH in musl (OS)" },
+    { "image": "nginx:stable-alpine", "reason": "3 fixable HIGH in libxslt (OS)" },
+    { "image": "php:8.3-apache-bookworm", "reason": "5 CRITICAL / 32 HIGH fixable" }
+  ]
+}

@@ -1,4 +1,4 @@
-FROM python:3.11.9-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 # Etiquetas de metadata obligatorias
 LABEL ctf.name="Enumeración de endpoints"

@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: allowlist is well formed: pinned tags, never latest, each with a scan justification
+ok 1 - allowlist is well formed: pinned tags, never latest, each with a scan justification
+  ---
+  duration_ms: 1.193961
+  type: 'test'
+  ...
+# Subtest: accepts an allowlisted image
+ok 2 - accepts an allowlisted image
+  ---
+  duration_ms: 1.214015
+  type: 'test'
+  ...
+# Subtest: accepts docker.io/library/ and docker.io/ prefixes, case, digest after the tag, --platform
+ok 3 - accepts docker.io/library/ and docker.io/ prefixes, case, digest after the tag, --platform
+  ---
+  duration_ms: 0.448327
+  type: 'test'
+  ...
+# Subtest: accepts references to earlier build stages and scratch
+ok 4 - accepts references to earlier build stages and scratch
+  ---
+  duration_ms: 0.160405
+  type: 'test'
+  ...
+# Subtest: a stage name cannot be used before it is defined
+ok 5 - a stage name cannot be used before it is defined
+  ---
+  duration_ms: 0.298964
+  type: 'test'
+  ...
+# Subtest: rejects images that are not on the list
+ok 6 - rejects images that are not on the list
+  ---
+  duration_ms: 0.137188
+  type: 'test'
+  ...
+# Subtest: rejects an image without tag, with :latest, with only a digest
+ok 7 - rejects an image without tag, with :latest, with only a digest
+  ---
+  duration_ms: 0.261161
+  type: 'test'
+  ...
+# Subtest: rejects ARG/variables in FROM
+ok 8 - rejects ARG/variables in FROM
+  ---
+  duration_ms: 0.124686
+  type: 'test'
+  ...
+# Subtest: checks every FROM, including later stages
+ok 9 - checks every FROM, including later stages
+  ---
+  duration_ms: 0.434275
+  type: 'test'
+  ...
+# Subtest: parses continuations, comments and CRLF
+ok 10 - parses continuations, comments and CRLF
+  ---
+  duration_ms: 0.871512
+  type: 'test'
+  ...
+# Subtest: rejects an unknown FROM flag and a Dockerfile without FROM
+ok 11 - rejects an unknown FROM flag and a Dockerfile without FROM
+  ---
+  duration_ms: 0.453061
+  type: 'test'
+  ...
+# Subtest: normaliseRef
+ok 12 - normaliseRef
+  ---
+  duration_ms: 0.199532
+  type: 'test'
+  ...
+# Subtest: finds Dockerfiles by name
+ok 13 - finds Dockerfiles by name
+  ---
+  duration_ms: 0.43297
+  type: 'test'
+  ...
+# Subtest: a base-image violation is blocking: invalid without LLM, message names the allowed images
+ok 14 - a base-image violation is blocking: invalid without LLM, message names the allowed images
+  ---
+  duration_ms: 0.66382
+  type: 'test'
+  ...
+# Subtest: an allowlisted upload goes on to the LLM review
+ok 15 - an allowlisted upload goes on to the LLM review
+  ---
+  duration_ms: 0.254402
+  type: 'test'
+  ...
+# Subtest: container upload without Dockerfile, or with unreadable Dockerfile, is blocked
+ok 16 - container upload without Dockerfile, or with unreadable Dockerfile, is blocked
+  ---
+  duration_ms: 0.136853
+  type: 'test'
+  ...
+# Subtest: download challenges without Dockerfile are not blocked by the base-image rule
+ok 17 - download challenges without Dockerfile are not blocked by the base-image rule
+  ---
+  duration_ms: 0.087082
+  type: 'test'
+  ...
+# Subtest: every labs/*/Dockerfile of the repository uses allowlisted base images
+ok 18 - every labs/*/Dockerfile of the repository uses allowlisted base images
+  ---
+  duration_ms: 220.81078
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 380.706153

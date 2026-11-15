@@ -1,0 +1,21 @@
+run started 2026-11-15T02:21:08Z
+lab containers before: 0, lab networks before: 0
+UT         rc=0     86s  ut-go-test.txt  [PASS ok  	ctf-platform/backend/internal/ws	0.160s ]
+RW         rc=0      1s  rw-node-test.txt  [# pass 18 # fail 0 ]
+SVC        rc=0     13s  svc-checks.txt  [20 ok, 0 failed ]
+INF        rc=1     36s  inf-checks.txt  [101 ok, 3 failed ]
+TRIAGE-STD rc=0    512s  triage-standard.log  [Blind SQLi: The Dark Side|blind-sqli-dark-side|FAIL|-|-|-|-|-|No se pudo iniciar el laboratorio \ | build error: COPY failed: file not found in build context or excluded by .dockerignore: stat db.sql: file does not exist" Challenge Name: Blind SQLi|blind-sqli-1|FAIL|-|-|-|-|-|No se pudo iniciar el laboratorio \ | build error: COPY failed: file not found in build context or excluded by .dockerignore: stat index.html: file does not exist" ]
+TRIAGE-STR rc=0    328s  triage-strict.log  []
+E2E-LABS   rc=0    400s  e2e-labs.txt  [18 ok, 14 fallaron ]
+E2E-SHARED rc=0    218s  e2e-shared.txt  [23 ok, 0 fallaron ]
+E2E-FLAGS  rc=0     68s  e2e-flags.txt  [18 ok, 0 fallaron ]
+SEC        rc=1     85s  sec-probes.txt  [38 ok, 4 fallaron ]
+IT         rc=0    364s  it-test.txt  [PASS ok  	ctf-platform/backend/internal/labs	360.074s ]
+LOAD       rc=0    402s  load-test.txt  [PASS ok  	ctf-platform/backend/internal/labs	397.487s ]
+LOAD N=5 started=5 rejected_503=0 failed=0 running_at_peak=5 p50=978ms p95=1.26s max=1.552s service_time_median=285ms wall=1.552s teardown=27.066s leftover_containers=0 leftover_networks=0
+LOAD N=10 started=10 rejected_503=0 failed=0 running_at_peak=10 p50=1.572s p95=2.9s max=3.199s service_time_median=311ms wall=3.199s teardown=54.31s leftover_containers=0 leftover_networks=0
+LOAD N=20 started=20 rejected_503=0 failed=0 running_at_peak=20 p50=3.07s p95=6.171s max=6.488s service_time_median=316ms wall=6.488s teardown=1m48.735s leftover_containers=0 leftover_networks=0
+LOAD N=40 started=33 rejected_503=7 failed=0 running_at_peak=33 p50=5.162s p95=9.791s max=10.452s service_time_median=309ms wall=10.461s teardown=2m59.221s leftover_containers=0 leftover_networks=0
+SVC-AFTER  rc=0     14s  svc-checks-after.txt  [20 ok, 0 failed ]
+lab containers after: 0, lab networks after: 0
+run finished 2026-11-15T03:03:27Z

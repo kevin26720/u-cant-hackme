@@ -36,6 +36,20 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Firewall del servidor: hacia la LAN solo **3000/tcp** (frontend) y **1194/tcp** (VPN).
       El backend (4000) y la API de Logto (3001) quedan en 127.0.0.1. *(Fase 4)*
 
+- [ ] **Cortar el acceso de los labs al propio servidor.** Desde un lab se llega al host por la
+      IP del gateway de su red (172.20.N.1): cualquier servicio que el servidor escuche en
+      `0.0.0.0` (p. ej. `sshd`) es alcanzable desde un reto (medido: en Docker Desktop, rpcbind/111
+      abierto desde el lab). Regla en el firewall del host, persistente:
+
+          iptables -I INPUT -s 172.20.0.0/16 -j DROP
+
+      (los labs no necesitan nada del host; los puertos publicados por Docker ya salen filtrados).
+      Comprobar desde un lab que el gateway da *timeout* (`scripts/infra-tests/sec-probes.sh`,
+      SEC-09). *(Fase 6)*
+- [ ] Pendiente de decisión del responsable de la VPN: desde un lab se alcanza el puerto 1194
+      del nodo OpenVPN conectado a su red (SEC-02). No permite entrar sin certificado y tls-crypt,
+      pero el nodo podría escuchar solo en `app_network` o filtrar 1194 en las interfaces de lab. *(Fase 6)*
+
 ## 4. Logto (una vez por servidor; ver SETUP.md, paso 4)
 
 - [ ] Crear la cuenta de administración de Logto. La consola (3002) no se publica en el servidor:
@@ -82,6 +96,16 @@ indica de dónde sale, para poder revisar el motivo.
       nombre ni por IP (ver `docs/infra-docker/APP_SERVICES_HARDENING.md`). *(Fase 4)*
 - [ ] `challenges/e2e/labs.sh`, `shared.sh`, `flags.sh` (desde bash; `shared.sh`/`flags.sh` sin
       exportar `MSYS_NO_PATHCONV`). *(Fases 0–3)*
+- [ ] Campaña completa: `scripts/infra-tests/run-all.sh` (≈45 min). La prueba de carga arranca
+      hasta 40 labs: ejecutarla **antes** de abrir la plataforma a usuarios, o saltarla con
+      `SKIP=LOAD`. `inf-checks.sh` debe dar 0 FAIL con el override del servidor (en local da 3,
+      hallazgo F2 de `TEST_REPORT.md`). *(Fase 6)*
+- [ ] Desde un lab, el gateway debe dar *timeout* en todos los puertos (SEC-09) una vez aplicada
+      la regla de firewall del punto 3. *(Fase 6)*
+- [ ] Pre-construir las imágenes de los retos antes de abrir la plataforma (arrancar cada reto una
+      vez, p. ej. con `triage-labs.sh`): `StartLab` construye la imagen con un único candado, y
+      un primer arranque en frío haría esperar a todos los usuarios que inicien un reto a la vez.
+      *(Fase 6)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
       (ver `HARDENING_MATRIX.md`). *(Fase 2)*

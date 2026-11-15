@@ -3,7 +3,9 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs
 import html as htmlmod, json, time
 
-FLAG = "CTF{st0r3d_xss_c00ki3_th3ft}"
+import os
+# Per-instance flag from the platform (CTF_FLAG); the original value is only a fallback.
+FLAG = os.environ.get("CTF_FLAG") or "CTF{st0r3d_xss_c00ki3_th3ft}"
 MESSAGES = []
 ADMIN_COOKIE = "session=ADMIN_TOKEN_" + FLAG
 

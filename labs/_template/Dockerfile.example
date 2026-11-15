@@ -1,0 +1,39 @@
+# Example of a container lab with a per-instance flag. Named Dockerfile.example (not
+# Dockerfile) so the lab scanner ignores this directory. Copy ctf-init.sh next to your
+# Dockerfile: each lab directory is its own build context.
+#
+# Base image: must be on the review-worker allowlist (review-worker/src/allowed-images.json).
+FROM python:3.11-slim-bookworm
+
+# ctf.flag_hash: SHA-256 of ctf.flag_base; still required (it registers the lab's points).
+# ctf.flag_base: makes the lab dynamic; every container gets CTF{example_flag_<16 hex chars>}
+#                and the static flag is no longer accepted.
+# Hardening (optional, defaults shown): ctf.security_profile standard|strict; ctf.caps
+# (allowlisted extra capabilities); ctf.no_new_privileges; ctf.tmpfs (runtime write paths
+# under a read-only root fs).
+LABEL ctf.name="Example lab" \
+      ctf.slug="example-lab" \
+      ctf.difficulty="easy" \
+      ctf.category="web" \
+      ctf.points="100" \
+      ctf.ports="80" \
+      ctf.flag_hash="<sha256 of CTF{example_flag}>" \
+      ctf.flag_base="CTF{example_flag}" \
+      ctf.security_profile="standard"
+
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
+WORKDIR /app
+COPY --chown=ctfplayer:ctfplayer app.py .
+
+# Per-instance flag: ctf-init.sh writes $CTF_FLAG to /run/ctf/flag (a tmpfs the backend mounts);
+# the lab reads /flag.txt as always. chmod in a RUN step: the backend builds with the classic
+# builder, which does not support COPY --chmod.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
+# 600 for a flag only root may read (the entrypoint must then run as root).
+ENV CTF_FLAG_MODE=444
+
+USER ctfplayer
+EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
+CMD ["python", "app.py"]

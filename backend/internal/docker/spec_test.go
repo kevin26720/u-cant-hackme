@@ -2,6 +2,7 @@ package docker
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/docker/go-connections/nat"
@@ -165,5 +166,26 @@ func TestBuildSpecPorts(t *testing.T) {
 		if b := hc.PortBindings[p]; len(b) != 1 || b[0].HostPort != "0" {
 			t.Errorf("port %s binding = %v", p, b)
 		}
+	}
+}
+
+func TestBuildSpecFlagTmpfsAndEnv(t *testing.T) {
+	for _, profile := range []string{ProfileStandard, ProfileStrict} {
+		cfg, hc, _, err := buildSpec(CreateContainerOptions{Image: "i", Profile: profile, FlagTmpfs: true, Env: []string{"CTF_FLAG=CTF{x_1}"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts := hc.Tmpfs[FlagDir]
+		for _, want := range []string{"mode=1777", "noexec", "nosuid", "size=1m"} {
+			if !strings.Contains(opts, want) {
+				t.Errorf("%s: flag tmpfs options %q missing %s", profile, opts, want)
+			}
+		}
+		if !slices.Equal(cfg.Env, []string{"CTF_FLAG=CTF{x_1}"}) {
+			t.Errorf("env = %v", cfg.Env)
+		}
+	}
+	if _, hc, _, _ := buildSpec(CreateContainerOptions{Image: "i"}); hc.Tmpfs[FlagDir] != "" {
+		t.Error("no flag tmpfs for static labs")
 	}
 }

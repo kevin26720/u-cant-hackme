@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 )
@@ -21,6 +22,7 @@ type emptyShared struct {
 	containerID string
 	networkID   string
 	ip          string
+	flagHash    string // flag of this container (dynamic templates), handed to the next user who joins
 	ramBytes    int64
 	cpu         float64
 	since       time.Time
@@ -31,6 +33,9 @@ type labRuntime struct {
 	containerID string
 	networkID   string
 	ip          string
+	// flagHash is the SHA-256 of the container's flag for dynamic templates ("" for static ones).
+	// Every lease on the container stores it, so each of its users can submit that flag.
+	flagHash string
 }
 
 // StartLab starts a lab for userID. Dedicated labs get their own network and
@@ -91,6 +96,25 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 	if err := validateProfile(prof.profile, prof.caps, prof.tmpfs); err != nil {
 		slog.Error("lab template has an invalid security profile", "template", tpl.ID, "err", err)
 		return nil, httpx.BadRequest("El reto tiene una configuración de seguridad no válida; avisa a un administrador.")
+	}
+
+	// Dynamic flag: a new one for every container (a shared container's users share it). Only its
+	// hash is kept; the flag itself goes to the container in CTF_FLAG and the lab's entrypoint
+	// (ctf-init.sh) writes it to FlagDir. Generated before anything is created, so a bad
+	// template leaves nothing behind.
+	var env []string
+	flagHash := ""
+	if tpl.FlagMode == flags.ModeDynamic {
+		if tpl.FlagBase == nil || *tpl.FlagBase == "" {
+			slog.Error("dynamic lab template has no flag base", "template", tpl.ID)
+			return nil, httpx.BadRequest("El reto no tiene una flag configurada; avisa a un administrador.")
+		}
+		flag, err := flags.Generate(*tpl.FlagBase)
+		if err != nil {
+			return nil, err
+		}
+		env = []string{"CTF_FLAG=" + flag}
+		flagHash = flags.Hash(flag)
 	}
 
 	// A new container must fit in the capacity budget (see capacity.go).
@@ -154,6 +178,8 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		ExtraCaps:                prof.caps,
 		AllowPrivilegeEscalation: prof.allowEscalation,
 		EphemeralVolumes:         prof.tmpfs,
+		Env:                      env,
+		FlagTmpfs:                flagHash != "",
 	})
 	if err != nil {
 		s.vpn.DisconnectNetwork(bctx, networkID)
@@ -165,7 +191,7 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 	// container above already exists and must still be recorded (and later
 	// expired) instead of being orphaned.
 	return s.insertLease(bctx, userID, tpl.ID, tpl.MaxTimeMinutes, labRuntime{
-		containerID: created.ContainerID, networkID: networkID, ip: created.IPAddress,
+		containerID: created.ContainerID, networkID: networkID, ip: created.IPAddress, flagHash: flagHash,
 	})
 }
 
@@ -222,10 +248,14 @@ func (s *Service) labsPath() string {
 // insertLease records userID's use of rt and opens their VPN path to it.
 func (s *Service) insertLease(ctx context.Context, userID, templateID string, maxMinutes int, rt labRuntime) (*models.LabInstance, error) {
 	var inst models.LabInstance
+	var flagHash *string
+	if rt.flagHash != "" {
+		flagHash = &rt.flagHash
+	}
 	err := s.db.GetContext(ctx, &inst, `INSERT INTO lab_instances
-		(user_id, template_id, container_id, network_id, vpn_ip, expires_at, status)
-		VALUES ($1,$2,$3,$4,$5,$6,'running') RETURNING *`,
-		userID, templateID, rt.containerID, rt.networkID, rt.ip, ExpiryFor(time.Now(), maxMinutes))
+		(user_id, template_id, container_id, network_id, vpn_ip, expires_at, status, flag_hash)
+		VALUES ($1,$2,$3,$4,$5,$6,'running',$7) RETURNING *`,
+		userID, templateID, rt.containerID, rt.networkID, rt.ip, ExpiryFor(time.Now(), maxMinutes), flagHash)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +273,7 @@ func (s *Service) findSharedRuntime(ctx context.Context, templateID string) (lab
 	s.mu.Unlock()
 	if e != nil {
 		if s.docker.IsRunning(ctx, e.containerID) {
-			return labRuntime{containerID: e.containerID, networkID: e.networkID, ip: e.ip}, true
+			return labRuntime{containerID: e.containerID, networkID: e.networkID, ip: e.ip, flagHash: e.flagHash}, true
 		}
 		s.teardown(ctx, e.containerID, e.networkID)
 	}
@@ -252,15 +282,17 @@ func (s *Service) findSharedRuntime(ctx context.Context, templateID string) (lab
 		ContainerID string `db:"container_id"`
 		NetworkID   string `db:"network_id"`
 		IP          string `db:"vpn_ip"`
+		FlagHash    string `db:"flag_hash"`
 	}
-	err := s.db.GetContext(ctx, &row, `SELECT container_id, COALESCE(network_id,'') AS network_id, COALESCE(vpn_ip,'') AS vpn_ip
+	err := s.db.GetContext(ctx, &row, `SELECT container_id, COALESCE(network_id,'') AS network_id, COALESCE(vpn_ip,'') AS vpn_ip,
+		COALESCE(flag_hash,'') AS flag_hash
 		FROM lab_instances WHERE template_id = $1 AND status = 'running' AND container_id IS NOT NULL
 		ORDER BY started_at LIMIT 1`, templateID)
 	if err != nil {
 		return labRuntime{}, false
 	}
 	if s.docker.IsRunning(ctx, row.ContainerID) {
-		return labRuntime{containerID: row.ContainerID, networkID: row.NetworkID, ip: row.IP}, true
+		return labRuntime{containerID: row.ContainerID, networkID: row.NetworkID, ip: row.IP, flagHash: row.FlagHash}, true
 	}
 	// The shared container died under its users: expire their leases and clean up.
 	slog.Warn("shared lab container is not running; recreating", "template", templateID, "container", row.ContainerID)
@@ -316,7 +348,7 @@ func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status 
 	if err == nil && t.Shared {
 		s.mu.Lock()
 		s.emptyShared[inst.TemplateID] = &emptyShared{
-			containerID: containerID, networkID: networkID, ip: deref(inst.VpnIP),
+			containerID: containerID, networkID: networkID, ip: deref(inst.VpnIP), flagHash: deref(inst.FlagHash),
 			ramBytes: docker.ParseMemory(t.Memory), cpu: t.CPU, since: time.Now(),
 		}
 		s.mu.Unlock()

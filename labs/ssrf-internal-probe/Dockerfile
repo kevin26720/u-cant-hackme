@@ -15,7 +15,8 @@ LABEL ctf.name="SSRF: sondeo interno" \
       ctf.memory="512m" \
       ctf.hints="La petición la realiza el servidor, no tu navegador. Piensa en qué direcciones puede alcanzar internamente.|Prueba a usar http://127.0.0.1:3001/ como URL. El puerto 3001 no está expuesto al exterior.|El servicio interno simulado responde con el contenido de /flag.txt cuando recibe una petición GET a la raíz." \
       ctf.cve_refs="CWE-918" \
-      ctf.stack="nestjs"
+      ctf.stack="nestjs" \
+      ctf.flag_base="CTF{ssrf_al_servicio_interno_3001}"
 
 WORKDIR /app
 
@@ -25,12 +26,14 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-# Flag leída por el servicio interno (127.0.0.1:3001). Legible por el usuario
-# node (444) pero propiedad de root; solo se alcanza explotando el SSRF.
-RUN echo "CTF{ssrf_al_servicio_interno_3001}" > /flag.txt && chmod 444 /flag.txt
+# Flag leída por el servicio interno (127.0.0.1:3001); solo se alcanza explotando el SSRF.
+# Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 USER node
 
 EXPOSE 80
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["node", "dist/main.js"]

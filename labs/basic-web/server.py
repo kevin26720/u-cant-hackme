@@ -2,7 +2,9 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import html
 
-FLAG = "CTF{w3lcome_to_cibersistema}"
+import os
+# Per-instance flag from the platform (CTF_FLAG); the original value is only a fallback.
+FLAG = os.environ.get("CTF_FLAG") or "CTF{w3lcome_to_cibersistema}"
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):

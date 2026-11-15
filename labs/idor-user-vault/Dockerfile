@@ -14,7 +14,8 @@ LABEL ctf.name="Web: Insecure Direct Object Reference (IDOR)" \
       ctf.cpu="0.5" \
       ctf.memory="128m" \
       ctf.hints="El API devuelve las notas segun el parametro user_id sin verificar autorizacion|Explora el endpoint /api/users para descubrir los IDs de otros usuarios|Cambia el valor de user_id en /api/notes?user_id=1 para acceder a las notas del administrador" \
-      ctf.cve_refs="CWE-639,CWE-284"
+      ctf.cve_refs="CWE-639,CWE-284" \
+      ctf.flag_base="CTF{1d0r_br0k3n_4cc3ss_c0ntr0l_2026}"
 
 RUN useradd -m -u 1000 -s /bin/bash ctfplayer
 
@@ -22,13 +23,14 @@ WORKDIR /app
 
 COPY --chown=ctfplayer:ctfplayer app.py .
 
-ARG FLAG_VALUE="CTF{1d0r_br0k3n_4cc3ss_c0ntr0l_2026}"
-RUN echo "${FLAG_VALUE}" > /flag.txt \
-    && chmod 444 /flag.txt \
-    && chown root:ctfplayer /flag.txt
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag (444)
+# and removes it from the environment, so app.py reads it from /flag.txt.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 USER ctfplayer
 
 EXPOSE 80
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

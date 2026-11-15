@@ -31,6 +31,9 @@ type meta struct {
 	profile         string
 	caps, tmpfs     []string
 	noNewPrivileges bool
+	// ctf.flag_base: the lab gets a new flag (this base + a random suffix) per container
+	flagMode string
+	flagBase *string
 }
 
 type Service struct {
@@ -97,6 +100,12 @@ func parseDockerfile(path, dir string) *meta {
 		m.hints = strings.Split(v, "|")
 	}
 	parseHardening(m, labels, dir)
+	// ctf.flag_hash stays required (it creates the template's flags row: points, progress), but a
+	// lab with ctf.flag_base is "dynamic": its static flag is no longer accepted (flags.Submit).
+	m.flagMode = "static"
+	if b := strings.TrimSpace(labels["ctf.flag_base"]); b != "" {
+		m.flagMode, m.flagBase = "dynamic", &b
+	}
 	return m
 }
 
@@ -206,21 +215,22 @@ func (s *Service) upsert(ctx context.Context, m *meta) error {
 		err = s.db.GetContext(ctx, &id, `INSERT INTO lab_templates
 			(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
 			 is_active, category, challenge_type, generated_by, os_type, cve_references, hints,
-			 security_profile, extra_caps, no_new_privileges, tmpfs_paths)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
+			 security_profile, extra_caps, no_new_privileges, tmpfs_paths, flag_mode, flag_base)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
 			m.name, m.description, m.slug, m.contextPath, m.difficulty, m.timeLimit, m.cpu, m.memory, m.ports,
 			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
-			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs))
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase)
 	case err == nil:
 		// The hardening columns are owned by the labels (labs.UpdateTemplate refuses to change them
 		// for repo labs). `shared` is not touched: it is an admin decision.
 		_, err = s.db.ExecContext(ctx, `UPDATE lab_templates SET name=$2, description=$3, difficulty=$4, max_time_minutes=$5,
 			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=true, category=$10, challenge_type=$11,
 			generated_by=$12, os_type=$13, cve_references=$14, hints=$15,
-			security_profile=$16, extra_caps=$17, no_new_privileges=$18, tmpfs_paths=$19 WHERE id = $1`,
+			security_profile=$16, extra_caps=$17, no_new_privileges=$18, tmpfs_paths=$19,
+			flag_mode=$20, flag_base=$21 WHERE id = $1`,
 			id, m.name, m.description, m.difficulty, m.timeLimit, m.cpu, m.memory, m.contextPath, m.ports,
 			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
-			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs))
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase)
 	}
 	if err != nil {
 		return err

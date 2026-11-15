@@ -10,7 +10,8 @@ LABEL ctf.name="JWT Bypass: Algorithm Confusion" \
       ctf.ports="80" \
       ctf.time_limit="120" \
       ctf.cpu="0.5" \
-      ctf.memory="128m"
+      ctf.memory="128m" \
+      ctf.flag_base="CTF{jwt_4lg0_c0nfus10n_byp4ss}"
 
 RUN apt-get update \
       && apt-get install -y --no-install-recommends curl iproute2 net-tools procps \

@@ -4,7 +4,9 @@ from urllib.parse import parse_qs
 import jwt, json, html, base64, time
 
 SECRET = "super_secret_key_2024"
-FLAG = "CTF{jwt_4lg0_c0nfus10n_byp4ss}"
+import os
+# Per-instance flag from the platform (CTF_FLAG); the original value is only a fallback.
+FLAG = os.environ.get("CTF_FLAG") or "CTF{jwt_4lg0_c0nfus10n_byp4ss}"
 
 USERS_DB = {
     "guest": {"password": "guest", "role": "user"},

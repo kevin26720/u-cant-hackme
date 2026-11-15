@@ -35,11 +35,20 @@ for TID in $IDS; do
   sleep 3; err=""
   CODE=$(docker exec e2e-vpn sh -c "wget -S -qO /dev/null -T 8 http://$IP:${PORT:-80}/ 2>&1 | head -1" | tr -d '\r')
   echo "$CODE" | grep -q "HTTP/1" || err="sin respuesta HTTP por VPN ($IP:${PORT:-80})"
-  FLAG=$(docker exec "$CID" sh -c 'cat /flag.txt 2>/dev/null || cat /app/flag.txt 2>/dev/null' | tr -d '\r\n')
-  if [ -z "$FLAG" ]; then err="$err; flag no encontrada en /flag.txt"; else
+  # Flag del contenedor: /run/ctf/flag (retos con ctf-init.sh), CTF_FLAG del proceso (retos que la leen
+  # del entorno) o /flag.txt. En un reto dinámico debe coincidir con el hash de ESTA instancia; en uno
+  # estático, con el registrado en flags.
+  FLAG=$(docker exec "$CID" sh -c 'cat /run/ctf/flag 2>/dev/null || tr "\0" "\n" < /proc/1/environ 2>/dev/null | sed -n "s/^CTF_FLAG=//p" | grep . || cat /flag.txt 2>/dev/null || cat /app/flag.txt 2>/dev/null' | tr -d '\r\n')
+  MODE=$($PG -c "select flag_mode from lab_templates where id='$TID'")
+  if [ -z "$FLAG" ]; then err="$err; flag no encontrada (/run/ctf/flag, CTF_FLAG, /flag.txt)"; else
     HASH=$(printf '%s' "$FLAG" | sha256sum | cut -d' ' -f1)
-    OK=$($PG -c "select count(*) from flags where template_id='$TID' and flag_hash='$HASH'")
-    [ "$OK" = "1" ] || err="$err; flag del contenedor no coincide con la registrada"; fi
+    if [ "$MODE" = dynamic ]; then
+      OK=$($PG -c "select count(*) from lab_instances where id='$IID' and flag_hash='$HASH'")
+      [ "$OK" = "1" ] || err="$err; flag del contenedor no coincide con la de la instancia"
+    else
+      OK=$($PG -c "select count(*) from flags where template_id='$TID' and flag_hash='$HASH'")
+      [ "$OK" = "1" ] || err="$err; flag del contenedor no coincide con la registrada"
+    fi; fi
   curl -s -X POST $API/labs/stop/$IID -H "$H" >/dev/null; sleep 2
   if [ -z "$err" ]; then echo "ok   $NAME"; pass=$((pass+1)); else echo "FAIL $NAME ->$err"; fail=$((fail+1)); fi
 done

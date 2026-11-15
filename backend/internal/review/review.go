@@ -193,6 +193,12 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 			return err
 		}
 		in.DockerImage, in.DockerContext, in.DeliveryMode = contextName, &contextName, "container"
+		// A container challenge that reads CTF_FLAG gets a new flag per container (the submitted
+		// flag + a random suffix). One that does not keeps the submitted flag for everybody: making
+		// it dynamic would leave the container without the flag users are asked for.
+		if readsCTFFlag(files) {
+			in.FlagMode, in.FlagBase = flags.ModeDynamic, &req.Flag
+		}
 	}
 	tpl, err := s.labs.CreateTemplate(ctx, in)
 	if err != nil {
@@ -205,6 +211,17 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 		"message": "Reto aprobado y publicado para los usuarios", "verdict": v.Verdict, "score": v.Score,
 		"findings": findings, "template_id": tpl.ID})
 	return nil
+}
+
+// readsCTFFlag reports whether any uploaded file mentions the CTF_FLAG variable (Dockerfile,
+// entrypoint or source), i.e. the challenge was written to receive a per-container flag.
+func readsCTFFlag(files []File) bool {
+	for _, f := range files {
+		if bytes.Contains(f.Data, []byte("CTF_FLAG")) {
+			return true
+		}
+	}
+	return false
 }
 
 var allowedUpdate = map[string]bool{"status": true, "stage": true, "progress": true, "message": true, "error": true,

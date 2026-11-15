@@ -86,7 +86,16 @@ type CreateContainerOptions struct {
 	ExtraCaps []string
 	// AllowPrivilegeEscalation removes no-new-privileges (only for SUID-escalation labs).
 	AllowPrivilegeEscalation bool
+	// Env is passed to the container ("KEY=value"), e.g. CTF_FLAG for per-instance flags.
+	Env []string
+	// FlagTmpfs mounts a small tmpfs at FlagDir where the lab's entrypoint (ctf-init.sh) writes
+	// the per-instance flag. It works under both profiles (also with a read-only root fs).
+	FlagTmpfs bool
 }
+
+// FlagDir is where per-instance flags live inside a lab container. The lab's flag path
+// (/flag.txt, /root/flag.txt, ...) is a symlink to FlagDir/flag, created at image build time.
+const FlagDir = "/run/ctf"
 
 type CreatedContainer struct {
 	ContainerID string
@@ -220,13 +229,18 @@ func buildSpec(o CreateContainerOptions) (cfg *container.Config, hostCfg *contai
 		tmpfs["/run"] = "rw,noexec,nosuid,size=16m"
 		tmpfs["/var/tmp"] = "rw,noexec,nosuid,size=16m"
 	}
+	if o.FlagTmpfs {
+		// mode=1777: the entrypoint runs as the image's USER (root, node, ctfplayer...) and must be able
+		// to create the flag file; it then sets the file's own mode (444, or 600 for root-only flags).
+		tmpfs[FlagDir] = "rw,noexec,nosuid,nodev,size=1m,mode=1777"
+	}
 	if o.ExposeToHost {
 		hostCfg.PortBindings = bindings
 	}
 	if len(tmpfs) > 0 {
 		hostCfg.Tmpfs = tmpfs
 	}
-	cfg = &container.Config{Image: o.Image, Labels: o.Labels}
+	cfg = &container.Config{Image: o.Image, Labels: o.Labels, Env: o.Env}
 	if o.ExposeToHost {
 		cfg.ExposedPorts = exposed
 	}

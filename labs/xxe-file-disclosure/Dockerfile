@@ -15,9 +15,12 @@ LABEL ctf.name="XXE: lectura de archivos" \
       ctf.memory="256m" \
       ctf.hints="El servicio procesa XML recibido; analiza si permite DTD y entidades externas.|Prueba una entidad SYSTEM apuntando a file:///flag.txt dentro de un DOCTYPE y referencia su valor.|Envía por POST a /import un XML con <!DOCTYPE foo [<!ENTITY xxe SYSTEM 'file:///flag.txt'>]> y usa &xxe; en un elemento." \
       ctf.cve_refs="CWE-611" \
-      ctf.stack="python"
+      ctf.stack="python" \
+      ctf.flag_base="CTF{xx3_l3ctur4_d3_archiv0s_611}"
 
-RUN echo "CTF{xx3_l3ctur4_d3_archiv0s_611}" > /flag.txt && chmod 444 /flag.txt
+# Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /flag.txt
 
 RUN pip install --no-cache-dir lxml==5.2.1
 
@@ -29,4 +32,5 @@ COPY --chown=ctfplayer:ctfplayer app.py /app/app.py
 USER ctfplayer
 EXPOSE 80
 
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

@@ -3,6 +3,7 @@ package flags
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -26,6 +27,31 @@ func Hash(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// Flag modes of a template (lab_templates.flag_mode).
+const (
+	ModeStatic  = "static"  // one flag for everybody: flags.flag_hash
+	ModeDynamic = "dynamic" // a new flag per container: lab_instances.flag_hash
+)
+
+// suffixBytes random bytes (16 hex chars = 64 bits) make a flag unguessable and unique per container.
+const suffixBytes = 8
+
+// Generate returns base with a random suffix inside its braces:
+// "CTF{c0mm4nd_1nj3ct10n_pwn3d}" -> "CTF{c0mm4nd_1nj3ct10n_pwn3d_9f2a61c04be7d310}".
+// A base without a closing brace gets the suffix appended ("base_9f2a...").
+func Generate(base string) (string, error) {
+	b := make([]byte, suffixBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	suffix := "_" + hex.EncodeToString(b)
+	base = strings.TrimSpace(base)
+	if strings.HasSuffix(base, "}") && strings.Contains(base, "{") {
+		return base[:len(base)-1] + suffix + "}", nil
+	}
+	return base + suffix, nil
+}
+
 type Service struct {
 	db       *sqlx.DB
 	bitacora *bitacora.Service
@@ -46,10 +72,9 @@ type SubmitResponse struct {
 func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) (*SubmitResponse, error) {
 	// Any attempt, right or wrong, shows the user is still working on their lab.
 	_, _ = s.db.ExecContext(ctx, `UPDATE lab_instances SET last_activity_at = now() WHERE user_id::text = $1 AND status = 'running'`, userID)
-	var flag models.Flag
-	err := s.db.GetContext(ctx, &flag, `SELECT * FROM flags WHERE template_id::text = $1 AND flag_hash = $2`,
-		req.TemplateID, Hash(req.Flag))
+	flag, err := s.match(ctx, userID, req.TemplateID, Hash(req.Flag))
 	if errors.Is(err, sql.ErrNoRows) {
+		// Same answer for a wrong flag and for somebody else's flag: no oracle.
 		return nil, httpx.BadRequest("Incorrect flag")
 	}
 	if err != nil {
@@ -70,6 +95,29 @@ func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) 
 		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
 	}
 	return &SubmitResponse{Message: "Correct flag!", Points: flag.Points}, nil
+}
+
+// match returns the template's flags row (points, what user_flags points at) when hash is a
+// correct answer for userID, or sql.ErrNoRows.
+//   - static templates: hash must be the template's registered flag hash (as before);
+//   - dynamic templates: hash must be the flag of a container this user had a lease on, for this
+//     template. The registered (static) hash is NOT accepted: it is public in the lab's sources.
+//     Another user's flag never matches, so flags cannot be passed around.
+func (s *Service) match(ctx context.Context, userID, templateID, hash string) (*models.Flag, error) {
+	var mode string
+	if err := s.db.GetContext(ctx, &mode, `SELECT flag_mode FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
+		return nil, err
+	}
+	var flag models.Flag
+	if mode != ModeDynamic {
+		err := s.db.GetContext(ctx, &flag, `SELECT * FROM flags WHERE template_id::text = $1 AND flag_hash = $2`, templateID, hash)
+		return &flag, err
+	}
+	err := s.db.GetContext(ctx, &flag, `SELECT f.* FROM flags f WHERE f.template_id::text = $1
+		AND EXISTS (SELECT 1 FROM lab_instances i WHERE i.template_id = f.template_id
+			AND i.user_id::text = $2 AND i.flag_hash = $3)
+		ORDER BY f.id LIMIT 1`, templateID, userID, hash)
+	return &flag, err
 }
 
 type Submission struct {

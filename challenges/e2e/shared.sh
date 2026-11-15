@@ -58,6 +58,11 @@ IPA=$(echo "$RA" | sed -nE 's/.*"vpn_ip":"([^"]+)".*/\1/p'); IPB=$(echo "$RB" | 
 check "A y B iniciaron (hay dos leases)" test -n "$IIDA" -a -n "$IIDB" -a "$IIDA" != "$IIDB"
 check "A y B usan el MISMO contenedor" test -n "$CA" -a "$CA" = "$CB"
 check "A y B usan la misma IP" test -n "$IPA" -a "$IPA" = "$IPB"
+if [ "$($PG -c "select flag_mode from lab_templates where id='$TID'")" = dynamic ]; then
+  FH=$($PG -c "select string_agg(distinct coalesce(flag_hash,'NULL'), ',') from lab_instances where id in ('$IIDA','$IIDB')")
+  CF=$(docker exec "$CA" sh -c 'cat /run/ctf/flag 2>/dev/null || tr "\0" "\n" < /proc/1/environ | sed -n "s/^CTF_FLAG=//p"' | tr -d '\r\n')
+  check "A y B comparten la flag del contenedor (mismo hash en ambos leases)" test -n "$CF" -a "$FH" = "$(printf '%s' "$CF" | sha256sum | cut -d' ' -f1)"
+fi
 check "solo hay un contenedor compartido corriendo" test "$(docker ps -q --filter label=ctf.shared=true --filter label=ctf.template=$TID | wc -l)" -eq 1
 sleep 6   # la ACL se sincroniza cada 5 s
 ACL=$(for n in 1 2 3; do docker exec cibersistema-openvpn-node$n iptables -S LAB_ACL 2>/dev/null; done)

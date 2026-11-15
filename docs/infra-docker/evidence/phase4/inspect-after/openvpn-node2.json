@@ -1,0 +1,302 @@
+[
+    {
+        "Id": "de99c8c3313bd1a32b5e38ebbac1b40a4b5a66a41e5aedc8905e284c3f31f298",
+        "Created": "2026-11-15T00:42:08.284328549Z",
+        "Path": "/usr/local/bin/entrypoint.sh",
+        "Args": [
+            "/etc/openvpn/openvpn.conf"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 10234,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T00:42:09.996551727Z",
+            "FinishedAt": "0001-01-01T00:00:00Z",
+            "Health": {
+                "Status": "healthy",
+                "FailingStreak": 0,
+                "Log": [
+                    {
+                        "Start": "2026-11-15T00:42:15.123830811Z",
+                        "End": "2026-11-15T00:42:15.161276137Z",
+                        "ExitCode": 0,
+                        "Output": "1\n"
+                    },
+                    {
+                        "Start": "2026-11-15T00:42:45.160436244Z",
+                        "End": "2026-11-15T00:42:45.201415675Z",
+                        "ExitCode": 0,
+                        "Output": "1\n"
+                    },
+                    {
+                        "Start": "2026-11-15T00:43:15.199675945Z",
+                        "End": "2026-11-15T00:43:15.25767015Z",
+                        "ExitCode": 0,
+                        "Output": "1\n"
+                    },
+                    {
+                        "Start": "2026-11-15T00:43:45.257141145Z",
+                        "End": "2026-11-15T00:43:45.299012506Z",
+                        "ExitCode": 0,
+                        "Output": "1\n"
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:5244e353a008e093fc94b7b22339451e0541f21fbc40f9813a60dca4e2acec60",
+        "ResolvConfPath": "/var/lib/docker/containers/de99c8c3313bd1a32b5e38ebbac1b40a4b5a66a41e5aedc8905e284c3f31f298/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/de99c8c3313bd1a32b5e38ebbac1b40a4b5a66a41e5aedc8905e284c3f31f298/hostname",
+        "HostsPath": "/var/lib/docker/containers/de99c8c3313bd1a32b5e38ebbac1b40a4b5a66a41e5aedc8905e284c3f31f298/hosts",
+        "LogPath": "",
+        "Name": "/cibersistema-openvpn-node2",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\openvpn-cluster\\config\\server-node2.conf:/etc/openvpn/openvpn.conf:ro",
+                "zzzizzztemazziberzeguridad_shared_pki:/etc/openvpn/pki:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_ADMIN",
+                "CAP_SETGID",
+                "CAP_SETUID"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "",
+                "/tmp": "",
+                "/var/log/openvpn": ""
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 268435456,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [
+                {
+                    "PathOnHost": "/dev/net/tun",
+                    "PathInContainer": "/dev/net/tun",
+                    "CgroupPermissions": "rwm"
+                }
+            ],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 536870912,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\openvpn-cluster\\config\\server-node2.conf",
+                "Destination": "/etc/openvpn/openvpn.conf",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "volume",
+                "Name": "zzzizzztemazziberzeguridad_shared_pki",
+                "Source": "/var/lib/docker/volumes/zzzizzztemazziberzeguridad_shared_pki/_data",
+                "Destination": "/etc/openvpn/pki",
+                "Driver": "local",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "de99c8c3313b",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "1194/tcp": {},
+                "1194/udp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": [
+                "/etc/openvpn/openvpn.conf"
+            ],
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "pgrep openvpn || exit 1"
+                ],
+                "Interval": 30000000000,
+                "Timeout": 5000000000,
+                "StartPeriod": 10000000000,
+                "Retries": 3
+            },
+            "Image": "openvpn-hardened:latest",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/usr/local/bin/entrypoint.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "eaf0ebf9d87901085ccc834efa7fbbee01a6f55ea8bd54f5158f8005a3059a61",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "pki-init:service_completed_successfully:false",
+                "com.docker.compose.image": "sha256:9f2c2df54ad34b291cf1046fa8fa3936561ba27b31e0aa50ae13f3d6c0ab2538",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "openvpn-node2",
+                "com.docker.compose.version": "5.6.0",
+                "description": "Hardened OpenVPN image supporting active-active configurations and DCO",
+                "maintainer": "DevSecOps Team"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "1e56253bfa281b9b8529281390fc374e61e307a825b248a3a431abceaa4af50a",
+            "SandboxKey": "/var/run/docker/netns/1e56253bfa28",
+            "Ports": {
+                "1194/tcp": null,
+                "1194/udp": null
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "cibersistema-openvpn-node2",
+                        "openvpn-node2"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "37895964d34add2d9cd929c1cb4b2a44a4e100186a53af11624ed9424cdc6175",
+                    "EndpointID": "9483068850c0f4e558b9d5f1289c8a12a0ad30f53577561d6808bfb35779b0b7",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.3",
+                    "MacAddress": "52:cd:de:bd:83:16",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "cibersistema-openvpn-node2",
+                        "openvpn-node2",
+                        "de99c8c3313b"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:9f2c2df54ad34b291cf1046fa8fa3936561ba27b31e0aa50ae13f3d6c0ab2538",
+            "size": 1425,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

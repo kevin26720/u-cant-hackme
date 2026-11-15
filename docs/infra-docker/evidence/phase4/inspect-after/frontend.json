@@ -1,0 +1,247 @@
+[
+    {
+        "Id": "6ea34b171b13ac7072590e8ef3bad7fd9c4b5d682d78051eb9614a0c12c089b7",
+        "Created": "2026-11-15T00:42:08.709711391Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "node",
+            "server.js"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 11035,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T00:42:23.421641832Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:2e41df9305ce95c5456ddab39d99277af0e3365313b3a068150f15d6c7f28b99",
+        "ResolvConfPath": "/var/lib/docker/containers/6ea34b171b13ac7072590e8ef3bad7fd9c4b5d682d78051eb9614a0c12c089b7/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/6ea34b171b13ac7072590e8ef3bad7fd9c4b5d682d78051eb9614a0c12c089b7/hostname",
+        "HostsPath": "/var/lib/docker/containers/6ea34b171b13ac7072590e8ef3bad7fd9c4b5d682d78051eb9614a0c12c089b7/hosts",
+        "LogPath": "",
+        "Name": "/zzzizzztemazziberzeguridad-frontend-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {
+                "3000/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "3000"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/app/.next/cache": "mode=1777",
+                "/tmp": ""
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 536870912,
+            "NanoCpus": 1000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 536870912,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "6ea34b171b13",
+            "Domainname": "",
+            "User": "node",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "3000/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "NEXT_PUBLIC_API_URL=<redacted>",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=20.20.2",
+                "YARN_VERSION=1.22.22",
+                "PORT=3000"
+            ],
+            "Cmd": [
+                "node",
+                "server.js"
+            ],
+            "Image": "zzzizzztemazziberzeguridad-frontend",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "32ad7323a9a9a01a5eb96c5583957fea6bb4276eb0bb0d5bc2b0f53cfc7233b0",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "backend:service_started:false",
+                "com.docker.compose.image": "sha256:e9b323d9f6317618e0812f8b8c4ae855b7b522332b7ed710a88926b63a1d93d4",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "frontend",
+                "com.docker.compose.version": "5.6.0"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "ab9fb0df65af93fdbb847a065ab1ecefa0a313b7eef2bda3bbe1e121b5cfa159",
+            "SandboxKey": "/var/run/docker/netns/ab9fb0df65af",
+            "Ports": {
+                "3000/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "3000"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "3000"
+                    }
+                ]
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "zzzizzztemazziberzeguridad-frontend-1",
+                        "frontend"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "37895964d34add2d9cd929c1cb4b2a44a4e100186a53af11624ed9424cdc6175",
+                    "EndpointID": "951f9cc10d7802acb20c3e3f3c3fb00445f481bf5ee19a8d397d6a138127b2e2",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.9",
+                    "MacAddress": "ae:5d:37:a0:b3:f1",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "zzzizzztemazziberzeguridad-frontend-1",
+                        "frontend",
+                        "6ea34b171b13"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:e9b323d9f6317618e0812f8b8c4ae855b7b522332b7ed710a88926b63a1d93d4",
+            "size": 1819,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

@@ -1,0 +1,3 @@
+uchm-logto  | index    error Error: EROFS: read-only file system, copyfile '/etc/logto/packages/schemas/alterations-js/1.0.0-1677208902-update-admin-console-config.js' -> '/etc/logto/packages/cli/alteration-scripts/1.0.0-1677208902-update-admin-console-config.js'
+uchm-logto  |     at async copyFile (node:internal/fs/promises:621:10)
+uchm-logto  |     at async _copyFile (node:internal/fs/cp/cp:260:3)

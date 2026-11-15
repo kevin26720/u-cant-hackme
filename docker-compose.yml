@@ -1,6 +1,8 @@
 services:
   minio:
-    image: cgr.dev/chainguard/minio:latest
+    # Pinned by digest (was :latest, which drifted to a nonroot build under an existing volume).
+    # To update: pull the new image, test it, replace the digest.
+    image: cgr.dev/chainguard/minio@sha256:2136d593beacf4461187035eca949fe49abd589d5079735025c711ca58fee0c8
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ctf_minio}
@@ -16,7 +18,22 @@ services:
       - '127.0.0.1:9020:9000'
       - '127.0.0.1:9021:9001'
     networks:
-      - app_network
+      - data_network
+    # Runs as nonroot (uid 65532); all data on its volume.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+          pids: 256
+    memswap_limit: 512M
     restart: unless-stopped
 
   postgres:
@@ -30,7 +47,32 @@ services:
     ports:
       - '127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432'
     networks:
-      - app_network
+      - data_network
+    # The entrypoint chowns the data directory and drops to the 'postgres' user (gosu/su-exec):
+    # it needs these five capabilities and nothing else.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql   # unix socket + lock file
+      - /tmp
+    # Postgres sizes shared memory from /dev/shm (64 MiB by default).
+    shm_size: 128m
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+          pids: 256   # one process per connection
+    memswap_limit: 1G
     restart: unless-stopped
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ctf_user} -d ${POSTGRES_DB:-ctf_platform}']
@@ -53,7 +95,28 @@ services:
       - '127.0.0.1:5673:5672'
       - '127.0.0.1:15673:15672'
     networks:
-      - app_network
+      - data_network
+    # Same as postgres: the entrypoint fixes ownership and drops to the 'rabbitmq' user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 512   # Erlang VM threads (108 measured under load)
+    memswap_limit: 512M
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
@@ -73,12 +136,31 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+    # data_network for RabbitMQ; app_network only for outbound HTTPS to the DeepSeek API
+    # (data_network becomes internal on the server).
     networks:
+      - data_network
       - app_network
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node/.npm   # `npm start` writes its cache/logs here
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+          pids: 128
+    memswap_limit: 256M
     restart: unless-stopped
 
   dockerproxy:
-    image: tecnativa/docker-socket-proxy
+    # Pinned by digest (was untagged, i.e. latest).
+    image: tecnativa/docker-socket-proxy@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
@@ -90,8 +172,26 @@ services:
       - VOLUMES=0
       - AUTH=0
       - POST=1
+    # Only the backend may reach the Docker API: own internal network, nothing else on it.
+    # The API permissions above stay: the backend builds/runs labs and runs iptables-restore
+    # inside the VPN nodes (EXEC).
     networks:
-      - app_network
+      - docker_control
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp      # the entrypoint renders /tmp/haproxy.cfg
+      - /run      # haproxy pidfile
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+          pids: 128
+    memswap_limit: 128M
     restart: unless-stopped
 
   backend:
@@ -170,6 +270,24 @@ services:
         condition: service_completed_successfully
     networks:
       - app_network
+      - data_network
+      - docker_control
+    # Stays root: it writes the easy-rsa PKI (shared_pki volume, root-owned) and lab folders under
+    # /labs. As the owner of those files it needs no capability; everything else is dropped.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp      # easy-rsa temporary files
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 256
+    memswap_limit: 512M
     restart: unless-stopped
 
   frontend:
@@ -182,8 +300,27 @@ services:
       - '3000:3000'
     depends_on:
       - backend
+    # Only app_network: it reaches the backend, never the data services or the Docker API.
     networks:
       - app_network
+    # The image runs as root by default; the Next.js standalone server needs no privilege
+    # (port 3000), so it runs as the image's existing 'node' user.
+    user: node
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:mode=1777   # Next.js image/fetch cache
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 256
+    memswap_limit: 512M
     restart: unless-stopped
 
   # One-shot: creates the CA, server certs, DH, tls-crypt key and CRL inside
@@ -342,7 +479,9 @@ services:
   # tenant setup) — the app's own login/register UI drives Logto's
   # Interaction API directly, so end users never see a Logto-branded page.
   logto:
-    image: ghcr.io/logto-io/logto:latest
+    # Pinned by digest: Logto 1.45.0 (was :latest, which upgraded under the existing database
+    # and required a manual `logto db alteration deploy`).
+    image: ghcr.io/logto-io/logto@sha256:097cd47689546461edb4637fb6eee60b9ab6d3d4c08ebb20bc44a1b1809b82c0
     container_name: uchm-logto
     entrypoint: ['sh', '-c', 'npm run cli db seed -- --swe && npm start']
     ports:
@@ -356,8 +495,24 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # app_network: the backend calls it (OIDC, Management API); data_network: its database.
     networks:
       - app_network
+      - data_network
+    # Not read_only: at start Logto copies its database alteration scripts into its own package
+    # tree (/etc/logto/packages/cli/alteration-scripts), which fails with EROFS on a read-only
+    # root fs (tested; see docs/infra-docker/evidence/phase4). Everything else is applied.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 768M
+          pids: 256
+    memswap_limit: 768M
     restart: unless-stopped
 
 volumes:
@@ -376,3 +531,20 @@ networks:
         # (docker.LabSubnetPrefix en el backend) y el que las VPN enrutan a los usuarios.
         # Con subred automática Docker puede asignar justo 172.20.0.0/16 y ningún reto arranca.
         - subnet: 172.30.0.0/24
+  # Datos (postgres, minio, rabbitmq) solo para quien los usa: el frontend no llega a la base de
+  # datos. No es internal aquí porque publica puertos en 127.0.0.1 para depurar en local;
+  # docker-compose.server.yml la vuelve internal en el servidor.
+  data_network:
+    name: ctf_data_network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+  # API de Docker: solo backend <-> dockerproxy, sin salida a ningún sitio.
+  docker_control:
+    name: ctf_docker_control
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.1.0/24

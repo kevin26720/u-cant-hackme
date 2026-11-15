@@ -1,0 +1,79 @@
+# Checklist: desplegar la plataforma en el servidor
+
+Lista viva de lo que hay que hacer (o comprobar) al levantar la plataforma en el servidor físico
+de la red interna. Se va ampliando en cada fase del trabajo de infraestructura Docker. Cada punto
+indica de dónde sale, para poder revisar el motivo.
+
+## 1. Antes de clonar
+
+- [ ] **Clonar el repositorio en Linux**, no copiar una carpeta sacada en Windows. Con
+      `core.autocrlf=true`, Windows deja scripts y Dockerfiles con CRLF y Linux no los ejecuta
+      (`exec /entrypoint.sh: no such file or directory`, visto en `priv-escalation`). El
+      `.gitattributes` fuerza LF en un clon nuevo. Comprobar: `git ls-files --eol | grep w/crlf`
+      debe salir vacío. *(Fase 0)*
+- [ ] Docker Engine y Docker Compose v2.24 o superior (el override usa `!reset` / `!override`). *(Fase 4)*
+
+## 2. Secretos y `.env`
+
+- [ ] Crear `.env` a partir de `.env.example`. **No reutilizar el `.env` de desarrollo.**
+- [ ] **Cambiar las contraseñas por defecto** de Postgres y RabbitMQ (`ctf_secret`,
+      `ctf_review_local` están en el repositorio). Si se cambia la de RabbitMQ, cambiarla también
+      dentro de `RABBITMQ_URL`. *(Fase 4)*
+- [ ] `MINIO_ROOT_PASSWORD` (8+ caracteres), `ADMIN_PASSWORD`, `DEEPSEEK_API_KEY`.
+- [ ] `VPN_SERVER_URL=tcp://<IP o nombre del servidor en la LAN>:1194` (por defecto apunta a
+      localhost y los clientes no podrían conectar).
+- [ ] `CORS_ORIGINS` / `FRONTEND_URL` con la dirección real del frontend.
+
+## 3. Arranque
+
+- [ ] Levantar **siempre con el override del servidor**:
+
+      docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
+
+  Quita los puertos de Postgres, MinIO, RabbitMQ y la consola de Logto, y vuelve `data_network`
+  `internal`. Sin él, en algunos motores el frontend llega por IP a la base de datos (medido en
+  Docker Desktop). *(Fase 4)*
+- [ ] Firewall del servidor: hacia la LAN solo **3000/tcp** (frontend) y **1194/tcp** (VPN).
+      El backend (4000) y la API de Logto (3001) quedan en 127.0.0.1. *(Fase 4)*
+
+## 4. Logto (una vez por servidor; ver SETUP.md, paso 4)
+
+- [ ] Crear la cuenta de administración de Logto. La consola (3002) no se publica en el servidor:
+      hacerlo con un túnel SSH (`ssh -L 3002:127.0.0.1:3002 servidor`) o levantar una vez sin el
+      override y repetir el arranque del punto 3 al terminar. *(Fase 4)*
+- [ ] Crear la app **Machine-to-machine** y **asignarle el rol "Logto Management API access"**.
+      Sin el rol, todo responde 403 (`auth.forbidden`) aunque el token se obtenga. *(Fase 0)*
+- [ ] Crear el **API resource** (p. ej. `https://api.ctf.local`, sin `/` final; no se puede
+      editar después) y copiarlo a `LOGTO_API_RESOURCE`.
+- [ ] **Reiniciar el backend después** de asignar el rol (`docker compose ... up -d backend`):
+      guarda en caché el token M2M de antes y además crea el admin al arrancar. *(Fase 0)*
+- [ ] `scripts/logto-enable-email-signin.sh` (desde Git Bash / bash).
+
+## 5. Imágenes fijadas y volúmenes
+
+- [ ] MinIO, Logto y docker-socket-proxy están **fijados por digest** en `docker-compose.yml`.
+      Para actualizarlos: descargar la nueva, probarla, sustituir el digest. *(Fase 4)*
+- [ ] Si se migra un **volumen de MinIO** creado con una imagen antigua (root): la imagen actual
+      corre como uid 65532 y no puede escribirlo. Arreglo:
+      `docker run --rm -v <volumen_minio>:/d alpine chown -R 65532:65532 /d`. *(Fase 0)*
+- [ ] Si se cambia la versión de Logto con una base de datos existente:
+      `docker compose run --rm --no-deps --entrypoint sh logto -c "npm run cli db alteration deploy -- latest"`. *(Fase 0)*
+
+## 6. Capacidad
+
+- [ ] Ajustar `PLATFORM_RESERVE_RAM_MB` / `PLATFORM_RESERVE_CPU` al servidor. La suma de los
+      límites de memoria de los servicios es ~4,9 GB (con la VPN); la reserva por defecto (6144 MB)
+      la cubre. *(Fase 4)*
+- [ ] Opcional: `docker/daemon.json` (valores por defecto del daemon). `userns-remap` **no**: choca
+      con el proxy del socket de Docker y con el bind mount de `./labs`. *(Fase 4)*
+
+## 7. Verificación tras el despliegue
+
+- [ ] `scripts/infra-tests/svc-checks.sh` → 20/20. *(Fase 4)*
+- [ ] Desde el contenedor del frontend, Postgres/MinIO/RabbitMQ/dockerproxy no alcanzables ni por
+      nombre ni por IP (ver `docs/infra-docker/APP_SERVICES_HARDENING.md`). *(Fase 4)*
+- [ ] `challenges/e2e/labs.sh`, `shared.sh`, `flags.sh` (desde bash; `shared.sh`/`flags.sh` sin
+      exportar `MSYS_NO_PATHCONV`). *(Fases 0–3)*
+- [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
+      (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
+      (ver `HARDENING_MATRIX.md`). *(Fase 2)*

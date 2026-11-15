@@ -1,0 +1,282 @@
+[
+    {
+        "Id": "1aa40a5a1216ed1d313cab9eadb9a710d748b09fd8cdcc086cfda97ecd91ca83",
+        "Created": "2026-11-15T00:42:08.171617617Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "haproxy",
+            "-f",
+            "/tmp/haproxy.cfg"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 9701,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T00:42:08.860770943Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459",
+        "ResolvConfPath": "/var/lib/docker/containers/1aa40a5a1216ed1d313cab9eadb9a710d748b09fd8cdcc086cfda97ecd91ca83/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/1aa40a5a1216ed1d313cab9eadb9a710d748b09fd8cdcc086cfda97ecd91ca83/hostname",
+        "HostsPath": "/var/lib/docker/containers/1aa40a5a1216ed1d313cab9eadb9a710d748b09fd8cdcc086cfda97ecd91ca83/hosts",
+        "LogPath": "",
+        "Name": "/zzzizzztemazziberzeguridad-dockerproxy-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/var/run/docker.sock:/var/run/docker.sock:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_docker_control",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "",
+                "/tmp": ""
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 128,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/var/run/docker.sock",
+                "Destination": "/var/run/docker.sock",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "1aa40a5a1216",
+            "Domainname": "",
+            "User": "root",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "2375/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "IMAGES=1",
+                "CONTAINERS=1",
+                "EXEC=1",
+                "VOLUMES=0",
+                "AUTH=0",
+                "POST=1",
+                "NETWORKS=1",
+                "BUILD=1",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "HAPROXY_VERSION=3.4.2",
+                "HAPROXY_URL=<redacted>",
+                "HAPROXY_SHA256=b1330dbb0d6e6bc4a72c4708a6a9e585579cd1156dfe5763c26305105bc12907",
+                "ALLOW_RESTARTS=0",
+                "ALLOW_STOP=0",
+                "ALLOW_START=0",
+                "COMMIT=0",
+                "CONFIGS=0",
+                "DISABLE_IPV6=0",
+                "DISTRIBUTION=0",
+                "EVENTS=1",
+                "GRPC=0",
+                "INFO=0",
+                "LOG_LEVEL=info",
+                "NODES=0",
+                "PING=1",
+                "PLUGINS=0",
+                "SECRETS=<redacted>",
+                "SERVICES=0",
+                "SESSION=0",
+                "SOCKET_PATH=/var/run/docker.sock",
+                "SWARM=0",
+                "SYSTEM=0",
+                "TASKS=0",
+                "VERSION=1"
+            ],
+            "Cmd": [
+                "haproxy",
+                "-f",
+                "/tmp/haproxy.cfg"
+            ],
+            "Image": "tecnativa/docker-socket-proxy@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459",
+            "Volumes": null,
+            "WorkingDir": "/var/lib/haproxy",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "859a19fd7c88cc954e69da90e9a54e32d8489dc5ac1a7247a4abea5f04c22ca9",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:753044cb0851ce53ab44c2504872ff02ae37be9c294fa8abea3754074e61eab4",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "dockerproxy",
+                "com.docker.compose.version": "5.6.0",
+                "org.opencontainers.image.created": "2026-07-27T09:28:41.172Z",
+                "org.opencontainers.image.description": "Proxy over your Docker socket to restrict which requests it accepts",
+                "org.opencontainers.image.licenses": "Apache-2.0",
+                "org.opencontainers.image.revision": "2e118a0c0c66e1831f68b7afd6d49ad3e2f96b5d",
+                "org.opencontainers.image.source": "https://github.com/Tecnativa/docker-socket-proxy",
+                "org.opencontainers.image.title": "docker-socket-proxy",
+                "org.opencontainers.image.url": "https://github.com/Tecnativa/docker-socket-proxy",
+                "org.opencontainers.image.version": "v0.5.0"
+            },
+            "StopSignal": "SIGUSR1"
+        },
+        "NetworkSettings": {
+            "SandboxID": "df055195346c29751c6c490ecd4ea757aa06c221b947536e5f932ad72e396352",
+            "SandboxKey": "/var/run/docker/netns/df055195346c",
+            "Ports": {
+                "2375/tcp": null
+            },
+            "Networks": {
+                "ctf_docker_control": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "zzzizzztemazziberzeguridad-dockerproxy-1",
+                        "dockerproxy"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "867ce1b89c931cadeaf68c2afa730688485b2673e50b4c7bb4ecc97adbaf392b",
+                    "EndpointID": "53d61e6355668d64c9ee582a98d4b1d8e9c3fcb3675b0f493511ec053ff02647",
+                    "Gateway": "",
+                    "IPAddress": "172.31.1.2",
+                    "MacAddress": "1e:db:5a:32:3c:34",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "zzzizzztemazziberzeguridad-dockerproxy-1",
+                        "dockerproxy",
+                        "1aa40a5a1216"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:753044cb0851ce53ab44c2504872ff02ae37be9c294fa8abea3754074e61eab4",
+            "size": 1993,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

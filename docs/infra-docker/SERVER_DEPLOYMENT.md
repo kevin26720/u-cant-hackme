@@ -90,6 +90,17 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Ajustar `PLATFORM_RESERVE_RAM_MB` / `PLATFORM_RESERVE_CPU` al servidor. La suma de los
       límites de memoria de los servicios es ~4,9 GB (con la VPN); la reserva por defecto (6144 MB)
       la cubre. *(Fase 4)*
+- [ ] **Calcular cuántos retos admitirá el servidor** con su RAM y núcleos reales
+      (`docs/infra-docker/CAPACITY.md`, tabla de la sección 3). La regla es global por servidor:
+      un reto activo por usuario, y un reto **dedicado** nuevo solo arranca si la suma de los límites
+      de memoria/CPU de los retos en marcha cabe en el presupuesto (80 % del equipo menos la reserva
+      de la plataforma). Con 32 GB la RAM da para ≈ 93 retos dedicados; normalmente limita antes la
+      CPU (≈ 20 con 8 núcleos, ≈ 50 con 16, ≈ 80 con 24). Si limita la CPU y el uso real es bajo,
+      subir `CPU_OVERCOMMIT` (p. ej. 4). Otros techos: 254 redes de reto y 300 túneles VPN. *(Fase 7)*
+- [ ] Para una clase que hace el **mismo reto a la vez**, usar un reto **compartido**
+      (`PATCH /api/admin/templates/{id}`): sus usuarios no cuentan contra el presupuesto. Probado con
+      200 jugadores en un contenedor sin errores; a partir de ≈ 50 hay esperas ocasionales de 1–2 s
+      por el servidor web de un solo hilo de los retos (F4). No compartir priv-escalation. *(Fase 7)*
 - [ ] Opcional: `docker/daemon.json` (valores por defecto del daemon). `userns-remap` **no**: choca
       con el proxy del socket de Docker y con el bind mount de `./labs`. *(Fase 4)*
 

@@ -43,6 +43,7 @@ profiles and integration-tested). Suites individually: `check-flag-labels.sh` (l
 | SEC | isolation and limits from inside real labs | 38 PASS, **4 FAIL** (F1, F3) + 1 port-scan finding (F1) | `phase7/sec-probes.txt` |
 | IT | real daemon through the socket proxy | 28/28 labs + shared PASS, nothing left behind | `phase7/it-test.txt` |
 | LOAD | simultaneous starts with capacity control on | 0 non-capacity failures, 0 leftovers, 7 capacity rejections at N=40 (lower bound: see 4.9) | `phase7/load-test.txt` |
+| LOAD-SHARED | many players on ONE shared lab | up to 200 players: one container, 0 errors, lab alive, 15 MiB / 1 PID; p95–p99 of 1–2 s from ≈ 50 players (lab's single-threaded web server, see 4.9b) | `phase7/load-shared-realistic.txt`, `phase7/load-shared-stress.txt`, `phase7/load-shared-ssti.txt` |
 
 ## 3. Before / after
 
@@ -261,6 +262,22 @@ everybody behind it wait for the build (L2). Also: the live-usage guard (`RunCap
 running in the harness, and the capacity check only saw the test database's leases (the development
 stack's own labs, none at the time, would count in production).
 
+### 4.9b LOAD-SHARED — many players on one shared lab
+
+Added after Phase 7. Procedure: `TestIntegrationSharedLoad` (same harness as IT/LOAD: real daemon
+through the socket proxy, capacity control on, fakeVPN). The lab is made shared for the run; N users
+join it at the same moment; then a generator container on the lab network runs N simulated players
+for 30 s (GET `/` in a loop, with 1 s between requests per player, or none for the stress run); the lab
+container's memory, PIDs and CPU are sampled every second. Full table and discussion: `CAPACITY.md`.
+
+| ID | Objective | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| LS-01 | N users join one shared lab at once (N = 10…200) | one container, one flag, all joined, capacity counted once | as expected for every N; 200 joins in 1.96 s (fakeVPN) | PASS | `phase7/load-shared-realistic.txt` |
+| LS-02 | The shared container survives N players at 1 req/s each (basic-web 10–200; ssti-template-vault 10–100) | no OOM, no crash, answers afterwards, few errors | 0 errors in 15 448 requests; 14–16 MiB of 128/256 MiB; 1 PID of 256; ≤ 8 % CPU | PASS | `phase7/load-shared-realistic.txt`, `phase7/load-shared-ssti.txt` |
+| LS-03 | Same, stress (no pause), basic-web 10–100 | as LS-02 | ≈ 1 860 req/s at every N; 2 timeouts in 230 600 requests; CPU ≤ 35 % of its 0.5 core | PASS | `phase7/load-shared-stress.txt` |
+| LS-04 | Response time seen by players | median low; note tail latency | median 1–4 ms at every N; **p95/p99 of 1–2 s from ≈ 50 players**: the labs' single-threaded `HTTPServer` (listen backlog 5) drops connections that the client retries after 1 s / 3 s | PASS with finding (F4) | same |
+| LS-05 | Nothing left | 0 containers / networks after the users leave and the reaper runs | 0 / 0 for every N | PASS | same |
+
 ### 4.10 FIX — the 14 challenges broken at baseline (Phase 7)
 
 The 14 labs listed as broken in `phase0/BASELINE.md` (L1 of the Phase 6 report) were fixed by hand
@@ -347,6 +364,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F1 | SEC-09, 09d, 09e, port scan | A lab reaches the **Docker host** through its network gateway (172.20.N.1); any service the host listens on 0.0.0.0 is reachable from a challenge (rpcbind/111 on the Docker Desktop VM). Ports published by Docker are filtered. | High on a real server (e.g. `sshd`) | Host firewall `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (`SERVER_DEPLOYMENT.md`). A platform-side fix (bridge option `com.docker.network.bridge.inhibit_ipv4`) needs a change to `docker.CreateNetwork`, which was out of bounds; not done, not tested. Owner's decision (Phase 7): the host firewall rule is the fix; no platform change. |
 | F2 | INF-iso-ip-data | In the **local** configuration the frontend reaches Postgres/MinIO/RabbitMQ by IP: this engine does not block traffic between non-internal bridge networks, and `data_network` stays non-internal locally to publish debugging ports. | Medium (local only) | Fixed by `docker-compose.server.yml` (verified, INF-iso-ip-data-server). |
 | F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
+| F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -395,6 +413,6 @@ table and reasons: `BASE_IMAGES.md`.
 
 ## 7. Related documents
 
-`HARDENING_MATRIX.md` (per-challenge applicability), `APP_SERVICES_HARDENING.md` (services,
+`HARDENING_MATRIX.md` (per-challenge applicability), `CAPACITY.md` (capacity rules, estimate for the server, shared-lab load), `APP_SERVICES_HARDENING.md` (services,
 networks, limits), `DYNAMIC_FLAGS.md`, `BASE_IMAGES.md`, `ISOLATION_POLICY.md`, `STATUS.md`,
 `SERVER_DEPLOYMENT.md`.

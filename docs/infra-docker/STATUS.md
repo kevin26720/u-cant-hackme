@@ -15,7 +15,7 @@ responsable en la Fase 7.
 | — | Retos rotos (14) | Arreglados a mano en la Fase 7 (decisión del responsable: no regenerar con DeepSeek) | Fase 7, `TEST_REPORT.md` |
 | 16 | Imágenes base permitidas en el review-worker | Hecha | Fase 5, `BASE_IMAGES.md` |
 | 17 | Pruebas con Docker simulado / integración | Hecha | Fases 1 y 6, `TEST_REPORT.md` |
-| 18 | Pruebas de carga | Hecha | Fase 6, `TEST_REPORT.md` (LOAD) |
+| 18 | Pruebas de carga | Hecha: arranques simultáneos de retos dedicados (5–40) y muchos jugadores en un reto compartido (10–200); estimación para el servidor de 32 GB | Fases 6 y 7, `TEST_REPORT.md` (LOAD, LOAD-SHARED), `CAPACITY.md` |
 | 19 | Review-worker agéntico | Eliminada (decisión del responsable) | — |
 
 ## Controles de la checklist

@@ -38,7 +38,7 @@ profiles and integration-tested). Suites individually: `check-flag-labels.sh` (l
 | SVC | every service works after hardening | 20/20 PASS before and after LOAD | `phase7/svc-checks.txt`, `phase7/svc-checks-after.txt` |
 | INF | app service hardening, networks, ports, isolation | 101 PASS, **3 FAIL** (F2, local configuration only) | `phase7/inf-checks.txt` |
 | LBL | every repo lab: valid SHA-256 `flag_hash`, `flag_base` hashes to it, standard `ctf-init.sh`, LF | 28/28 | `phase7/check-flag-labels.txt` |
-| TR | every challenge: start, reachability, flag, applied hardening, intended exploit | **32/32 start, answer and hold the right flag under both profiles** (14 broken at baseline); 25 exploits PASS under `standard`, 24 + 1 FAIL under `strict` in the campaign (priv-escalation: fixed, re-run PASS) | `phase7/triage-standard.txt`, `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt` |
+| TR | every challenge: start, reachability, flag, applied hardening, intended exploit | **32/32 start, answer and hold the right flag under both profiles** (14 broken at baseline); **intended exploit PASS for all 32 under both profiles** (campaign: 25 probed, 1 FAIL under `strict` = priv-escalation, fixed and re-run; the last 7 probes added afterwards, run separately) | `phase7/triage-standard.txt`, `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt`, `phase7/triage-probes7-standard.txt`, `phase7/triage-probes7-strict.txt` |
 | E2E | API + real VPN tunnels | `labs.sh` **32/32** (campaign run 31/1: the script probed HTTP on priv-escalation's SSH port; script fixed, re-run 32/0); `shared.sh` 23/23; `flags.sh` 18/18 | `phase7/e2e-labs-rerun.txt`, `phase7/e2e-labs.txt`, `phase7/e2e-shared.txt`, `phase7/e2e-flags.txt` |
 | SEC | isolation and limits from inside real labs | 38 PASS, **4 FAIL** (F1, F3) + 1 port-scan finding (F1) | `phase7/sec-probes.txt` |
 | IT | real daemon through the socket proxy | 28/28 labs + shared PASS, nothing left behind | `phase7/it-test.txt` |
@@ -137,8 +137,8 @@ Procedure for all rows: `scripts/infra-tests/go-test.sh -count=1 -v ./...` (fake
 Procedure: each template started through `POST /api/labs/start` with a real OpenVPN client; every
 declared port probed through the tunnel; flag read inside the container and compared with the
 instance hash (dynamic) or the registered hash (static); hardening read back with `docker inspect`;
-write probe as the runtime user; intended exploit for 25 labs (`exploit-probes.sh`; the labs fixed in
-Phase 7 are solved by `lab-solvers.py`, run in a python container that shares the VPN client's
+write probe as the runtime user; intended exploit for all 32 labs (`exploit-probes.sh`; the labs
+fixed in Phase 7 and the last 7 probed are solved by `lab-solvers.py`, run in a python container that shares the VPN client's
 network namespace, and priv-escalation by a real SSH login + SUID escalation); container logs
 scanned for `read-only file system` / `permission denied` / `operation not permitted`.
 
@@ -147,11 +147,11 @@ scanned for `read-only file system` / `permission denied` / `operation not permi
 | TR-01 | Every template works under `standard` (32) | as above | builds, stays up, answers through the VPN, holds the instance (or registered) flag | 32/32 (at baseline: 18); 0 permission errors | PASS | `phase7/triage-standard.txt` |
 | TR-02 | Every template survives `strict` (32) | as above, template forced to `strict` for the run and restored | as TR-01, plus exploits still work | 32/32 start, answer and hold the flag; priv-escalation's SSH port did not open (sshd: `Missing privilege separation directory: /run/sshd`, hidden by the `/run` tmpfs) → fixed in its entrypoint, re-run PASS (22=tcp, 80=200, exploit ok); file-upload: upload directory read-only (known, ⚠️) | PASS after fix | `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt`, `phase7/priv-escalation-retest-standard.txt` |
 | TR-03 | Intended exploit works and returns this instance's flag | `exploit-probes.sh` through the VPN: the 10 of Phase 6 + ssrf-internal-probe + the 14 fixed labs | each returns this instance's flag (static flag for the uploaded SSTI lab) | `standard` 25/25; `strict` 24/25 in the campaign (priv-escalation, see TR-02), 25/25 after the fix | PASS after fix | same |
+| TR-05 | Exploit probes for the 7 labs that had none | same procedure, run after the campaign: endpoint-enumeration (recon chain robots.txt → sitemap → API index → debug endpoint), security-headers-audit (forged `role=admin` cookie), xxe-file-disclosure (external entity), ssti-template-vault and 2 uploaded SSTI labs (Jinja2 → RCE), reviewed-portal (path traversal `....//`) | each returns its flag | 7/7 under both profiles. First run 6/7: the endpoint-enumeration *probe* did not follow the API index's relative endpoint list (probe bug, fixed; lab unchanged) | PASS | `phase7/triage-probes7-standard.txt`, `phase7/triage-probes7-strict.txt`, `phase7/triage-endpoint-enumeration-standard.txt`, `phase7/triage-endpoint-enumeration-strict.txt` |
 | TR-04 | Per-instance flag hygiene in the fixed labs | triage `dyn:` column | `CTF_FLAG` absent from PID 1; flag file mode as declared | env 0 in all 13; 444 (600:root for priv-escalation, command-injection, file-upload) | PASS | `phase7/triage-standard.txt` |
 
-7 labs are still checked for start, HTTP answer and flag presence only (endpoint-enumeration,
-security-headers-audit, ssti-template-vault, xxe-file-disclosure and the 3 other uploaded labs):
-"not probed" is not an exploit pass.
+With TR-05, every one of the 32 container challenges has been solved through the VPN with its
+intended exploit, under both profiles. These probes are part of `triage-labs.sh` from now on.
 
 Applicability matrix (condensed; full table with notes: `HARDENING_MATRIX.md`):
 
@@ -161,7 +161,7 @@ Applicability matrix (condensed; full table with notes: `HARDENING_MATRIX.md`):
 | blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab, hackers-haven-sqli, crypto-starter, caesars-cipher, broken-aes, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b, reviewed-web-server-side-template-injection-4f07742e (fixed in Phase 7) | ✅ | ✅ | ✅ both profiles | — |
 | file-upload | ✅ | ⚠️ upload directory read-only (needs `ctf.tmpfs=/app/uploads`) | ✅ both profiles (path traversal) | — |
 | priv-escalation (fixed in Phase 7) | ✅ | ✅ after the `/run/sshd` fix (must not be shared: the exploit gives root in the container) | ✅ both profiles (SSH + SUID) | `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`; nnp off; verified in `docker inspect` |
-| endpoint-enumeration, security-headers-audit, ssti-template-vault, xxe-file-disclosure, reviewed-agua…-bf4f0ab4, reviewed-cyberreport…-de14f621, reviewed-portal…-85827ecf | ✅ | ✅ | not probed | — |
+| endpoint-enumeration, security-headers-audit, ssti-template-vault, xxe-file-disclosure, reviewed-agua…-bf4f0ab4, reviewed-cyberreport…-de14f621, reviewed-portal…-85827ecf | ✅ | ✅ | ✅ both profiles (TR-05) | — |
 
 ### 4.6 E2E
 

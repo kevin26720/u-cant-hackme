@@ -1,0 +1,237 @@
+[
+    {
+        "Id": "92726faaac401fecc0b9bb144dd2f87c427111c522b0de2f66499237c3fa65e3",
+        "Created": "2026-11-15T02:30:29.925026978Z",
+        "Path": "/usr/local/bin/ctf-init.sh",
+        "Args": [
+            "python",
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 47149,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T02:30:29.988226638Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:593cc637dd1f15e7919963350fd8c89e0ccdd4f5732522362c0f1f722c64fc01",
+        "ResolvConfPath": "/var/lib/docker/containers/92726faaac401fecc0b9bb144dd2f87c427111c522b0de2f66499237c3fa65e3/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/92726faaac401fecc0b9bb144dd2f87c427111c522b0de2f66499237c3fa65e3/hostname",
+        "HostsPath": "/var/lib/docker/containers/92726faaac401fecc0b9bb144dd2f87c427111c522b0de2f66499237c3fa65e3/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794709829713",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "a1f62287f2c4ebbe0bd8a746048afc6988ba65b7aa02a39e4ecc0bb05a70367e",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run/ctf": "rw,noexec,nosuid,nodev,size=1m,mode=1777"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "92726faaac40",
+            "Domainname": "",
+            "User": "ctfplayer",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "CTF_FLAG=<redacted>",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-idor-user-vault:ba15410dc4b5",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "/usr/local/bin/ctf-init.sh"
+            ],
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.cve_refs": "CWE-639,CWE-284",
+                "ctf.description": "Aplicacion de notas privadas 'SecureVault' donde el endpoint /api/notes?user_id= no verifica que el usuario autenticado sea dueno del user_id consultado (CWE-639, OWASP A01:2021 Broken Access Control). El participante debe explotar esta falta de autorizacion horizontal para acceder a las notas clasificadas del administrador (user_id=1) y obtener la bandera.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_base": "CTF{1d0r_br0k3n_4cc3ss_c0ntr0l_2026}",
+                "ctf.flag_hash": "f32dcee4a543a191e0f5a4842eb9c56242bb7471da3b00d8e6ffdf26151c7672",
+                "ctf.generated_by": "manual",
+                "ctf.hints": "El API devuelve las notas segun el parametro user_id sin verificar autorizacion|Explora el endpoint /api/users para descubrir los IDs de otros usuarios|Cambia el valor de user_id en /api/notes?user_id=1 para acceder a las notas del administrador",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Web: Insecure Direct Object Reference (IDOR)",
+                "ctf.points": "150",
+                "ctf.ports": "80",
+                "ctf.slug": "idor-user-vault",
+                "ctf.template": "e46131dd-3c89-4c75-b5a8-74f50203b2f3",
+                "ctf.time_limit": "45"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "4bb7887a03338d084cdc8a1a60473064b99992cb1f8520b4e71512fb501e4ec7",
+            "SandboxKey": "/var/run/docker/netns/4bb7887a0333",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794709829713": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "a1f62287f2c4ebbe0bd8a746048afc6988ba65b7aa02a39e4ecc0bb05a70367e",
+                    "EndpointID": "ef4bf361cd2eada890e71f8746903d9c2434827dc92624ea6406dfc164b9b59e",
+                    "Gateway": "",
+                    "IPAddress": "172.20.109.5",
+                    "MacAddress": "36:49:d2:99:7a:c1",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794709829713",
+                        "92726faaac40"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:593cc637dd1f15e7919963350fd8c89e0ccdd4f5732522362c0f1f722c64fc01",
+            "size": 2267,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

@@ -1,0 +1,228 @@
+[
+    {
+        "Id": "f79208b2ae0ccd431db5d01fd9100c830801814335e73cfe9ca309c43b226d4b",
+        "Created": "2026-11-15T02:25:36.627866678Z",
+        "Path": "python",
+        "Args": [
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 26615,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T02:25:36.694542325Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:aa00f22b58317be7ee7f339005bcb191359cd963fa0ea4264fa04146cc8ee5ac",
+        "ResolvConfPath": "/var/lib/docker/containers/f79208b2ae0ccd431db5d01fd9100c830801814335e73cfe9ca309c43b226d4b/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/f79208b2ae0ccd431db5d01fd9100c830801814335e73cfe9ca309c43b226d4b/hostname",
+        "HostsPath": "/var/lib/docker/containers/f79208b2ae0ccd431db5d01fd9100c830801814335e73cfe9ca309c43b226d4b/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794709536414",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "944b75103d0c766b823124e7828a573429d2439e1061a757c174c0c0883d2106",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "f79208b2ae0c",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-forensic-file-analysis:b523a9a7471a",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "forensics",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.description": "Analyze the provided log file to uncover a hidden message.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_hash": "4e5a4c3a2b1a6d5c4b3a2b1d",
+                "ctf.generated_by": "ai",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Forensic File Analysis: Hidden Message",
+                "ctf.os_type": "debian",
+                "ctf.points": "100",
+                "ctf.ports": "80",
+                "ctf.slug": "forensic-file-analysis",
+                "ctf.template": "cd69d272-4a65-42e1-9210-2d2d09429027",
+                "ctf.time_limit": "30"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "f9b34dc1b21edbcc9929dcba72c7c50b56a7df698b7ba28ec0aef23bf03d3487",
+            "SandboxKey": "/var/run/docker/netns/f9b34dc1b21e",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794709536414": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "944b75103d0c766b823124e7828a573429d2439e1061a757c174c0c0883d2106",
+                    "EndpointID": "a8c3d660df3babfe5908f08d7ce67c983ee6f7f14754cea895bfdffb635f5d26",
+                    "Gateway": "",
+                    "IPAddress": "172.20.93.5",
+                    "MacAddress": "5e:aa:9c:39:7a:ba",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794709536414",
+                        "f79208b2ae0c"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:aa00f22b58317be7ee7f339005bcb191359cd963fa0ea4264fa04146cc8ee5ac",
+            "size": 1834,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

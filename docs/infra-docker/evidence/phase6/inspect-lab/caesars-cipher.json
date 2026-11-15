@@ -1,0 +1,228 @@
+[
+    {
+        "Id": "f9bafb44d4d4e39c7671820ca07e80d3c8812306a6fb5f57b1999be728aadb48",
+        "Created": "2026-11-15T02:23:56.399874526Z",
+        "Path": "python",
+        "Args": [
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 19791,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T02:23:56.454513006Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:b37f312f5818c27b03c385a4313bb97f010051b03a85393bb7ccd35c9e40c8ed",
+        "ResolvConfPath": "/var/lib/docker/containers/f9bafb44d4d4e39c7671820ca07e80d3c8812306a6fb5f57b1999be728aadb48/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/f9bafb44d4d4e39c7671820ca07e80d3c8812306a6fb5f57b1999be728aadb48/hostname",
+        "HostsPath": "/var/lib/docker/containers/f9bafb44d4d4e39c7671820ca07e80d3c8812306a6fb5f57b1999be728aadb48/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794709436148",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "9b960d8ef5a33338800a4ced7886256512f5ecca7fd3251541444d3d7d24c2ad",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "f9bafb44d4d4",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-caesars-cipher:39a4d1fc98a6",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "crypto",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.description": "A simple encryption/decryption service is available, but the encryption method seems weak.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_hash": "4f9ed0e3a2bf6ed3e9d9f5f4c4b3a2b1",
+                "ctf.generated_by": "ai",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Crypto Challenge: Caesar's Cipher",
+                "ctf.os_type": "debian",
+                "ctf.points": "100",
+                "ctf.ports": "80",
+                "ctf.slug": "caesars-cipher",
+                "ctf.template": "84dc8b8a-f36f-4e14-abd9-19ec722fe669",
+                "ctf.time_limit": "30"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "2bbf3317ba84eb8de96e2676393be656fd7c0dceba8fd9302bc66bc14fa4bb75",
+            "SandboxKey": "/var/run/docker/netns/2bbf3317ba84",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794709436148": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "9b960d8ef5a33338800a4ced7886256512f5ecca7fd3251541444d3d7d24c2ad",
+                    "EndpointID": "dd837ca34142f88a5d565285966ec29c1a458b1dcbdb0d4d5eca309a5c2ccddf",
+                    "Gateway": "",
+                    "IPAddress": "172.20.87.5",
+                    "MacAddress": "3e:8f:9f:81:95:1f",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794709436148",
+                        "f9bafb44d4d4"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:b37f312f5818c27b03c385a4313bb97f010051b03a85393bb7ccd35c9e40c8ed",
+            "size": 1616,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

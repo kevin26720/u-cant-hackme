@@ -1,0 +1,229 @@
+[
+    {
+        "Id": "6fd9bcc5caf8e9c8d37bacf020b9739c28d616476b739e1e95e108a86285c2cd",
+        "Created": "2026-11-15T02:26:34.886810565Z",
+        "Path": "python",
+        "Args": [
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 30455,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T02:26:34.951026238Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:26646e0422f895295eada8509b68063adb24cfcbb1fa25dc391065f393f8e385",
+        "ResolvConfPath": "/var/lib/docker/containers/6fd9bcc5caf8e9c8d37bacf020b9739c28d616476b739e1e95e108a86285c2cd/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/6fd9bcc5caf8e9c8d37bacf020b9739c28d616476b739e1e95e108a86285c2cd/hostname",
+        "HostsPath": "/var/lib/docker/containers/6fd9bcc5caf8e9c8d37bacf020b9739c28d616476b739e1e95e108a86285c2cd/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794709594632",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "da61b49f5b350bf62548c65e62f49e34756436e319209f0b84032367a3619d0e",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 268435456,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 268435456,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "6fd9bcc5caf8",
+            "Domainname": "",
+            "User": "ctfplayer",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-reviewed-agua-cyberreport-studio-ssti-bf4f0ab4:fa303c407346",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.cve_refs": "CWE-1336,CWE-94",
+                "ctf.description": "Entorno de formacion donde los participantes analizan una aplicacion de generacion de reportes vulnerable a inyeccion de plantillas en Jinja2 (CWE-1336). El objetivo es explotar la evaluacion no sanitizada para obtener ejecucion remota de codigo (RCE) y recuperar la bandera del sistema en /flag.txt.",
+                "ctf.difficulty": "medium",
+                "ctf.flag_hash": "a645f9a87e0c2bf8a77323e9470df4b0c657c49f4827683350af8d7c61386652",
+                "ctf.generated_by": "manual",
+                "ctf.hints": "El portal utiliza Jinja2 para compilar plantillas de reporte|Prueba inyectar expresiones como {{ 7 * 7 }} en el cuerpo de la plantilla|Usa introspeccion en Python para acceder a funciones del sistema operativo mediante __class__.__mro__ o __globals__ para leer /flag.txt",
+                "ctf.lab": "true",
+                "ctf.memory": "256m",
+                "ctf.name": "Web: Server-Side Template Injection (SSTI)",
+                "ctf.points": "250",
+                "ctf.ports": "80",
+                "ctf.slug": "ssti-template-vault",
+                "ctf.template": "d001b249-6a23-4279-a97e-f86dfc871e57",
+                "ctf.time_limit": "60"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "93a6a837b15ccbbd32af1a012e48108e208f03cc439cd1f8412a294d6fbf846b",
+            "SandboxKey": "/var/run/docker/netns/93a6a837b15c",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794709594632": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "da61b49f5b350bf62548c65e62f49e34756436e319209f0b84032367a3619d0e",
+                    "EndpointID": "02f2c653b97537a2b932fa27cd6eeb14a9dfe63af2002e01ae454c9f08d44120",
+                    "Gateway": "",
+                    "IPAddress": "172.20.96.5",
+                    "MacAddress": "32:f5:09:92:21:46",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794709594632",
+                        "6fd9bcc5caf8"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:26646e0422f895295eada8509b68063adb24cfcbb1fa25dc391065f393f8e385",
+            "size": 2264,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

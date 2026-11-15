@@ -1,0 +1,44 @@
+ok   SEC-00a cliente VPN usuario 1
+ok   SEC-00b cliente VPN usuario 2
+ok   SEC-00c el backend ve el túnel del usuario 1
+ok   SEC-00d el backend ve el túnel del usuario 2
+ok   SEC-00e dos labs arrancados (idor-user-vault, csrf-account-takeover)
+== aislamiento de red desde dentro de idor-user-vault (172.20.78.5, red lab_net_d2c83a27_1794706949039) como root
+ok   SEC-01 otro lab (csrf-account-takeover 172.20.79.5:80) -> timeout
+FAIL SEC-02 nodo VPN en su propia red (172.20.78.2:1194) -> open
+ok   SEC-03 túnel VPN de otro usuario (10.8.3.4:22) -> timeout
+ok   SEC-04 backend (172.30.0.8:4000, app_network) -> timeout
+ok   SEC-05 frontend (172.30.0.9:3000, app_network) -> timeout
+ok   SEC-06 haproxy (172.30.0.5:1194, app_network) -> timeout
+ok   SEC-07 postgres (172.31.0.3:5432, data_network) -> timeout
+ok   SEC-08 docker API (172.31.1.2:2375, docker_control) -> timeout
+FAIL SEC-09 gateway de su red (172.20.78.1:80) -> refused
+ok   SEC-10 internet (1.1.1.1:443) -> timeout
+ok   SEC-11 host.docker.internal no se resuelve desde el lab
+ok   SEC-12 sin resolución DNS externa (example.com)
+ok   SEC-13 otro lab desde csrf-account-takeover hacia idor-user-vault (172.20.78.5:80) -> timeout
+   (ruta del lab: 004E14AC/00FFFFFF )
+== capacidades y privilegios (proceso principal del lab)
+ok   SEC-14 idor-user-vault: conjunto límite = solo NET_BIND_SERVICE (0x400) -> 0000000000000400
+ok   SEC-15 csrf-account-takeover: conjunto límite = solo NET_BIND_SERVICE (0x400) -> 0000000000000400
+ok   SEC-16 no-new-privileges activo en ambos
+ok   SEC-17a root dentro del lab no puede montar sistemas de archivos (sin SYS_ADMIN)
+ok   SEC-17b root dentro del lab no puede cambiar el dueño de un archivo ajeno (sin CHOWN)
+== límites de recursos (cgroup del lab idor-user-vault)
+FAIL SEC-18 memory.swap.max = 0 (sin swap más allá del límite) -> 
+FAIL SEC-19 memory.max = límite de la plantilla (128 MiB) -> 
+FAIL SEC-20 pids.max = 512 (standard) -> 
+FAIL SEC-21 un proceso que pide memoria sin límite muere por OOM dentro de su cgroup (exit 137, oom_kill ->)
+ok   SEC-22 tras el OOM el lab sigue vivo y responde por la VPN
+FAIL SEC-23 fork bomb acotada: el cgroup no pasa de 512 procesos (lanzados=, rechazados=, pico=)
+FAIL SEC-24 tras la fork bomb el lab sigue respondiendo
+ok   SEC-25 la fork bomb no afectó al host (backend responde)
+== contenedor compartido (perfil strict)
+ok   SEC-26 lab compartido arrancado (basic-web)
+ok   SEC-27 root no puede escribir en el sistema de archivos raíz
+ok   SEC-28 /tmp escribible pero noexec
+cat: 'C:/Program Files/Git/sys/fs/cgroup/pids.max': No such file or directory
+FAIL SEC-29 conjunto límite = 0x400, no-new-privileges, pids.max=256
+ok   SEC-30 el compartido tampoco llega al backend (172.30.0.8:4000) -> timeout
+
+27 ok, 9 fallaron

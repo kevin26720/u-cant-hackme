@@ -1,0 +1,111 @@
+== configuración: data_network internal=false (local, con puertos de depuración)
+== hardening de cada servicio (docker inspect)
+ok   INF-dockerproxy cap_drop ALL
+ok   INF-dockerproxy cap_add = 'none'
+ok   INF-dockerproxy no-new-privileges
+ok   INF-dockerproxy read-only rootfs = true
+ok   INF-dockerproxy user = 'root'
+ok   INF-dockerproxy memory = swap = 134217728
+ok   INF-dockerproxy pids = 128
+ok   INF-dockerproxy cpus = 500000000
+ok   INF-dockerproxy not privileged
+ok   INF-dockerproxy networks = ctf_docker_control
+ok   INF-backend cap_drop ALL
+ok   INF-backend cap_add = 'none'
+ok   INF-backend no-new-privileges
+ok   INF-backend read-only rootfs = true
+ok   INF-backend user = 'image default'
+ok   INF-backend memory = swap = 536870912
+ok   INF-backend pids = 256
+ok   INF-backend cpus = 1000000000
+ok   INF-backend not privileged
+ok   INF-backend networks = ctf_app_network,ctf_data_network,ctf_docker_control
+ok   INF-frontend cap_drop ALL
+ok   INF-frontend cap_add = 'none'
+ok   INF-frontend no-new-privileges
+ok   INF-frontend read-only rootfs = true
+ok   INF-frontend user = 'node'
+ok   INF-frontend memory = swap = 536870912
+ok   INF-frontend pids = 256
+ok   INF-frontend cpus = 1000000000
+ok   INF-frontend not privileged
+ok   INF-frontend networks = ctf_app_network
+ok   INF-review-worker cap_drop ALL
+ok   INF-review-worker cap_add = 'none'
+ok   INF-review-worker no-new-privileges
+ok   INF-review-worker read-only rootfs = true
+ok   INF-review-worker user = 'node'
+ok   INF-review-worker memory = swap = 268435456
+ok   INF-review-worker pids = 128
+ok   INF-review-worker cpus = 500000000
+ok   INF-review-worker not privileged
+ok   INF-review-worker networks = ctf_app_network,ctf_data_network
+ok   INF-postgres cap_drop ALL
+ok   INF-postgres cap_add = 'CAP_CHOWN,CAP_DAC_OVERRIDE,CAP_FOWNER,CAP_SETGID,CAP_SETUID'
+ok   INF-postgres no-new-privileges
+ok   INF-postgres read-only rootfs = true
+ok   INF-postgres user = 'image default'
+ok   INF-postgres memory = swap = 1073741824
+ok   INF-postgres pids = 256
+ok   INF-postgres cpus = 1000000000
+ok   INF-postgres not privileged
+ok   INF-postgres networks = ctf_data_network
+ok   INF-rabbitmq cap_drop ALL
+ok   INF-rabbitmq cap_add = 'CAP_CHOWN,CAP_DAC_OVERRIDE,CAP_FOWNER,CAP_SETGID,CAP_SETUID'
+ok   INF-rabbitmq no-new-privileges
+ok   INF-rabbitmq read-only rootfs = true
+ok   INF-rabbitmq user = 'image default'
+ok   INF-rabbitmq memory = swap = 536870912
+ok   INF-rabbitmq pids = 512
+ok   INF-rabbitmq cpus = 1000000000
+ok   INF-rabbitmq not privileged
+ok   INF-rabbitmq networks = ctf_data_network
+ok   INF-minio cap_drop ALL
+ok   INF-minio cap_add = 'none'
+ok   INF-minio no-new-privileges
+ok   INF-minio read-only rootfs = true
+ok   INF-minio user = '65532'
+ok   INF-minio memory = swap = 536870912
+ok   INF-minio pids = 256
+ok   INF-minio cpus = 500000000
+ok   INF-minio not privileged
+ok   INF-minio networks = ctf_data_network
+ok   INF-logto cap_drop ALL
+ok   INF-logto cap_add = 'none'
+ok   INF-logto no-new-privileges
+ok   INF-logto read-only rootfs = false
+ok   INF-logto user = 'image default'
+ok   INF-logto memory = swap = 805306368
+ok   INF-logto pids = 256
+ok   INF-logto cpus = 1000000000
+ok   INF-logto not privileged
+ok   INF-logto networks = ctf_app_network,ctf_data_network
+== redes
+ok   INF-net docker_control is internal
+ok   INF-net ctf_app_network subnet 172.30.0.0/24 (outside 172.20.0.0/16)
+ok   INF-net ctf_data_network subnet 172.31.0.0/24 (outside 172.20.0.0/16)
+ok   INF-net ctf_docker_control subnet 172.31.1.0/24 (outside 172.20.0.0/16)
+ok   INF-net docker_control has only dockerproxy and backend (zzzizzztemazziberzeguridad-dockerproxy-1 zzzizzztemazziberzeguridad-backend-1 )
+== puertos publicados en el host
+ok   INF-ports /cibersistema-haproxy-lb 0.0.0.0:1194->1194/tcp (LAN, expected)
+ok   INF-ports /uchm-logto 127.0.0.1:3001->3001/tcp (loopback only)
+ok   INF-ports /uchm-logto 127.0.0.1:3002->3002/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-backend-1 127.0.0.1:4000->4000/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-frontend-1 0.0.0.0:3000->3000/tcp (LAN, expected)
+ok   INF-ports /zzzizzztemazziberzeguridad-minio-1 127.0.0.1:9020->9000/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-minio-1 127.0.0.1:9021->9001/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-postgres-1 127.0.0.1:5432->5432/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-rabbitmq-1 127.0.0.1:15673->15672/tcp (loopback only)
+ok   INF-ports /zzzizzztemazziberzeguridad-rabbitmq-1 127.0.0.1:5673->5672/tcp (loopback only)
+== aislamiento: desde el frontend
+ok   INF-iso frontend -> postgres:5432 by name: blocked
+FAIL INF-iso frontend -> postgres:5432 by IP 172.31.0.3: reachable
+ok   INF-iso frontend -> minio:9000 by name: blocked
+FAIL INF-iso frontend -> minio:9000 by IP 172.31.0.4: reachable
+ok   INF-iso frontend -> rabbitmq:5672 by name: blocked
+FAIL INF-iso frontend -> rabbitmq:5672 by IP 172.31.0.2: reachable
+ok   INF-iso frontend -> dockerproxy:2375 by name: blocked
+ok   INF-iso frontend -> dockerproxy:2375 by IP 172.31.1.2: blocked
+ok   INF-iso dockerproxy has no outbound access
+
+101 ok, 3 failed

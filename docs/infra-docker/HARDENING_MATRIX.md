@@ -56,42 +56,47 @@ Labs that are broken at baseline cannot tell anything about hardening; they are 
 
 ## Results
 
-Legend: ✅ works as at baseline · ⚠️ works, with a note · — not applicable · N/A broken at baseline.
-"Exploit" = intended exploit run through the VPN returned the registered flag ("not probed" = the
-lab's exploit is client-side or a read-only web flaw; start + HTTP + flag check only).
+Final campaign (Phase 6, after the per-instance flags of Phase 3 and the base-image changes of
+Phase 5): `evidence/phase6/triage-standard.txt`, `evidence/phase6/triage-strict.txt`,
+`evidence/phase6/inspect-lab/`. The Phase 2 run (static flags, original base images) gave the same
+start/answer results: `evidence/phase2/`.
 
-| Lab | Runtime user | `standard` | Exploit (standard) | `strict` | Exploit (strict) | Assigned | Notes |
-|---|---|---|---|---|---|---|---|
-| basic-web | root | ✅ | not probed | ✅ | not probed | standard | |
-| command-injection | root | ✅ | ✅ | ✅ | ✅ | standard | `ping` is not installed in the image (lab bug, Phase 7); the shell injection works |
-| csrf-account-takeover | node | ✅ | ✅ | ✅ | ✅ | standard | |
-| endpoint-enumeration | root | ✅ | not probed | ✅ | not probed | standard | |
-| file-upload | root | ✅ | ✅ (path traversal) | ⚠️ | ✅ | standard | under `strict`, `/app/uploads` is read-only (would need `ctf.tmpfs=/app/uploads`). The upload endpoint itself raises `TypeError` in the lab code (Python 3.11 `cgi`), with or without hardening (Phase 7) |
-| idor-user-vault | ctfplayer | ✅ | ✅ | ✅ | ✅ | standard | |
-| insecure-deserialization | node | ✅ | ✅ (RCE via `node-serialize`) | ✅ | ✅ | standard | |
-| jwt-bypass | root | ✅ | not probed | ✅ | not probed | standard | |
-| prompt-injection-01 | root | ✅ | not probed | ✅ | not probed | standard | |
-| rce-chain-final | node | ✅ | ✅ (leaked creds → shell injection) | ✅ | ✅ | standard | |
-| reviewed-agua-cyberreport-studio-ssti-bf4f0ab4 | ctfplayer | ✅ | not probed | ✅ | not probed | standard (upload default) | |
-| reviewed-cyberreport-studio-de14f621 | ctfplayer | ✅ | not probed | ✅ | not probed | standard (upload default) | |
-| reviewed-portal-de-documentos-aurelia-85827ecf | ctfplayer | ✅ | not probed | ✅ | not probed | standard (upload default) | |
-| security-headers-audit | node | ✅ | not probed | ✅ | not probed | standard | |
-| ssrf-internal-probe | node | ✅ | not probed | ✅ | not probed | standard | |
-| ssti-template-vault | ctfplayer | ✅ | not probed | ✅ | not probed | standard | |
-| xss-attack | root | ✅ | not probed | ✅ | not probed | standard | |
-| xxe-file-disclosure | ctfplayer | ✅ | not probed | ✅ | not probed | standard | |
-| priv-escalation | root → operator via sshd | N/A | — | — | — | standard + exceptions: caps `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`, `no-new-privileges` off | exceptions verified in `docker inspect` (`inspect-after-lab/priv-escalation.json`); container exits at baseline (`exec /entrypoint.sh`: CRLF line endings in the Windows checkout) |
-| blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab | — | N/A | — | — | — | standard | image does not build at baseline |
-| crypto-starter | — | N/A | — | — | — | standard | Python syntax error at baseline |
-| hackers-haven-sqli, reviewed-web-server-side-template-injection-4f07742e | — | N/A | — | — | — | standard | no HTTP answer at baseline (handler raises on `GET /`) |
-| broken-aes, caesars-cipher, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b | root | ✅ (same as baseline) | — | not tested | — | standard | unsolvable at baseline: registered `flag_hash` is not a SHA-256 |
+Legend: ✅ works as at baseline · ⚠️ works, with a note · — not applicable · N/A broken at baseline.
+"Exploit" = intended exploit run through the VPN returned this instance's flag ("not probed" =
+start + HTTP + flag presence only; not counted as an exploit pass).
+
+| Lab | Base image | Runtime user | Flag | `standard` | Exploit (standard) | `strict` | Exploit (strict) | Assigned | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| basic-web | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (hidden endpoint) | ✅ | ✅ | standard | |
+| command-injection | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ | ✅ | ✅ | standard | `ping` is not installed in the image (lab bug, Phase 7); the shell injection works |
+| csrf-account-takeover | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ | ✅ | ✅ | standard | |
+| endpoint-enumeration | python:3.11-slim-bookworm | root | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| file-upload | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ (path traversal) | ⚠️ | ✅ | standard | under `strict`, `/app/uploads` is read-only (would need `ctf.tmpfs=/app/uploads`). The upload endpoint itself raises `TypeError` in the lab code (Python 3.11 `cgi`), with or without hardening (Phase 7) |
+| idor-user-vault | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | ✅ | ✅ | ✅ | standard | |
+| insecure-deserialization | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (RCE via `node-serialize`) | ✅ | ✅ | standard | |
+| jwt-bypass | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (`alg=none`) | ✅ | ✅ | standard | |
+| prompt-injection-01 | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (jailbreak phrase) | ✅ | ✅ | standard | |
+| rce-chain-final | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (leaked creds → shell injection) | ✅ | ✅ | standard | |
+| reviewed-agua-cyberreport-studio-ssti-bf4f0ab4 | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | |
+| reviewed-cyberreport-studio-de14f621 | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | |
+| reviewed-portal-de-documentos-aurelia-85827ecf | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | outside version control |
+| security-headers-audit | node:22-bookworm-slim | node | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| ssrf-internal-probe | node:22-bookworm-slim | node | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| ssti-template-vault | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| xss-attack | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (admin cookie jar) | ✅ | ✅ | standard | |
+| xxe-file-disclosure | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| priv-escalation | ubuntu:22.04 | root → operator via sshd | static | N/A | — | — | — | standard + exceptions: caps `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`, `no-new-privileges` off | exceptions verified in `docker inspect` (`evidence/phase6/inspect-lab/priv-escalation.json`); container exits at baseline (`exec /entrypoint.sh`: CRLF line endings in the Windows checkout) |
+| blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | image does not build at baseline |
+| crypto-starter | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | Python syntax error at baseline |
+| hackers-haven-sqli, reviewed-web-server-side-template-injection-4f07742e | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | no HTTP answer at baseline (handler raises on `GET /`) |
+| broken-aes, caesars-cipher, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b | python:3.11-slim-bookworm | root | static | ✅ (same as baseline) | — | not tested | — | standard | unsolvable at baseline: registered `flag_hash` is not a SHA-256 |
 
 Summary:
 
 - **`standard` on all 32 templates: no regression.** The per-template result (build, running,
-  ports, flag location) is identical to the baseline; all 6 probed exploits still return the flag;
+  ports, flag location) matches the baseline; all 10 probed exploits return this instance's flag;
   no permission / read-only errors in any container log.
-- **`strict` on the 18 working labs: all 18 still start, answer, contain their flag, and the 6
+- **`strict` on the 18 working labs: all 18 still start, answer, contain their flag, and the 10
   probed exploits still work.** They are all technically eligible to be shared. Whether a lab
   *should* be shared is a separate, functional decision (labs whose exploit changes state for
   everybody, such as `csrf-account-takeover`, `file-upload` or the RCE labs, are poor candidates).

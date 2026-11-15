@@ -51,15 +51,16 @@ For each template (`scripts/infra-tests/triage-labs.sh`):
    through the VPN (`scripts/infra-tests/exploit-probes.sh`) and check it returns the registered flag.
 7. Scan the container logs for `read-only file system`, `permission denied`, `operation not permitted`.
 
-Labs that are broken at baseline cannot tell anything about hardening; they are marked
-"N/A until Phase 7" and re-tested after their fix.
+The 14 labs broken at baseline were fixed in Phase 7 and then tested like the others, under both
+profiles (`TEST_REPORT.md`, section 4.10).
 
 ## Results
 
-Final campaign (Phase 6, after the per-instance flags of Phase 3 and the base-image changes of
-Phase 5): `evidence/phase6/triage-standard.txt`, `evidence/phase6/triage-strict.txt`,
-`evidence/phase6/inspect-lab/`. The Phase 2 run (static flags, original base images) gave the same
-start/answer results: `evidence/phase2/`.
+Final campaign (Phase 7, after fixing the 14 broken labs; per-instance flags from Phase 3, base
+images from Phase 5): `evidence/phase7/triage-standard.txt`, `evidence/phase7/triage-strict.txt`,
+`evidence/phase7/inspect-lab/`, plus the priv-escalation re-runs after its last fix
+(`evidence/phase7/priv-escalation-retest-standard.txt`, `…-strict.txt`). Phase 6 (before the fixes):
+`evidence/phase6/`; Phase 2 (static flags, original base images): `evidence/phase2/`.
 
 Legend: ✅ works as at baseline · ⚠️ works, with a note · — not applicable · N/A broken at baseline.
 "Exploit" = intended exploit run through the VPN returned this instance's flag ("not probed" =
@@ -68,38 +69,42 @@ start + HTTP + flag presence only; not counted as an exploit pass).
 | Lab | Base image | Runtime user | Flag | `standard` | Exploit (standard) | `strict` | Exploit (strict) | Assigned | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | basic-web | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (hidden endpoint) | ✅ | ✅ | standard | |
-| command-injection | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ | ✅ | ✅ | standard | `ping` is not installed in the image (lab bug, Phase 7); the shell injection works |
+| command-injection | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ | ✅ | ✅ | standard | Phase 7: `ping` installed; its file capability `cap_net_raw=ep` removed (otherwise not executable once `NET_RAW` is dropped); ping works with unprivileged ICMP sockets under both profiles |
 | csrf-account-takeover | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ | ✅ | ✅ | standard | |
 | endpoint-enumeration | python:3.11-slim-bookworm | root | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
-| file-upload | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ (path traversal) | ⚠️ | ✅ | standard | under `strict`, `/app/uploads` is read-only (would need `ctf.tmpfs=/app/uploads`). The upload endpoint itself raises `TypeError` in the lab code (Python 3.11 `cgi`), with or without hardening (Phase 7) |
+| file-upload | python:3.11-slim-bookworm | root | dynamic (file, 600) | ✅ | ✅ (upload + path traversal) | ⚠️ | ✅ (path traversal) | standard | under `strict`, `/app/uploads` is read-only (would need `ctf.tmpfs=/app/uploads`). Phase 7: upload endpoint fixed (no more `cgi`), it now checks only the Content-Type header as its description says |
 | idor-user-vault | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | ✅ | ✅ | ✅ | standard | |
 | insecure-deserialization | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (RCE via `node-serialize`) | ✅ | ✅ | standard | |
 | jwt-bypass | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (`alg=none`) | ✅ | ✅ | standard | |
 | prompt-injection-01 | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (jailbreak phrase) | ✅ | ✅ | standard | |
-| rce-chain-final | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (leaked creds → shell injection) | ✅ | ✅ | standard | |
+| rce-chain-final | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (leaked creds → shell injection) | ✅ | ✅ | standard | Phase 7: multi-stage build (TypeScript only in the builder) |
 | reviewed-agua-cyberreport-studio-ssti-bf4f0ab4 | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | |
 | reviewed-cyberreport-studio-de14f621 | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | |
 | reviewed-portal-de-documentos-aurelia-85827ecf | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | not probed | ✅ | not probed | standard (upload default) | outside version control |
 | security-headers-audit | node:22-bookworm-slim | node | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
-| ssrf-internal-probe | node:22-bookworm-slim | node | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
+| ssrf-internal-probe | node:22-bookworm-slim | node | dynamic (file) | ✅ | ✅ (SSRF to 127.0.0.1:3001) | ✅ | ✅ | standard | Phase 7: multi-stage build; probe added |
 | ssti-template-vault | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
 | xss-attack | python:3.11-slim-bookworm | root | dynamic (env) | ✅ | ✅ (admin cookie jar) | ✅ | ✅ | standard | |
 | xxe-file-disclosure | python:3.11-slim-bookworm | ctfplayer | dynamic (file) | ✅ | not probed | ✅ | not probed | standard | |
-| priv-escalation | ubuntu:22.04 | root → operator via sshd | static | N/A | — | — | — | standard + exceptions: caps `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`, `no-new-privileges` off | exceptions verified in `docker inspect` (`evidence/phase6/inspect-lab/priv-escalation.json`); container exits at baseline (`exec /entrypoint.sh`: CRLF line endings in the Windows checkout) |
-| blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | image does not build at baseline |
-| crypto-starter | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | Python syntax error at baseline |
-| hackers-haven-sqli, reviewed-web-server-side-template-injection-4f07742e | python:3.11-slim-bookworm | — | static | N/A | — | — | — | standard | no HTTP answer at baseline (handler raises on `GET /`) |
-| broken-aes, caesars-cipher, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b | python:3.11-slim-bookworm | root | static | ✅ (same as baseline) | — | not tested | — | standard | unsolvable at baseline: registered `flag_hash` is not a SHA-256 |
+| priv-escalation | ubuntu:22.04 | root → operator via sshd | dynamic (file, 600) | ✅ | ✅ (SSH + SUID python3) | ✅ after fix | ✅ after fix | standard + exceptions: caps `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`, `no-new-privileges` off | exceptions verified in `docker inspect` (`evidence/phase7/inspect-lab/priv-escalation.json`). Fixed in Phase 7 (CRLF working copy). Under `strict` sshd first failed (`/run/sshd` hidden by the `/run` tmpfs): the entrypoint now creates it. **Must not be shared**: the exploit gives root inside the container |
+| blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab, hackers-haven-sqli | python:3.11-slim-bookworm | ctfplayer | dynamic (SQLite seeded at start in `/tmp`) | ✅ | ✅ (blind boolean ×2, auth bypass, UNION, auth bypass + session) | ✅ | ✅ | standard | fixed in Phase 7 (did not build / no HTTP answer at baseline). The database is in `/tmp`, so they also run read-only |
+| crypto-starter, caesars-cipher, broken-aes | python:3.11-slim-bookworm | ctfplayer | dynamic (ciphertext built from `/run/ctf/flag` at start) | ✅ | ✅ (ROT13, Caesar with oracle, AES-ECB byte-at-a-time) | ✅ | ✅ | standard | fixed in Phase 7 (syntax error / invalid hash / unsolvable at baseline) |
+| digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b | python:3.11-slim-bookworm | ctfplayer | dynamic (PDF / logs built in memory at start) | ✅ | ✅ (PDF metadata, ROT13 log line, User-Agent, exfiltration chunks) | ✅ | ✅ | standard | fixed in Phase 7 (invalid hash / missing artefacts at baseline) |
+| reviewed-web-server-side-template-injection-4f07742e | python:3.11-slim-bookworm | ctfplayer | static (upload) | ✅ | ✅ (Jinja2 SSTI → RCE) | ✅ | ✅ | standard (upload default) | fixed in Phase 7 (`str.format()` on a page with CSS braces) |
 
 Summary:
 
-- **`standard` on all 32 templates: no regression.** The per-template result (build, running,
-  ports, flag location) matches the baseline; all 10 probed exploits return this instance's flag;
-  no permission / read-only errors in any container log.
-- **`strict` on the 18 working labs: all 18 still start, answer, contain their flag, and the 10
-  probed exploits still work.** They are all technically eligible to be shared. Whether a lab
-  *should* be shared is a separate, functional decision (labs whose exploit changes state for
-  everybody, such as `csrf-account-takeover`, `file-upload` or the RCE labs, are poor candidates).
+- **`standard` on all 32 templates: all 32 work** (18 at baseline). Each one builds, stays up,
+  answers through the VPN and holds the right flag; all 25 probed exploits return this instance's
+  flag (the uploaded SSTI lab: its static flag); no permission / read-only errors in any container log.
+- **`strict` on all 32 templates: all 32 start, answer and contain their flag; 24 of the 25 probed
+  exploits worked in the campaign, and priv-escalation's too after the `/run/sshd` fix.** Only
+  file-upload keeps a note (read-only upload directory). They are technically eligible to be shared.
+  Whether a lab *should* be shared is a separate, functional decision (labs whose exploit changes
+  state for everybody, such as `csrf-account-takeover`, `file-upload` or the RCE labs, are poor
+  candidates; priv-escalation must never be).
+- 7 labs are still "not probed" (start + HTTP + flag only): endpoint-enumeration,
+  security-headers-audit, ssti-template-vault, xxe-file-disclosure and 3 uploaded labs.
 - Every lab is currently assigned `standard`: no lab declares `ctf.security_profile=strict`, so
   `strict` applies only when an admin shares a lab.
 

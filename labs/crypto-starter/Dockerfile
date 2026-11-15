@@ -5,7 +5,9 @@ LABEL ctf.name="Crypto Starter: Broken Caesar Cipher" \
       ctf.difficulty="easy" \
       ctf.category="crypto" \
       ctf.challenge_type="ctf" \
-      ctf.flag_hash="5f4dcc3b5aa765d61d8327deb882cf99" \
+      ctf.flag_hash="3f35c748f0c3538726349f8fee22b5f703b6e7c4223c12640e75712ceb042259" \
+      ctf.flag_base="CTF{CAESAR_IS_BROKEN}" \
+      ctf.security_profile="standard" \
       ctf.points="100" \
       ctf.ports="80" \
       ctf.time_limit="30" \
@@ -13,11 +15,17 @@ LABEL ctf.name="Crypto Starter: Broken Caesar Cipher" \
       ctf.memory="128m" \
       ctf.generated_by="ai" \
       ctf.os_type="debian"
-RUN apt-get update \
-      && apt-get install -y --no-install-recommends curl iproute2 net-tools procps \
-      && rm -rf /var/lib/apt/lists/*
 
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
 WORKDIR /app
 COPY app.py .
+
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag; the app
+# reads it at start and shows it encrypted.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh
+
+USER ctfplayer
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

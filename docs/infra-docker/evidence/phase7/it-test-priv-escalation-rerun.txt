@@ -1,0 +1,54 @@
+=== RUN   TestIntegrationLabs
+2026/11/15 22:39:24 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/15 22:39:24 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/15 22:39:24 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/15 22:39:24 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/15 22:39:24 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/15 22:39:24 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/15 22:39:24 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/15 22:39:24 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/15 22:39:25 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/15 22:39:25 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/15 22:39:25 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/15 22:39:25 INFO loaded lab slug=jwt-bypass difficulty=insane points=500
+2026/11/15 22:39:25 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/15 22:39:25 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/15 22:39:25 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/15 22:39:25 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/15 22:39:25 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/15 22:39:25 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/15 22:39:25 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/15 22:39:25 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/15 22:39:25 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/15 22:39:25 INFO === Lab Scanner complete === challenges=28
+=== RUN   TestIntegrationLabs/priv-escalation
+2026/11/15 22:39:25 INFO creating network name=lab_net_0e6a993e_1794782365195
+2026/11/15 22:39:25 INFO lab network ready name=lab_net_0e6a993e_1794782365195 subnet=172.20.1.0/24
+2026/11/15 22:39:25 INFO creating container name=lab_0e6a993e_1794782365195 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/15 22:39:28 INFO destroying instance id=b99a8b52-5aea-4fae-b441-91071f9e278c
+2026/11/15 22:39:28 INFO removing container id=92bfbe55eec2de8957763543685739bd1100bd0aa41f0949c17ba4bb2500812a
+2026/11/15 22:39:33 INFO removing network id=b7073c71d054afd1c734fa624922682e2ce8c1c3f472c45c493378c091568be4
+2026/11/15 22:39:34 INFO creating network name=lab_net_0e6a993e_1794782374083
+2026/11/15 22:39:34 INFO lab network ready name=lab_net_0e6a993e_1794782374083 subnet=172.20.2.0/24
+2026/11/15 22:39:34 INFO creating container name=lab_0e6a993e_1794782374083 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/15 22:39:34 INFO creating network name=lab_net_d42eb9a3_1794782374373
+2026/11/15 22:39:34 INFO lab network ready name=lab_net_d42eb9a3_1794782374373 subnet=172.20.3.0/24
+2026/11/15 22:39:34 INFO creating container name=lab_d42eb9a3_1794782374373 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/15 22:39:37 INFO destroying instance id=b536727c-5331-4af5-a102-35c3feaf07ee
+2026/11/15 22:39:37 INFO removing container id=566bece855d49e78492fc6268823f462e42210c9a878838042bf0ddb30a1760e
+2026/11/15 22:39:43 INFO removing network id=e976189d6454b3b898035fbe485252e4c01fff9e23376af9de99bae3ccf1d204
+2026/11/15 22:39:43 INFO destroying instance id=8e1a442a-011d-4fb3-a957-0629950a00f2
+2026/11/15 22:39:43 INFO removing container id=4a027106112cb9dbfb579c867e100b1e06ff4380865dcf03bdcebcb3a5fb69a5
+2026/11/15 22:39:48 INFO removing network id=b82cff4ba2dace75eb5e570a8fb4464fdd19a55fa134938e592836f5aa832cab
+--- PASS: TestIntegrationLabs (23.74s)
+    --- PASS: TestIntegrationLabs/priv-escalation (23.45s)
+PASS
+ok  	ctf-platform/backend/internal/labs	23.751s

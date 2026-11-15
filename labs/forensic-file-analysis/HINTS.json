@@ -1,5 +1,5 @@
 [
-  "Look for unusual patterns or characters in the log file.",
-  "The message might not be immediately visible.",
-  "Consider using tools like 'strings' or a hex editor to inspect the file."
+  "Download /log.txt. Most lines repeat the same few messages: look for the one that does not fit.",
+  "Sort and count the messages (cut, sort, uniq -c) or look for words that are not English.",
+  "The odd line is encoded with a classic letter substitution: try ROT13."
 ]

@@ -4,10 +4,12 @@ Scope: the Docker layer that hosts the challenges and runs the platform services
 `infra-docker-hardening`). Out of scope: frontend code, authentication/user data, and the VPN
 (stubbed as `fakeVPN` in Go tests; used as-is in end-to-end tests, never tested itself).
 
-All evidence paths are relative to `docs/infra-docker/evidence/`. Final campaign: `phase6/`, run
-2026-11-15 02:21–03:03 UTC by `scripts/infra-tests/run-all.sh` (summary: `phase6/SUMMARY.txt`).
-Earlier phases keep their own evidence (`phase0/` … `phase5/`). Every cited path is checked by
-`scripts/infra-tests/check-report-links.sh`.
+All evidence paths are relative to `docs/infra-docker/evidence/`. Final campaign: `phase7/`, run
+2026-11-15 21:28–22:29 UTC by `scripts/infra-tests/run-all.sh` (summary: `phase7/SUMMARY.txt`),
+after the 14 broken challenges were fixed (Phase 7, section 4.10); two re-runs after the last fix are
+cited where they apply. The previous full campaign (Phase 6, before the fixes) is kept in `phase6/`
+(summary: `phase6/SUMMARY.txt`); earlier phases keep their own evidence (`phase0/` … `phase5/`).
+Every cited path is checked by `scripts/infra-tests/check-report-links.sh`.
 
 ## 1. Environment
 
@@ -20,7 +22,8 @@ Earlier phases keep their own evidence (`phase0/` … `phase5/`). Every cited pa
 | Node tests | `node:22-bookworm-slim` container |
 | Image scanner | Trivy 0.76.2 |
 
-Reproduce: `scripts/infra-tests/run-all.sh` (≈ 45 min). Suites individually: `go-test.sh` (UT),
+Reproduce: `scripts/infra-tests/run-all.sh` (≈ 1 h since Phase 7: every lab is triaged under both
+profiles and integration-tested). Suites individually: `check-flag-labels.sh` (lab labels), `go-test.sh` (UT),
 `node-test.sh` (RW), `svc-checks.sh` (SVC), `inf-checks.sh` (INF), `triage-labs.sh` (TR),
 `challenges/e2e/labs.sh`, `shared.sh`, `flags.sh` (E2E), `sec-probes.sh` (SEC), `it-test.sh` (IT),
 `LOAD_N=5,10,20,40 it-test.sh -run TestIntegrationLoad -v ./internal/labs/` (LOAD),
@@ -30,15 +33,16 @@ Reproduce: `scripts/infra-tests/run-all.sh` (≈ 45 min). Suites individually: `
 
 | Suite | What it proves | Result | Evidence |
 |---|---|---|---|
-| UT | lifecycle, profiles, flags, scanner labels, capability allowlist (mocked Docker) | 105/105 PASS, 0 skipped | `phase6/ut-go-test.txt` |
-| RW | review-worker base-image rule | 18/18 PASS; end-to-end probe PASS | `phase6/rw-node-test.txt`, `phase5/review-probe.txt` |
-| SVC | every service works after hardening | 20/20 PASS before and after LOAD | `phase6/svc-checks.txt`, `phase6/svc-checks-after.txt` |
-| INF | app service hardening, networks, ports, isolation | 101 PASS, **3 FAIL** (F2, local configuration only) | `phase6/inf-checks.txt` |
-| TR | every challenge: start, reachability, flag, applied hardening, intended exploit | identical to the baseline per lab; 10 exploits PASS under both profiles | `phase6/triage-standard.txt`, `phase6/triage-strict.txt` |
-| E2E | API + real VPN tunnels | `labs.sh` 18 ok / 14 FAIL (= the 14 labs broken at baseline); `shared.sh` 23/23; `flags.sh` 18/18 | `phase6/e2e-labs.txt`, `phase6/e2e-shared.txt`, `phase6/e2e-flags.txt` |
-| SEC | isolation and limits from inside real labs | 38 PASS, **4 FAIL** (F1, F3) + 1 port-scan finding (F1) | `phase6/sec-probes.txt` |
-| IT | real daemon through the socket proxy | 15/15 labs + shared PASS, nothing left behind | `phase6/it-test.txt` |
-| LOAD | simultaneous starts with capacity control on | 0 non-capacity failures, 0 leftovers, 7 capacity rejections at N=40 (lower bound: see 4.9) | `phase6/load-test.txt` |
+| UT | lifecycle, profiles, flags, scanner labels, capability allowlist (mocked Docker) | 105/105 PASS, 0 skipped | `phase7/ut-go-test.txt` |
+| RW | review-worker base-image rule | 18/18 PASS; end-to-end probe PASS | `phase7/rw-node-test.txt`, `phase5/review-probe.txt` |
+| SVC | every service works after hardening | 20/20 PASS before and after LOAD | `phase7/svc-checks.txt`, `phase7/svc-checks-after.txt` |
+| INF | app service hardening, networks, ports, isolation | 101 PASS, **3 FAIL** (F2, local configuration only) | `phase7/inf-checks.txt` |
+| LBL | every repo lab: valid SHA-256 `flag_hash`, `flag_base` hashes to it, standard `ctf-init.sh`, LF | 28/28 | `phase7/check-flag-labels.txt` |
+| TR | every challenge: start, reachability, flag, applied hardening, intended exploit | **32/32 start, answer and hold the right flag under both profiles** (14 broken at baseline); 25 exploits PASS under `standard`, 24 + 1 FAIL under `strict` in the campaign (priv-escalation: fixed, re-run PASS) | `phase7/triage-standard.txt`, `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt` |
+| E2E | API + real VPN tunnels | `labs.sh` **32/32** (campaign run 31/1: the script probed HTTP on priv-escalation's SSH port; script fixed, re-run 32/0); `shared.sh` 23/23; `flags.sh` 18/18 | `phase7/e2e-labs-rerun.txt`, `phase7/e2e-labs.txt`, `phase7/e2e-shared.txt`, `phase7/e2e-flags.txt` |
+| SEC | isolation and limits from inside real labs | 38 PASS, **4 FAIL** (F1, F3) + 1 port-scan finding (F1) | `phase7/sec-probes.txt` |
+| IT | real daemon through the socket proxy | 28/28 labs + shared PASS, nothing left behind | `phase7/it-test.txt` |
+| LOAD | simultaneous starts with capacity control on | 0 non-capacity failures, 0 leftovers, 7 capacity rejections at N=40 (lower bound: see 4.9) | `phase7/load-test.txt` |
 
 ## 3. Before / after
 
@@ -69,7 +73,7 @@ Evidence: `phase0/inspect-before-summary.txt`, `phase0/inspect-before/`, `phase4
 | Base image | python:3.11.9-slim-bookworm (11 CRITICAL / 59 HIGH fixable) | python:3.11-slim-bookworm (0 fixable in OS/runtime) |
 | Flag | static, written in the image | per instance, tmpfs `/run/ctf` (`mode=1777`, noexec, nosuid, nodev, 1 MiB) |
 
-Evidence: `phase0/inspect-before-lab/idor-user-vault.json`, `phase6/inspect-lab/idor-user-vault.json`.
+Evidence: `phase0/inspect-before-lab/idor-user-vault.json`, `phase7/inspect-lab/idor-user-vault.json`.
 
 ## 4. Test cases
 
@@ -81,90 +85,95 @@ Procedure for all rows: `scripts/infra-tests/go-test.sh -count=1 -v ./...` (fake
 
 | ID | Objective | Procedure (test functions) | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| UT-01 | Dedicated lab is isolated | `TestStartLabCreatesIsolatedDedicatedContainer` | build context from `LABS_PATH`; no host port; labels; template limits; standard profile; lease recorded; network attached to VPN; ACL synced | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-02 | Nothing left on failure | `TestStartLabRollsBackWhenContainerCreationFails`, `TestStartLabBuildFailureCreatesNothing` | network removed and detached; no lease; nothing created on a build error | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-03 | Shared lifecycle | `TestSharedLabRunsOnceAndIsHardened`, `TestSharedLabRejoinDuringGraceReusesContainer`, `TestSharedLabDeadContainerIsRecreated` | one strict container; parked after the last user; reaped after grace; reused during grace; recreated if dead | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-04 | Teardown paths | `TestDestroyDedicatedRemovesContainerAndNetwork`, `TestExpireOnceRemovesTheExpiredContainer`, `TestReconcileRemovesOnlyOrphans`, `TestLogsOwnerReadsDedicatedButNotShared` | container and network removed; only orphans reconciled; shared logs 403 | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-05 | Spec builder | `TestBuildSpecStandardProfile`, `…StrictProfile`, `…Exceptions`, `…StrictKeepsDeclaredTmpfs`, `…Ports`, `…FlagTmpfsAndEnv` | `cap_drop ALL`; nnp; `MemorySwap=Memory`; no host mounts; PIDs 512/256; read-only only when strict; flag tmpfs options | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-06 | Capability allowlist | `TestBuildSpecRejectsDangerousCapabilities`, `TestBuildSpecRejectsBadProfileAndTmpfs`, `TestStartLabRefusesForbiddenCapability` | SYS_ADMIN, NET_ADMIN, NET_RAW, SYS_PTRACE, SYS_MODULE, ALL rejected; bad tmpfs paths rejected; nothing built | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-07 | Profile decision | `TestEffectiveProfile`, `TestStartLabAppliesTemplateExceptions`, `TestUpdateTemplateHardening` | shared → strict, exceptions ignored; dedicated keeps declared exceptions; repo labs not editable through the API; uploads editable within the allowlist | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-08 | Scanner labels | `TestParseDockerfileHardeningDefaults`, `…HardeningLabels`, `TestSyncStoresHardeningAndKeepsShared`, `TestParseDockerfileFlagBase` | labels parsed; invalid values dropped; `shared` survives a rescan; `ctf.flag_base` → dynamic | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-09 | Flag generation | `TestGenerateAddsRandomSuffixInsideBraces`, `TestGenerateIsUniqueOverManyRuns` | `base_<16 hex>`; 2 000 draws unique | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-10 | Flag validation | `TestDynamicSubmitAcceptsOnlyOwnContainerFlag`, `TestDynamicSubmitUnknownTemplate`, `TestStaticTemplateIgnoresInstanceFlags` | own flag accepted once; other user's, static and wrong flags → same `400 Incorrect flag`; static templates unchanged | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-11 | Flag delivery | `TestDynamicLabGetsItsOwnFlagPerStart`, `TestStaticLabGetsNoFlagEnv`, `TestDynamicLabWithoutBaseCreatesNothing`, `TestSharedDynamicLabSharesOneFlagPerContainer` | `CTF_FLAG` + tmpfs; hash on the lease; new flag per start; shared: one flag per container, new one when recreated | as expected | PASS | `phase6/ut-go-test.txt` |
-| UT-12 | Upload flag mode | `TestReadsCTFFlag` | upload reading `CTF_FLAG` → dynamic, otherwise static | as expected | PASS | `phase6/ut-go-test.txt` |
+| UT-01 | Dedicated lab is isolated | `TestStartLabCreatesIsolatedDedicatedContainer` | build context from `LABS_PATH`; no host port; labels; template limits; standard profile; lease recorded; network attached to VPN; ACL synced | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-02 | Nothing left on failure | `TestStartLabRollsBackWhenContainerCreationFails`, `TestStartLabBuildFailureCreatesNothing` | network removed and detached; no lease; nothing created on a build error | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-03 | Shared lifecycle | `TestSharedLabRunsOnceAndIsHardened`, `TestSharedLabRejoinDuringGraceReusesContainer`, `TestSharedLabDeadContainerIsRecreated` | one strict container; parked after the last user; reaped after grace; reused during grace; recreated if dead | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-04 | Teardown paths | `TestDestroyDedicatedRemovesContainerAndNetwork`, `TestExpireOnceRemovesTheExpiredContainer`, `TestReconcileRemovesOnlyOrphans`, `TestLogsOwnerReadsDedicatedButNotShared` | container and network removed; only orphans reconciled; shared logs 403 | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-05 | Spec builder | `TestBuildSpecStandardProfile`, `…StrictProfile`, `…Exceptions`, `…StrictKeepsDeclaredTmpfs`, `…Ports`, `…FlagTmpfsAndEnv` | `cap_drop ALL`; nnp; `MemorySwap=Memory`; no host mounts; PIDs 512/256; read-only only when strict; flag tmpfs options | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-06 | Capability allowlist | `TestBuildSpecRejectsDangerousCapabilities`, `TestBuildSpecRejectsBadProfileAndTmpfs`, `TestStartLabRefusesForbiddenCapability` | SYS_ADMIN, NET_ADMIN, NET_RAW, SYS_PTRACE, SYS_MODULE, ALL rejected; bad tmpfs paths rejected; nothing built | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-07 | Profile decision | `TestEffectiveProfile`, `TestStartLabAppliesTemplateExceptions`, `TestUpdateTemplateHardening` | shared → strict, exceptions ignored; dedicated keeps declared exceptions; repo labs not editable through the API; uploads editable within the allowlist | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-08 | Scanner labels | `TestParseDockerfileHardeningDefaults`, `…HardeningLabels`, `TestSyncStoresHardeningAndKeepsShared`, `TestParseDockerfileFlagBase` | labels parsed; invalid values dropped; `shared` survives a rescan; `ctf.flag_base` → dynamic | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-09 | Flag generation | `TestGenerateAddsRandomSuffixInsideBraces`, `TestGenerateIsUniqueOverManyRuns` | `base_<16 hex>`; 2 000 draws unique | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-10 | Flag validation | `TestDynamicSubmitAcceptsOnlyOwnContainerFlag`, `TestDynamicSubmitUnknownTemplate`, `TestStaticTemplateIgnoresInstanceFlags` | own flag accepted once; other user's, static and wrong flags → same `400 Incorrect flag`; static templates unchanged | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-11 | Flag delivery | `TestDynamicLabGetsItsOwnFlagPerStart`, `TestStaticLabGetsNoFlagEnv`, `TestDynamicLabWithoutBaseCreatesNothing`, `TestSharedDynamicLabSharesOneFlagPerContainer` | `CTF_FLAG` + tmpfs; hash on the lease; new flag per start; shared: one flag per container, new one when recreated | as expected | PASS | `phase7/ut-go-test.txt` |
+| UT-12 | Upload flag mode | `TestReadsCTFFlag` | upload reading `CTF_FLAG` → dynamic, otherwise static | as expected | PASS | `phase7/ut-go-test.txt` |
 
 ### 4.2 RW — review-worker base-image rule
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| RW-01..17 | Rule cases: accepted `FROM` forms (allowlisted, prefixes, case, digest after tag, `--platform`, earlier stage, `scratch`) and rejected ones (not listed, no tag, `latest`, digest only, `ARG`, unknown flag, no `FROM`, stage before definition); multi-stage; CRLF/continuations; Dockerfile detection; blocking verdict without LLM listing the allowed images; allowed upload continues; container upload without/unreadable Dockerfile blocked; download challenge not blocked | `scripts/infra-tests/node-test.sh` (`review-worker/test/checks.test.js`) | every case as specified | 17/17 | PASS | `phase6/rw-node-test.txt` |
-| RW-18 | Every lab in the repository uses allowed images | same, test `every labs/*/Dockerfile…` | 0 violations | 0 | PASS | `phase6/rw-node-test.txt` |
+| RW-01..17 | Rule cases: accepted `FROM` forms (allowlisted, prefixes, case, digest after tag, `--platform`, earlier stage, `scratch`) and rejected ones (not listed, no tag, `latest`, digest only, `ARG`, unknown flag, no `FROM`, stage before definition); multi-stage; CRLF/continuations; Dockerfile detection; blocking verdict without LLM listing the allowed images; allowed upload continues; container upload without/unreadable Dockerfile blocked; download challenge not blocked | `scripts/infra-tests/node-test.sh` (`review-worker/test/checks.test.js`) | every case as specified | 17/17 | PASS | `phase7/rw-node-test.txt` |
+| RW-18 | Every lab in the repository uses allowed images | same, test `every labs/*/Dockerfile…` | 0 violations | 0 | PASS | `phase7/rw-node-test.txt` |
 | RW-E2E | The running worker applies the rule | `review-probe.js`: two review requests published to RabbitMQ in the backend's format (`FROM php:5.6-apache` / `FROM python:3.11-slim-bookworm`), job events read back | first: `invalid`, blocking `imagen_base`, no `deepseek` stage; second: reaches DeepSeek | as expected | PASS | `phase5/review-probe.txt` |
 
 ### 4.3 SVC — services work after hardening
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| SVC-01..12 | Every compose service is running | `svc-checks.sh`: `docker inspect` State.Running | 12 running | 12 | PASS | `phase6/svc-checks.txt` |
-| SVC-13 | Login works | admin login through the API (backend → Logto → Postgres) | token | token | PASS | `phase6/svc-checks.txt` |
-| SVC-14..16 | API and frontend | `/api/labs/templates` on the backend and through the frontend proxy; `/login` page | 200 | 200 | PASS | `phase6/svc-checks.txt` |
-| SVC-17 | PKI writes (read-only backend) | `POST /api/vpn/generate` | 201 | 201 | PASS | `phase6/svc-checks.txt` |
-| SVC-18 | MinIO | download an artifact of a download challenge | 200 | 200 | PASS | `phase6/svc-checks.txt` |
-| SVC-19 | RabbitMQ | `review_requests` has a consumer | ≥ 1 | 1 | PASS | `phase6/svc-checks.txt` |
-| SVC-20 | Docker API through the proxy | backend → `dockerproxy:2375/images/json` | answers | answers | PASS | `phase6/svc-checks.txt` |
-| SVC-AFTER | Same 20 checks after LOAD | `svc-checks.sh` | 20 ok | 20 ok | PASS | `phase6/svc-checks-after.txt` |
+| SVC-01..12 | Every compose service is running | `svc-checks.sh`: `docker inspect` State.Running | 12 running | 12 | PASS | `phase7/svc-checks.txt` |
+| SVC-13 | Login works | admin login through the API (backend → Logto → Postgres) | token | token | PASS | `phase7/svc-checks.txt` |
+| SVC-14..16 | API and frontend | `/api/labs/templates` on the backend and through the frontend proxy; `/login` page | 200 | 200 | PASS | `phase7/svc-checks.txt` |
+| SVC-17 | PKI writes (read-only backend) | `POST /api/vpn/generate` | 201 | 201 | PASS | `phase7/svc-checks.txt` |
+| SVC-18 | MinIO | download an artifact of a download challenge | 200 | 200 | PASS | `phase7/svc-checks.txt` |
+| SVC-19 | RabbitMQ | `review_requests` has a consumer | ≥ 1 | 1 | PASS | `phase7/svc-checks.txt` |
+| SVC-20 | Docker API through the proxy | backend → `dockerproxy:2375/images/json` | answers | answers | PASS | `phase7/svc-checks.txt` |
+| SVC-AFTER | Same 20 checks after LOAD | `svc-checks.sh` | 20 ok | 20 ok | PASS | `phase7/svc-checks-after.txt` |
 
 ### 4.4 INF — app service hardening and isolation
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| INF-svc (8 services × 10) | Each service matches the hardening table | `inf-checks.sh`: `docker inspect` of cap_drop, cap_add, nnp, read-only, user, memory = swap, PIDs, CPUs, privileged, networks | match `APP_SERVICES_HARDENING.md` | 80/80 | PASS | `phase6/inf-checks.txt` |
-| INF-net | Networks | `docker network inspect` | docker_control internal with only proxy + backend; subnets 172.30.0.0/24, 172.31.0.0/24, 172.31.1.0/24 | as expected | PASS | `phase6/inf-checks.txt` |
-| INF-ports | Published ports | `HostConfig.PortBindings` of every service | only 3000 and 1194 on 0.0.0.0; the rest on 127.0.0.1 | as expected | PASS | `phase6/inf-checks.txt` |
-| INF-iso-name | Frontend → data services and Docker API by name | `nc -z` from the frontend container | blocked | blocked (4/4) | PASS | `phase6/inf-checks.txt` |
-| INF-iso-ip-proxy | Frontend → Docker API by IP | same, by IP | blocked | blocked | PASS | `phase6/inf-checks.txt` |
-| INF-iso-ip-data | Frontend → Postgres, MinIO, RabbitMQ by IP (local configuration) | same, by IP | blocked | **reachable** (3/3) | **FAIL** (F2) | `phase6/inf-checks.txt` |
+| INF-svc (8 services × 10) | Each service matches the hardening table | `inf-checks.sh`: `docker inspect` of cap_drop, cap_add, nnp, read-only, user, memory = swap, PIDs, CPUs, privileged, networks | match `APP_SERVICES_HARDENING.md` | 80/80 | PASS | `phase7/inf-checks.txt` |
+| INF-net | Networks | `docker network inspect` | docker_control internal with only proxy + backend; subnets 172.30.0.0/24, 172.31.0.0/24, 172.31.1.0/24 | as expected | PASS | `phase7/inf-checks.txt` |
+| INF-ports | Published ports | `HostConfig.PortBindings` of every service | only 3000 and 1194 on 0.0.0.0; the rest on 127.0.0.1 | as expected | PASS | `phase7/inf-checks.txt` |
+| INF-iso-name | Frontend → data services and Docker API by name | `nc -z` from the frontend container | blocked | blocked (4/4) | PASS | `phase7/inf-checks.txt` |
+| INF-iso-ip-proxy | Frontend → Docker API by IP | same, by IP | blocked | blocked | PASS | `phase7/inf-checks.txt` |
+| INF-iso-ip-data | Frontend → Postgres, MinIO, RabbitMQ by IP (local configuration) | same, by IP | blocked | **reachable** (3/3) | **FAIL** (F2) | `phase7/inf-checks.txt` |
 | INF-iso-ip-data-server | Same with `docker-compose.server.yml` | stack brought up with the override, same probes, then restored | blocked; only 3000/1194 published; services working | blocked (4/4); only 3000/1194; svc-checks 20/20 | PASS | `phase4/network-isolation-server.txt`, `phase4/server-override-svc-checks.txt` |
-| INF-egress | Docker API proxy has no outbound access | `wget 1.1.1.1` from the proxy | fails | fails | PASS | `phase6/inf-checks.txt` |
+| INF-egress | Docker API proxy has no outbound access | `wget 1.1.1.1` from the proxy | fails | fails | PASS | `phase7/inf-checks.txt` |
 
 ### 4.5 TR — every challenge (`triage-labs.sh`)
 
 Procedure: each template started through `POST /api/labs/start` with a real OpenVPN client; every
 declared port probed through the tunnel; flag read inside the container and compared with the
 instance hash (dynamic) or the registered hash (static); hardening read back with `docker inspect`;
-write probe as the runtime user; intended exploit for 10 labs; container logs scanned for
-`read-only file system` / `permission denied` / `operation not permitted`.
+write probe as the runtime user; intended exploit for 25 labs (`exploit-probes.sh`; the labs fixed in
+Phase 7 are solved by `lab-solvers.py`, run in a python container that shares the VPN client's
+network namespace, and priv-escalation by a real SSH login + SUID escalation); container logs
+scanned for `read-only file system` / `permission denied` / `operation not permitted`.
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| TR-01 | No regression under `standard` (32 templates) | as above | same per-lab result as the baseline | identical to Phases 0–3 (18 working, 14 broken at baseline); 0 permission errors | PASS | `phase6/triage-standard.txt` |
-| TR-02 | All working labs survive `strict` (18) | as above, template forced to `strict` for the run and restored | all 18 still work | 18/18; 0 permission errors | PASS | `phase6/triage-strict.txt` |
-| TR-03 | Intended exploit still works | `exploit-probes.sh` through the VPN: command-injection, file-upload, rce-chain-final, insecure-deserialization, csrf-account-takeover, idor-user-vault, basic-web, jwt-bypass, prompt-injection-01, xss-attack | each returns this instance's flag | 10/10, both profiles | PASS | `phase6/triage-standard.txt`, `phase6/triage-strict.txt` |
+| TR-01 | Every template works under `standard` (32) | as above | builds, stays up, answers through the VPN, holds the instance (or registered) flag | 32/32 (at baseline: 18); 0 permission errors | PASS | `phase7/triage-standard.txt` |
+| TR-02 | Every template survives `strict` (32) | as above, template forced to `strict` for the run and restored | as TR-01, plus exploits still work | 32/32 start, answer and hold the flag; priv-escalation's SSH port did not open (sshd: `Missing privilege separation directory: /run/sshd`, hidden by the `/run` tmpfs) → fixed in its entrypoint, re-run PASS (22=tcp, 80=200, exploit ok); file-upload: upload directory read-only (known, ⚠️) | PASS after fix | `phase7/triage-strict.txt`, `phase7/priv-escalation-retest-strict.txt`, `phase7/priv-escalation-retest-standard.txt` |
+| TR-03 | Intended exploit works and returns this instance's flag | `exploit-probes.sh` through the VPN: the 10 of Phase 6 + ssrf-internal-probe + the 14 fixed labs | each returns this instance's flag (static flag for the uploaded SSTI lab) | `standard` 25/25; `strict` 24/25 in the campaign (priv-escalation, see TR-02), 25/25 after the fix | PASS after fix | same |
+| TR-04 | Per-instance flag hygiene in the fixed labs | triage `dyn:` column | `CTF_FLAG` absent from PID 1; flag file mode as declared | env 0 in all 13; 444 (600:root for priv-escalation, command-injection, file-upload) | PASS | `phase7/triage-standard.txt` |
 
-The other 8 working labs were checked for start, HTTP answer and flag presence only ("not probed" is not an exploit pass).
+7 labs are still checked for start, HTTP answer and flag presence only (endpoint-enumeration,
+security-headers-audit, ssti-template-vault, xxe-file-disclosure and the 3 other uploaded labs):
+"not probed" is not an exploit pass.
 
 Applicability matrix (condensed; full table with notes: `HARDENING_MATRIX.md`):
 
 | Lab(s) | `standard` | `strict` (if shared) | Exploit probed | Exceptions |
 |---|---|---|---|---|
-| basic-web, command-injection, csrf-account-takeover, idor-user-vault, insecure-deserialization, jwt-bypass, prompt-injection-01, rce-chain-final, xss-attack | ✅ | ✅ | ✅ both profiles | — |
-| file-upload | ✅ | ⚠️ upload directory read-only (needs `ctf.tmpfs=/app/uploads`) | ✅ both profiles | — |
-| endpoint-enumeration, security-headers-audit, ssrf-internal-probe, ssti-template-vault, xxe-file-disclosure, reviewed-agua…-bf4f0ab4, reviewed-cyberreport…-de14f621, reviewed-portal…-85827ecf | ✅ | ✅ | not probed | — |
-| priv-escalation | N/A (broken at baseline) | — | — | `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`; nnp off (SUID challenge + sshd); verified in `docker inspect` |
-| 13 other labs broken at baseline | N/A | — | — | — |
+| basic-web, command-injection, csrf-account-takeover, idor-user-vault, insecure-deserialization, jwt-bypass, prompt-injection-01, rce-chain-final, xss-attack, ssrf-internal-probe | ✅ | ✅ | ✅ both profiles | — |
+| blind-sqli-1, blind-sqli-dark-side, sql-injection, sqli-lab, hackers-haven-sqli, crypto-starter, caesars-cipher, broken-aes, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b, reviewed-web-server-side-template-injection-4f07742e (fixed in Phase 7) | ✅ | ✅ | ✅ both profiles | — |
+| file-upload | ✅ | ⚠️ upload directory read-only (needs `ctf.tmpfs=/app/uploads`) | ✅ both profiles (path traversal) | — |
+| priv-escalation (fixed in Phase 7) | ✅ | ✅ after the `/run/sshd` fix (must not be shared: the exploit gives root in the container) | ✅ both profiles (SSH + SUID) | `SETUID, SETGID, SYS_CHROOT, CHOWN, DAC_OVERRIDE, AUDIT_WRITE, KILL`; nnp off; verified in `docker inspect` |
+| endpoint-enumeration, security-headers-audit, ssti-template-vault, xxe-file-disclosure, reviewed-agua…-bf4f0ab4, reviewed-cyberreport…-de14f621, reviewed-portal…-85827ecf | ✅ | ✅ | not probed | — |
 
 ### 4.6 E2E
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| E2E-LABS | Every container template, end to end | `challenges/e2e/labs.sh`: start via API, HTTP through the VPN, flag in the container equals the instance hash, stop | the 18 working labs pass | 18 ok; the 14 FAIL are exactly the 14 broken at baseline | PASS (no regression) | `phase6/e2e-labs.txt` |
-| E2E-SHARED | Shared lab | `shared.sh`: two users, one container, both reach it, strict, ACL rule per tunnel, logs hidden, same flag, grace period, reaping | 23 ok | 23 ok | PASS | `phase6/e2e-shared.txt` |
-| E2E-FLAGS | Per-instance flags | `flags.sh`: two throw-away users, two starts, cross submissions | different flag per start; other user's and static flags 400; own 201 once; `CTF_FLAG` not in the process; flag not in logs | 18 ok | PASS | `phase6/e2e-flags.txt` |
+| E2E-LABS | Every container template, end to end | `challenges/e2e/labs.sh`: start via API, HTTP through the VPN (any declared port), flag in the container equals the instance hash (or the registered one), stop | 32 ok | campaign: 31 ok, 1 FAIL (priv-escalation: HTTP probe sent to its first port, 22/SSH; test bug); after fixing the script: 32 ok, 0 FAIL | PASS | `phase7/e2e-labs-rerun.txt`, `phase7/e2e-labs.txt` |
+| E2E-SHARED | Shared lab | `shared.sh`: two users, one container, both reach it, strict, ACL rule per tunnel, logs hidden, same flag, grace period, reaping | 23 ok | 23 ok | PASS | `phase7/e2e-shared.txt` |
+| E2E-FLAGS | Per-instance flags | `flags.sh`: two throw-away users, two starts, cross submissions | different flag per start; other user's and static flags 400; own 201 once; `CTF_FLAG` not in the process; flag not in logs | 18 ok | PASS | `phase7/e2e-flags.txt` |
 
-`labs.sh` went from 12 ok at baseline to 18 ok because it now also reads flags from the process
-environment and from `/root`, and compares with the instance hash; per lab, the 18 working labs pass
-and the 14 broken ones fail, exactly as at baseline.
+`labs.sh` per lab: 12 ok at baseline (it only read `/flag.txt`); 18 ok in Phase 6 (it also reads
+the flag from the process environment and from `/run/ctf`, and compares with the instance hash; the
+14 FAIL were exactly the 14 broken labs); **32 ok in Phase 7**, after fixing those 14.
 
 ### 4.7 SEC — isolation and limits, from inside real labs
 
@@ -172,7 +181,7 @@ Procedure for all rows: `sec-probes.sh`. Two throw-away users with real VPN tunn
 through the API (`idor-user-vault` = lab A, `csrf-account-takeover` = lab B); the three VPN nodes
 are attached to both lab networks, as in production. Probes run inside lab A **as root**
 (`docker exec -u 0`). TCP results: *open*, *refused* (a route exists, port closed), *timeout*
-(blocked). Evidence for every row: `phase6/sec-probes.txt` (route table: `phase6/sec-lab-route.txt`).
+(blocked). Evidence for every row: `phase7/sec-probes.txt` (route table: `phase7/sec-lab-route.txt`).
 
 | ID | Objective | Procedure | Expected | Actual | Result |
 |---|---|---|---|---|---|
@@ -213,9 +222,9 @@ the real scanner from `labs/`; VPN: `fakeVPN`.
 
 | ID | Objective | Procedure | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|
-| IT-LABS (×15: every working repo lab) | Real container matches the profile; per-instance flags | `TestIntegrationLabs/<lab>`: `StartLab`; `docker inspect` (caps, nnp, read-only, PIDs, memory = swap, CPUs, no ports/mounts, flag tmpfs iff dynamic, internal lab network in 172.20/16, running); flag read in the container vs hash; `Destroy`; dynamic labs: second start and a second user, cross submission | spec as declared; flag = instance hash; container and network gone; flags differ; other user's flag 400, own accepted | 15/15 | PASS | `phase6/it-test.txt` |
-| IT-SHARED | Shared container on the real daemon | `TestIntegrationSharedStrict`: two users on shared `basic-web`, write test, `Destroy` + reaper | one container and flag; strict spec; root fs not writable; removed after grace | as expected | PASS | `phase6/it-test.txt` |
-| IT-CLEAN | Tests leave nothing behind | count of containers labelled with the test templates and of new lab networks, before/after | 0 | 0 | PASS | `phase6/it-test.txt` |
+| IT-LABS (×28: every repo lab, the 13 fixed in Phase 7 included) | Real container matches the profile; per-instance flags | `TestIntegrationLabs/<lab>`: `StartLab`; `docker inspect` (caps, nnp, read-only, PIDs, memory = swap, CPUs, no ports/mounts, flag tmpfs iff dynamic, internal lab network in 172.20/16, running); flag read in the container vs hash; `Destroy`; dynamic labs: second start and a second user, cross submission | spec as declared; flag = instance hash; container and network gone; flags differ; other user's flag 400, own accepted | 28/28 (priv-escalation re-run after its last fix: PASS, `phase7/it-test-priv-escalation-rerun.txt`) | PASS | `phase7/it-test.txt` |
+| IT-SHARED | Shared container on the real daemon | `TestIntegrationSharedStrict`: two users on shared `basic-web`, write test, `Destroy` + reaper | one container and flag; strict spec; root fs not writable; removed after grace | as expected | PASS | `phase7/it-test.txt` |
+| IT-CLEAN | Tests leave nothing behind | count of containers labelled with the test templates and of new lab networks, before/after | 0 | 0 | PASS | `phase7/it-test.txt` |
 
 ### 4.9 LOAD — simultaneous starts (task 18)
 
@@ -223,7 +232,7 @@ Procedure: `TestIntegrationLoad`. N users with an active (fake) VPN session star
 (128 MiB, 0.5 CPU, dynamic flag) at the same instant through the real daemon and the socket proxy,
 with the capacity controller ON (same settings as `docker-compose.yml`: 80 %, reserve 6 144 MiB /
 2 CPU, CPU overcommit 2.5). Image cache warmed first. Then every lab is destroyed and leftovers are
-counted. `docker stats` of every container sampled every 3 s (`phase6/load-docker-stats.txt`).
+counted. `docker stats` of every container sampled every 3 s (`phase7/load-docker-stats.txt`).
 Budget computed by the platform on this host: RAM 7 747 MiB → 4 261 MiB for labs; 16 CPUs → 10.8 CPU
 (× 2.5 overcommit) → at most 33 labs of 128 MiB.
 
@@ -232,12 +241,12 @@ the budget is exceeded; no container or network left after teardown.
 
 | ID | N | Started | 503 (capacity) | Other failures | p50 | p95 | max | Median service time | Teardown | Leftovers | Result | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| LOAD-05 | 5 | 5 | 0 | 0 | 0.98 s | 1.26 s | 1.55 s | 285 ms | 27 s | 0 / 0 | PASS | `phase6/load-test.txt` |
-| LOAD-10 | 10 | 10 | 0 | 0 | 1.57 s | 2.90 s | 3.20 s | 311 ms | 54 s | 0 / 0 | PASS | `phase6/load-test.txt` |
-| LOAD-20 | 20 | 20 | 0 | 0 | 3.07 s | 6.17 s | 6.49 s | 316 ms | 1 min 49 s | 0 / 0 | PASS | `phase6/load-test.txt` |
-| LOAD-40 | 40 | 33 | 7 | 0 | 5.16 s | 9.79 s | 10.45 s | 309 ms | 2 min 59 s | 0 / 0 | PASS | `phase6/load-test.txt` |
+| LOAD-05 | 5 | 5 | 0 | 0 | 0.86 s | 1.15 s | 1.49 s | 300 ms | 27 s | 0 / 0 | PASS | `phase7/load-test.txt` |
+| LOAD-10 | 10 | 10 | 0 | 0 | 1.45 s | 2.63 s | 3.01 s | 290 ms | 54 s | 0 / 0 | PASS | `phase7/load-test.txt` |
+| LOAD-20 | 20 | 20 | 0 | 0 | 2.89 s | 5.78 s | 6.23 s | 301 ms | 1 min 48 s | 0 / 0 | PASS | `phase7/load-test.txt` |
+| LOAD-40 | 40 | 33 | 7 | 0 | 5.13 s | 9.58 s | 10.24 s | 312 ms | 2 min 59 s | 0 / 0 | PASS | `phase7/load-test.txt` |
 
-Peak while running (`phase6/load-stats-peaks.txt`): 32 lab containers in one sample using 454 MiB;
+Peak while running, measured in the Phase 6 run of the same test (`phase6/load-stats-peaks.txt`; the Phase 7 samples are in `phase7/load-docker-stats.txt`): 32 lab containers in one sample using 454 MiB;
 all containers 1 257 MiB; CPU sum 193 % (≈ 2 cores). Services checked again afterwards: 20/20.
 
 **These numbers are a lower bound for production latency.** With `fakeVPN`, two steps that run
@@ -251,6 +260,60 @@ roughly N × 0.85 s (≈ 34 s for N = 40), and a cold start (image build) inside
 everybody behind it wait for the build (L2). Also: the live-usage guard (`RunCapacitySampler`) was not
 running in the harness, and the capacity check only saw the test database's leases (the development
 stack's own labs, none at the time, would count in production).
+
+### 4.10 FIX — the 14 challenges broken at baseline (Phase 7)
+
+The 14 labs listed as broken in `phase0/BASELINE.md` (L1 of the Phase 6 report) were fixed by hand
+(owner's decision: not regenerated with DeepSeek). None of them had a prompt in
+`challenges/PROMPTS_RETOS_WEB.md`; they came from the platform's earlier in-app generator, and most
+of their defects have one root cause: quotes stripped from the generated code (`'' + username + ''`
+in SQL, an unterminated string), plus files referenced but never generated and invented "hashes".
+Every fix keeps the lab's name, slug, category, difficulty, points and idea; the flag base is the
+flag the lab's own code or SOLUTION.md intended, and `ctf.flag_hash` is its SHA-256. SOLUTION.md
+and HINTS.json were rewritten where the mechanics changed. All labs: `python:3.11-slim-bookworm`
+(except priv-escalation, `ubuntu:22.04`), `standard` profile, non-root user `ctfplayer` (except
+priv-escalation), per-instance flag through `ctf-init.sh`, LF line endings.
+
+Procedure for every row: built and run locally like the backend does, under both profiles, then
+solved from another container (`lab-solvers.py`); then through the platform: TR (both profiles,
+exploit through the VPN), IT, E2E. Evidence for every row: `phase7/triage-standard.txt`,
+`phase7/priv-escalation-retest-standard.txt`, `phase7/priv-escalation-retest-strict.txt`,
+`phase7/triage-strict.txt`, `phase7/it-test.txt`, `phase7/it-test-priv-escalation-rerun.txt`,
+`phase7/e2e-labs-rerun.txt` (the campaign run `phase7/e2e-labs.txt` has the priv-escalation test bug);
+labels: `phase7/check-flag-labels.txt`.
+
+| Lab | Broken because | Fix | Flag in the instance | Result |
+|---|---|---|---|---|
+| blind-sqli-1 | image did not build (`COPY index.html`: file missing); SQL without quotes; hash 56 chars | page and stylesheet written; boolean-blind login (only success/failure); DB created at start | admin password (seed hook) | PASS |
+| blind-sqli-dark-side | did not build (`COPY db.sql` missing); ran `python -m http.server` instead of the app; hash 33 chars | runs `app.py`; blind login; the flag sits in a table the app never queries (schema must be enumerated) | `shadow_messages` row (seed hook) | PASS |
+| sql-injection | `setup_db.py` wrote `/app/database.db` while the build stage worked in `/build` (build failed) | single stage (the "builder" only pre-built the DB); DB created at start | `secrets` table (seed hook) | PASS |
+| sqli-lab | `setup_db.py` syntax error; the app used a parameterised query (not vulnerable at all); hash 31 chars | login greets the user found → UNION-based extraction | admin password (seed hook) | PASS |
+| hackers-haven-sqli | two `do_GET` methods (the second replaced the first: `GET /` raised); SQL without quotes; no database; hash 32 chars | one handler; session cookie; `/admin` only for the admin row (login bypass) | admin panel reads `/run/ctf/flag` | PASS |
+| crypto-starter | `SyntaxError` (line 16); "hash" was MD5("password") | ROT13 of the flag on the page + encryption oracle | ciphertext built at start | PASS |
+| caesars-cipher | hash 32 chars; the page showed a fixed unrelated string | Caesar with a random shift per start + chosen-plaintext oracle | ciphertext built at start | PASS |
+| broken-aes | key random **per request** (unsolvable even with a valid hash); hash 30 chars | AES-128-ECB, key random per start, oracle `ECB(data ‖ secret)`: byte-at-a-time attack | oracle secret | PASS |
+| digital-footprint | `document.pdf` was a 118-byte text file; hash 34 chars (with `g`–`n`) | real one-page PDF generated in memory; flag in the `Subject` metadata as a PDF hex string (validated with pypdf) | PDF built at start | PASS |
+| forensic-file-analysis | `log.txt` not copied into the image; hash 24 chars | 400-line log generated at start with one ROT13 line | log built at start | PASS |
+| test-dup-a | `/` answered 404; hash 37 chars | index page; request log with the flag as one client's User-Agent | log built at start | PASS |
+| test-dup-b | hash 32 chars; flag only compared against a query string | access log where a "tracking pixel" exfiltrates the hex-encoded flag in out-of-order chunks | log built at start | PASS |
+| priv-escalation | `exec /entrypoint.sh: no such file or directory`: CRLF in the Windows working copy (git had LF) | working copy re-checked out with LF; flag planted by `ctf-init.sh` (root, 600) instead of the image; `mkdir -p /run/sshd` in the entrypoint (needed under `strict`, see TR-02) | `/root/flag.txt` → `/run/ctf/flag` | PASS (SSH + SUID exploit, both profiles) |
+| reviewed-web-server-side-template-injection-4f07742e | every page raised `KeyError` (`str.format()` on a page with CSS braces) | the 4 placeholders replaced explicitly; uploaded lab, stays static (hash verified: SHA-256 of the flag it writes) | static `/flag.txt` | PASS (SSTI → RCE) |
+
+Bugs in labs that already worked, fixed in the same phase:
+
+| Lab | Bug | Fix | Verified |
+|---|---|---|---|
+| command-injection | `ping` not installed, so the legitimate use failed (the injection worked) | `iputils-ping` installed; its file capability `cap_net_raw=ep` removed (with `cap_drop ALL` the kernel refuses to exec a binary whose file capabilities exceed the bounding set); ping uses unprivileged ICMP sockets | `[legit] 2 packets transmitted, 2 received`, both profiles (TR) |
+| file-upload | upload endpoint raised `TypeError` (`cgi.FieldStorage` on Python 3.11); it did not even check the Content-Type its description talks about | multipart parsed with `email.parser`; non-`image/*` Content-Type rejected (the intended weakness: only the header is checked); 1 MB limit | `[upload] Uploaded: probe.png` + path traversal, both profiles (upload directory read-only under `strict`, as before) |
+
+Task 7 — multi-stage builds where there is a real build step (`phase7/multistage-sizes.txt`):
+
+| Lab | Change | Image size | Verified |
+|---|---|---|---|
+| rce-chain-final | `tsc` build in a builder stage; final stage: `dist/`, `public/`, production `node_modules` | 522 MB → 379 MB | exploit through the VPN, both profiles; IT PASS |
+| ssrf-internal-probe | same; the old `COPY . .` also shipped the sources, the writeup and the Dockerfile (with the flag base) in the image | 484 MB → 353 MB | exploit (new probe) through the VPN, both profiles; IT PASS |
+| sql-injection | the existing "multi-stage" only pre-built the database (and failed): collapsed to one stage | — | as above |
+| priv-escalation | keeps its existing builder stage (users, sshd config); not changed | — | — |
 
 ## 5. Base images (Trivy)
 
@@ -281,9 +344,9 @@ table and reasons: `BASE_IMAGES.md`.
 
 | ID | Test | Finding | Severity | Action |
 |---|---|---|---|---|
-| F1 | SEC-09, 09d, 09e, port scan | A lab reaches the **Docker host** through its network gateway (172.20.N.1); any service the host listens on 0.0.0.0 is reachable from a challenge (rpcbind/111 on the Docker Desktop VM). Ports published by Docker are filtered. | High on a real server (e.g. `sshd`) | Host firewall `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (`SERVER_DEPLOYMENT.md`). A platform-side fix (bridge option `com.docker.network.bridge.inhibit_ipv4`) needs a change to `docker.CreateNetwork`, which was out of bounds; not done, not tested. |
+| F1 | SEC-09, 09d, 09e, port scan | A lab reaches the **Docker host** through its network gateway (172.20.N.1); any service the host listens on 0.0.0.0 is reachable from a challenge (rpcbind/111 on the Docker Desktop VM). Ports published by Docker are filtered. | High on a real server (e.g. `sshd`) | Host firewall `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (`SERVER_DEPLOYMENT.md`). A platform-side fix (bridge option `com.docker.network.bridge.inhibit_ipv4`) needs a change to `docker.CreateNetwork`, which was out of bounds; not done, not tested. Owner's decision (Phase 7): the host firewall rule is the fix; no platform change. |
 | F2 | INF-iso-ip-data | In the **local** configuration the frontend reaches Postgres/MinIO/RabbitMQ by IP: this engine does not block traffic between non-internal bridge networks, and `data_network` stays non-internal locally to publish debugging ports. | Medium (local only) | Fixed by `docker-compose.server.yml` (verified, INF-iso-ip-data-server). |
-| F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. |
+| F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -300,8 +363,8 @@ table and reasons: `BASE_IMAGES.md`.
 
 | ID | Limitation |
 |---|---|
-| L1 | 14 of the 32 container challenges do not work at baseline: 4 do not build, 2 exit, 2 do not answer HTTP, 6 have an invalid `flag_hash` (not a SHA-256, so they cannot be solved). To be fixed in Phase 7 (`phase0/BASELINE.md`). |
-| L2 | `StartLab` holds one mutex for the whole call, including image builds and the VPN network attach / ACL sync: concurrent starts queue (≈ 0.85 s each with warm images, more with a cold build). |
+| L1 | **Resolved in Phase 7.** 14 of the 32 container challenges did not work at baseline (4 did not build, 2 exited, 2 did not answer HTTP, 6 had an invalid `flag_hash`; `phase0/BASELINE.md`). All 14 fixed and verified (section 4.10); `check-flag-labels.sh` now catches an invalid hash before deployment. |
+| L2 | `StartLab` holds one mutex for the whole call, including image builds and the VPN network attach / ACL sync: concurrent starts queue (≈ 0.85 s each with warm images, more with a cold build). Owner's decision (Phase 7): no backend change; images are pre-built before the platform opens and after any change in `labs/` (`SERVER_DEPLOYMENT.md`). |
 | L3 | `CTF_FLAG` is visible through the Docker API (`docker inspect`) and, for the 4 labs that read it from their environment, in `/proc/<pid>/environ` (`DYNAMIC_FLAGS.md`). |
 | L4 | The base-image rule checks the `FROM`, not what a Dockerfile installs on top (`BASE_IMAGES.md`). |
 | L5 | A process bomb can get a lab's main process OOM-killed (the lab stays down until restarted). For a shared lab that is a denial of service for its other users until the container is recreated. |
@@ -323,6 +386,12 @@ table and reasons: `BASE_IMAGES.md`.
 - The first IT run failed only its global "nothing left on the daemon" check, because the development
   stack reaped a shared container during the test (`phase6/dev-it-test.txt`); the check now counts only
   what the test itself creates.
+- Phase 7: `labs.sh` sent its HTTP check to the **first** declared port; priv-escalation declares
+  `22,80`, so it failed on SSH (`phase7/e2e-labs.txt`, the only FAIL of the campaign run). It now
+  accepts any declared port that answers HTTP; re-run: `phase7/e2e-labs-rerun.txt`.
+- Phase 7: the Windows working copy had CRLF in 60 files under `labs/` (git had LF; `core.autocrlf=true`
+  checkout from before `.gitattributes`). They were restored from git with LF; `check-flag-labels.sh`
+  fails on any CRLF file in a lab.
 
 ## 7. Related documents
 

@@ -1,44 +1,29 @@
-# Writeup: Digital Footprint
+# Writeup: Digital Footprint: Hidden Tracker
 
-> Generado automáticamente por IA — verificar antes de usar
+## Attack vector
 
-## Vector de Ataque
+`/logs/access.log` (combined log format) mixes normal shop traffic with a "tracking pixel" client
+(`10.13.37.66`) that exfiltrates data: every request to `/static/pixel.gif` carries a sequence
+number (`seq`) and 8 hex characters (`d`). The chunks are logged out of order. Sorted by `seq`,
+joined and hex-decoded, they give the flag.
 
-Log analysis to find the hidden flag
+## Tools
 
-## Herramientas Necesarias
+- `curl`, `awk`, `sort`, `grep`, `xxd`
 
-- `curl`
-
-## Pasos
-
-### Reconnaissance
-
-Start the server and access it using a web browser or curl to see the logs.
+## Steps
 
 ```bash
-curl http://localhost:80/
-```
-
-### Exploitation
-
-Make a GET request to the server with the query parameter 'flag=CTF{hidden_in_logs}' to find the flag.
-
-```bash
-curl http://localhost:80/?flag=CTF{hidden_in_logs}
+curl -s http://TARGET/logs/access.log -o access.log
+# Requests per client IP: the odd one out
+awk '{print $1}' access.log | sort | uniq -c | sort -n
+# Its requests
+grep '^10.13.37.66' access.log | head
+# Reassemble: sort by seq, join d, decode
+grep -o 'pixel.gif?seq=[0-9]*&d=[0-9a-f]*' access.log \
+  | sed -E 's/.*seq=([0-9]+)&d=([0-9a-f]+)/\1 \2/' | sort -n | awk '{printf "%s", $2}' | xxd -r -p; echo
 ```
 
 ## Flag
 
-`CTF{hidden_in_logs}`
-
-## Writeup Detallado
-
-# Writeup: Digital Footprint
-## Introduction
-The challenge provides a web server that hosts logs. The goal is to analyze the logs to find the hidden flag.
-## Solution
-1. Start the server and access it using a web browser or curl to see the logs.
-2. Make a GET request to the server with the query parameter 'flag=CTF{hidden_in_logs}' to find the flag.
-## Conclusion
-The flag is hidden in a single log entry and can be found by making a specific GET request to the server.
+Generated for each lab instance: `CTF{hidden_in_logs_<16 hex chars>}`.

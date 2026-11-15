@@ -1,5 +1,7 @@
 #!/bin/bash
-# Start SSH
+# Start SSH. /run/sshd is created at build time, but under a read-only root fs (strict profile)
+# /run is a fresh tmpfs: create it again or sshd refuses to start.
+mkdir -p /run/sshd
 /usr/sbin/sshd
 
 # Simple status page

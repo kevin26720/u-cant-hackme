@@ -1,5 +1,5 @@
 [
-  "Look for the login form and try to inject SQL code.",
-  "The application uses a SQLite database, and the password is hashed with SHA-256.",
-  "Use a tool like sqlmap or write a custom script to extract the password."
+  "The login form only tells you whether the login worked. Can you make it answer a yes/no question of your choice?",
+  "The application uses a SQLite database; the admin's password is stored in plain text in the users table.",
+  "Extract the password one character at a time, e.g. with substr() or unicode() comparisons, by hand, with a script or with sqlmap."
 ]

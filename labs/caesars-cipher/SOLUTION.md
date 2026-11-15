@@ -1,43 +1,42 @@
 # Writeup: Crypto Challenge: Caesar's Cipher
 
-> Generado automáticamente por IA — verificar antes de usar
+## Attack vector
 
-## Vector de Ataque
+The home page shows the flag encrypted with a Caesar cipher. The shift is chosen at random when the
+lab starts, but the same page encrypts any message with that shift (a chosen-plaintext oracle).
+A Caesar cipher has only 25 keys, so even without the oracle a brute force is instant.
 
-The encryption method used is a simple Caesar's Cipher with a fixed shift value.
+## Tools
 
-## Herramientas Necesarias
+- `curl`, `tr` or a few lines of Python
 
+## Steps
 
+### 1. Read the encrypted flag
 
-## Pasos
+```bash
+curl -s http://TARGET/ | grep -o 'Encrypted flag: <code>[^<]*'
+```
 
-### Reconnaissance
+### 2. Recover the shift with the oracle
 
-Observe the encrypted flag and the encryption interface.
+```bash
+curl -s -d "message=a" http://TARGET/ | grep -o 'Encrypted message: <code>[^<]*'
+# e.g. <code>h  -> a->h: shift 7
+```
 
-### Exploitation
+### 3. Decrypt
 
-Try to decrypt the flag by brute-forcing the shift value.
+```python
+def dec(s, k):
+    return "".join(chr((ord(c) - b - k) % 26 + b) if c.isalpha() else c
+                   for c in s for b in [97 if c.islower() else 65])
+print(dec("<encrypted flag>", 7))
+```
 
-### Flag_capture
-
-Once the shift value is found, decrypt the flag.
+Letters move, digits and symbols (`{`, `_`, `}`) stay: `CTF` becomes something like `JAM`, which
+also gives the shift away.
 
 ## Flag
 
-`CTF{CAESAR_IS_WEAK}`
-
-## Writeup Detallado
-
-# Writeup: Crypto Challenge: Caesar's Cipher
-## Introduction
-The challenge provides an encryption/decryption service with a weak encryption method.
-## Solution
-1. Observe the encrypted flag: `WKHUH LV D VHFUHW`.
-2. Try to decrypt the flag by brute-forcing the shift value.
-3. Once the shift value is found, decrypt the flag.
-## Decryption
-The encrypted flag can be decrypted by shifting each letter back by the shift value.
-## Flag
-The decrypted flag is: `CTF{CAESAR_IS_WEAK}`
+Generated for each lab instance: `CTF{CAESAR_IS_WEAK_<16 hex chars>}`.

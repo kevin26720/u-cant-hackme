@@ -1,5 +1,5 @@
 [
-  "Check the login form for any potential vulnerabilities.",
-  "Try using a single quote (') in the username field to see how the application responds.",
-  "Use a tool like Burp Suite or curl to send a manipulated request to the login endpoint."
+  "The forum's login checks your username and password with a single SQL query.",
+  "What happens to that query if your username contains a single quote?",
+  "Log in as admin without knowing the password (the rest of the query can be commented out with --), then open /admin."
 ]

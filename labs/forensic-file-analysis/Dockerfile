@@ -10,22 +10,22 @@ LABEL ctf.name="Forensic File Analysis: Hidden Message" \
       ctf.time_limit="30" \
       ctf.cpu="0.5" \
       ctf.memory="128m" \
-      ctf.flag_hash="4e5a4c3a2b1a6d5c4b3a2b1d" \
+      ctf.flag_hash="da6fd68615195eb20a5b21c20edee1ee77a3deebb68827b84eb5c7d2bbe443df" \
+      ctf.flag_base="CTF{HIDDEN_MESSAGE_FOUND}" \
+      ctf.security_profile="standard" \
       ctf.generated_by="ai" \
       ctf.os_type="debian"
 
-# Apply latest Debian security updates from bookworm repos to reduce base-image CVEs.
-RUN apt-get update \
-      && apt-get -y upgrade \
-      && apt-get install -y --no-install-recommends \
-         curl \
-         iproute2 \
-         net-tools \
-         procps \
-            && apt-get clean \
-            && rm -rf /var/lib/apt/lists/*
-
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
 WORKDIR /app
 COPY app.py .
+
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag; the app
+# reads it at start and builds log.txt in memory with the flag hidden in it.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh
+
+USER ctfplayer
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

@@ -1,0 +1,254 @@
+[
+    {
+        "Id": "7c69358e984721f5fe641316ce84215f5d3c9e8bf57c50933a97cc6ba9c38112",
+        "Created": "2026-11-15T21:41:13.328704622Z",
+        "Path": "python",
+        "Args": [
+            "-u",
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 97242,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T21:41:13.399741565Z",
+            "FinishedAt": "0001-01-01T00:00:00Z",
+            "Health": {
+                "Status": "healthy",
+                "FailingStreak": 0,
+                "Log": [
+                    {
+                        "Start": "2026-11-15T21:41:18.400413715Z",
+                        "End": "2026-11-15T21:41:18.809724726Z",
+                        "ExitCode": 0,
+                        "Output": ""
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:a6dc3cda752955460f4d64df639ee86af9e520d969e0dd65de4f4eecc13a58c1",
+        "ResolvConfPath": "/var/lib/docker/containers/7c69358e984721f5fe641316ce84215f5d3c9e8bf57c50933a97cc6ba9c38112/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/7c69358e984721f5fe641316ce84215f5d3c9e8bf57c50933a97cc6ba9c38112/hostname",
+        "HostsPath": "/var/lib/docker/containers/7c69358e984721f5fe641316ce84215f5d3c9e8bf57c50933a97cc6ba9c38112/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794778873033",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "e6da771b21a3734c1ca9ce08f12a25a1250d0eb14982c39b6ec28bfb4a32b4ce",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "7c69358e9847",
+            "Domainname": "",
+            "User": "ctfplayer",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "-u",
+                "app.py"
+            ],
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1/salud', timeout=2).status == 200 else 1)\""
+                ],
+                "Interval": 30000000000,
+                "Timeout": 3000000000,
+                "StartPeriod": 5000000000,
+                "Retries": 3
+            },
+            "Image": "ctf-lab-reviewed-portal-de-documentos-aurelia-85827ecf:597e785307c8",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.cve_refs": "CWE-22; CWE-180",
+                "ctf.description": "Portal de documentación interna que lee archivos según un parámetro de la URL y se protege con un filtro ingenuo contra Path Traversal (CWE-22). El estudiante debe esquivar el filtro para leer la flag en /flag.txt.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_hash": "104c873af9ce09add971caad965803fcaca3eb4668efc098594b1dd1426c7326",
+                "ctf.generated_by": "manual",
+                "ctf.hints": "El visor construye la ruta del archivo a partir del parámetro doc|Prueba ../ y observa en el mensaje de error qué nombre llega realmente al servidor|El filtro elimina ../ una sola vez: piensa qué queda al borrar esa secuencia de ....//",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Portal de Documentos Aurelia",
+                "ctf.points": "150",
+                "ctf.ports": "80",
+                "ctf.slug": "portal-documentos-aurelia",
+                "ctf.stack": "python",
+                "ctf.template": "6a948a32-cb94-483c-b0e3-6f2784404a9b",
+                "ctf.time_limit": "30"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "c9c43efb5f7619eebf496fee24981e826139c89ab479b626584972b494df8154",
+            "SandboxKey": "/var/run/docker/netns/c9c43efb5f76",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794778873033": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "e6da771b21a3734c1ca9ce08f12a25a1250d0eb14982c39b6ec28bfb4a32b4ce",
+                    "EndpointID": "706f89de531638072e221dee92e26e009a00ab1b64a275f32b697eb609626002",
+                    "Gateway": "",
+                    "IPAddress": "172.20.41.5",
+                    "MacAddress": "66:4b:3b:50:e7:cc",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794778873033",
+                        "7c69358e9847"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:a6dc3cda752955460f4d64df639ee86af9e520d969e0dd65de4f4eecc13a58c1",
+            "size": 2267,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

@@ -1,5 +1,5 @@
 [
-  "Look for unusual HTTP requests in the logs.",
-  "Check the User-Agent header in the logs for suspicious activity.",
-  "The flag is hidden in a single log entry."
+  "Count the requests per client IP in /logs/access.log. One IP does not behave like a shop visitor.",
+  "That client keeps loading a tiny image with parameters that change on every request.",
+  "Sort its requests by the seq parameter, join the d values and decode them from hex."
 ]

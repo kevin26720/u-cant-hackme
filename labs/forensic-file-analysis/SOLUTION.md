@@ -1,65 +1,26 @@
-# Writeup: Forensic File Analysis
+# Writeup: Forensic File Analysis: Hidden Message
 
-> Generado automáticamente por IA — verificar antes de usar
+## Attack vector
 
-## Vector de Ataque
+`/log.txt` is a 400-line system log. All lines but one repeat a small set of normal messages; the
+odd one (from `backupd`) is ROT13-encoded and contains the flag (`CTF{` becomes `PGS{`).
 
-The challenge provides a log file for download. Upon inspection, it appears to be a normal log file. However, one of the lines contains a base64 encoded string.
+## Tools
 
-## Herramientas Necesarias
+- `curl`, `grep`, `tr` (or CyberChef)
 
-- `base64`
-
-## Pasos
-
-### Reconnaissance
-
-Download the log file from the server.
+## Steps
 
 ```bash
-curl http://127.0.0.1/log.txt > log.txt
-```
-
-### Analysis
-
-Inspect the log file for unusual patterns or characters.
-
-```bash
-cat log.txt
-```
-
-### Decoding
-
-Decode the base64 string found in the log file.
-
-```bash
-base64 --decode <<< "GUR PENML XRL VF ZL FRPERG"
+curl -s http://TARGET/log.txt -o log.txt
+# The intro lines already hint at ROT13 ("Or does it?"). Find the line that is not like the others:
+cut -d: -f4- log.txt | sort | uniq -c | sort -n | head
+grep backupd log.txt
+# Decode it
+grep backupd log.txt | cut -d: -f4- | tr 'A-Za-z' 'N-ZA-Mn-za-m'
+# note to self: the key is CTF{...}
 ```
 
 ## Flag
 
-`CTF{HIDDEN_MESSAGE_FOUND}`
-
-## Writeup Detallado
-
-# Forensic File Analysis Writeup
-The challenge provided a log file for download. Upon inspection, it appeared to be a normal log file. However, one of the lines contained a base64 encoded string.
-
-## Step 1: Download the Log File
-Download the log file from the server using curl.
-```bash
-curl http://127.0.0.1/log.txt > log.txt
-```
-
-## Step 2: Inspect the Log File
-Inspect the log file for unusual patterns or characters.
-```bash
-cat log.txt
-```
-
-## Step 3: Decode the Base64 String
-Decode the base64 string found in the log file.
-```bash
-base64 --decode <<< "GUR PENML XRL VF ZL FRPERG"
-```
-The decoded string reveals the flag: CTF{HIDDEN_MESSAGE_FOUND}.
+Generated for each lab instance: `CTF{HIDDEN_MESSAGE_FOUND_<16 hex chars>}`.

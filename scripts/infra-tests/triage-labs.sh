@@ -123,7 +123,7 @@ for TID in $IDS; do
 
   EXP=-; EXPD=""
   if [ "$RUN" = yes ]; then
-    BODY=$(probe_lab triage-vpn "$SLUG" "$IP"); rc=$?
+    BODY=$(probe_lab triage-vpn "$SLUG" "$IP" "$CID"); rc=$?
     if [ $rc -ne 2 ]; then
       if printf '%s' "$BODY" | grep -aoE "$CTF_RE" | matches "$HASH"; then EXP=ok; else EXP=FAIL; fi
       EXPD=$(printf '%s' "$BODY" | grep -aE '^\[(legit|upload)\]' | tr '\n' ' ' | head -c 200)

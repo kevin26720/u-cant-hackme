@@ -1,36 +1,53 @@
+"""SQLi Lab: a login that greets the user it found, which leaks query results (UNION-based)."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import html
 import sqlite3
-import hashlib
+import urllib.parse
+
+DB_PATH = "/tmp/users.db"
+
 
 class RequestHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header('Content-type', 'text/html')
+    def _send(self, code, ctype, body):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
         self.end_headers()
-        with open('index.html', 'rb') as file:
-            self.wfile.write(file.read())
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/style.css":
+            with open("style.css", "rb") as f:
+                self._send(200, "text/css", f.read())
+            return
+        with open("index.html", "rb") as f:
+            self._send(200, "text/html", f.read())
 
     def do_POST(self):
-        content_length = int(self.headers['Content-Length'])
-        body = self.rfile.read(content_length)
-        username, password = body.decode('utf-8').split('&')
-        username = username.split('=')[1]
-        password = password.split('=')[1]
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
-        c.execute('SELECT password FROM users WHERE username=?', (username,))
-        stored_password = c.fetchone()
-        if stored_password and stored_password[0] == hashlib.sha256(password.encode()).hexdigest():
-            self.send_response(200)
-            self.send_header('Content-type', 'text/html')
-            self.end_headers()
-            self.wfile.write(b'Login successful!')
+        length = int(self.headers.get("Content-Length", 0))
+        data = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        username = data.get("username", [""])[0]
+        password = data.get("password", [""])[0]
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            # VULNERABLE: user input concatenated into the query (CWE-89); the first column of
+            # the first row is echoed back in the greeting.
+            query = ("SELECT username FROM users WHERE username = '" + username +
+                     "' AND password = '" + password + "'")
+            row = conn.execute(query).fetchone()
+        except sqlite3.Error as e:
+            self._send(500, "text/html", f"Database error: {html.escape(str(e))}".encode())
+            return
+        finally:
+            conn.close()
+        if row:
+            self._send(200, "text/html", f"Login successful! Welcome, {html.escape(str(row[0]))}!".encode())
         else:
-            self.send_response(401)
-            self.send_header('Content-type', 'text/html')
-            self.end_headers()
-            self.wfile.write(b'Invalid credentials')
-        conn.close()
+            self._send(401, "text/html", b"Invalid credentials")
 
-httpd = HTTPServer(('0.0.0.0', 80), RequestHandler)
-httpd.serve_forever()
+    def log_message(self, format, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print("SQLi Lab on :80", flush=True)
+    HTTPServer(("0.0.0.0", 80), RequestHandler).serve_forever()

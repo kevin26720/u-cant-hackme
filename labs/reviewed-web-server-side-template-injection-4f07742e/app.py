@@ -252,6 +252,15 @@ HTML_PAGE = """<!DOCTYPE html>
 </html>
 """
 
+def render_page(**values):
+    # HTML_PAGE has CSS rules with literal braces, so str.format() raised KeyError on every
+    # request. Replace only the four known placeholders.
+    page = HTML_PAGE
+    for key, value in values.items():
+        page = page.replace("{" + key + "}", value)
+    return page
+
+
 class CyberReportHandler(BaseHTTPRequestHandler):
     def send_html(self, content: str, status: int = 200):
         body = content.encode("utf-8")
@@ -273,7 +282,7 @@ class CyberReportHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
-        initial_html = HTML_PAGE.format(
+        initial_html = render_page(
             analyst_val="SecAnalyst_Alpha",
             title_val="Enterprise Security Perimeter",
             template_val=html.escape(DEFAULT_TEMPLATE),
@@ -304,7 +313,7 @@ class CyberReportHandler(BaseHTTPRequestHandler):
         except Exception as err:
             rendered_output = f"[Template Execution Error]\n{type(err).__name__}: {str(err)}"
 
-        response_html = HTML_PAGE.format(
+        response_html = render_page(
             analyst_val=html.escape(analyst_name),
             title_val=html.escape(report_title),
             template_val=html.escape(template_raw),

@@ -1,3 +1,13 @@
+# Multi-stage (tarea 7): la compilación TypeScript (typescript, @types/node) solo existe en la
+# etapa builder; la imagen final lleva dist/, public/ y las dependencias de producción.
+FROM node:22-bookworm-slim AS builder
+
+WORKDIR /build
+COPY package.json tsconfig.json ./
+RUN npm install --no-package-lock
+COPY src ./src
+RUN npm run build && npm prune --omit=dev --no-package-lock
+
 FROM node:22-bookworm-slim
 
 WORKDIR /app
@@ -5,13 +15,10 @@ WORKDIR /app
 ENV ADMIN_USER=admin
 ENV ADMIN_PASSWORD=N0va0ps_S3cur3_P@ss_2025!
 
-COPY package.json tsconfig.json ./
-RUN npm install --no-package-lock
-
+COPY --from=builder /build/package.json ./
+COPY --from=builder /build/node_modules ./node_modules
+COPY --from=builder /build/dist ./dist
 COPY public ./public
-COPY src ./src
-
-RUN npm run build
 
 # Flag por instancia (ver labs/_template): ctf-init.sh escribe $CTF_FLAG en /run/ctf/flag (444)
 COPY ctf-init.sh /usr/local/bin/ctf-init.sh

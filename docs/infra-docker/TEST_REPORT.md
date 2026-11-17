@@ -494,3 +494,21 @@ stress before: 1 430 req/s here, 1 852 in Phase 7, 1 895 in the experiment).
 Limits: same as 4.9b (fakeVPN, one generator container, GET of one page or one failed login, 30 s per
 step). The labs not changed keep the backlog of 5; a class sharing one of them would still see the
 F4 tail (none of them is a good candidate for sharing: their exploits change state or run commands).
+
+### 8.2 8F (data step) — jwt-bypass difficulty
+
+The skill tree is reordered by real difficulty later in 8F; this first step only fixes the one label the
+owner changed. `labs/jwt-bypass/Dockerfile`: `ctf.difficulty` insane → **medium**, `ctf.category`
+crypto → **web**, `ctf.points` 500 → **250** (an `alg: none` JWT bypass is a medium web challenge).
+The scanner rewrites `flags.points` at boot, so the change is **retroactive** in the ranking: every user
+who already solved jwt-bypass loses 250 points. In the development database nobody had solved it; on a
+server with players the ranking changes when the backend restarts (`SERVER_DEPLOYMENT.md`). The flag,
+the hardening labels and the lab code are unchanged; the image is rebuilt (the Dockerfile is part of
+its content hash).
+
+| ID | Test | Result | Evidence |
+|---|---|---|---|
+| LBL8-02 | `check-flag-labels.sh` | 28/28 | `phase8/check-flag-labels-8f.txt` |
+| TR8-03 | triage jwt-bypass, `standard` and `strict` (exploit through the VPN) | 2/2, exploit ok, profile restored | `phase8/triage-8f-jwt-standard.txt`, `phase8/triage-8f-jwt-strict.txt` |
+| IT8-02 | `it-test.sh` with `IT_LABS=jwt-bypass` | PASS (lab + shared strict) | `phase8/it-test-8f-jwt.txt` |
+| SCN8-01 | backend restart: scanner loads the new labels | `difficulty=medium points=250`, category `web`, still active | backend log (not kept) |

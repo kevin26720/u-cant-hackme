@@ -253,7 +253,10 @@ services:
       # /socket.io proxy (next.config.mjs), so it never needs to be public.
       - '127.0.0.1:4000:4000'
     volumes:
-      - ./labs:/labs
+      # Cache of the challenge files. MinIO is their source of truth: the backend rebuilds this
+      # volume from it at start (labstore.SyncAll). Repository labs reach MinIO through
+      # scripts/publish-labs.sh; uploaded ones are published by the backend itself.
+      - labs_data:/labs
       - shared_pki:/etc/openvpn/pki
     depends_on:
       dockerproxy:
@@ -520,6 +523,7 @@ volumes:
   rabbitmq_data:
   minio_data:
   shared_pki:
+  labs_data:
 
 networks:
   app_network:

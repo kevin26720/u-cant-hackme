@@ -15,7 +15,8 @@
 #
 # Optional host settings (not applied by Compose): docker/daemon.json (daemon defaults such as
 # no-new-privileges, log rotation, live-restore). userns-remap is NOT recommended here: it conflicts
-# with the backend's access to the Docker socket proxy and with the ./labs bind mount.
+# with the backend's access to the Docker socket proxy (the ./labs bind mount it also conflicted with
+# was replaced by the labs_data volume in Phase 8B).
 
 services:
   postgres:

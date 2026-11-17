@@ -30,6 +30,7 @@ import (
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/vpn"
@@ -62,10 +63,11 @@ type Service struct {
 	labs  *labs.Service
 	flags *flags.Service
 	vpn   *vpn.Service
+	store *labstore.Store
 }
 
-func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service) *Service {
-	return &Service{db: d, cfg: cfg, labs: l, flags: f, vpn: v}
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service, ls *labstore.Store) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, vpn: v, store: ls}
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, r CreateTemplateRequest) (*models.LabTemplate, error) {
@@ -143,15 +145,21 @@ func sanitizeRelative(in string) (string, error) {
 	return n, nil
 }
 
-func uniqueSlug(root, slug string) string {
+// uniqueSlug returns slug, or slug-N, that is neither in the lab cache nor in the object store.
+func (s *Service) uniqueSlug(ctx context.Context, slug string) (string, error) {
 	candidate, i := slug, 1
-	for {
-		if _, err := os.Stat(filepath.Join(root, candidate)); err != nil {
-			return candidate
+	for ; i < 1000; i++ {
+		_, statErr := os.Stat(filepath.Join(s.cfg.LabsPath, candidate))
+		inStore, err := s.store.Exists(ctx, candidate)
+		if err != nil {
+			return "", err
+		}
+		if statErr != nil && !inStore {
+			return candidate, nil
 		}
 		candidate = fmt.Sprintf("%s-%d", slug, i)
-		i++
 	}
+	return "", httpx.BadRequest("No hay un nombre libre para el reto")
 }
 
 func readHeader(h *multipart.FileHeader) ([]byte, error) {
@@ -171,19 +179,21 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 	if base == "" {
 		base = req.Name
 	}
-	slug := uniqueSlug(s.cfg.LabsPath, toSlug(base))
-	dir := filepath.Join(s.cfg.LabsPath, slug)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if s.store == nil {
+		return nil, errors.New("admin: no lab store configured")
+	}
+	slug, err := s.uniqueSlug(ctx, toSlug(base))
+	if err != nil {
 		return nil, err
+	}
+	if !labstore.ValidContext(slug) {
+		return nil, httpx.BadRequest("Nombre de reto no válido: " + slug)
 	}
 	data, err := readHeader(dockerfile)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "Dockerfile"), data, 0o644); err != nil {
-		return nil, err
-	}
-	absDir, _ := filepath.Abs(dir)
+	files := []labstore.File{{Path: "Dockerfile", Data: data}}
 	for _, fh := range machine {
 		name := fh.Filename
 		rel, err := sanitizeRelative(name)
@@ -193,20 +203,21 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 		if rel == "" {
 			continue
 		}
-		target := filepath.Join(absDir, filepath.FromSlash(rel))
-		if !strings.HasPrefix(target, absDir+string(os.PathSeparator)) {
-			return nil, httpx.BadRequest("Invalid file path: " + name)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return nil, err
-		}
 		b, err := readHeader(fh)
 		if err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(target, b, 0o644); err != nil {
-			return nil, err
+		files = append(files, labstore.File{Path: rel, Data: b})
+	}
+	// The object store is the source of truth; the cache copy is what Docker builds from.
+	if _, err := s.store.Publish(ctx, slug, files); err != nil {
+		if errors.Is(err, labstore.ErrExists) {
+			return nil, httpx.BadRequest("Ya existe un reto con ese nombre")
 		}
+		return nil, httpx.BadRequest("Ficheros no válidos: " + err.Error())
+	}
+	if err := s.store.Materialize(ctx, slug); err != nil {
+		return nil, err
 	}
 	diff := req.Difficulty
 	if diff == "" {

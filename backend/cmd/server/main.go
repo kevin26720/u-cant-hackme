@@ -39,6 +39,7 @@ import (
 	"ctf-platform/backend/internal/generator"
 	"ctf-platform/backend/internal/koth"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/llm"
 	"ctf-platform/backend/internal/logto"
 	"ctf-platform/backend/internal/models"
@@ -69,6 +70,11 @@ func run() error {
 	cfg := config.Load()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Maintenance subcommands (publish-labs, check-orphans) need no HTTP server.
+	if ok, err := subcommand(ctx, cfg, os.Args[1:]); ok {
+		return err
+	}
 
 	// ----- infrastructure -----
 	database, err := db.Open(ctx, cfg)
@@ -106,20 +112,35 @@ func run() error {
 	authSvc := auth.NewService(database, vpnSvc, verifier, logtoSvc)
 	bitacoraSvc := bitacora.NewService(database)
 	flagsSvc := flags.NewService(database, bitacoraSvc)
+	// Challenge files: MinIO is the source of truth, LABS_PATH (labs_data volume) a cache.
+	labStore := labstore.New(minio, cfg.LabsPath, storage.IsNotFound)
 	labsSvc := labs.NewService(database, dk, vpnSvc, minio, cfg)
-	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio)
-	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc)
+	labsSvc.SetLabFiles(labStore)
+	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
+	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
 	cveSvc := generator.NewCveService()
-	genSvc := generator.NewService(database, llmClient, cveSvc, cfg)
+	genSvc := generator.NewService(database, llmClient, cveSvc, cfg, labStore)
 	progressSvc := promptinj.NewService(database)
 	scan := scanner.New(database, cfg.LabsPath)
 
 	if err := auth.BootstrapAdmin(ctx, database, cfg, logtoSvc); err != nil {
 		slog.Error("admin bootstrap failed", "err", err)
 	}
-	if err := scan.Sync(ctx); err != nil {
+	// Rebuild the lab cache from MinIO before the scanner reads it. The scanner deactivates every repo
+	// template whose directory is missing, so it does not run on an empty cache (fresh volume with
+	// MinIO down or not yet published): that would switch every lab off.
+	st, err := labStore.SyncAll(ctx)
+	if err != nil {
+		slog.Error("lab files not synchronised from MinIO (run scripts/publish-labs.sh on a new installation)", "err", err)
+	} else {
+		slog.Info("lab files synchronised from MinIO", "labs", st.Labs, "written", st.Written,
+			"unchanged", st.Unchanged, "removed", st.Removed, "failed", len(st.Failed))
+	}
+	if local := labStore.LocalLabs(); len(local) == 0 {
+		slog.Error("no lab in " + cfg.LabsPath + ": lab scan skipped (run scripts/publish-labs.sh and restart the backend)")
+	} else if err := scan.Sync(ctx); err != nil {
 		slog.Error("lab scan failed", "err", err)
 	}
 

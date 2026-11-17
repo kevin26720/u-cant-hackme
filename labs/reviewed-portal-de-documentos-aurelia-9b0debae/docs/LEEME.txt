@@ -1,2 +1,0 @@
-Directorio de documentos publicados del portal interno.
-Solo contiene archivos de texto de consulta general.

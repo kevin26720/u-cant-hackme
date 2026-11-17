@@ -38,6 +38,10 @@ cnt() { docker ps -aq --filter label=ctf.lab=true | wc -l | tr -d ' '; }
 nets() { docker network ls -q --filter name=lab_net_ | wc -l | tr -d ' '; }
 echo "lab containers before: $(cnt), lab networks before: $(nets)" | tee -a "$S"
 
+# Phase 8B: the platform builds labs from MinIO, so the campaign first publishes the checkout (labs/)
+# and checks that every template has its files (and nothing is orphaned).
+run PUBLISH    publish-labs.txt      bash scripts/publish-labs.sh
+run ORPHANS    check-orphans.txt     env MSYS_NO_PATHCONV=1 docker compose exec -T backend /app/server check-orphans
 run UT       ut-go-test.txt        bash scripts/infra-tests/go-test.sh -count=1 -v ./...
 run RW       rw-node-test.txt      bash scripts/infra-tests/node-test.sh
 run SVC      svc-checks.txt        bash scripts/infra-tests/svc-checks.sh

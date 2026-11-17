@@ -3,10 +3,10 @@ FROM python:3.11-slim-bookworm
 LABEL ctf.name="JWT Bypass: Algorithm Confusion" \
       ctf.slug="jwt-bypass" \
       ctf.description="The SecureAPI Gateway uses JWT for authentication but accepts the 'none' algorithm. Login as guest, decode the token, modify the payload to admin role with alg:none, and access the admin panel to reveal the flag." \
-      ctf.difficulty="insane" \
-      ctf.category="crypto" \
+      ctf.difficulty="medium" \
+      ctf.category="web" \
       ctf.flag_hash="d5c111190a48cfeb9235c9f453e37a72626c1f281ae28e871a073f7a5a821827" \
-      ctf.points="500" \
+      ctf.points="250" \
       ctf.ports="80" \
       ctf.time_limit="120" \
       ctf.cpu="0.5" \

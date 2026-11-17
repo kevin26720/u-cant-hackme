@@ -143,6 +143,9 @@ indica de dónde sale, para poder revisar el motivo.
       irresoluble sin ningún error visible (pasó con 11 retos). *(Fase 7)*
 - [ ] Después de cambiar etiquetas de los retos, **reiniciar el backend**: el escáner lee
       `labs/*/Dockerfile` solo al arrancar. *(Fase 7)*
+- [ ] **Cambio de puntos retroactivo:** jwt-bypass pasa de insane/crypto/500 a medium/web/250. Al
+      reiniciar el backend con esta versión, quien ya lo hubiera resuelto pierde 250 puntos en el
+      ranking. Avisar a los jugadores si la plataforma ya está en uso. *(Fase 8F)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
       (ver `HARDENING_MATRIX.md`). *(Fase 2)*

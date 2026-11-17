@@ -1,0 +1,94 @@
+=== RUN   TestIntegrationLabs
+2026/11/17 01:53:05 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/17 01:53:05 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/17 01:53:05 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/17 01:53:05 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/17 01:53:05 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/17 01:53:05 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/17 01:53:05 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/17 01:53:05 INFO loaded lab slug=jwt-bypass difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/17 01:53:05 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/17 01:53:05 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/17 01:53:05 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/17 01:53:05 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/17 01:53:05 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/17 01:53:05 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/17 01:53:05 INFO === Lab Scanner complete === challenges=28
+=== RUN   TestIntegrationLabs/jwt-bypass
+2026/11/17 01:53:06 INFO creating network name=lab_net_c8dcb3a3_1794880385951
+2026/11/17 01:53:06 INFO lab network ready name=lab_net_c8dcb3a3_1794880385951 subnet=172.20.1.0/24
+2026/11/17 01:53:06 INFO creating container name=lab_c8dcb3a3_1794880385951 image=ctf-lab-jwt-bypass:152f1be103ea profile=standard extra_caps=[]
+2026/11/17 01:53:09 INFO destroying instance id=0de11e4f-638f-4ef9-a701-e5c134b00595
+2026/11/17 01:53:09 INFO removing container id=f9a7ae506908e68eafe79ddecce5ae78f6706b5b3bf1d80292ae698c4ed7b40c
+2026/11/17 01:53:14 INFO removing network id=d1eab06468f465d547568a85d86485c0b322cf94609ba4851ff8e52f9da41907
+2026/11/17 01:53:14 INFO creating network name=lab_net_c8dcb3a3_1794880394839
+2026/11/17 01:53:14 INFO lab network ready name=lab_net_c8dcb3a3_1794880394839 subnet=172.20.2.0/24
+2026/11/17 01:53:14 INFO creating container name=lab_c8dcb3a3_1794880394839 image=ctf-lab-jwt-bypass:152f1be103ea profile=standard extra_caps=[]
+2026/11/17 01:53:15 INFO creating network name=lab_net_10fb07aa_1794880395134
+2026/11/17 01:53:15 INFO lab network ready name=lab_net_10fb07aa_1794880395134 subnet=172.20.3.0/24
+2026/11/17 01:53:15 INFO creating container name=lab_10fb07aa_1794880395134 image=ctf-lab-jwt-bypass:152f1be103ea profile=standard extra_caps=[]
+2026/11/17 01:53:18 INFO destroying instance id=c0e68b92-5af3-4212-89f5-058808dcc3ae
+2026/11/17 01:53:18 INFO removing container id=1b6dc8c3ba6680df730c496f32a50372b75a36b7274dc24d95e1bcbc6d7a8f2a
+2026/11/17 01:53:23 INFO removing network id=bc55e1665d5623d4858b3d9b7df0d01895d1161619a0342e6c61015d708f6c85
+2026/11/17 01:53:23 INFO destroying instance id=19e87798-bb35-41a8-b796-cd2ab43c13dd
+2026/11/17 01:53:23 INFO removing container id=5f8557883709a3c973e50e4de051b5c8ce30744f7622924edf99164701919e6e
+2026/11/17 01:53:29 INFO removing network id=39dbac14fe2832124ec65e00fa54bbf31d746eb06c64fc8eaf4faae2c7d314bc
+--- PASS: TestIntegrationLabs (23.84s)
+    --- PASS: TestIntegrationLabs/jwt-bypass (23.53s)
+=== RUN   TestIntegrationSharedStrict
+2026/11/17 01:53:29 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/17 01:53:29 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/17 01:53:29 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/17 01:53:29 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/17 01:53:29 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/17 01:53:29 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/17 01:53:29 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/17 01:53:29 INFO loaded lab slug=jwt-bypass difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/17 01:53:29 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/17 01:53:29 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/17 01:53:29 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/17 01:53:29 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/17 01:53:29 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/17 01:53:29 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/17 01:53:29 INFO === Lab Scanner complete === challenges=28
+2026/11/17 01:53:29 INFO creating network name=lab_net_shared_basic-web_1794880409792
+2026/11/17 01:53:29 INFO lab network ready name=lab_net_shared_basic-web_1794880409792 subnet=172.20.1.0/24
+2026/11/17 01:53:29 INFO creating container name=lab_shared_basic-web_1794880409792 image=ctf-lab-basic-web:2c9342d9dbd6 profile=strict extra_caps=[]
+2026/11/17 01:53:33 INFO destroying instance id=1ffa64eb-0d35-4a52-a859-5dab7695b0db
+2026/11/17 01:53:33 INFO destroying instance id=3d870942-984d-4684-97ca-1dec8366669a
+2026/11/17 01:53:33 INFO removing empty shared lab container=534ac7dd17f6e2f3f27117718a0b7dbe9460ec74e922f768d09e9b38615dcb9b
+2026/11/17 01:53:33 INFO removing container id=534ac7dd17f6e2f3f27117718a0b7dbe9460ec74e922f768d09e9b38615dcb9b
+2026/11/17 01:53:38 INFO removing network id=bdd72fcb40b09ae167a16446d1f28301d2de09b8ea34f831867991b39b62e3a7
+--- PASS: TestIntegrationSharedStrict (9.26s)
+PASS
+ok  	ctf-platform/backend/internal/labs	33.118s

@@ -43,7 +43,7 @@ profiles and integration-tested). Suites individually: `check-flag-labels.sh` (l
 | SEC | isolation and limits from inside real labs | 38 PASS, **4 FAIL** (F1, F3) + 1 port-scan finding (F1) | `phase7/sec-probes.txt` |
 | IT | real daemon through the socket proxy | 28/28 labs + shared PASS, nothing left behind | `phase7/it-test.txt` |
 | LOAD | simultaneous starts with capacity control on | 0 non-capacity failures, 0 leftovers, 7 capacity rejections at N=40 (lower bound: see 4.9) | `phase7/load-test.txt` |
-| LOAD-SHARED | many players on ONE shared lab | up to 200 players: one container, 0 errors, lab alive, 15 MiB / 1 PID; p95–p99 of 1–2 s from ≈ 50 players (lab's single-threaded web server, see 4.9b) | `phase7/load-shared-realistic.txt`, `phase7/load-shared-stress.txt`, `phase7/load-shared-ssti.txt` |
+| LOAD-SHARED | many players on ONE shared lab | up to 200 players: one container, 0 errors, lab alive, 15 MiB / 1 PID; p95–p99 of 1–2 s from ≈ 50 players (lab's single-threaded web server, see 4.9b). **Phase 8A:** listen backlog 5 → 128 in 16 labs: 0 errors and p99 ≤ 77 ms at 200 players (section 8.1) | `phase7/load-shared-realistic.txt`, `phase7/load-shared-stress.txt`, `phase7/load-shared-ssti.txt`, `phase8/load-shared-basic-web-realistic-after.txt` |
 
 ## 3. Before / after
 
@@ -364,7 +364,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F1 | SEC-09, 09d, 09e, port scan | A lab reaches the **Docker host** through its network gateway (172.20.N.1); any service the host listens on 0.0.0.0 is reachable from a challenge (rpcbind/111 on the Docker Desktop VM). Ports published by Docker are filtered. | High on a real server (e.g. `sshd`) | Host firewall `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (`SERVER_DEPLOYMENT.md`). A platform-side fix (bridge option `com.docker.network.bridge.inhibit_ipv4`) needs a change to `docker.CreateNetwork`, which was out of bounds; not done, not tested. Owner's decision (Phase 7): the host firewall rule is the fix; no platform change. |
 | F2 | INF-iso-ip-data | In the **local** configuration the frontend reaches Postgres/MinIO/RabbitMQ by IP: this engine does not block traffic between non-internal bridge networks, and `data_network` stays non-internal locally to publish debugging ports. | Medium (local only) | Fixed by `docker-compose.server.yml` (verified, INF-iso-ip-data-server). |
 | F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
-| F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). |
+| F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -416,3 +416,81 @@ table and reasons: `BASE_IMAGES.md`.
 `HARDENING_MATRIX.md` (per-challenge applicability), `CAPACITY.md` (capacity rules, estimate for the server, shared-lab load), `APP_SERVICES_HARDENING.md` (services,
 networks, limits), `DYNAMIC_FLAGS.md`, `BASE_IMAGES.md`, `ISOLATION_POLICY.md`, `STATUS.md`,
 `SERVER_DEPLOYMENT.md`.
+
+## 8. Phase 8
+
+Phase 8 adds shared-lab performance (8A), MinIO as the single store of challenges (8B), disabling and
+deleting challenges (8C), community uploads (8D, 8E), the skill tree ordered by difficulty (8F), hints
+and solutions (8G) and real tree progress (8H). Evidence: `phase8/`. This section grows with each
+sub-phase.
+
+### 8.1 8A — shared labs under many players (F4)
+
+**Plan and what changed.** The plan was to switch the 16 read-only Python labs from the single-threaded
+`HTTPServer` to `ThreadingHTTPServer`. It was implemented and measured first; it did not remove the
+1–3 s tail and made throughput worse, so, after a controlled experiment and the owner's decision, the
+16 labs keep one thread and only raise the listen backlog (`request_queue_size` 5 → 128, one line per
+lab). The 16 labs: basic-web, idor-user-vault, jwt-bypass, endpoint-enumeration (`socketserver.TCPServer`),
+sql-injection, sqli-lab, blind-sqli-1, blind-sqli-dark-side, hackers-haven-sqli, crypto-starter,
+caesars-cipher, broken-aes, digital-footprint, forensic-file-analysis, test-dup-a, test-dup-b. Not
+changed (owner's scope): xss-attack, file-upload, command-injection, the 4 SSTI labs, priv-escalation
+(SSH); xxe-file-disclosure and the Aurelia portal already used `ThreadingHTTPServer`; the Node/Flask
+labs are concurrent servers. None of the 16 is shared by default.
+
+**Harness changes.** `TestIntegrationSharedLoad` can now POST a form body (`LOAD_SHARED_BODY`), so
+sql-injection runs its SQLite query on every request (a failed login), and it reports CPU throttling of
+the lab's cgroup (`cpu_throttled` = periods in which the container hit its CPU quota / periods).
+Scripts: `scripts/infra-tests/load-shared-8a.sh <tag>` and `scripts/infra-tests/load-shared-8a-variants.sh`.
+Same method as 4.9b otherwise (fakeVPN, one generator container, 30 s per step).
+
+**Why threading was the wrong lever (measured).** The tail comes from the listen queue: with a backlog
+of 5, connections arriving in a burst are dropped by the kernel and the client retransmits its SYN after
+1 s and 3 s. `ThreadingHTTPServer` keeps the backlog of 5 and costs 4–6× more CPU per request (a thread
+per request plus GIL hand-offs); under the lab's 0.5 CPU limit the container is throttled almost all the
+time, its accept loop stalls, and the queue overflows more often.
+
+Experiment (`phase8/load-shared-exp-*.txt`, same session, basic-web GET / sql-injection POST):
+
+| Variant | Realistic N=200: p95 / p99, errors | Stress N=100: req/s, p99, errors | Throttled periods (realistic N=200; stress N=100) |
+|---|---|---|---|
+| v0 `HTTPServer`, backlog 5 (before) | basic-web 1 018 / 2 056 ms, 0 · sql-injection 1 022 / 3 057 ms, 89 | 1 895, 1 033 ms, 0 · 908, 3 068 ms, 133 | 0/172, 0/302 · 0/253, 235/295 |
+| v1 `ThreadingHTTPServer`, backlog 5 (the plan) | 83 / 2 064 ms, 0 · 1 030 / 3 283 ms, 100 | 451, 4 099 ms, 71 · 244, 5 110 ms, 209 | 35/251, 295/314 · 78/273, 295/313 |
+| **vA `HTTPServer`, backlog 128 (chosen)** | **26 / 54 ms, 0 · 36 / 60 ms, 0** | **1 996, 84 ms, 0 · 1 061, 182 ms, 0** | 0/149, 0/292 · 3/148, 293/293 |
+| vB `ThreadingHTTPServer`, backlog 128 | 46 / 125 ms, 0 · 101 / 348 ms, 0 | 486, 371 ms, 0 · 264, 599 ms, 0 | 23/202, 292/292 · 46/292, 293/293 |
+
+Final code, before / threading / after on the same harness (`phase8/load-shared-<lab>-<mode>-{before,threading,after}.txt`):
+
+| ID | Lab, mode | N | Before: p95 / p99, errors | Threading (rejected) | **After (backlog 128)** | Result |
+|---|---|---|---|---|---|---|
+| LS8-01 | basic-web, 1 req/s per player | 50 | 12 / 1 041 ms, 0 | 14 / 38 ms, 0 | **17 / 41 ms, 0** | PASS |
+| | | 100 | 12 / 1 046 ms, 0 | 24 / 1 034 ms, 0 | **17 / 25 ms, 0** | PASS |
+| | | 200 | 15 / 1 232 ms, 0 | 1 014 / 2 072 ms, 0 | **25 / 34 ms, 0** | PASS |
+| LS8-02 | basic-web, stress | 100 | 1 423 req/s, 1 014 / 1 038 ms, 0 | 489 req/s, 1 018 / 4 096 ms, 62 | **1 974 req/s, 70 / 85 ms, 0** | PASS |
+| LS8-03 | sql-injection (POST → SQLite), 1 req/s | 50 | 14 / 1 036 ms, 0 | 56 / 1 019 ms, 0 | **14 / 27 ms, 0** | PASS |
+| | | 100 | 210 / 2 052 ms, 6 | 47 / 2 061 ms, 22 | **17 / 30 ms, 0** | PASS |
+| | | 200 | 1 009 / 2 076 ms, 59 | 1 043 / 3 290 ms, 70 | **35 / 77 ms, 0** | PASS |
+| LS8-04 | sql-injection, stress | 100 | 469 req/s, 46 / 3 072 ms, 200 | 244 req/s, 1 111 / 4 192 ms, 267 | **1 047 req/s, 149 / 175 ms, 0** | PASS |
+
+Every run: one container for all users, lab alive and answering afterwards, no OOM, 1 PID before and after (up to 10 with threading: one thread per request), nothing left
+after teardown. Before, the errors were `ConnectionResetError` / `TimeoutError` (dropped connections).
+After, under stress the latency grows linearly with N (queueing in a busy single thread: p50 ≈ N × 0.5 ms
+for basic-web) instead of jumping to 1–3 s; sql-injection is CPU-bound at its 0.5 CPU limit under stress
+(throttled 293/293) but drops nothing. Noise: single 30 s runs vary by ≈ 25 % in throughput (basic-web
+stress before: 1 430 req/s here, 1 852 in Phase 7, 1 895 in the experiment).
+
+**Regression checks of the 16 changed labs.**
+
+| ID | Test | Result | Evidence |
+|---|---|---|---|
+| TR8-01 | triage `standard`: build, answer through the VPN, instance flag, intended exploit | 16/16, exploit 16/16 | `phase8/triage-8a-standard.txt` |
+| TR8-02 | triage `strict` (forced, restored) | 16/16, exploit 16/16 | `phase8/triage-8a-strict.txt` |
+| E2E8-01 | `labs.sh` (all 32 labs) | 32/32 | `phase8/e2e-labs.txt` |
+| E2E8-02 | `shared.sh` (shared lab through the real VPN; uses endpoint-enumeration, changed) | 23/23 | `phase8/e2e-shared.txt` |
+| E2E8-03 | `flags.sh` (per-instance flags; uses idor-user-vault, changed) | 18/18, no `e2e_%` users left | `phase8/e2e-flags.txt` |
+| IT8-01 | `it-test.sh` (28 repo labs + shared) | 30/30 PASS (as in Phase 7), 0 left | `phase8/it-test.txt` |
+| UT8-01 | `go test` (with the harness changes) | 105/105, 0 skipped | `phase8/ut-go-test.txt` |
+| LBL8-01 | `check-flag-labels.sh` | 28/28 | `phase8/check-flag-labels.txt` |
+
+Limits: same as 4.9b (fakeVPN, one generator container, GET of one page or one failed login, 30 s per
+step). The labs not changed keep the backlog of 5; a class sharing one of them would still see the
+F4 tail (none of them is a good candidate for sharing: their exploits change state or run commands).

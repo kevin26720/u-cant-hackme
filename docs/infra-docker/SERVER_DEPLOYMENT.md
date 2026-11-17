@@ -101,6 +101,13 @@ indica de dónde sale, para poder revisar el motivo.
       (`PATCH /api/admin/templates/{id}`): sus usuarios no cuentan contra el presupuesto. Probado con
       200 jugadores en un contenedor sin errores; a partir de ≈ 50 hay esperas ocasionales de 1–2 s
       por el servidor web de un solo hilo de los retos (F4). No compartir priv-escalation. *(Fase 7)*
+      Desde la Fase 8A, los 16 retos Python de solo lectura (basic-web, los SQLi, los de cripto y
+      forense, idor, jwt, endpoint-enumeration, test-dup-a/b) usan una cola de escucha de 128: con 200
+      jugadores, 0 errores y p99 < 80 ms. Para compartirlos con una clase entera son los indicados.
+      xss-attack, file-upload, command-injection y los SSTI siguen con la cola de 5 (y no conviene
+      compartirlos: su exploit cambia el estado o ejecuta comandos). *(Fase 8A)*
+- [ ] Las imágenes de esos 16 retos cambiaron en la Fase 8A: **pre-construirlas** antes de abrir
+      (punto de la sección 7). *(Fase 8A)*
 - [ ] Opcional: `docker/daemon.json` (valores por defecto del daemon). `userns-remap` **no**: choca
       con el proxy del socket de Docker y con el bind mount de `./labs`. *(Fase 4)*
 

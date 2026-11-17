@@ -375,7 +375,7 @@ table and reasons: `BASE_IMAGES.md`.
 | `no-new-privileges` and full `cap_drop` for priv-escalation | SUID-escalation challenge running sshd (declared exceptions) | `HARDENING_MATRIX.md` |
 | Read-only root fs for dedicated labs | labs that write at runtime; per-user disposable containers | `HARDENING_MATRIX.md` |
 | Dynamic flags for downloadable challenges and uploaded (reviewed) labs | not containers / not scanner-managed | `DYNAMIC_FLAGS.md` |
-| `userns-remap` | conflicts with the socket proxy and the `./labs` bind mount | `SERVER_DEPLOYMENT.md` |
+| `userns-remap` | conflicts with the socket proxy (and, until Phase 8B, with the `./labs` bind mount) | `SERVER_DEPLOYMENT.md` |
 
 ### 6.3 Limitations of the platform measured here
 
@@ -512,3 +512,66 @@ its content hash).
 | TR8-03 | triage jwt-bypass, `standard` and `strict` (exploit through the VPN) | 2/2, exploit ok, profile restored | `phase8/triage-8f-jwt-standard.txt`, `phase8/triage-8f-jwt-strict.txt` |
 | IT8-02 | `it-test.sh` with `IT_LABS=jwt-bypass` | PASS (lab + shared strict) | `phase8/it-test-8f-jwt.txt` |
 | SCN8-01 | backend restart: scanner loads the new labels | `difficulty=medium points=250`, category `web`, still active | backend log (not kept) |
+
+### 8.3 8B — MinIO as the single store of challenge files
+
+**What changed.** Before, only downloadable challenges lived in MinIO; container challenges lived on
+the host's disk (`./labs`, bind-mounted into the backend), so an uploaded and approved web challenge
+existed only on the server's disk. Now MinIO holds the files of **every** challenge and the backend's
+`/labs` is a named volume (`labs_data`) used as a cache, rebuilt from MinIO:
+
+- New package `backend/internal/labstore`: objects `labs/<context>/<path>` (user metadata `mode`) and
+  `labs/<context>/.manifest.json` (every file **and directory** with its mode, plus the tree's
+  `docker.ContextTag`). Modes are kept because they are part of the image cache key: a tree rebuilt
+  from MinIO hashes exactly like the one published, so no image is rebuilt.
+- `Publish` (uploads write a staging tree first, so the recorded modes and tag come from a real
+  directory: one hash implementation), `PublishDir` (repository labs, idempotent), `Materialize`
+  (only when the local tree's tag differs; contents first, then modes deepest-first; the result must
+  hash like the manifest), `SyncAll` (at backend start), `Remove` (for 8C).
+- Wired into: backend start (`SyncAll` before the scanner), `StartLab` (`Materialize` right before
+  `EnsureImage`, not on the shared-join path), the review worker's approval (replaces writing to disk),
+  the admin machine upload and the AI generator. Path checks on both directions (upload and
+  manifest); an upload never overwrites an existing lab; slug uniqueness also checks MinIO.
+- Safety rules: if MinIO cannot be listed or holds no lab, `SyncAll` deletes nothing; if the cache is
+  empty the scanner is **not** run (it would deactivate every repository lab whose folder is missing);
+  `SyncAll` only removes lab-named folders (never `.labstore` or `_template`).
+- Repository labs reach MinIO through `scripts/publish-labs.sh` (`server publish-labs`, idempotent);
+  `server check-orphans` lists templates without files, objects without template and cache folders
+  without template. Both run at the start of `run-all.sh`.
+- `docker-compose.yml`: `./labs:/labs` → `labs_data:/labs`. Tests that read the source keep using the
+  checkout (`it-test.sh` with `IT_LABS_PATH=/repo/labs`, `check-flag-labels.sh`, the review-worker
+  base-image test).
+- The orphan folder reviewed-portal-de-documentos-aurelia-9b0debae (byte-identical to `-85827ecf`, no
+  template) was removed from git; `-85827ecf` now lives in MinIO (still not in git).
+
+Migration order used (and documented in `SERVER_DEPLOYMENT.md`): new backend with the bind mount
+still in place (MinIO had no lab: nothing deleted, scanner ran) → `publish-labs.sh` → switch the
+compose file to the volume → start.
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| LS8B-01 | `labstore` unit tests (fake object store) | mode round-trip keeps `ContextTag` with names that break a naive sort (`a`, `a-b`, `a.txt`, `a/b`) and mixed modes (0400…0777, a nested 0700 directory); republish replaces and deletes stale objects; uploads refuse overwrite; traversal paths refused both ways; `SyncAll` removes extras but keeps `.labstore` and `_template`; store empty or down → nothing deleted; `Remove` with a read-only subdirectory | 7/7 | PASS | `phase8/ut-go-test-8b.txt` |
+| LS8B-02 | Publish the repository | 32 labs (28 repo + 4 uploaded in `labs/`), every tag equal to an image that already exists | 32 published, 0 failed; 32/32 tags match an existing `ctf-lab-*` image | PASS | `phase8/8b-publish-labs.txt`, `phase8/8b-images-before.txt` |
+| LS8B-03 | Move simulation: `labs_data` deleted, backend started against the same MinIO | every lab back, same tags, 0 orphans | 32 materialised, 0 failed, scanner 28 labs, `check-orphans`: 59 templates, 32 labs + 27 download prefixes, **0 orphans** | PASS | `phase8/8b-move-simulation.txt`, `phase8/8b-check-orphans.txt` |
+| LS8B-04 | No image rebuilt after the move | no `built lab image` in the backend log during triage of all 32 labs (both profiles), labs.sh, shared.sh, flags.sh; identical `ctf-lab-*` image set | 0 builds; image set identical (140 images) | PASS | `phase8/8b-images-before.txt`, `phase8/8b-images-after.txt` |
+| TR8B-01 | Triage, all 32, `standard` | as TR-01/TR-03 | 32 build, 32 up, exploit 32/32 | PASS | `phase8/triage-8b-standard.txt` |
+| TR8B-02 | Triage, all 32, `strict` | as TR-02 | 32 build, 32 up, exploit 32/32 (profiles restored) | PASS | `phase8/triage-8b-strict.txt` |
+| E2E8B-01 | `labs.sh`, `shared.sh`, `flags.sh` | 32 / 23 / 18 | 32/32, 23/23, 18/18; no `e2e_%` user left | PASS | `phase8/e2e-labs-8b.txt`, `phase8/e2e-shared-8b.txt`, `phase8/e2e-flags-8b.txt` |
+| IT8B-01 | `it-test.sh` (reads the checkout) | 30 PASS | 30 PASS, 0 left | PASS | `phase8/it-test-8b.txt` |
+| UT8B-01 | `go test` | 105 + new | 112/112, 0 skipped | PASS | `phase8/ut-go-test-8b.txt` |
+| LBL8B-01 | `check-flag-labels.sh` | 28/28 | 28/28 | PASS | `phase8/check-flag-labels-8b.txt` |
+
+Not probed end to end in 8B: an upload through the review worker or the admin machine upload against
+the live stack (the review calls DeepSeek). The new code on that path is `Publish` + `Materialize`,
+covered by LS8B-01; the full path (upload → approval → MinIO → play) is the subject of `community.sh`
+in 8D.
+
+Locally every file is published with mode 0777 because that is how Docker Desktop shows a Windows
+folder, which is also what the images were built from: keeping it is what makes the tags match. On
+the Linux server, `publish-labs.sh` from the clone publishes git's modes, as the bind mount did there.
+
+Environment note: on this machine `docker compose build` fails for the backend with
+`additional privileges requested: pass "--allow=fs.read=backend\Dockerfile"` (Compose v5.6 builds
+through Bake and passes a Windows path); `COMPOSE_BAKE=false` did not help. The image was built with
+`docker build -t zzzizzztemazziberzeguridad-backend backend` and started with `--no-build`. Not related
+to this change; not expected on Linux.

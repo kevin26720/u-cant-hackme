@@ -80,7 +80,19 @@ type Service struct {
 	// vpnDownSince / lastBytes feed idle detection (see idle.go).
 	vpnDownSince map[string]time.Time
 	lastBytes    map[string]int64
+
+	// files brings a lab's files from the object store into LABS_PATH before its image is built
+	// (labstore.Store). nil = the files are already on disk (tests, integration tests).
+	files labFiles
 }
+
+// labFiles is the part of labstore.Store that StartLab uses.
+type labFiles interface {
+	Materialize(ctx context.Context, name string) error
+}
+
+// SetLabFiles wires the lab file store (see labstore).
+func (s *Service) SetLabFiles(f labFiles) { s.files = f }
 
 func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio, cfg *config.Config) *Service {
 	s := &Service{

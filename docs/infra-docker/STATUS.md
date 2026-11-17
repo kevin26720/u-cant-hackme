@@ -29,5 +29,5 @@ responsable en la Fase 7.
 | 3.1 | `icc` | Eliminado (decisión del responsable) | Las redes de lab son `internal` y separadas |
 | 3.2 | Segmentación de redes | Aplicado, con dos hallazgos | `data_network` / `docker_control`; en local el motor no aísla redes no internas (se resuelve con el override del servidor); el host es alcanzable desde los labs por el gateway: se resuelve solo con la regla de firewall del servidor (decisión de la Fase 7; sin cambios en `docker.CreateNetwork`) |
 | 4.1–4.3 | `no-new-privileges`, rootfs de solo lectura, tmpfs | Aplicado | Retos: `standard`/`strict`; servicios: todos salvo Logto (solo lectura no aplicable) |
-| — | `userns-remap` | Opcional, documentado | Choca con el proxy del socket y el bind mount de `./labs` |
+| — | `userns-remap` | Opcional, documentado | Choca con el proxy del socket (y, hasta la Fase 8B, con el bind mount de `./labs`) |
 | — | Imágenes fijadas | Aplicado | MinIO, Logto, socket-proxy por digest |

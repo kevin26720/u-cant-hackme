@@ -12,9 +12,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"path"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -34,6 +32,7 @@ import (
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/storage"
 )
@@ -74,10 +73,11 @@ type Service struct {
 	labs  *labs.Service
 	flags *flags.Service
 	minio *storage.Minio
+	store *labstore.Store
 }
 
-func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio) *Service {
-	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m}
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio, ls *labstore.Store) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m, store: ls}
 }
 
 type SubmitResponse struct {
@@ -189,7 +189,7 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 		in.DockerImage, in.DockerContext = "static-artifact", nil
 		in.DeliveryMode, in.ArtifactPrefix, in.ArtifactManifest = "download", &prefix, manifest
 	} else {
-		if err := s.saveFiles(contextName, files); err != nil {
+		if err := s.publishFiles(ctx, contextName, files); err != nil {
 			return err
 		}
 		in.DockerImage, in.DockerContext, in.DeliveryMode = contextName, &contextName, "container"
@@ -538,35 +538,24 @@ func mustSafe(v string) string {
 	return p
 }
 
-func (s *Service) saveFiles(contextName string, files []File) error {
-	labsRoot, err := filepath.Abs(s.cfg.LabsPath)
-	if err != nil {
-		return err
+// publishFiles stores an approved container challenge in the object store (the source of truth)
+// and materialises it in LABS_PATH. It never overwrites an existing lab.
+func (s *Service) publishFiles(ctx context.Context, contextName string, files []File) error {
+	if s.store == nil {
+		return errors.New("review: no lab store configured")
 	}
-	root := filepath.Join(labsRoot, contextName)
-	if !strings.HasPrefix(root, labsRoot+string(os.PathSeparator)) {
-		return httpx.BadRequest("Contexto inválido")
-	}
-	if err := os.Mkdir(root, 0o755); err != nil {
-		return err
-	}
+	out := make([]labstore.File, 0, len(files))
 	for _, f := range files {
 		rel, err := safePath(f.Name)
 		if err != nil {
 			return err
 		}
-		target := filepath.Join(root, filepath.FromSlash(rel))
-		if !strings.HasPrefix(target, root+string(os.PathSeparator)) {
-			return httpx.BadRequest("Ruta inválida")
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(target, f.Data, 0o644); err != nil {
-			return err
-		}
+		out = append(out, labstore.File{Path: rel, Data: f.Data})
 	}
-	return nil
+	if _, err := s.store.Publish(ctx, contextName, out); err != nil {
+		return err
+	}
+	return s.store.Materialize(ctx, contextName)
 }
 
 var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)

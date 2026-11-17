@@ -33,6 +33,22 @@ indica de dónde sale, para poder revisar el motivo.
   Quita los puertos de Postgres, MinIO, RabbitMQ y la consola de Logto, y vuelve `data_network`
   `internal`. Sin él, en algunos motores el frontend llega por IP a la base de datos (medido en
   Docker Desktop). *(Fase 4)*
+- [ ] **Publicar los retos en MinIO** (Fase 8B). Desde la Fase 8B, MinIO es el único almacén de los
+      ficheros de los retos; el backend ya no lee `./labs` del repositorio, sino el volumen
+      `labs_data`, que reconstruye desde MinIO al arrancar. En una instalación nueva:
+
+          COMPOSE="docker compose -f docker-compose.yml -f docker-compose.server.yml" scripts/publish-labs.sh
+          docker compose -f docker-compose.yml -f docker-compose.server.yml restart backend
+
+      Debe terminar con `32 published, 0 unchanged, 0 failed` (los 28 retos del repositorio y los 4
+      subidos que hay en `labs/`). Hasta que se publique, el backend registra el error
+      `lab files not synchronised from MinIO` y **no** ejecuta el escáner (así no desactiva todos los
+      retos por encontrar el volumen vacío). Comprobar después:
+      `docker compose exec -T backend /app/server check-orphans` → `0 orphans`. *(Fase 8B)*
+- [ ] Si se trae un `minio_data` creado en Windows: los retos subidos que contiene tienen todos sus
+      ficheros con permisos 0777 (así los ve Docker Desktop). Funcionan igual; los del repositorio se
+      vuelven a publicar con los permisos de git al ejecutar `publish-labs.sh` en el clon de Linux.
+      *(Fase 8B)*
 - [ ] Firewall del servidor: hacia la LAN solo **3000/tcp** (frontend) y **1194/tcp** (VPN).
       El backend (4000) y la API de Logto (3001) quedan en 127.0.0.1. *(Fase 4)*
 
@@ -74,6 +90,11 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Si se migra un **volumen de MinIO** creado con una imagen antigua (root): la imagen actual
       corre como uid 65532 y no puede escribirlo. Arreglo:
       `docker run --rm -v <volumen_minio>:/d alpine chown -R 65532:65532 /d`. *(Fase 0)*
+- [ ] **Copias de seguridad: `minio_data` y `postgres_data`.** Entre los dos guardan todo (retos,
+      plantillas, usuarios, puntos). `labs_data` es una caché: si se pierde o se traslada la plataforma
+      a otra máquina, basta con mover esos dos volúmenes; el backend regenera `labs_data` desde MinIO al
+      arrancar (probado: volumen borrado → 32 retos regenerados, mismas imágenes, 0 huérfanos).
+      *(Fase 8B)*
 - [ ] Si se cambia la versión de Logto con una base de datos existente:
       `docker compose run --rm --no-deps --entrypoint sh logto -c "npm run cli db alteration deploy -- latest"`. *(Fase 0)*
 
@@ -109,7 +130,7 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Las imágenes de esos 16 retos cambiaron en la Fase 8A: **pre-construirlas** antes de abrir
       (punto de la sección 7). *(Fase 8A)*
 - [ ] Opcional: `docker/daemon.json` (valores por defecto del daemon). `userns-remap` **no**: choca
-      con el proxy del socket de Docker y con el bind mount de `./labs`. *(Fase 4)*
+      con el proxy del socket de Docker. *(Fase 4; desde la Fase 8B ya no hay bind mount de `./labs`)*
 
 ## 7. Verificación tras el despliegue
 
@@ -132,6 +153,10 @@ indica de dónde sale, para poder revisar el motivo.
       backend, así que esta es la medida. Repetirlo **cada vez que cambie algo en `labs/`**: la
       caché de imágenes va por contenido y cualquier edición de un reto obliga a reconstruirlo.
       *(Fase 6; decisión confirmada en la Fase 7)*
+- [ ] **Flujo para cambiar un reto del repositorio** (desde la Fase 8B): editar `labs/<reto>` →
+      `scripts/publish-labs.sh <reto>` (sube solo lo que cambió) → si cambiaron etiquetas `ctf.*`,
+      reiniciar el backend → pre-construir la imagen (punto anterior). Sin el primer paso la
+      plataforma sigue usando la versión anterior: lo que cuenta es MinIO, no la carpeta. *(Fase 8B)*
 - [ ] Algunos retos descargan paquetes al construirse (`pip install` en broken-aes, `npm install`
       en los retos Node, `apt-get` en command-injection, file-upload y priv-escalation): la
       **construcción** necesita salida a internet (o un mirror) en el servidor, aunque los
@@ -142,7 +167,7 @@ indica de dónde sale, para poder revisar el motivo.
       igual al de la plantilla, sin CRLF). Un `flag_hash` que no es SHA-256 hace el reto
       irresoluble sin ningún error visible (pasó con 11 retos). *(Fase 7)*
 - [ ] Después de cambiar etiquetas de los retos, **reiniciar el backend**: el escáner lee
-      `labs/*/Dockerfile` solo al arrancar. *(Fase 7)*
+      los `Dockerfile` (de `labs_data`, que viene de MinIO) solo al arrancar. *(Fase 7; Fase 8B)*
 - [ ] **Cambio de puntos retroactivo:** jwt-bypass pasa de insane/crypto/500 a medium/web/250. Al
       reiniciar el backend con esta versión, quien ya lo hubiera resuelto pierde 250 puntos en el
       ranking. Avisar a los jugadores si la plataforma ya está en uso. *(Fase 8F)*

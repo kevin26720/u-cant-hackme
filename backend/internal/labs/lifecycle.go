@@ -142,6 +142,13 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 
 	finalImage := tpl.DockerImage
 	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
+		// The object store is the source of truth; LABS_PATH is a cache (no-op when it is current).
+		if s.files != nil {
+			if err := s.files.Materialize(bctx, *tpl.DockerContext); err != nil {
+				slog.Error("lab files unavailable", "template", tpl.ID, "err", err)
+				return nil, httpx.BadRequest("No se pudieron preparar los ficheros del reto; avisa a un administrador.")
+			}
+		}
 		contextPath := path.Join(s.labsPath(), *tpl.DockerContext)
 		ref, built, err := s.docker.EnsureImage(bctx, contextPath, "ctf-lab-"+tpl.DockerImage)
 		if err != nil {

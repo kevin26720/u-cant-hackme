@@ -31,9 +31,9 @@ only and is listed as "not applicable" with the reason.
 |---|---|---|
 | logto | read-only root fs | Tested: at start Logto copies its database alteration scripts into its own package tree (`/etc/logto/packages/cli/...`) and fails with `EROFS` (`evidence/phase4/logto-readonly-erofs.txt`). A tmpfs there would hide the files the image ships. |
 | postgres, rabbitmq | full `cap_drop` | Their entrypoints `chown` the data directory and drop to the service user; the five capabilities listed are the minimum (both start healthy with them, and with a read-only root fs). |
-| backend | non-root user | It writes the easy-rsa PKI (`shared_pki` volume, root-owned files) and lab folders in `./labs`. As the owner it needs no capability: `CapEff` is 0 inside the container. |
+| backend | non-root user | It writes the easy-rsa PKI (`shared_pki` volume, root-owned files) and lab folders in `/labs` (the `labs_data` volume since Phase 8B, rebuilt from MinIO). As the owner it needs no capability: `CapEff` is 0 inside the container. |
 | dockerproxy | API restrictions | `CONTAINERS, NETWORKS, EXEC, BUILD, IMAGES, POST` stay enabled: the backend builds and runs labs and runs `iptables-restore` inside the VPN nodes (EXEC). The proxy is instead only reachable from the backend. |
-| all | `userns-remap` | Host daemon setting; conflicts with the socket proxy and the `./labs` bind mount. Optional, documented in `docker-compose.server.yml`. |
+| all | `userns-remap` | Host daemon setting; conflicts with the socket proxy (and, until Phase 8B, with the `./labs` bind mount). Optional, documented in `docker-compose.server.yml`. |
 
 ## Resource limits
 

@@ -33,7 +33,7 @@ docker create --name "$NAME" --network ctf_docker_control \
   -e IT_LABS_PATH=/repo/labs -e IT_LABS="${IT_LABS:-}" -e LOAD_N="${LOAD_N:-}" -e LOAD_LAB="${LOAD_LAB:-}" \
   -e LOAD_SHARED_N="${LOAD_SHARED_N:-}" -e LOAD_SHARED_LAB="${LOAD_SHARED_LAB:-}" \
   -e LOAD_SHARED_SECS="${LOAD_SHARED_SECS:-}" -e LOAD_SHARED_THINK_MS="${LOAD_SHARED_THINK_MS:-}" \
-  -e LOAD_SHARED_PATH="${LOAD_SHARED_PATH:-}" \
+  -e LOAD_SHARED_PATH="${LOAD_SHARED_PATH:-}" -e LOAD_SHARED_BODY="${LOAD_SHARED_BODY:-}" \
   "${GO_IMAGE:-golang:1.27-alpine}" go test -tags integration -p 1 -count=1 -timeout 60m "$@" >/dev/null
 docker network connect "$NET" "$NAME"
 docker start -a "$NAME"

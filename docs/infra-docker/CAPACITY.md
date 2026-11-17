@@ -130,9 +130,8 @@ Reading the results:
   listen backlog is 5 connections. From ≈ 50 simultaneous players, some connections are dropped by the
   kernel and retried after 1 s and 3 s: that is the exact shape of the p95/p99 values (1.0, 2.0, 3.1 s).
   The median stays at 2 ms. It degrades gracefully (0 errors at 200 players at 1 req/s; 2 timeouts in
-  57 730 requests under stress) but players notice occasional 1–3 s waits. A lab meant for a whole
-  class should use `ThreadingHTTPServer` (or a larger `request_queue_size`): a one-line change in the
-  lab, out of the scope of the infrastructure.
+  57 730 requests under stress) but players notice occasional 1–3 s waits. **Fixed in Phase 8A** for
+  16 labs (section 4.1 below).
 - **Stress throughput (≈ 1 860 req/s) does not grow with N** while the lab's CPU stays at 34 %:
   the single-threaded server and the Python load generator (itself bound by its interpreter lock)
   both cap it, so this number is a lower bound of what the container can serve, not an exact maximum.
@@ -143,3 +142,28 @@ Reading the results:
 Limits of the method: fakeVPN (no ACL sync); one generator container instead of N tunnels (the traffic
 does not cross the VPN nodes); GET requests to one page (an exploit that runs commands would cost
 more CPU); 30 s per step.
+
+### 4.1 Phase 8A: listen backlog 128 in the read-only Python labs
+
+The 16 read-only Python labs (list: `TEST_REPORT.md` section 8.1) now open their listening socket with
+a backlog of 128 instead of 5 (`request_queue_size`), still with one thread. Same test, same machine
+(`evidence/phase8/load-shared-<lab>-<mode>-after.txt`):
+
+| Lab / mode | N players | Requests ok / errors | Req/s | Latency p50 / p95 / p99 | Peak CPU (throttled periods) |
+|---|---|---|---|---|---|
+| basic-web, 1 req/s per player | 50 | 1 500 / 0 | 49.6 | 1.6 / 17 / 41 ms | 3 % (0/99) |
+| | 100 | 3 000 / 0 | 99.0 | 2.2 / 17 / 25 ms | 4 % (0/116) |
+| | 200 | 6 000 / 0 | 196.1 | 4.1 / 25 / 34 ms | 9 % (0/152) |
+| basic-web, stress | 100 | 59 274 / 0 | 1 974 | 49 / 70 / 85 ms | 31 % (0/292) |
+| sql-injection (POST login → SQLite), 1 req/s | 200 | 6 000 / 0 | 196.3 | 3.5 / 35 / 77 ms | 14 % (2/169) |
+| sql-injection, stress | 100 | 31 460 / 0 | 1 047 | 95 / 149 / 175 ms | 51 % (293/293) |
+
+- The 1–3 s retries are gone: 0 errors in every run, p99 under 80 ms with 200 players at 1 req/s.
+- Under stress a single thread serves requests one after another, so latency grows with N (about
+  0.5 ms per waiting player for basic-web) instead of jumping to 1–3 s. A lab whose request costs more
+  (sql-injection) reaches its 0.5 CPU limit under stress; raising `ctf.cpu` would raise its ceiling.
+- `ThreadingHTTPServer` was measured and rejected: under the 0.5 CPU limit it spends 4–6× more CPU per
+  request, is throttled, serves 3–4× fewer requests under stress and keeps the tail (`TEST_REPORT.md` 8.1).
+- Labs still on a backlog of 5: xss-attack, file-upload, command-injection, the 4 SSTI labs. Do not
+  share them with a whole class without the same one-line change (and they are poor candidates for
+  sharing anyway: their exploits change state or run commands).

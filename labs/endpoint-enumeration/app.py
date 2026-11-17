@@ -238,6 +238,7 @@ Allow: /
                           format%args))
 
 def main():
+    socketserver.TCPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
         print(f"Servidor escuchando en el puerto {PORT}")
         httpd.serve_forever()

@@ -50,4 +50,5 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print("Starting httpd...", flush=True)
+    HTTPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     HTTPServer(("0.0.0.0", 80), RequestHandler).serve_forever()

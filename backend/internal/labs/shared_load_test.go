@@ -26,18 +26,19 @@ import (
 const loadgenImage = "python:3.11-slim-bookworm"
 
 // loadgenScript simulates `users` players using the lab at the same time: one thread per player, each
-// one in a loop of GET <path> + think time, for `secs` seconds. Prints one JSON line with the totals.
-// Standard library only.
+// one in a loop of GET <path> (or POST <body>, form-encoded, when body is not empty) + think time,
+// for `secs` seconds. Prints one JSON line with the totals. Standard library only.
 const loadgenScript = `
 import json, sys, threading, time, urllib.request, urllib.error, socket
 ip, users, secs, think_ms, path = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
+body = sys.argv[6].encode() if len(sys.argv) > 6 and sys.argv[6] else None
 lat, errs, lock = [], {}, threading.Lock()
 stop = time.time() + secs
 def player():
     while time.time() < stop:
         t = time.time()
         try:
-            with urllib.request.urlopen("http://%s%s" % (ip, path), timeout=10) as r:
+            with urllib.request.urlopen("http://%s%s" % (ip, path), data=body, timeout=10) as r:
                 r.read()
             with lock: lat.append(time.time() - t)
         except urllib.error.HTTPError as e:
@@ -91,6 +92,7 @@ func TestIntegrationSharedLoad(t *testing.T) {
 	secs := env("LOAD_SHARED_SECS", "30")
 	think := env("LOAD_SHARED_THINK_MS", "1000")
 	path := env("LOAD_SHARED_PATH", "/")
+	body := env("LOAD_SHARED_BODY", "") // e.g. "username=a&password=b": POST, so a SQLi lab runs its query
 	e := newITEnv(t, &config.Config{CapacityPct: 80, PlatformReserveRAMMB: 6144, PlatformReserveCPU: 2, CPUOvercommit: 2.5, MaxConcurrentBuilds: 2})
 	ctx := context.Background()
 	cli := e.dk.Client()
@@ -106,7 +108,7 @@ func TestIntegrationSharedLoad(t *testing.T) {
 			t.Fatalf("load generator image: %v", err)
 		}
 	}
-	t.Logf("LOAD-SHARED lab=%s memory=%s cpu=%.2f secs=%s think_ms=%s path=%s", slug, tpl.MemoryLimit, tpl.CPULimit, secs, think, path)
+	t.Logf("LOAD-SHARED lab=%s memory=%s cpu=%.2f secs=%s think_ms=%s path=%s post=%t", slug, tpl.MemoryLimit, tpl.CPULimit, secs, think, path, body != "")
 
 	for _, part := range strings.Split(ns, ",") {
 		n, _ := strconv.Atoi(strings.TrimSpace(part))
@@ -174,7 +176,7 @@ func TestIntegrationSharedLoad(t *testing.T) {
 			time.Sleep(3 * time.Second) // let the lab's entrypoint finish
 			gen, err := cli.ContainerCreate(ctx,
 				&container.Config{Image: loadgenImage, Labels: map[string]string{"ctf.loadgen": "true"},
-					Cmd: []string{"python", "-c", loadgenScript, labIP, strconv.Itoa(n), secs, think, path}},
+					Cmd: []string{"python", "-c", loadgenScript, labIP, strconv.Itoa(n), secs, think, path, body}},
 				&container.HostConfig{Resources: container.Resources{Memory: 1 << 30, NanoCPUs: 2e9}},
 				&network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{netID: {}}}, nil, "")
 			if err != nil {
@@ -187,6 +189,8 @@ func TestIntegrationSharedLoad(t *testing.T) {
 			var cpuSamples []float64
 			done := make(chan struct{})
 			sampled := make(chan struct{})
+			var thr0, thrLast container.ThrottlingData
+			thrSeen := false
 			go func() {
 				defer close(sampled)
 				var prevCPU uint64
@@ -206,6 +210,12 @@ func TestIntegrationSharedLoad(t *testing.T) {
 					r.Body.Close()
 					peakMem = max(peakMem, st.MemoryStats.Usage)
 					peakPIDs = max(peakPIDs, st.PidsStats.Current)
+					// CFS quota: periods in which the container hit its CPU limit and was paused.
+					thr := st.CPUStats.ThrottlingData
+					if !thrSeen {
+						thr0, thrSeen = thr, true
+					}
+					thrLast = thr
 					now := time.Now()
 					if !prevT.IsZero() && st.CPUStats.CPUUsage.TotalUsage >= prevCPU {
 						cpuSamples = append(cpuSamples, float64(st.CPUStats.CPUUsage.TotalUsage-prevCPU)/float64(now.Sub(prevT).Nanoseconds())*100)
@@ -269,11 +279,12 @@ func TestIntegrationSharedLoad(t *testing.T) {
 			kinds, _ := json.Marshal(res.ErrorKinds)
 			fmt.Printf("LOAD-SHARED lab=%s N=%d think_ms=%s secs=%s joined=%d containers=%d join_p50=%s join_p95=%s join_max=%s join_wall=%s "+
 				"requests_ok=%d errors=%d error_pct=%.2f error_kinds=%s rps=%.1f lat_p50=%.1fms lat_p95=%.1fms lat_p99=%.1fms lat_max=%.1fms "+
-				"peak_mem=%dMiB mem_limit=%s peak_pids=%d pids_limit=256 peak_cpu=%.0f%% cpu_limit=%.2f alive=%t answers_after=%t oom=%t teardown=%s leftovers=%d/%d\n",
+				"peak_mem=%dMiB mem_limit=%s peak_pids=%d pids_limit=256 peak_cpu=%.0f%% cpu_limit=%.2f cpu_throttled=%d/%d_periods alive=%t answers_after=%t oom=%t teardown=%s leftovers=%d/%d\n",
 				slug, n, think, secs, n-failed, len(containers), durs[n/2].Round(time.Millisecond), durs[int(0.95*float64(n-1))].Round(time.Millisecond),
 				durs[n-1].Round(time.Millisecond), joinWall.Round(time.Millisecond),
 				res.OK, res.Errors, res.ErrorPct, kinds, res.RPS, res.P50, res.P95, res.P99, res.Max,
-				peakMem>>20, tpl.MemoryLimit, peakPIDs, cpuPeak, tpl.CPULimit, alive, answers, after.State.OOMKilled,
+				peakMem>>20, tpl.MemoryLimit, peakPIDs, cpuPeak, tpl.CPULimit,
+				thrLast.ThrottledPeriods-thr0.ThrottledPeriods, thrLast.Periods-thr0.Periods, alive, answers, after.State.OOMKilled,
 				teardown.Round(time.Millisecond), left.containers-e.start.containers, left.networks-e.start.networks)
 			if !alive || !answers {
 				t.Errorf("the shared lab did not survive N=%d players (running=%t oom=%t answers=%t)", n, after.State.Running, after.State.OOMKilled, answers)

@@ -105,7 +105,11 @@ Summary:
   file-upload keeps a note (read-only upload directory). They are technically eligible to be shared.
   Whether a lab *should* be shared is a separate, functional decision (labs whose exploit changes
   state for everybody, such as `csrf-account-takeover`, `file-upload` or the RCE labs, are poor
-  candidates; priv-escalation must never be).
+  candidates; priv-escalation must never be). Phase 8A: the 16 read-only Python labs (basic-web, the
+  SQLi, crypto and forensic labs, idor-user-vault, jwt-bypass, endpoint-enumeration, test-dup-a/b) now
+  listen with a backlog of 128 and serve 200 players with no errors; they are the ones to share. Re-run
+  under both profiles after the change: 16/16 with exploit (`evidence/phase8/triage-8a-standard.txt`,
+  `evidence/phase8/triage-8a-strict.txt`); no hardening setting changed.
 - **Every one of the 32 labs now has an exploit probe**, and all 32 return the right flag under
   both profiles. The last 7 (endpoint-enumeration, security-headers-audit, ssti-template-vault,
   xxe-file-disclosure and 3 uploaded labs) were added after the Phase 7 campaign and run separately.

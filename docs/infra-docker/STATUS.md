@@ -17,6 +17,7 @@ responsable en la Fase 7.
 | 17 | Pruebas con Docker simulado / integración | Hecha | Fases 1 y 6, `TEST_REPORT.md` |
 | 18 | Pruebas de carga | Hecha: arranques simultáneos de retos dedicados (5–40) y muchos jugadores en un reto compartido (10–200); estimación para el servidor de 32 GB | Fases 6 y 7, `TEST_REPORT.md` (LOAD, LOAD-SHARED), `CAPACITY.md` |
 | 19 | Review-worker agéntico | Eliminada (decisión del responsable) | — |
+| 8A | Retos compartidos con muchos jugadores (F4) | Hecha: cola de escucha 5 → 128 en los 16 retos Python de solo lectura, con un solo hilo. `ThreadingHTTPServer` se midió y se descartó (decisión del responsable tras el experimento) | Fase 8, `TEST_REPORT.md` 8.1, `CAPACITY.md` 4.1 |
 
 ## Controles de la checklist
 

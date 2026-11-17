@@ -41,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 if __name__ == "__main__":
+    HTTPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     server = HTTPServer(("0.0.0.0", 80), Handler)
     print("Listening on :80")
     server.serve_forever()

@@ -19,6 +19,8 @@ responsable en la Fase 7.
 | 19 | Review-worker agéntico | Eliminada (decisión del responsable) | — |
 | 8A | Retos compartidos con muchos jugadores (F4) | Hecha: cola de escucha 5 → 128 en los 16 retos Python de solo lectura, con un solo hilo. `ThreadingHTTPServer` se midió y se descartó (decisión del responsable tras el experimento) | Fase 8, `TEST_REPORT.md` 8.1, `CAPACITY.md` 4.1 |
 | 8F (datos) | Dificultad de jwt-bypass | Hecha: medium, web, 250 puntos (retroactivo en el ranking). El resto del árbol se reordena en 8F (frontend) | Fase 8, `TEST_REPORT.md` 8.2 |
+| 8B | MinIO como almacén único de retos | Hecha: todos los retos en MinIO, `/labs` del backend es el volumen `labs_data` (caché regenerada al arrancar); `publish-labs` y `check-orphans`; huérfano borrado | Fase 8, `TEST_REPORT.md` 8.3, `SERVER_DEPLOYMENT.md` |
+| 8C | Deshabilitar y eliminar retos (admin) | Hecha: deshabilitar persiste tras reiniciar; borrado lógico que para instancias, borra ficheros y conserva los puntos; auditoría; listado de admin con los deshabilitados | Fase 8, `TEST_REPORT.md` 8.4, `SERVER_DEPLOYMENT.md` |
 
 ## Controles de la checklist
 

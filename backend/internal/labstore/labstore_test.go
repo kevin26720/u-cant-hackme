@@ -339,3 +339,25 @@ func TestRemove(t *testing.T) {
 		t.Fatalf("exists after remove: %v %v", ok, err)
 	}
 }
+
+func TestRemovePrefixOnlyTouchesThatChallenge(t *testing.T) {
+	s, mem := newStore(t)
+	ctx := context.Background()
+	for _, k := range []string{"challenges/foo/a.zip", "challenges/foo/sub/b.txt", "challenges/foo-2/c.zip", "labs/foo/Dockerfile"} {
+		mem.objs[k] = []byte("x")
+	}
+	n, err := s.RemovePrefix(ctx, "challenges/foo/")
+	if err != nil || n != 2 {
+		t.Fatalf("removed %d, err %v; want 2", n, err)
+	}
+	for _, k := range []string{"challenges/foo-2/c.zip", "labs/foo/Dockerfile"} {
+		if _, ok := mem.objs[k]; !ok {
+			t.Errorf("%s must survive", k)
+		}
+	}
+	for _, bad := range []string{"challenges/foo", "challenges/", "labs/foo/", "/challenges/foo/", "challenges/../labs/"} {
+		if _, err := s.RemovePrefix(ctx, bad); err == nil {
+			t.Errorf("prefix %q must be refused", bad)
+		}
+	}
+}

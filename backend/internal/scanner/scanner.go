@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 
@@ -170,8 +171,13 @@ func (s *Service) Sync(ctx context.Context) error {
 			slog.Warn("skipping lab: missing ctf.* labels", "dir", e.Name())
 			continue
 		}
-		if err := s.upsert(ctx, m); err != nil {
+		deleted, err := s.upsert(ctx, m)
+		if err != nil {
 			slog.Error("lab upsert failed", "slug", m.slug, "err", err)
+			continue
+		}
+		if deleted {
+			slog.Warn("skipping deleted lab: an admin deleted its template (remove the folder from labs/)", "slug", m.slug)
 			continue
 		}
 		scanned[m.slug] = true
@@ -185,7 +191,9 @@ func (s *Service) Sync(ctx context.Context) error {
 		IsActive      bool    `db:"is_active"`
 	}
 	var all []row
-	if err := s.db.SelectContext(ctx, &all, `SELECT id, docker_image, docker_context, generated_by, is_active FROM lab_templates`); err != nil {
+	// Deleted rows are already inactive and must not be touched.
+	if err := s.db.SelectContext(ctx, &all, `SELECT id, docker_image, docker_context, generated_by, is_active FROM lab_templates
+		WHERE deleted_at IS NULL`); err != nil {
 		return err
 	}
 	for _, t := range all {
@@ -200,9 +208,21 @@ func (s *Service) Sync(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) upsert(ctx context.Context, m *meta) error {
-	var id string
-	err := s.db.GetContext(ctx, &id, `SELECT id FROM lab_templates WHERE docker_image = $1 LIMIT 1`, m.slug)
+// upsert creates or refreshes the template of a repo lab. A template an admin deleted is left exactly
+// as it is (deleted=true): no metadata and no points change, and no new row is created for its slug.
+// A template an admin disabled keeps is_active=false.
+func (s *Service) upsert(ctx context.Context, m *meta) (deleted bool, err error) {
+	var cur struct {
+		ID      string     `db:"id"`
+		Deleted *time.Time `db:"deleted_at"`
+	}
+	// Live rows first, so a deleted row never shadows a live one with the same image.
+	err = s.db.GetContext(ctx, &cur, `SELECT id, deleted_at FROM lab_templates WHERE docker_image = $1
+		ORDER BY deleted_at IS NOT NULL LIMIT 1`, m.slug)
+	if err == nil && cur.Deleted != nil {
+		return true, nil
+	}
+	id := cur.ID
 	cve, hints := db.StringList(m.cveRefs), db.StringList(m.hints)
 	if cve == nil {
 		cve = db.StringList{}
@@ -224,7 +244,7 @@ func (s *Service) upsert(ctx context.Context, m *meta) error {
 		// The hardening columns are owned by the labels (labs.UpdateTemplate refuses to change them
 		// for repo labs). `shared` is not touched: it is an admin decision.
 		_, err = s.db.ExecContext(ctx, `UPDATE lab_templates SET name=$2, description=$3, difficulty=$4, max_time_minutes=$5,
-			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=true, category=$10, challenge_type=$11,
+			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=NOT admin_disabled, category=$10, challenge_type=$11,
 			generated_by=$12, os_type=$13, cve_references=$14, hints=$15,
 			security_profile=$16, extra_caps=$17, no_new_privileges=$18, tmpfs_paths=$19,
 			flag_mode=$20, flag_base=$21 WHERE id = $1`,
@@ -233,17 +253,17 @@ func (s *Service) upsert(ctx context.Context, m *meta) error {
 			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase)
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	var flagID string
 	ferr := s.db.GetContext(ctx, &flagID, `SELECT id FROM flags WHERE template_id = $1 LIMIT 1`, id)
 	if errors.Is(ferr, sql.ErrNoRows) {
 		_, err = s.db.ExecContext(ctx, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1,$2,$3)`, id, m.flagHash, m.points)
-		return err
+		return false, err
 	}
 	if ferr != nil {
-		return ferr
+		return false, ferr
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE flags SET flag_hash=$2, points=$3 WHERE id = $1`, flagID, m.flagHash, m.points)
-	return err
+	return false, err
 }

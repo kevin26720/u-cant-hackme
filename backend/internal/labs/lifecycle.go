@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path"
+	"strings"
 	"time"
 
 	"ctf-platform/backend/internal/docker"
@@ -366,6 +367,107 @@ func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status 
 	}
 	s.teardown(dctx, containerID, networkID)
 	return nil
+}
+
+// DeleteResult is what DELETE /admin/templates/{id} did.
+type DeleteResult struct {
+	TemplateID       string   `json:"template_id"`
+	Name             string   `json:"name"`
+	AlreadyDeleted   bool     `json:"already_deleted"`
+	StoppedInstances int      `json:"stopped_instances"`
+	RemovedFiles     []string `json:"removed_files"`
+	KeptFiles        []string `json:"kept_files,omitempty"` // still used by another template
+}
+
+// DeleteTemplate deletes a template logically:
+//  1. marks it deleted (deleted_at, is_active=false), so it is no longer listed, started or submitted;
+//  2. stops every running lease on it and removes its containers, a parked shared one included;
+//  3. removes its files: labs/<docker_context>/ (object store + cache) and challenges/<prefix>/ for
+//     downloads, unless another live template uses the same files.
+//
+// The row, its flags and every user_flags row stay, so points already earned (and the ranking) do not
+// change. Calling it again on a deleted template retries steps 2-3 (e.g. after the object store failed).
+// It holds startMu, so it waits for a StartLab in progress (at most one image build) and no new lease
+// can appear between steps 1 and 2.
+func (s *Service) DeleteTemplate(ctx context.Context, id string) (*DeleteResult, error) {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+	ctx = context.WithoutCancel(ctx) // a client that hangs up must not leave the delete half done
+
+	t, err := s.rawTemplate(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	res := &DeleteResult{TemplateID: t.ID, Name: t.Name, AlreadyDeleted: t.DeletedAt != nil, RemovedFiles: []string{}}
+	if _, err := s.db.ExecContext(ctx, `UPDATE lab_templates SET deleted_at = COALESCE(deleted_at, now()), is_active = false
+		WHERE id = $1`, t.ID); err != nil {
+		return res, err
+	}
+
+	var leases []models.LabInstance
+	if err := s.db.SelectContext(ctx, &leases, `SELECT * FROM lab_instances WHERE template_id = $1 AND status = 'running'`, t.ID); err != nil {
+		return res, err
+	}
+	for i := range leases {
+		if err := s.Destroy(ctx, &leases[i], models.LabStopped); err != nil {
+			return res, fmt.Errorf("stop instance %s: %w", leases[i].ID, err)
+		}
+		res.StoppedInstances++
+	}
+	// Destroy parks the last shared container for its grace period: remove it now.
+	s.mu.Lock()
+	parked := s.emptyShared[t.ID]
+	delete(s.emptyShared, t.ID)
+	s.mu.Unlock()
+	if parked != nil {
+		s.teardown(ctx, parked.containerID, parked.networkID)
+	}
+
+	if s.files == nil {
+		return res, nil
+	}
+	if c := deref(t.DockerContext); c != "" {
+		used, err := s.filesInUse(ctx, t.ID, "docker_context", c)
+		if err != nil {
+			return res, err
+		}
+		if used {
+			res.KeptFiles = append(res.KeptFiles, "labs/"+c+"/")
+		} else {
+			if err := s.files.Remove(ctx, c); err != nil {
+				return res, fmt.Errorf("remove lab files labs/%s/: %w", c, err)
+			}
+			res.RemovedFiles = append(res.RemovedFiles, "labs/"+c+"/")
+		}
+	}
+	if p := strings.TrimSuffix(deref(t.ArtifactPrefix), "/"); p != "" {
+		used, err := s.filesInUse(ctx, t.ID, "artifact_prefix", p)
+		if err != nil {
+			return res, err
+		}
+		if used {
+			res.KeptFiles = append(res.KeptFiles, p+"/")
+		} else {
+			// The trailing slash keeps challenges/foo from also matching challenges/foo-2.
+			if _, err := s.files.RemovePrefix(ctx, p+"/"); err != nil {
+				return res, fmt.Errorf("remove challenge files %s/: %w", p, err)
+			}
+			res.RemovedFiles = append(res.RemovedFiles, p+"/")
+		}
+	}
+	return res, nil
+}
+
+// filesInUse reports whether a live template other than id points at the same files.
+func (s *Service) filesInUse(ctx context.Context, id, column, value string) (bool, error) {
+	var used bool
+	q := `SELECT EXISTS(SELECT 1 FROM lab_templates WHERE id <> $1 AND deleted_at IS NULL AND ` + column + ` = $2)`
+	if column == "artifact_prefix" {
+		q = `SELECT EXISTS(SELECT 1 FROM lab_templates WHERE id <> $1 AND deleted_at IS NULL
+			AND rtrim(artifact_prefix, '/') = $2)`
+	}
+	err := s.db.GetContext(ctx, &used, q, id, value)
+	return used, err
 }
 
 // ReapEmptyShared removes shared containers that stayed empty past the grace period.

@@ -107,6 +107,13 @@ ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS tmpfs_paths text;
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS flag_mode varchar NOT NULL DEFAULT 'static';
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS flag_base text;
 ALTER TABLE lab_instances ADD COLUMN IF NOT EXISTS flag_hash varchar;
+-- Admin state of a template (Phase 8C).
+--   admin_disabled: an admin switched it off (PATCH is_active=false); the scanner no longer turns it
+--                   back on at boot.
+--   deleted_at:     logical delete (DELETE /admin/templates/{id}): files removed, the row, its flags and
+--                   every user_flags row are kept so the ranking does not change. Hidden everywhere.
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS admin_disabled boolean NOT NULL DEFAULT false;
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 CREATE INDEX IF NOT EXISTS lab_instances_user_template_idx ON lab_instances (user_id, template_id);
 
 CREATE TABLE IF NOT EXISTS user_lab_unlocks (

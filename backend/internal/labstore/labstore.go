@@ -521,6 +521,28 @@ func (s *Store) Remove(ctx context.Context, name string) error {
 	return removeTree(filepath.Join(s.root, name))
 }
 
+// RemovePrefix deletes every object under prefix and returns how many it removed. Used for the files of
+// download challenges (challenges/<key>/), which live outside labs/. The prefix must end in "/" so that
+// "challenges/foo" never also matches "challenges/foo-2", and must not be a lab prefix (use Remove).
+func (s *Store) RemovePrefix(ctx context.Context, prefix string) (int, error) {
+	if !strings.HasSuffix(prefix, "/") || strings.Count(prefix, "/") < 2 || strings.HasPrefix(prefix, Prefix) ||
+		strings.Contains(prefix, "..") || strings.HasPrefix(prefix, "/") {
+		return 0, fmt.Errorf("refusing to remove prefix %q", prefix)
+	}
+	keys, err := s.objects.List(ctx, prefix, true)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, k := range keys {
+		if err := s.objects.Remove(ctx, k); err != nil && !s.notFound(err) {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}
+
 // LocalLabs lists the cache directories that hold a Dockerfile (what the scanner would see).
 func (s *Store) LocalLabs() []string {
 	entries, err := os.ReadDir(s.root)

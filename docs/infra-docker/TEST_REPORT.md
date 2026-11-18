@@ -365,6 +365,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F2 | INF-iso-ip-data | In the **local** configuration the frontend reaches Postgres/MinIO/RabbitMQ by IP: this engine does not block traffic between non-internal bridge networks, and `data_network` stays non-internal locally to publish debugging ports. | Medium (local only) | Fixed by `docker-compose.server.yml` (verified, INF-iso-ip-data-server). |
 | F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
 | F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
+| F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | Open: return `users.nickname` (fallback "anónimo") instead of the email; pending the owner's decision on when (8C or 8D, where the nickname becomes the visible author). |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -575,3 +576,67 @@ Environment note: on this machine `docker compose build` fails for the backend w
 through Bake and passes a Windows path); `COMPOSE_BAKE=false` did not help. The image was built with
 `docker build -t zzzizzztemazziberzeguridad-backend backend` and started with `--no-build`. Not related
 to this change; not expected on Linux.
+
+### 8.4 8C — disabling and deleting challenges (admin)
+
+**What changed.**
+
+- Schema (idempotent): `lab_templates.admin_disabled boolean NOT NULL DEFAULT false` and
+  `lab_templates.deleted_at timestamptz`; both fields added to `models.LabTemplate` (every
+  `SELECT *` into it needs them).
+- `PATCH /admin/templates/{id}` with `is_active` also sets `admin_disabled = !is_active`. The scanner
+  now writes `is_active = NOT admin_disabled` instead of `true`, so a repository lab an admin switched
+  off stays off after a restart (before, every boot turned it back on).
+- `DELETE /admin/templates/{id}` (new, logical delete), in `labs.DeleteTemplate`, under the same lock
+  as `StartLab` (it waits for a start in progress, at most one image build, and no lease can appear
+  half-way):
+  1. marks the row `deleted_at = now()`, `is_active = false`;
+  2. stops every running lease and removes its container; a shared container that `Destroy` parks for
+     its grace period is removed at once;
+  3. removes the files: `labs/<docker_context>/` (MinIO + cache, `labstore.Remove`) and, for a
+     download challenge, `challenges/<prefix>/` (new `labstore.RemovePrefix`, which requires the
+     trailing slash so `challenges/<x>` never matches `challenges/<x>-2`). Files still used by another
+     live template are kept and reported (`kept_files`);
+  4. writes `template.delete` to `audit_logs` (the first writer of that table; `PATCH is_active` writes
+     `template.disable` / `template.enable`), shown by `GET /admin/audit`.
+  The row, its `flags` and every `user_flags` row stay, so points already earned and the ranking do
+  not change. A second `DELETE` on a deleted template retries steps 2–3 (`already_deleted: true`), for
+  the case where MinIO failed half-way (the error is returned and audited).
+- A deleted template is hidden everywhere: public list, unlocks, `GET /labs/templates/{id}`, artifacts,
+  `StartLab` (404), `PATCH` (404, so it cannot be re-enabled without its files) and **flag submission**
+  (a static flag of a deleted lab would otherwise still award points; the answer is the same as a wrong
+  flag). A *disabled* template still accepts submissions, so whoever was solving it can finish.
+- `GET /admin/templates` (new): every non-deleted template, disabled ones included (the admin panel
+  listed `/labs/templates`, which only has active ones, so a disabled template could not be re-enabled
+  from the UI; the buttons arrive in 8E).
+- Scanner: a deleted repository lab whose folder is still there is left untouched (no reactivation,
+  no metadata or points update, no new row); the deactivation loop ignores deleted rows.
+- **Not in the plan, decided while implementing:** `publish-labs` skips labs whose template was
+  deleted (`skip ... template deleted`), otherwise `run-all.sh` would republish a deleted repository lab
+  from the checkout. The database is optional there (a new installation publishes before Postgres is
+  up). `check-orphans` leaves deleted templates out, so files that come back anyway are reported as
+  `files-without-template`; it also prints how many templates are deleted. Upload slugs are never reused
+  (`admin.uniqueSlug` also checks `lab_templates`, deleted rows included).
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UT8C-01 | Scanner unit tests | disabled lab stays off after `Sync` (metadata/points still follow the labels) and is kept on once re-enabled; deleted lab with its folder present: no new row, no new flag, name and points unchanged, inactive | 2/2 | PASS | `phase8/ut-go-test-8c.txt` |
+| UT8C-02 | `labs` unit tests (fake Docker, fake file store) | PATCH sets/clears `admin_disabled` (an unrelated PATCH keeps it), admin list shows disabled ones; DELETE stops 2 leases of a shared lab and removes the parked container, removes `labs/<ctx>/` and `challenges/<p>/`, keeps flag + `user_flags` + points, then `Templates`/`AdminTemplates`/`Template`/`StartLab`/`UpdateTemplate`/`Submit` all reject it; files shared with a live template kept; unknown id 404; store failure reported with the partial result and fixed by a retry | 4/4 | PASS | `phase8/ut-go-test-8c.txt` |
+| UT8C-03 | `labstore.RemovePrefix` | removes only `challenges/<x>/`, keeps `challenges/<x>-2/` and `labs/<x>/`; refuses prefixes without trailing slash, top-level, `labs/`, absolute, `..` | 1/1 | PASS | `phase8/ut-go-test-8c.txt` |
+| UT8C-04 | `go test` (all) | 112 + 7 new | 119/119, 0 skipped | PASS | `phase8/ut-go-test-8c.txt` |
+| E2E8C-01 | `challenges/e2e/templates.sh` on the live stack (throw-away lab uploaded through `POST /admin/templates/upload-machine`, throw-away download challenge with real MinIO objects, two throw-away users) | upload lands in MinIO and the cache; disable/enable; delete: files gone from MinIO and cache, 404s, points kept, submission refused, audit rows, retry, `publish-labs` skip; download prefix removed without touching its neighbour; a repository lab (test-dup-a) disabled stays disabled after a backend restart | 41/41; no `e2e_%` user, no `e2e-*` template or object left; test-dup-a re-enabled | PASS | `phase8/e2e-templates-8c.txt` |
+| ORP8C-01 | `check-orphans` after the E2E | 0 | 59 templates (+0 deleted), 32 labs, 27 download prefixes, 32 cache directories: 0 orphans | PASS | `phase8/check-orphans-8c.txt` |
+| LBL8C-01 | `check-flag-labels.sh` | 28/28 | 28/28 | PASS | `phase8/check-flag-labels-8c.txt` |
+| E2E8C-02 | Regression of the paths touched (`StartLab`, lists, flag submission): `labs.sh`, `shared.sh`, `flags.sh` | 32 / 23 / 18 | 32/32, 23/23, 18/18; no `e2e_%` user left, no template left shared, strict or disabled | PASS | `phase8/e2e-labs-8c.txt`, `phase8/e2e-shared-8c.txt`, `phase8/e2e-flags-8c.txt` |
+| IT8C-01 | `it-test.sh` | 30 PASS | 30 PASS, 0 skipped | PASS | `phase8/it-test-8c.txt` |
+| IMG8C-01 | No lab image rebuilt | identical `ctf-lab-*` set, no `built lab image` | 140 images, identical before/after; 0 builds in the backend log | PASS | — |
+| SVC8C-01 | `svc-checks.sh`, `node-test.sh` | 20/20, 18/18 | 20/20, 18/18 | PASS | — |
+
+The E2E also covers, for the first time on the live stack, the admin machine upload of 8B (upload →
+`Publish` to MinIO → cache). The upload through the review worker (DeepSeek) is still not probed end to
+end; that is `community.sh` in 8D. Not probed in 8C: `DELETE` of a template with a running lease on the
+live stack through the real VPN (covered by UT8C-02 with fake Docker), and a `DELETE` racing an image
+build (it waits on the start lock by construction; not measured). Triage was not re-run: no lab and no
+build path changed. Not done: the `ctf-lab-<slug>` image of a deleted template is not removed (manual
+`docker image rm`, `SERVER_DEPLOYMENT.md`); there is no undelete endpoint (manual SQL + restoring the
+files). KotH arenas pointing at a deleted template were not considered (none exist).

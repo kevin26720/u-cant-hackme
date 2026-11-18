@@ -105,7 +105,9 @@ func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) 
 //     Another user's flag never matches, so flags cannot be passed around.
 func (s *Service) match(ctx context.Context, userID, templateID, hash string) (*models.Flag, error) {
 	var mode string
-	if err := s.db.GetContext(ctx, &mode, `SELECT flag_mode FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
+	// A deleted template accepts no new submission (same answer as a wrong flag); a disabled one still
+	// does, so whoever was solving it when an admin switched it off can finish.
+	if err := s.db.GetContext(ctx, &mode, `SELECT flag_mode FROM lab_templates WHERE id::text = $1 AND deleted_at IS NULL`, templateID); err != nil {
 		return nil, err
 	}
 	var flag models.Flag

@@ -86,9 +86,13 @@ type Service struct {
 	files labFiles
 }
 
-// labFiles is the part of labstore.Store that StartLab uses.
+// labFiles is the part of labstore.Store that StartLab and DeleteTemplate use.
 type labFiles interface {
 	Materialize(ctx context.Context, name string) error
+	// Remove deletes a container lab's files (object store and cache).
+	Remove(ctx context.Context, name string) error
+	// RemovePrefix deletes every object under prefix (download challenges) and returns how many.
+	RemovePrefix(ctx context.Context, prefix string) (int, error)
 }
 
 // SetLabFiles wires the lab file store (see labstore).
@@ -226,7 +230,7 @@ func scannerManaged(t *models.LabTemplate) bool {
 }
 
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
-	t, err := s.rawTemplate(ctx, id)
+	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +271,9 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 		t.Shared = *p.Shared
 	}
 	if p.IsActive != nil {
+		// An admin decision: the lab scanner keeps a disabled repo lab off at the next boot.
 		t.IsActive = *p.IsActive
+		t.AdminDisabled = !*p.IsActive
 	}
 	if p.SecurityProfile != nil || p.ExtraCaps != nil || p.NoNewPrivileges != nil || p.TmpfsPaths != nil {
 		if scannerManaged(t) {
@@ -291,13 +297,17 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	}
 	err = s.db.GetContext(ctx, t, `UPDATE lab_templates SET name=$2, description=$3, docker_image=$4, docker_context=$5,
 		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13, shared=$14,
-		security_profile=$15, extra_caps=$16, no_new_privileges=$17, tmpfs_paths=$18
-		WHERE id = $1 RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
+		security_profile=$15, extra_caps=$16, no_new_privileges=$17, tmpfs_paths=$18, admin_disabled=$19
+		WHERE id = $1 AND deleted_at IS NULL RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
 		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive, t.Shared,
-		t.SecurityProfile, t.ExtraCaps, t.NoNewPrivileges, t.TmpfsPaths)
+		t.SecurityProfile, t.ExtraCaps, t.NoNewPrivileges, t.TmpfsPaths, t.AdminDisabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, httpx.NotFound("Template not found")
+	}
 	return t, err
 }
 
+// rawTemplate returns any template, deleted ones included (instance and bitácora lookups need them).
 func (s *Service) rawTemplate(ctx context.Context, id string) (*models.LabTemplate, error) {
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1`, id)
@@ -305,6 +315,16 @@ func (s *Service) rawTemplate(ctx context.Context, id string) (*models.LabTempla
 		return nil, httpx.NotFound("Template not found")
 	}
 	return &t, err
+}
+
+// liveTemplate is rawTemplate without deleted templates: a deleted template does not exist for
+// players nor for the admin API (404).
+func (s *Service) liveTemplate(ctx context.Context, id string) (*models.LabTemplate, error) {
+	t, err := s.rawTemplate(ctx, id)
+	if err == nil && t.DeletedAt != nil {
+		return nil, httpx.NotFound("Template not found")
+	}
+	return t, err
 }
 
 func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([]models.LabTemplateView, error) {
@@ -338,14 +358,25 @@ func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([
 
 func (s *Service) Templates(ctx context.Context) ([]models.LabTemplateView, error) {
 	var tpls []models.LabTemplate
-	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE is_active = true ORDER BY difficulty ASC`); err != nil {
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE is_active = true AND deleted_at IS NULL
+		ORDER BY difficulty ASC`); err != nil {
+		return nil, err
+	}
+	return s.attachFlags(ctx, tpls)
+}
+
+// AdminTemplates lists every template that is not deleted, disabled ones included (admin panel).
+func (s *Service) AdminTemplates(ctx context.Context) ([]models.LabTemplateView, error) {
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE deleted_at IS NULL
+		ORDER BY is_active DESC, name ASC`); err != nil {
 		return nil, err
 	}
 	return s.attachFlags(ctx, tpls)
 }
 
 func (s *Service) Template(ctx context.Context, id string) (*models.LabTemplateView, error) {
-	t, err := s.rawTemplate(ctx, id)
+	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -589,7 +620,7 @@ type Artifact struct {
 
 func (s *Service) Artifact(ctx context.Context, templateID string, index int) (*Artifact, error) {
 	var t models.LabTemplate
-	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1 AND is_active = true`, templateID)
+	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1 AND is_active = true AND deleted_at IS NULL`, templateID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}

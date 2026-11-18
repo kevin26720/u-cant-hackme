@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
@@ -58,6 +59,7 @@ func publishLabs(ctx context.Context, cfg *config.Config, args []string) error {
 	if err != nil {
 		return err
 	}
+	deleted := deletedContexts(ctx, cfg)
 	var published, unchanged, failed int
 	for _, e := range entries {
 		name := e.Name()
@@ -76,6 +78,11 @@ func publishLabs(ctx context.Context, cfg *config.Config, args []string) error {
 		if !labstore.ValidContext(name) {
 			fmt.Printf("FAIL      %s (not a valid lab name)\n", name)
 			failed++
+			continue
+		}
+		if deleted[name] {
+			// An admin deleted it (DELETE /admin/templates/{id}): publishing would bring its files back.
+			fmt.Printf("skip      %s (template deleted by an admin; remove the folder from labs/)\n", name)
 			continue
 		}
 		man, changed, err := store.PublishDir(ctx, name, dir, true)
@@ -102,6 +109,32 @@ func publishLabs(ctx context.Context, cfg *config.Config, args []string) error {
 	return nil
 }
 
+// deletedContexts returns the lab directories whose template an admin deleted (Phase 8C). The database
+// is optional here: publish-labs also runs on a new installation before Postgres is up, and then every
+// lab is published (check-orphans reports any deleted lab that came back).
+func deletedContexts(ctx context.Context, cfg *config.Config) map[string]bool {
+	out := map[string]bool{}
+	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	database, err := db.Open(dctx, cfg)
+	if err != nil {
+		fmt.Printf("warning: database unreachable, deleted templates are not skipped: %v\n", err)
+		return out
+	}
+	defer database.Close()
+	var names []string
+	if err := database.SelectContext(ctx, &names, `SELECT DISTINCT docker_context FROM lab_templates t
+		WHERE deleted_at IS NOT NULL AND docker_context IS NOT NULL AND docker_context <> ''
+		AND NOT EXISTS (SELECT 1 FROM lab_templates l WHERE l.deleted_at IS NULL AND l.docker_context = t.docker_context)`); err != nil {
+		fmt.Printf("warning: deleted templates are not skipped: %v\n", err)
+		return out
+	}
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
+}
+
 // checkOrphans: `server check-orphans` lists challenge files and templates that do not match:
 // active templates whose files are missing from the object store, objects with no template, and
 // cache directories with no template. Exit status 1 when anything is found.
@@ -123,8 +156,14 @@ func checkOrphans(ctx context.Context, cfg *config.Config) error {
 		IsActive       bool    `db:"is_active"`
 	}
 	var tpls []tpl
+	// Deleted templates are left out: their files were removed on purpose, so any file still there
+	// (e.g. republished from the checkout) is reported as files-without-template.
 	if err := database.SelectContext(ctx, &tpls, `SELECT name, docker_context, delivery_mode, artifact_prefix, is_active
-		FROM lab_templates`); err != nil {
+		FROM lab_templates WHERE deleted_at IS NULL`); err != nil {
+		return err
+	}
+	var deleted int
+	if err := database.GetContext(ctx, &deleted, `SELECT count(*) FROM lab_templates WHERE deleted_at IS NOT NULL`); err != nil {
 		return err
 	}
 	contexts, prefixes := map[string]bool{}, map[string]bool{}
@@ -190,8 +229,8 @@ func checkOrphans(ctx context.Context, cfg *config.Config) error {
 	for _, p := range problems {
 		fmt.Println(p)
 	}
-	fmt.Printf("\n%d templates, %d labs in the object store, %d download prefixes, %d cache directories: %d orphans\n",
-		len(tpls), len(names), len(keys), cacheDirs, len(problems))
+	fmt.Printf("\n%d templates (+%d deleted), %d labs in the object store, %d download prefixes, %d cache directories: %d orphans\n",
+		len(tpls), deleted, len(names), len(keys), cacheDirs, len(problems))
 	if len(problems) > 0 {
 		return fmt.Errorf("%d orphans", len(problems))
 	}

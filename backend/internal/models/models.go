@@ -81,6 +81,10 @@ type LabTemplate struct {
 	FlagMode string `db:"flag_mode" json:"flag_mode" enums:"static,dynamic"`
 	// FlagBase is the flag the random suffix is added to. Never sent to clients.
 	FlagBase *string `db:"flag_base" json:"-"`
+	// AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).
+	AdminDisabled bool `db:"admin_disabled" json:"admin_disabled"`
+	// DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).
+	DeletedAt *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
 	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
 	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
 	Key string `db:"-" json:"key"`

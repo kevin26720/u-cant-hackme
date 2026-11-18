@@ -154,7 +154,14 @@ func (s *Service) uniqueSlug(ctx context.Context, slug string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if statErr != nil && !inStore {
+		// Deleted templates keep their row (and docker_image): their name is never reused, or the
+		// scanner and the image cache would mix the new lab with the old one.
+		var inDB bool
+		if err := s.db.GetContext(ctx, &inDB, `SELECT EXISTS(SELECT 1 FROM lab_templates WHERE docker_image = $1 OR docker_context = $1)`,
+			candidate); err != nil {
+			return "", err
+		}
+		if statErr != nil && !inStore && !inDB {
 			return candidate, nil
 		}
 		candidate = fmt.Sprintf("%s-%d", slug, i)
@@ -303,6 +310,18 @@ func (s *Service) Audit(ctx context.Context, limit int) ([]AuditEntry, error) {
 	return out, nil
 }
 
+// LogAction writes one audit_logs row. A failure is logged, never returned: the action already happened.
+func (s *Service) LogAction(ctx context.Context, userID, action string, meta map[string]any) {
+	var uid any
+	if userID != "" {
+		uid = userID
+	}
+	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, $2, $3)`,
+		uid, action, db.NewJSON(meta)); err != nil {
+		slog.Error("audit log failed", "action", action, "err", err)
+	}
+}
+
 // ----- HTTP -----
 
 type Handler struct {
@@ -321,7 +340,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/templates/review/metadata", httpx.H(h.inferMetadata))
 	r.Get("/templates/review/{jobId}", httpx.H(h.reviewStatus))
 	r.Post("/templates/upload-machine", httpx.H(h.uploadMachine))
+	r.Get("/templates", httpx.H(h.templates))
 	r.Patch("/templates/{id}", httpx.H(h.updateTemplate))
+	r.Delete("/templates/{id}", httpx.H(h.deleteTemplate))
 	r.Get("/instances", httpx.H(h.instances))
 	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
 	r.Get("/users", httpx.H(h.users))
@@ -586,7 +607,68 @@ func (h *Handler) updateTemplate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if p.IsActive != nil {
+		u, _ := httpx.UserFrom(r.Context())
+		action := "template.enable"
+		if !*p.IsActive {
+			action = "template.disable"
+		}
+		h.svc.LogAction(r.Context(), u.ID, action, map[string]any{"template_id": t.ID, "name": t.Name})
+	}
 	return httpx.OK(w, t)
+}
+
+// templates godoc
+//
+//	@Summary	Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	models.LabTemplateView
+//	@Router		/admin/templates [get]
+func (h *Handler) templates(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.labs.AdminTemplates(r.Context())
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// deleteTemplate godoc
+//
+//	@Summary		Eliminar una plantilla (borrado lógico)
+//	@Description	Para sus instancias, borra sus ficheros (labs/<contexto>/ y challenges/<clave>/ en MinIO) y la
+//	@Description	marca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el
+//	@Description	ranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.
+//	@Tags			Admin
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Success		200	{object}	labs.DeleteResult
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/admin/templates/{id} [delete]
+func (h *Handler) deleteTemplate(w http.ResponseWriter, r *http.Request) error {
+	u, _ := httpx.UserFrom(r.Context())
+	res, err := h.labs.DeleteTemplate(r.Context(), chi.URLParam(r, "id"))
+	if res == nil && err != nil {
+		var he *httpx.Error
+		if errors.As(err, &he) {
+			return err // 404: nothing happened
+		}
+	}
+	meta := map[string]any{"template_id": chi.URLParam(r, "id")}
+	if res != nil {
+		meta["name"], meta["already_deleted"] = res.Name, res.AlreadyDeleted
+		meta["stopped_instances"], meta["removed_files"], meta["kept_files"] = res.StoppedInstances, res.RemovedFiles, res.KeptFiles
+	}
+	if err != nil {
+		meta["error"] = err.Error()
+	}
+	h.svc.LogAction(r.Context(), u.ID, "template.delete", meta)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
 }
 
 // instances godoc

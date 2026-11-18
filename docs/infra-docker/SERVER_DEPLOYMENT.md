@@ -139,6 +139,10 @@ indica de dónde sale, para poder revisar el motivo.
       nombre ni por IP (ver `docs/infra-docker/APP_SERVICES_HARDENING.md`). *(Fase 4)*
 - [ ] `challenges/e2e/labs.sh`, `shared.sh`, `flags.sh` (desde bash; `shared.sh`/`flags.sh` sin
       exportar `MSYS_NO_PATHCONV`). *(Fases 0–3)*
+- [ ] `bash challenges/e2e/templates.sh`: deshabilitar / habilitar / eliminar retos (sube y borra un reto
+      desechable). **Reinicia el backend** y deshabilita test-dup-a durante unos segundos: con jugadores
+      conectados, ejecutarlo con `SKIP_RESTART=1`. Deja dos filas de auditoría sobre test-dup-a.
+      *(Fase 8C)*
 - [ ] Campaña completa: `scripts/infra-tests/run-all.sh` (≈1 h desde la Fase 7, medido: el triage
       `strict` cubre los 32 retos y la integración los 28 del repositorio). La prueba de carga arranca
       hasta 40 labs: ejecutarla **antes** de abrir la plataforma a usuarios, o saltarla con
@@ -171,6 +175,26 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] **Cambio de puntos retroactivo:** jwt-bypass pasa de insane/crypto/500 a medium/web/250. Al
       reiniciar el backend con esta versión, quien ya lo hubiera resuelto pierde 250 puntos en el
       ranking. Avisar a los jugadores si la plataforma ya está en uso. *(Fase 8F)*
+- [ ] **Deshabilitar y eliminar retos** (desde la Fase 8C). Las columnas nuevas
+      (`lab_templates.admin_disabled`, `deleted_at`) se crean solas al arrancar el backend.
+      - Deshabilitar / habilitar: `PATCH /api/admin/templates/{id}` con `{"is_active":false}` /
+        `{"is_active":true}`. Se mantiene tras reiniciar (antes, el escáner volvía a activar los retos
+        del repositorio en cada arranque). `GET /api/admin/templates` lista también los deshabilitados.
+      - Eliminar: `DELETE /api/admin/templates/{id}`. Para las instancias del reto, borra sus ficheros
+        de MinIO (`labs/<reto>/` y, si es de descarga, `challenges/<reto>/`) y de la caché, y lo oculta
+        en todas partes. **Los puntos ya ganados se conservan** (la fila, sus flags y los envíos
+        siguen en la base de datos); nadie más puede enviar su flag. Queda en `GET /api/admin/audit`
+        (`template.disable`, `template.enable`, `template.delete`).
+      - **No hay "deshacer"**. Antes de eliminar un reto **subido**, hacer copia de `minio_data`: es su
+        única copia. Para recuperarlo: restaurar sus ficheros en MinIO y
+        `UPDATE lab_templates SET deleted_at = NULL, is_active = true, admin_disabled = false WHERE id = '<id>'`.
+      - Si se elimina un reto **del repositorio**, borrar también su carpeta de `labs/`:
+        `publish-labs.sh` no lo vuelve a publicar (escribe `skip ... template deleted`) y
+        `check-orphans` avisaría si sus ficheros volvieran a MinIO.
+      - El `DELETE` espera a que termine un arranque de reto en curso (como mucho, la construcción de
+        una imagen). La imagen `ctf-lab-<reto>` no se borra: `docker image rm` a mano si hace falta
+        espacio.
+      *(Fase 8C)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
       (ver `HARDENING_MATRIX.md`). *(Fase 2)*

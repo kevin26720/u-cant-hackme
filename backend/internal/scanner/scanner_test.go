@@ -156,3 +156,88 @@ func TestParseDockerfileFlagBase(t *testing.T) {
 		t.Fatalf("without ctf.flag_base the lab stays static: %+v", m)
 	}
 }
+
+// Phase 8C: a lab an admin disabled stays off after the next boot's sync; its metadata and points
+// still follow the labels.
+func TestSyncKeepsAdminDisabledLabOff(t *testing.T) {
+	conn := testutil.DB(t)
+	root := t.TempDir()
+	slug := "scand-" + filepath.Base(root)
+	os.MkdirAll(filepath.Join(root, slug), 0o755)
+	os.WriteFile(filepath.Join(root, slug, "Dockerfile"), []byte(fmt.Sprintf(dockerfile, slug)), 0o644)
+	s := New(conn, root)
+	ctx := context.Background()
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE lab_templates SET is_active = false, admin_disabled = true WHERE docker_image = $1`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE flags SET points = 1 WHERE template_id = (SELECT id FROM lab_templates WHERE docker_image = $1)`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var row struct {
+		Active   bool `db:"is_active"`
+		Disabled bool `db:"admin_disabled"`
+		Points   int  `db:"points"`
+	}
+	q := `SELECT t.is_active, t.admin_disabled, f.points FROM lab_templates t JOIN flags f ON f.template_id = t.id WHERE t.docker_image = $1`
+	if err := conn.Get(&row, q, slug); err != nil {
+		t.Fatal(err)
+	}
+	if row.Active || !row.Disabled || row.Points != 250 {
+		t.Fatalf("disabled lab after sync: %+v (want inactive, disabled, points from the label)", row)
+	}
+	// Enabling it again (what PATCH is_active=true does) makes the next sync keep it on.
+	if _, err := conn.Exec(`UPDATE lab_templates SET is_active = true, admin_disabled = false WHERE docker_image = $1`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Get(&row, q, slug); err != nil || !row.Active {
+		t.Fatalf("re-enabled lab must stay active: %+v %v", row, err)
+	}
+}
+
+// Phase 8C: a deleted lab whose folder is still there is left untouched: no reactivation, no new
+// row, no new flag and no points change (points are retroactive in the ranking).
+func TestSyncLeavesDeletedLabAlone(t *testing.T) {
+	conn := testutil.DB(t)
+	root := t.TempDir()
+	slug := "scanx-" + filepath.Base(root)
+	os.MkdirAll(filepath.Join(root, slug), 0o755)
+	os.WriteFile(filepath.Join(root, slug, "Dockerfile"), []byte(fmt.Sprintf(dockerfile, slug)), 0o644)
+	s := New(conn, root)
+	ctx := context.Background()
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE lab_templates SET is_active = false, deleted_at = now(), name = 'kept name' WHERE docker_image = $1`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE flags SET points = 7 WHERE template_id = (SELECT id FROM lab_templates WHERE docker_image = $1)`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var row struct {
+		Rows   int    `db:"rows"`
+		Flags  int    `db:"flags"`
+		Active bool   `db:"active"`
+		Name   string `db:"name"`
+		Points int    `db:"points"`
+	}
+	if err := conn.Get(&row, `SELECT count(DISTINCT t.id) AS rows, count(f.id) AS flags, bool_or(t.is_active) AS active,
+		max(t.name) AS name, max(f.points) AS points
+		FROM lab_templates t LEFT JOIN flags f ON f.template_id = t.id WHERE t.docker_image = $1`, slug); err != nil {
+		t.Fatal(err)
+	}
+	if row.Rows != 1 || row.Flags != 1 || row.Active || row.Name != "kept name" || row.Points != 7 {
+		t.Fatalf("deleted lab was touched by the sync: %+v", row)
+	}
+}

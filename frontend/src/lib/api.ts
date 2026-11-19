@@ -1,4 +1,7 @@
-import type { CrateOpenResult, CrateStatus, CrateType, LabTemplate, EventItem } from './types';
+import type {
+  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, LabTemplate, TemplateReview,
+  UploadEligibility,
+} from './types';
 
 // Empty string = relative path, proxied through Next.js to the backend.
 // Works on localhost, ngrok, any origin — no CORS issues.
@@ -56,7 +59,18 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
-type SessionUser = { id: string; email: string; role: string; nickname?: string | null };
+/** POSTs a multipart form (challenge uploads): no JSON Content-Type, so the browser sets the boundary. */
+async function formRequest<T>(endpoint: string, formData: FormData, fallback: string): Promise<T> {
+  const res = await fetch(`${API_BASE}/api${endpoint}`, { method: 'POST', body: formData });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message || fallback;
+    throw new ApiError(res.status, message, body);
+  }
+  return body as T;
+}
+
+type SessionUser ={ id: string; email: string; role: string; nickname?: string | null };
 
 export const api = {
   auth: {
@@ -102,6 +116,17 @@ export const api = {
         `/labs/${instanceId}/logs?tail=${tail}`,
       ),
     templatesWithUnlocks: () => request<LabTemplate[]>('/labs/templates/unlocks'),
+    /** Active community challenges, newest first, with their author's nickname. */
+    community: () => request<CommunityLab[]>('/labs/community'),
+    /** Whether the signed-in user may upload a challenge now (and why not). */
+    communityEligibility: () => request<UploadEligibility>('/labs/community/eligibility'),
+    /** AI guess of the upload's fields from its files. */
+    communityMetadata: (formData: FormData) =>
+      formRequest<Record<string, any>>('/labs/community/metadata', formData, 'No se pudieron detectar los datos del reto'),
+    /** Sends a challenge to the AI review; published at once if approved. */
+    communityReview: (formData: FormData) =>
+      formRequest<{ jobId: string; review: TemplateReview }>('/labs/community/review', formData, 'No se pudo enviar el reto'),
+    communityReviewStatus: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`),
     crateStatus: () => request<CrateStatus>('/labs/crates/status'),
     openCrate: (type: CrateType = 'bronze') =>
       request<CrateOpenResult>('/labs/crates/open', {
@@ -249,23 +274,20 @@ export const api = {
   },
 
   admin: {
-    inferTemplateMetadata: async (formData: FormData) => {
-      const res = await fetch('/api/admin/templates/review/metadata', {
-        method: 'POST', body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudieron detectar los datos del reto', body);
-      return body;
-    },
-    reviewTemplate: async (formData: FormData) => {
-      const res = await fetch('/api/admin/templates/review', {
-        method: 'POST', body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudo enviar el reto', body);
-      return body;
-    },
-    templateReviewStatus: (jobId: string) => request<any>(`/admin/templates/review/${jobId}`),
+    inferTemplateMetadata: (formData: FormData) =>
+      formRequest<Record<string, any>>('/admin/templates/review/metadata', formData, 'No se pudieron detectar los datos del reto'),
+    reviewTemplate: (formData: FormData) =>
+      formRequest<{ jobId: string; review: TemplateReview }>('/admin/templates/review', formData, 'No se pudo enviar el reto'),
+    templateReviewStatus: (jobId: string) => request<TemplateReview>(`/admin/templates/review/${jobId}`),
+    /** Every template that is not deleted, disabled ones included. */
+    templates: () => request<LabTemplate[]>('/admin/templates'),
+    /** Switches a template off; it stays off after a restart (Phase 8C). */
+    disableTemplate: (id: string) =>
+      request<LabTemplate>(`/admin/templates/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: false }) }),
+    enableTemplate: (id: string) =>
+      request<LabTemplate>(`/admin/templates/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: true }) }),
+    /** Logical delete: stops its labs and removes its files; points already earned are kept. */
+    deleteTemplate: (id: string) => request<DeleteTemplateResult>(`/admin/templates/${id}`, { method: 'DELETE' }),
     createTemplate: (data: any) =>
       request<any>('/admin/templates', {
         method: 'POST',

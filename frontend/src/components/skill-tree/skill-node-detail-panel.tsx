@@ -24,9 +24,11 @@ export function SkillNodeDetailPanel({
   const missing = node.prerequisiteIds
     .map((id) => allNodes.find((n) => n.id === id))
     .filter((n): n is SkillNode => n != null && n.status !== 'completed');
-  const level = challengeLevel(node);
+  // Community nodes carry their real level and points (community.ts); the tree's own nodes still
+  // derive them from the disc size until Phase 8F.
+  const level = node.level ?? challengeLevel(node);
   const duration = DURATION_BY_LEVEL[level];
-  const reward = REWARD_BY_LEVEL[level];
+  const reward = node.points ?? REWARD_BY_LEVEL[level];
 
   return (
     <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">
@@ -58,6 +60,11 @@ export function SkillNodeDetailPanel({
           <p className="mt-3 text-[11px] leading-relaxed text-white">
             <Typewriter text={node.description} speedMs={15} />
           </p>
+          {node.author && (
+            <p className="mt-3 text-[10px] tracking-wide" style={{ color: '#9CA3AF' }}>
+              reto de la comunidad · por {node.author}
+            </p>
+          )}
         </div>
       </div>
 

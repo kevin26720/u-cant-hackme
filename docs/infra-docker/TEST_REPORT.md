@@ -366,7 +366,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
 | F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
 | F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | **Fixed in Phase 8D** (owner's decision): the entry carries `nickname` (`users.nickname`, "anónimo" without one) and no email field; checked by `community.sh` (no `@` and no `email` key in `GET /ranking?limit=500`). The frontend did not use the field. |
-| F6 | found during 8D (grep of the public handlers for `email`) | The public `GET /community/posts` and `GET /community/posts/{id}` (the posts feed, no authentication) return each post's and comment's author as `{id, email}`. Pre-existing, not introduced by Phase 8. | Medium (same as F5) | Open: not changed in 8D (outside its scope); reported to the owner. Same fix as F5 (nickname instead of email). The frontend only declares the calls in `src/lib/api.ts` and does not display the field. |
+| F6 | found during 8D (grep of the public handlers for `email`) | The public `GET /community/posts` and `GET /community/posts/{id}` (the posts feed, no authentication) return each post's and comment's author as `{id, email}`. Pre-existing, not introduced by Phase 8. | Medium (same as F5) | **Fixed in Phase 8E** (owner's decision): `models.AuthorRef` carries `nickname` ("anónimo" without one) instead of `email` for posts and comments; checked by a unit test (no `email` key nor address in the list and the detail) and on the live stack (a temporary post and comment, then removed). The frontend did not display the field. |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -717,3 +717,72 @@ Open: F6 (emails in the public posts feed).
 After the owner's review of 8D, `delivery_mode` became required (see the decisions above). Checked on the
 live stack: an upload without it gets 400 on `/labs/community/review` and `/admin/templates/review`
 and no review job is created; `go test` 129/129 again (the new case is part of UT8D-01).
+
+### 8.6 8E — frontend: community tab, uploads for users, admin actions (and F6)
+
+**What changed.**
+
+- `src/lib/types.ts`: `LabTemplate` gains `key`, `author`, `admin_disabled` and `unlock_source:
+  "community"`; new `CommunityLab`, `UploadEligibility`, `TemplateReview`, `DeleteTemplateResult`.
+  `src/lib/api.ts`: `labs.community`, `communityEligibility`, `communityMetadata`, `communityReview`,
+  `communityReviewStatus`; `admin.templates`, `disableTemplate`, `enableTemplate`, `deleteTemplate`.
+  Multipart uploads share one helper that joins a list of validation messages into one error.
+- `/mapa` (`skill-tree/index.tsx`): an **oficiales | comunidad** selector next to the map/grid toggle (not
+  the `/comunidad` route, which is the posts feed). "Comunidad" is a grid with the same card
+  (`ChallengeCard`, extracted from `skill-grid-view.tsx`: title, category, level, points and "por
+  <nickname>"; level/points/author only when the data is real, so the official tree is unchanged until
+  8F), a free-text search (title, author, category, level; case and accents ignored), the same detail
+  panel (real level/points and the author for community nodes) and the same briefing card through an
+  adapter template → node (`skill-tree/community.ts`). Community challenges are always "available"
+  (the backend's `community` unlock).
+- **Subir reto** (signed-in users, community tab): the admin upload form was extracted to
+  `ChallengeUploadForm` with `mode="admin" | "community"`. In community mode it asks
+  `/labs/community/eligibility` first and, when the user cannot upload, shows the backend's reason and
+  disables the form; the inputs carry the caps (CPU 0.5, 120 min, `max_points`), and AI-detected values
+  above them are lowered. The backend enforces all of it anyway (8D).
+- Admin panel: new **retos** tab (`GET /admin/templates`, disabled ones included and marked) with
+  **deshabilitar / habilitar** and **eliminar** (the confirmation says the labs are stopped, the files
+  removed, the points kept, and that it cannot be undone); "+ flag" moved there. The "subir reto" tab
+  uses the shared form.
+- **F6 fixed** (backend): the public posts feed returns the author's nickname instead of the email (§6).
+- Test tooling: `scripts/infra-tests/frontend-test.sh` (jest or `BUILD=1` for the production build, in a
+  `node:22` container with the dependencies in a named volume; the checkout's Windows `node_modules` is
+  not used) and `scripts/infra-tests/ui-8e.sh` (headless Chromium with Playwright, run inside the
+  frontend container's network namespace; Next listens on the container's address, not on loopback).
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| JEST8E-01 | jest (new: adapter template → node, branch mapping, search filter, delete confirmation text, the new `api` calls incl. multipart and error joining, the upload form blocked with the reason / capped inputs / no eligibility call in admin mode, "+ flag" only without a flag) | 136 + new, 0 failed | 161/161 (12 suites; baseline 136/136, 9 suites) | PASS | `phase8/jest-8e.txt` |
+| BLD8E-01 | `next build` (type check + lint) | succeeds | succeeds (baseline also succeeded) | PASS | `phase8/frontend-build-8e.txt` |
+| UT8E-01 | `go test` (new: the feed shows nickname / "anónimo" and no email in list or detail; one flag per template: a second → 400, deleted or unknown template → 404, 5 concurrent creates → exactly 1) | 129 + 2 | 131/131, 0 skipped; `go vet` clean | PASS | `phase8/ut-go-test-8e.txt` |
+| UI8E-01 | `ui-8e.sh`: real browser as the admin on the live stack | community tab with cards and authors, no `@` on it; detail panel with the author; briefing opens the real lab; upload form open; one delete button per live template; "+ flag" only on the templates without a flag; on a throw-away uploaded template: "+ flag" offered, click share / dedicated (left dedicated), disable (row marked), enable, delete (confirmation text, row gone, notice); database: `template.disable,template.enable,template.delete` audited, deleted and inactive; no page error | 19/19; throw-away template removed | PASS | `phase8/ui-8e.txt`, `phase8/ui-8e/*.png` |
+| F6-01 | live check of the feed | nickname, no email | a temporary post and comment by the admin: `{"id":…,"nickname":"anónimo"}`, 0 emails; removed afterwards | PASS | — |
+| SVC8E-01 | `svc-checks.sh`, `node-test.sh`, `check-flag-labels.sh`, `check-orphans` | 20 / 18 / 28 / 0 | 20 / 18 / 28 / 0 | PASS | — |
+
+Not run again in 8E (no lab, VPN or lab-lifecycle code changed): triage, `labs.sh`, `shared.sh`,
+`flags.sh`, IT, `community.sh`, `templates.sh`. Not probed in the browser: a non-admin user's view (the
+ineligible state is covered by jest; the backend checks are E2E-tested in 8D), an actual upload from the
+form (it would cost an AI review; the same form posts the same fields the 8D E2E sent), small screens.
+The four challenges uploaded before 8D show "por anónimo": they were stored without an author.
+Rollback of the frontend image: the previous one is tagged `zzzizzztemazziberzeguridad-frontend:pre-8e`.
+
+
+**After the owner's review of 8E:**
+
+- **One flag per template.** `flags.Create` (behind `POST /admin/flags` and the review publication) now
+  refuses a second flag with 400 and an unknown or deleted template with 404, under a row lock on the
+  template (no unique index: a server that already had duplicates would fail its schema migration;
+  there were none here). Before, a second flag was another valid answer with its own points: `Submit`
+  only refuses the same flag twice, so a player could score twice on one challenge. The "+ flag" button
+  is shown only for a template without a flag (machine uploads). Live: a second flag on basic-web → 400,
+  still 1 flag.
+- **Old admin page removed.** `app/(admin)/templates/page.tsx` was only reachable from the old admin
+  dashboard's own menu (`components/layout/dashboard-shell.tsx`, link removed); its one feature not
+  available elsewhere, the shared / dedicated toggle (Phase 2), moved to the "retos" tab (container
+  challenges only). `EVALUACION_CRITERIOS.md` (repository root, not part of this work) still cites that
+  page and marks criterion 9 (scenarios created by users) as not implemented: left to the owner.
+- **Swagger regenerated** (`backend/docs`, swag v1.16.6 as in `go.mod`, `swag init -g
+  cmd/server/main.go -o docs`, the same naming as the committed document; with `--parseInternal
+  --parseDependency`, as the backend README says, every definition is renamed): 68 → 73 paths (the five
+  `/labs/community` routes; `GET`/`DELETE /admin/templates` sit under existing paths), `delivery_mode`
+  required, `AuthorRef` and the ranking entry with `nickname` and no `email`. Served at `/api/docs-json`.

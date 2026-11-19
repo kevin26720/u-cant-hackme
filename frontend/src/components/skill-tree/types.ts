@@ -35,6 +35,10 @@ export interface SkillNode {
    *  GET /labs/templates, so the map keeps working on any database — template
    *  UUIDs are generated per install and must never be written in this file. */
   templateSlug?: string;
+  /** Community challenges only (see community.ts): who uploaded it, its real points and level. */
+  author?: string;
+  points?: number;
+  level?: 'básico' | 'intermedio' | 'avanzado' | 'experto';
 }
 
 export interface SkillEdge {

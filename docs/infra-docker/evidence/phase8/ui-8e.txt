@@ -1,0 +1,39 @@
+ok   throw-away template uploaded (e2e-ui-f49f6958)
+     login 200
+     community-cards 6
+     community-email-shown 0
+     detail-author ok
+     briefing-real-lab ok
+     upload-form ok
+     admin-delete-buttons 60
+     add-flag-buttons 1
+     tmp-has-add-flag ok
+     ui-share ok
+     ui-unshare ok
+     ui-disable ok
+     ui-enable ok
+     ui-delete-confirm ok
+     ui-delete-row-gone ok
+     ui-delete-notice ok
+     page-errors 0 []
+ok   login in the browser
+ok   community tab lists cards with an author
+ok   no email on the community tab
+ok   detail panel shows the author
+ok   briefing card opens the real lab
+ok   upload form open, admin eligible
+ok   admin retos tab: one delete button per template
+ok   "+ flag" only on templates without a flag
+ok   throw-away template (no flag) offers "+ flag"
+ok   click compartir / hacer dedicado
+ok   click deshabilitar: row marked
+ok   click habilitar: mark gone
+ok   click eliminar: confirmation says it cannot be undone
+ok   click eliminar: row gone, notice shown
+ok   no page error
+ok   database: audit disable, enable, delete for the throw-away template
+ok   database: deleted, inactive
+ok   database: left dedicated after the toggles
+screenshots: /d/Universidad/tesis/zzzizzztemazziberzeguridad/docs/infra-docker/evidence/phase8/ui-8e
+
+19 ok, 0 fallaron

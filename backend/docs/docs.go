@@ -49,6 +49,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Un reto tiene una sola flag: si ya tiene una, 400 (una segunda daría puntos dos veces).",
                 "consumes": [
                     "application/json"
                 ],
@@ -58,7 +59,7 @@ const docTemplate = `{
                 "tags": [
                     "Admin"
                 ],
-                "summary": "Crear una flag para una plantilla",
+                "summary": "Crear la flag de una plantilla que no tiene ninguna",
                 "parameters": [
                     {
                         "description": "Flag",
@@ -75,6 +76,18 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/models.Flag"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -556,6 +569,31 @@ const docTemplate = `{
             }
         },
         "/admin/templates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.LabTemplateView"
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -677,9 +715,10 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "container | download",
+                        "description": "container (Dockerfile + docker_image) | download (solo archivos); obligatorio",
                         "name": "delivery_mode",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "string",
@@ -887,6 +926,44 @@ const docTemplate = `{
             }
         },
         "/admin/templates/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Para sus instancias, borra sus ficheros (labs/\u003ccontexto\u003e/ y challenges/\u003cclave\u003e/ en MinIO) y la\nmarca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el\nranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Eliminar una plantilla (borrado lógico)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.DeleteResult"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            },
             "patch": {
                 "security": [
                     {
@@ -2399,6 +2476,179 @@ const docTemplate = `{
                 }
             }
         },
+        "/labs/community": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Retos de la comunidad (activos), con su autor",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/labs.CommunityLab"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/eligibility": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "¿Puede el usuario subir un reto ahora? (requisito y límites)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/review.Eligibility"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/metadata": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Inferir metadatos de un reto a partir de sus archivos (IA); requiere poder subir retos",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Archivos del reto (o un .zip)",
+                        "name": "files",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/review": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mismos campos que POST /admin/templates/review. Requisito: COMMUNITY_UPLOAD_MIN_POINTS puntos o\nCOMMUNITY_UPLOAD_MIN_SOLVED retos resueltos; como mucho COMMUNITY_UPLOAD_MAX_IN_PROGRESS en revisión y\nCOMMUNITY_UPLOAD_MAX_PER_DAY al día. Topes: cpu 0.5, memoria 256m, 120 minutos, COMMUNITY_UPLOAD_MAX_POINTS\npuntos. Los admins no tienen límites. Si se aprueba, se publica al momento con el usuario como autor.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Subir un reto de la comunidad a revisión (IA); responde 202",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/review.SubmitResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/review/{jobId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Estado de una revisión (solo su autor o un admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del trabajo",
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TemplateReview"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/labs/crates/open": {
             "post": {
                 "security": [
@@ -3250,6 +3500,9 @@ const docTemplate = `{
                 "is_active": {
                     "type": "boolean"
                 },
+                "nickname": {
+                    "type": "string"
+                },
                 "role": {
                     "type": "string"
                 }
@@ -3271,12 +3524,19 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "email",
+                "nickname",
                 "password"
             ],
             "properties": {
                 "email": {
                     "type": "string",
                     "maxLength": 254
+                },
+                "nickname": {
+                    "description": "Public display name: 3-20 characters, ASCII letters, digits, \"_\" and \"-\".",
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 3
                 },
                 "password": {
                     "type": "string",
@@ -4022,6 +4282,141 @@ const docTemplate = `{
                 }
             }
         },
+        "labs.CommunityLab": {
+            "type": "object",
+            "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PublicFlag"
+                    }
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "hints": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "published_at": {
+                    "description": "PublishedAt: when its review approved it (nil for uploads older than Phase 8D's bookkeeping).",
+                    "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "solution_md": {
+                    "type": "string"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "labs.CrateStatus": {
             "type": "object",
             "properties": {
@@ -4054,6 +4449,36 @@ const docTemplate = `{
                 },
                 "totalPoints": {
                     "type": "integer"
+                }
+            }
+        },
+        "labs.DeleteResult": {
+            "type": "object",
+            "properties": {
+                "already_deleted": {
+                    "type": "boolean"
+                },
+                "kept_files": {
+                    "description": "still used by another template",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "removed_files": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "stopped_instances": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
                 }
             }
         },
@@ -4241,6 +4666,12 @@ const docTemplate = `{
                 "docker_image": {
                     "type": "string"
                 },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "is_active": {
                     "type": "boolean"
                 },
@@ -4253,21 +4684,46 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
                 "ports": {
                     "type": "string"
                 },
+                "security_profile": {
+                    "description": "Hardening (see effectiveProfile). Only for templates the scanner does not manage\n(uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
                 "shared": {
                     "type": "boolean"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
         "labs.TemplateUnlock": {
             "type": "object",
             "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
                 "artifact_manifest": {
                     "$ref": "#/definitions/db.JSONText"
                 },
                 "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
                     "type": "string"
                 },
                 "category": {
@@ -4285,6 +4741,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
                 "delivery_mode": {
                     "type": "string"
                 },
@@ -4299,6 +4759,20 @@ const docTemplate = `{
                 },
                 "docker_image": {
                     "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
                 },
                 "flags": {
                     "type": "array",
@@ -4334,11 +4808,22 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
                 "os_type": {
                     "type": "string"
                 },
                 "ports": {
                     "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
                 },
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
@@ -4347,11 +4832,18 @@ const docTemplate = `{
                 "solution_md": {
                     "type": "string"
                 },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "unlock_source": {
                     "type": "string",
                     "enum": [
                         "admin",
                         "starter",
+                        "community",
                         "box",
                         "locked"
                     ]
@@ -4395,10 +4887,10 @@ const docTemplate = `{
         "models.AuthorRef": {
             "type": "object",
             "properties": {
-                "email": {
+                "id": {
                     "type": "string"
                 },
-                "id": {
+                "nickname": {
                     "type": "string"
                 }
             }
@@ -4674,6 +5166,10 @@ const docTemplate = `{
         "models.LabTemplate": {
             "type": "object",
             "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
                 "artifact_manifest": {
                     "$ref": "#/definitions/db.JSONText"
                 },
@@ -4695,6 +5191,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
                 "delivery_mode": {
                     "type": "string"
                 },
@@ -4709,6 +5209,20 @@ const docTemplate = `{
                 },
                 "docker_image": {
                     "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
                 },
                 "generated_by": {
                     "type": "string"
@@ -4738,11 +5252,22 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
                 "os_type": {
                     "type": "string"
                 },
                 "ports": {
                     "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
                 },
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
@@ -4750,16 +5275,30 @@ const docTemplate = `{
                 },
                 "solution_md": {
                     "type": "string"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
         "models.LabTemplateView": {
             "type": "object",
             "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
                 "artifact_manifest": {
                     "$ref": "#/definitions/db.JSONText"
                 },
                 "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
                     "type": "string"
                 },
                 "category": {
@@ -4777,6 +5316,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
                 "delivery_mode": {
                     "type": "string"
                 },
@@ -4791,6 +5334,20 @@ const docTemplate = `{
                 },
                 "docker_image": {
                     "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
                 },
                 "flags": {
                     "type": "array",
@@ -4826,11 +5383,22 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
                 "os_type": {
                     "type": "string"
                 },
                 "ports": {
                     "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
                 },
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
@@ -4838,6 +5406,12 @@ const docTemplate = `{
                 },
                 "solution_md": {
                     "type": "string"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -4921,6 +5495,9 @@ const docTemplate = `{
                 },
                 "progress": {
                     "type": "integer"
+                },
+                "request": {
+                    "$ref": "#/definitions/db.JSONText"
                 },
                 "reviewed_at": {
                     "type": "string"
@@ -5089,7 +5666,8 @@ const docTemplate = `{
         "ranking.Entry": {
             "type": "object",
             "properties": {
-                "email": {
+                "nickname": {
+                    "description": "Nickname is the public name (\"anónimo\" without one). The email is never sent: this endpoint is\npublic (finding F5, fixed in Phase 8D).",
                     "type": "string"
                 },
                 "solvedCount": {
@@ -5100,6 +5678,47 @@ const docTemplate = `{
                 },
                 "userId": {
                     "type": "string"
+                }
+            }
+        },
+        "review.Eligibility": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "type": "boolean"
+                },
+                "allowed": {
+                    "type": "boolean"
+                },
+                "in_progress": {
+                    "type": "integer"
+                },
+                "max_in_progress": {
+                    "type": "integer"
+                },
+                "max_per_day": {
+                    "type": "integer"
+                },
+                "max_points": {
+                    "type": "integer"
+                },
+                "min_points": {
+                    "type": "integer"
+                },
+                "min_solved": {
+                    "type": "integer"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "solved": {
+                    "type": "integer"
+                },
+                "today": {
+                    "type": "integer"
                 }
             }
         },

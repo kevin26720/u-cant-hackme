@@ -82,7 +82,7 @@ export function ChallengeBriefingCard({
         style={{ color: 'var(--st-text-secondary)' }}
       >
         <ArrowLeft size={14} />
-        volver al mapa
+        {node.author ? 'volver a la comunidad' : 'volver al mapa'}
       </button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">

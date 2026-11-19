@@ -1,0 +1,265 @@
+PASS __tests__/middleware.test.ts
+  middleware — public routes
+    ✓ allows / without a session (11 ms)
+    ✓ allows /mapa without a session (2 ms)
+    ✓ allows /eventos without a session (2 ms)
+    ✓ allows /recompensas without a session (2 ms)
+  middleware — the platform login and register screens
+    ✓ shows /login to someone without a session (2 ms)
+    ✓ shows /register to someone without a session (1 ms)
+    ✓ sends a signed-in user from /login to the map (2 ms)
+    ✓ sends a signed-in user from /register to the map (2 ms)
+  middleware — protected routes redirect to the platform login
+    ✓ redirects /labs when signed out (3 ms)
+    ✓ redirects /dashboard when signed out (3 ms)
+    ✓ redirects /profile when signed out (5 ms)
+    ✓ redirects /admin when signed out (2 ms)
+    ✓ never redirects out to an identity provider (1 ms)
+    ✓ keeps the original path and query in the redirect param (1 ms)
+  middleware — authenticated requests
+    ✓ does not redirect /labs with an access token (2 ms)
+    ✓ does not redirect /admin with an access token (1 ms)
+    ✓ lets a request through when only the refresh token is left (the proxy renews the session) (1 ms)
+    ✓ an unrelated "token" cookie is not a session (1 ms)
+  middleware — config.matcher exclusions
+    ✓ does not run on /api/auth/login (1 ms)
+    ✓ does not run on /api/labs/templates (1 ms)
+    ✓ does not run on /_next/static/file.js
+    ✓ does not run on /logo.png (1 ms)
+    ✓ runs on app pages
+
+PASS __tests__/security/open-redirect.security.test.ts
+  Open Redirect — sanitizeRedirect()
+    SAFE paths — allowed
+      ✓ allows "/labs" (6 ms)
+      ✓ allows "/dashboard" (1 ms)
+      ✓ allows "/profile" (2 ms)
+      ✓ allows "/ranking" (2 ms)
+      ✓ allows "/admin/users" (1 ms)
+      ✓ allows "/labs/some-uuid-here" (1 ms)
+    DANGEROUS paths — blocked → falls back to /labs
+      ✓ blocks external URL "http://evil.com"
+      ✓ blocks external URL "https://evil.com/steal-session"
+      ✓ blocks external URL "https://evil.com?token=steal" (1 ms)
+      ✓ blocks external URL "HTTP://EVIL.COM"
+      ✓ blocks protocol-relative URL //
+      ✓ blocks \\evil.com (backslash bypass) (1 ms)
+      ✓ blocks javascript: protocol (lowercase) (1 ms)
+      ✓ blocks JAVASCRIPT: protocol (uppercase) (2 ms)
+      ✓ blocks javascript: with whitespace prefix (1 ms)
+      ✓ blocks data: URI (1 ms)
+      ✓ blocks vbscript: (old IE vector)
+      ✓ returns /mapa for empty string (1 ms)
+      ✓ returns /mapa for null (3 ms)
+  Open Redirect — middleware redirect param
+    ✓ redirect param is always the request pathname (not user-supplied) (9 ms)
+    ✓ redirect param starts with / (2 ms)
+  Open Redirect — end-to-end login redirect
+    ✓ sanitizeRedirect returns /mapa for external URL from query param
+    ✓ sanitizeRedirect returns /mapa for javascript: from query param (1 ms)
+    ✓ valid /profile redirect passes through correctly
+
+PASS __tests__/lib/resolve-templates.test.ts
+  resolveTemplateIds
+    ✓ fills templateId from the template whose docker_image matches the slug (15 ms)
+    ✓ leaves a node unconnected when its lab does not exist in this database (1 ms)
+    ✓ does not touch nodes without a slug
+    ✓ is unconnected until the templates arrive, never pointing at a stale id (1 ms)
+  map fixture
+    ✓ never hard-codes a template UUID (they are generated per install) (2 ms)
+    ✓ names its labs by slug, each slug at most once (1 ms)
+  downloadable labs
+    ✓ are found by their folder name (they all share the docker image "static-artifact") (1 ms)
+    ✓ every map node of the forensic and crypto trees has a key (8 ms)
+
+PASS __tests__/lib/utils.test.ts
+  cn()
+    ✓ merges two class strings (45 ms)
+    ✓ resolves Tailwind conflicts — last value wins (7 ms)
+    ✓ ignores falsy values (false, null, undefined) (1 ms)
+    ✓ handles object syntax — includes truthy keys (1 ms)
+    ✓ handles array syntax (2 ms)
+    ✓ returns empty string when called with no arguments (1 ms)
+    ✓ deduplicates identical classes (1 ms)
+  formatTimeRemaining()
+    ✓ formats hours, minutes and seconds with zero-padding (5 ms)
+    ✓ returns 00:00:00 for a past date (2 ms)
+    ✓ returns 00:00:00 for current time (5 ms)
+    ✓ pads single-digit values (1 ms)
+    ✓ handles exactly 1 hour (1 ms)
+    ✓ handles 59 minutes 59 seconds (1 ms)
+  sanitizeRedirect()
+    ✓ allows safe relative paths starting with /
+    ✓ returns /mapa for empty string (1 ms)
+    ✓ returns /mapa for null/undefined (1 ms)
+    ✓ blocks external http:// URLs
+    ✓ blocks protocol-relative URLs (//) (1 ms)
+    ✓ blocks javascript: protocol
+    ✓ blocks data: URIs
+    ✓ blocks backslash path confusion (1 ms)
+
+PASS __tests__/security/input-validation.security.test.ts
+  Input Validation — flag submission
+    ✓ sends flag value as-is (hash comparison on server) (12 ms)
+    ✓ handles SQL injection payload without crashing the client (5 ms)
+    ✓ handles XSS payload in flag without crashing the client (1 ms)
+    ✓ handles unicode / multibyte characters without crashing (2 ms)
+    ✓ handles an empty flag string (1 ms)
+    ✓ handles extremely long flag value without hanging (15 ms)
+  Input Validation — hostile identifiers
+    ✓ handles "' OR '1'='1" as a template id without crashing (2 ms)
+    ✓ handles "<script>alert(1)</script>" as a template id without crashing (1 ms)
+    ✓ handles "tmpl\u0000id" as a template id without crashing (1 ms)
+    ✓ handles "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as a template id without crashing (1 ms)
+    ✓ handles "user@test.com\r\nX-Injected: header" as a template id without crashing (1 ms)
+    ✓ handles "__proto__[admin]" as a template id without crashing (1 ms)
+  Input Validation — JSON payload integrity
+    ✓ request body is always valid JSON (1 ms)
+    ✓ special characters in flag are properly JSON-escaped (1 ms)
+  Input Validation — Content-Type header
+    ✓ always sends Content-Type: application/json on POST requests
+
+PASS __tests__/lib/api-community.test.ts
+  api.labs community routes (Phase 8D/8E)
+    ✓ GETs /api/labs/community (7 ms)
+    ✓ GETs /api/labs/community/eligibility (4 ms)
+    ✓ POSTs the upload as multipart (no JSON content type) to /api/labs/community/review (4 ms)
+    ✓ joins a list of validation messages into one error (2 ms)
+    ✓ surfaces a 403 with the reason from the backend (2 ms)
+    ✓ GETs a review job and POSTs the metadata request (1 ms)
+  api.admin template actions (Phase 8C/8E)
+    ✓ lists every template, disabled ones included
+    ✓ disables and enables with PATCH is_active (2 ms)
+    ✓ deletes with DELETE (1 ms)
+
+  console.error
+    Error: Not implemented: navigation (except hash changes)
+        at endSession (src/lib/api.ts:32:23)
+        at request (src/lib/api.ts:51:7)
+        at Object.<anonymous> (__tests__/lib/api.test.ts:71:5) {
+      type: 'not implemented'
+    }
+
+    [0m [90m 12 |[39m     )
+     [90m 13 |[39m       [36mreturn[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 14 |[39m     originalError([33m...[39margs)[33m;[39m
+     [90m    |[39m     [31m[1m^[22m[39m
+     [90m 15 |[39m   }[33m;[39m
+     [90m 16 |[39m })[33m;[39m
+     [90m 17 |[39m afterAll(() [33m=>[39m {[0m
+
+      at console.originalError [as error] (jest.setup.ts:14:5)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at navigateFetch (node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+      at exports.navigate (node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+      at LocationImpl._locationObjectNavigate (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:31:5)
+      at LocationImpl._locationObjectSetterNavigate (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:25:17)
+      at LocationImpl.set href [as href] (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:47:10)
+      at Location.set href [as href] (node_modules/jsdom/lib/jsdom/living/generated/Location.js:125:37)
+      at endSession (src/lib/api.ts:32:23)
+      at request (src/lib/api.ts:51:7)
+      at Object.<anonymous> (__tests__/lib/api.test.ts:71:5)
+
+PASS __tests__/lib/api.test.ts
+  ApiError
+    ✓ is an instance of Error (8 ms)
+    ✓ stores status and message (1 ms)
+    ✓ can be caught as a generic Error (16 ms)
+  api.auth
+    ✓ exposes login/register/logout but no way to read or set a token (2 ms)
+    ✓ GETs /api/auth/me (12 ms)
+    ✓ never sets an Authorization header — the server proxy adds it from the HttpOnly session (1 ms)
+    ✓ throws ApiError 401 when the session is invalid (111 ms)
+    ✓ GETs the socket token from /api/auth/token (1 ms)
+  api.flags.submit()
+    ✓ POSTs flag and templateId (2 ms)
+    ✓ returns message and points on correct flag (1 ms)
+    ✓ throws ApiError 400 on incorrect flag (1 ms)
+    ✓ throws ApiError 400 on duplicate flag submission (1 ms)
+  api.labs.start()
+    ✓ POSTs with templateId (1 ms)
+    ✓ throws ApiError 400 when lab already running (1 ms)
+  api.labs.stop()
+    ✓ POSTs to /api/labs/stop/:id (1 ms)
+  api.ranking.get()
+    ✓ GETs /api/ranking with default limit 50 (1 ms)
+    ✓ uses custom limit when provided
+  request() error body fallback
+    ✓ uses generic message when response body is not JSON (1 ms)
+  request() on 401
+    ✓ drops the session cookies and sends the user to /login with the page to come back to (2 ms)
+    ✓ keeps the query string in the page to come back to
+    ✓ a wrong password on the login screen is an error to show, not a session to drop (1 ms)
+    ✓ does not redirect when already on the login screen (1 ms)
+
+PASS __tests__/lib/auth.test.ts
+  useAuth — initial state
+    ✓ has user=null by default (39 ms)
+    ✓ isLoading starts as true (5 ms)
+    ✓ never exposes a token to client code (8 ms)
+  useAuth.clearAuth()
+    ✓ resets the user and stops loading (9 ms)
+  useAuth.loadUser()
+    ✓ sets the user from /auth/me (7 ms)
+    ✓ clears the user on API error (7 ms)
+    ✓ clears the user on network error (5 ms)
+
+PASS __tests__/lib/community.test.ts
+  categoryBranch
+    ✓ maps the template categories onto the three map branches (8 ms)
+    ✓ falls back to web for categories the map has no branch for (1 ms)
+  templateToNode
+    ✓ builds an available, prerequisite-free node that opens the real template (4 ms)
+    ✓ carries the real level, points and author (nickname)
+    ✓ uses the branch of its category for color and label
+    ✓ shows "anónimo" without an author and a default text without a description
+    ✓ has no points when the template has no flag yet (1 ms)
+  filterCommunity
+    ✓ keeps everything with an empty query (1 ms)
+    ✓ matches title, author, category label and level, ignoring case and accents (2 ms)
+    ✓ needs every word to match
+    ✓ filters by branch
+  deleteConfirmText
+    ✓ names the challenge and its author, and says points are kept and it cannot be undone (1 ms)
+  needsFlag
+    ✓ offers "+ flag" only to a template without a flag (one flag per template) (1 ms)
+
+PASS __tests__/security/auth-tokens.security.test.ts
+  Token Storage Security
+    ✓ store exposes no token and no way to set one (49 ms)
+    ✓ loading a user does not write any token to web storage or document.cookie (17 ms)
+  Cleanup on logout
+    ✓ clearAuth nullifies the user (8 ms)
+  Expired / invalid session handling
+    ✓ loadUser clears the user when /auth/me returns 401 (9 ms)
+    ✓ loadUser clears the user on network error (9 ms)
+  Token NOT exposed
+    ✓ requests never carry an Authorization header or token in the URL (4 ms)
+    ✓ a 401 clears the session and sends the user to the platform login page, not to an identity provider (2 ms)
+
+PASS __tests__/security/xss.security.test.tsx
+  XSS — API response handling
+    ✓ API client returns raw string data without evaluating it as HTML (23 ms)
+    ✓ ApiError message contains raw string and does not execute scripts (4 ms)
+  XSS — React text rendering (automatic escaping)
+    ✓ renders XSS string as literal text, not as HTML (23 ms)
+    ✓ renders HTML entity strings as text, not markup (6 ms)
+    ✓ img onerror payload does not execute when rendered as text (4 ms)
+  XSS — URL / redirect parameter sanitization
+    ✓ sanitizeRedirect blocks javascript: protocol (5 ms)
+    ✓ sanitizeRedirect blocks data: URI with HTML payload (1 ms)
+    ✓ sanitizeRedirect blocks encoded javascript: protocol
+  XSS — cookie / token exposure
+    ✓ token value is never rendered as inner HTML (4 ms)
+
+PASS __tests__/components/challenge-upload-form.test.tsx
+  ChallengeUploadForm (community)
+    ✓ shows the reason and blocks the form when the user does not meet the requirement (136 ms)
+    ✓ lets an eligible user fill it, with the points capped at the community maximum (70 ms)
+    ✓ does not ask for eligibility in admin mode (10 ms)
+
+Test Suites: 12 passed, 12 total
+Tests:       161 passed, 161 total
+Snapshots:   0 total
+Time:        2.266 s
+Ran all test suites.

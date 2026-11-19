@@ -39,7 +39,70 @@ export interface LabTemplate {
   is_active: boolean;
   flags: Flag[];
   unlocked?: boolean;
-  unlock_source?: 'starter' | 'box' | 'admin' | 'locked';
+  unlock_source?: 'starter' | 'box' | 'community' | 'admin' | 'locked';
+  /** Stable public name of the lab (docker image, or the folder of a download). */
+  key?: string;
+  /** Nickname of whoever uploaded it ("anónimo" without one); absent for platform challenges. */
+  author?: string;
+  /** An admin switched it off (only in GET /admin/templates). */
+  admin_disabled?: boolean;
+}
+
+/** GET /labs/community: an active community challenge. */
+export interface CommunityLab extends LabTemplate {
+  published_at?: string | null;
+}
+
+/** GET /labs/community/eligibility: whether the signed-in user can upload a challenge now. */
+export interface UploadEligibility {
+  allowed: boolean;
+  reason?: string;
+  admin: boolean;
+  points: number;
+  solved: number;
+  min_points: number;
+  min_solved: number;
+  in_progress: number;
+  max_in_progress: number;
+  today: number;
+  max_per_day: number;
+  /** Most points a community challenge may be worth. */
+  max_points: number;
+}
+
+export type ReviewVerdict = 'valid' | 'invalid' | 'insecure';
+
+export interface ReviewFinding {
+  severity?: 'critical' | 'high' | 'medium' | 'low' | 'info';
+  category?: string;
+  message?: string;
+  recommendation?: string;
+}
+
+/** A review job (POST .../review answers {jobId, review}; GET .../review/{jobId} answers the review). */
+export interface TemplateReview {
+  id: string;
+  job_id: string;
+  verdict: ReviewVerdict | null;
+  score: number;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  stage: string;
+  progress: number;
+  message?: string;
+  error?: string;
+  template_id?: string;
+  findings?: Array<ReviewFinding | string>;
+  reviewed_at: string;
+}
+
+/** DELETE /admin/templates/{id}. */
+export interface DeleteTemplateResult {
+  template_id: string;
+  name: string;
+  already_deleted: boolean;
+  stopped_instances: number;
+  removed_files: string[];
+  kept_files?: string[];
 }
 
 export type CrateType = 'bronze' | 'silver' | 'elite';

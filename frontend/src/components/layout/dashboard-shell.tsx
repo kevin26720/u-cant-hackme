@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Shield, LogOut,
-  LayoutDashboard, Boxes, Users, FileText,
+  Boxes, Users, FileText,
   PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 // removed — /mapa is the app's front end for regular users now. This shell
 // only serves the admin panel, so it carries admin links only.
 const adminLinks = [
-  { href: '/templates', label: 'Templates', icon: LayoutDashboard },
   { href: '/instances', label: 'Instances', icon: Boxes },
   { href: '/users', label: 'Users', icon: Users },
   { href: '/audit', label: 'Audit Log', icon: FileText },

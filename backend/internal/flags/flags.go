@@ -163,12 +163,36 @@ func (s *Service) Progress(ctx context.Context, userID string) (*Progress, error
 	return &Progress{TotalPoints: total, SolvedCount: len(subs), Submissions: subs}, nil
 }
 
-// Create stores a hashed flag for a template.
+// Create stores the hashed flag of a template. A template has ONE flag: a second one would be another
+// valid answer with its own points (Submit only refuses the same flag twice), so a player could score
+// twice on one challenge. The template row is locked so two concurrent requests cannot both add one.
 func (s *Service) Create(ctx context.Context, templateID, raw string, points int) (*models.Flag, error) {
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var live bool
+	err = tx.GetContext(ctx, &live, `SELECT deleted_at IS NULL FROM lab_templates WHERE id::text = $1 FOR UPDATE`, templateID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !live) {
+		return nil, httpx.NotFound("Template not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var has bool
+	if err := tx.GetContext(ctx, &has, `SELECT EXISTS(SELECT 1 FROM flags WHERE template_id::text = $1)`, templateID); err != nil {
+		return nil, err
+	}
+	if has {
+		return nil, httpx.BadRequest("Este reto ya tiene una flag: un reto solo puede tener una (una segunda daría puntos dos veces)")
+	}
 	var f models.Flag
-	err := s.db.GetContext(ctx, &f, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, $2, $3) RETURNING *`,
-		templateID, Hash(raw), points)
-	return &f, err
+	if err := tx.GetContext(ctx, &f, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, $2, $3) RETURNING *`,
+		templateID, Hash(raw), points); err != nil {
+		return nil, err
+	}
+	return &f, tx.Commit()
 }
 
 type Handler struct {

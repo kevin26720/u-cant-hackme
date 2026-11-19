@@ -299,3 +299,12 @@ CREATE TABLE IF NOT EXISTS template_reviews (
   reviewed_at timestamp NOT NULL DEFAULT now(),
   updated_at timestamp NOT NULL DEFAULT now()
 );
+
+-- Community uploads (Phase 8D).
+--   lab_templates.author_id:      who uploaded the challenge (shown as users.nickname, never the email).
+--   template_reviews.submitted_by: who submitted the review (limits per user, job ownership).
+--   template_reviews.request:      the submitted metadata, WITHOUT the flag.
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS author_id uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE template_reviews ADD COLUMN IF NOT EXISTS submitted_by uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE template_reviews ADD COLUMN IF NOT EXISTS request jsonb;
+CREATE INDEX IF NOT EXISTS template_reviews_submitted_by_idx ON template_reviews (submitted_by, reviewed_at);

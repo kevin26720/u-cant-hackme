@@ -53,6 +53,15 @@ type Config struct {
 	LabIdleMinutes       int // no VPN traffic, heartbeat or flag for this long releases the user's lab
 	VPNDownGraceMinutes  int // VPN disconnected for this long releases the user's lab
 	SharedEmptyGraceSecs int // a shared lab with no users is kept this long before being removed
+
+	// Community uploads (Phase 8D). A non-admin may upload with CommunityMinPoints points OR
+	// CommunityMinSolved challenges solved; at most CommunityMaxInProgress reviews at a time and
+	// CommunityMaxPerDay submissions a day (UTC); a community challenge is worth at most CommunityMaxPoints.
+	CommunityMinPoints     int
+	CommunityMinSolved     int
+	CommunityMaxInProgress int
+	CommunityMaxPerDay     int
+	CommunityMaxPoints     int
 }
 
 func get(key, def string) string {
@@ -157,6 +166,12 @@ func Load() *Config {
 		LabIdleMinutes:       getInt("LAB_IDLE_MINUTES", 20),
 		VPNDownGraceMinutes:  getInt("VPN_DOWN_GRACE_MINUTES", 5),
 		SharedEmptyGraceSecs: getInt("SHARED_EMPTY_GRACE_SECONDS", 120),
+
+		CommunityMinPoints:     getInt("COMMUNITY_UPLOAD_MIN_POINTS", 300),
+		CommunityMinSolved:     getInt("COMMUNITY_UPLOAD_MIN_SOLVED", 3),
+		CommunityMaxInProgress: getInt("COMMUNITY_UPLOAD_MAX_IN_PROGRESS", 1),
+		CommunityMaxPerDay:     getInt("COMMUNITY_UPLOAD_MAX_PER_DAY", 5),
+		CommunityMaxPoints:     getInt("COMMUNITY_UPLOAD_MAX_POINTS", 500),
 	}
 	// Logto stamps `iss` with its public ENDPOINT; the JWKS is fetched over
 	// the internal address (with the public Host header, see package oidc).

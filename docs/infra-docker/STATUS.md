@@ -21,6 +21,7 @@ responsable en la Fase 7.
 | 8F (datos) | Dificultad de jwt-bypass | Hecha: medium, web, 250 puntos (retroactivo en el ranking). El resto del árbol se reordena en 8F (frontend) | Fase 8, `TEST_REPORT.md` 8.2 |
 | 8B | MinIO como almacén único de retos | Hecha: todos los retos en MinIO, `/labs` del backend es el volumen `labs_data` (caché regenerada al arrancar); `publish-labs` y `check-orphans`; huérfano borrado | Fase 8, `TEST_REPORT.md` 8.3, `SERVER_DEPLOYMENT.md` |
 | 8C | Deshabilitar y eliminar retos (admin) | Hecha: deshabilitar persiste tras reiniciar; borrado lógico que para instancias, borra ficheros y conserva los puntos; auditoría; listado de admin con los deshabilitados | Fase 8, `TEST_REPORT.md` 8.4, `SERVER_DEPLOYMENT.md` |
+| 8D | Subida de retos por la comunidad (backend) | Hecha: requisito configurable (300 puntos o 3 resueltos), límites por usuario, topes de recursos y puntos, autor por nickname, publicación inmediata; el autor no puntúa su reto; F5 (emails en el ranking) arreglado; F6 (emails en el feed) abierto | Fase 8, `TEST_REPORT.md` 8.5, `SERVER_DEPLOYMENT.md` |
 
 ## Controles de la checklist
 

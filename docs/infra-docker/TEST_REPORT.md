@@ -365,7 +365,8 @@ table and reasons: `BASE_IMAGES.md`.
 | F2 | INF-iso-ip-data | In the **local** configuration the frontend reaches Postgres/MinIO/RabbitMQ by IP: this engine does not block traffic between non-internal bridge networks, and `data_network` stays non-internal locally to publish debugging ports. | Medium (local only) | Fixed by `docker-compose.server.yml` (verified, INF-iso-ip-data-server). |
 | F3 | SEC-02 | A lab reaches the OpenVPN port (1194) of the VPN node attached to its network. Connecting still needs a client certificate and the tls-crypt key. | Low | VPN owner's decision (out of scope): listen only on app_network, or filter 1194 on lab interfaces. Confirmed in Phase 7: documented, no change in this work. |
 | F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
-| F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | Open: return `users.nickname` (fallback "anónimo") instead of the email; pending the owner's decision on when (8C or 8D, where the nickname becomes the visible author). |
+| F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | **Fixed in Phase 8D** (owner's decision): the entry carries `nickname` (`users.nickname`, "anónimo" without one) and no email field; checked by `community.sh` (no `@` and no `email` key in `GET /ranking?limit=500`). The frontend did not use the field. |
+| F6 | found during 8D (grep of the public handlers for `email`) | The public `GET /community/posts` and `GET /community/posts/{id}` (the posts feed, no authentication) return each post's and comment's author as `{id, email}`. Pre-existing, not introduced by Phase 8. | Medium (same as F5) | Open: not changed in 8D (outside its scope); reported to the owner. Same fix as F5 (nickname instead of email). The frontend only declares the calls in `src/lib/api.ts` and does not display the field. |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -640,3 +641,79 @@ build (it waits on the start lock by construction; not measured). Triage was not
 build path changed. Not done: the `ctf-lab-<slug>` image of a deleted template is not removed (manual
 `docker image rm`, `SERVER_DEPLOYMENT.md`); there is no undelete endpoint (manual SQL + restoring the
 files). KotH arenas pointing at a deleted template were not considered (none exist).
+
+### 8.5 8D — community uploads (backend)
+
+**What changed.**
+
+- Schema (idempotent): `lab_templates.author_id`, `template_reviews.submitted_by` (both
+  `REFERENCES users(id) ON DELETE SET NULL`) and `template_reviews.request` (jsonb, the submitted
+  metadata **without the flag**). New model fields (`AuthorID` is never serialised).
+- New routes for any signed-in user, mounted under `/labs/community` (handler in `internal/review`,
+  which already imports `labs`; the name `internal/community` is the posts feed):
+  `GET /labs/community` (active, not deleted `generated_by='review'` challenges, newest first, with
+  author, difficulty, points, category, delivery mode and `published_at`), `GET .../eligibility`,
+  `POST .../metadata`, `POST .../review`, `GET .../review/{jobId}` (only the submitter or an admin;
+  anyone else gets 404, so a job id is not confirmed). The form parsing of the admin upload moved to
+  `review.ParseForm` / `review.CollectFiles` and is shared.
+- Requirement and limits (`internal/config`, passed through `docker-compose.yml`):
+  `COMMUNITY_UPLOAD_MIN_POINTS=300` **or** `COMMUNITY_UPLOAD_MIN_SOLVED=3` (same sums as the ranking),
+  `COMMUNITY_UPLOAD_MAX_IN_PROGRESS=1`, `COMMUNITY_UPLOAD_MAX_PER_DAY=5` (UTC day; every submission
+  counts, rejected and failed ones too, since each costs an AI review). A review not updated for 10
+  minutes no longer counts as in progress (a backend restart would otherwise lock the user out). The
+  count and the insert run in one transaction under a per-user advisory lock, so concurrent uploads
+  cannot both pass. The requirement is checked before the body is read, and the body is capped at
+  25 MB (`http.MaxBytesReader`). `metadata` (also an AI call) requires the same eligibility. Admins
+  have no limit.
+- Caps for non-admins (rejected with 400, not clamped; defaults filled when empty): CPU ≤ 0.5, memory
+  ≤ 256m, `max_time` ≤ 120 min, and **points ≤ `COMMUNITY_UPLOAD_MAX_POINTS` (500)**. Profile
+  `standard`, never shared (CreateTemplate defaults). The AI review and the base-image allowlist stay
+  blocking.
+- On approval: files to MinIO (8B), template active at once with `author_id`. The author shown is
+  `users.nickname` ("anónimo" without one), never the email; it is also added to the public
+  `GET /labs/templates` entries (`author`). Admin uploads through the review get the admin as author.
+- Unlock: a community challenge is startable by any user (`unlock_source: "community"`, the plan's
+  rule 5 of 8H); order now box → community → starter.
+- F5 fixed (ranking with nickname instead of email; §6).
+
+**Decisions not in the plan** (owner may overrule): the author cannot score their own challenge
+(`flags.Submit` → 403; otherwise a static flag is free points); the points cap of 500 (the form
+allowed 10 000); `metadata` behind eligibility; `delivery_mode` **required** (owner's decision: before, a missing value meant "container", which asked a crypto or forensics upload for a Dockerfile and `docker_image`; now 400 "container or download", on the admin route too, whose two frontend forms always send it); `docker_image` required only for `container` uploads (download ones need neither it nor a Dockerfile) and
+text fields required to be UTF-8, both checked **before** queueing (see below); a failed publication
+removes its files (`unpublish`).
+
+**Bugs found by the E2E and fixed** (the E2E was run four times; each run calls the real AI review):
+
+| Run | Result | Cause | Fix |
+|---|---|---|---|
+| 1 | AI verdict `invalid` (60/100): "Faltan campos obligatorios: docker_image" | the script did not send `docker_image`; the worker's local check (`checks.js`) rejects it, but only after the AI review ran and the upload counted towards the daily limit | `ParseForm` rejects a container upload without `docker_image` with 400 before queueing |
+| 2 | verdict `valid` (92/100), then `failed`: `invalid byte sequence for encoding "UTF8": 0xed 0x61 0x20` | on Windows, curl converts its arguments to the ANSI code page: the description arrived as Latin-1 and only failed when the template row was written, after the AI review and after the files were published to MinIO, which left **2 orphans** (MinIO + cache, removed by hand) | `ParseForm` rejects non-UTF-8 text with 400; `process` removes the published files when the template cannot be created (`unpublish`); the script sends the description from a UTF-8 file |
+| 3 | 32/33: the challenge (easy) came out as `unlock_source: starter` | `starter` was checked before `community` | order box → community → starter (as the plan's 8H rule) |
+| 4 | **33/33**, verdict `valid` (92/100) | — | — |
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UT8D-01 | `review` unit tests | eligibility by points **or** solved, admins unlimited; stored request has the metadata and defaults but no `flag`; one review in progress (403), a stale one does not count, daily limit counts failed reviews; 5 concurrent submissions → exactly 1 accepted; caps (CPU, memory, garbage memory, time, points) → 400, values at the caps pass, admins not capped; job visible to owner and admin, 404 to others; `ParseForm` refuses a container upload without `docker_image`, a missing or unknown `delivery_mode`, Latin-1 name/description, and accepts a download upload without `docker_image`; `unpublish` removes the lab and the download prefix but not the neighbouring prefix | 7/7 | PASS | `phase8/ut-go-test-8d.txt` |
+| UT8D-02 | `labs` unit tests | community list shows the nickname or "anónimo" (never the email), hides disabled ones, only `review` templates; hard and easy community challenges unlocked as `community`; the author's own submission → 403, not credited | 3/3 | PASS | `phase8/ut-go-test-8d.txt` |
+| UT8D-03 | `go test` (all) | 119 + new | 129/129, 0 skipped; `go vet -tags integration` clean | PASS | `phase8/ut-go-test-8d.txt` |
+| E2E8D-01 | `challenges/e2e/community.sh` (real AI review, three throw-away users, real VPN) | ineligible → 403 with the reason; caps; `docker_image` check before the review; one review at a time; job ownership; request without flag; approval; author, `standard`, not shared, defaults; description stored as UTF-8; MinIO; listed with the nickname; no email in `/labs/community`, `/labs/templates`, `/ranking`; author cannot score; another user starts it through `community`, gets the flag over the VPN (robots.txt → backup) and scores 100; admin disables (gone) and deletes (files gone, points kept) | 33/33 (run 4) | PASS | `phase8/e2e-community-8d.txt` |
+| E2E8D-02 | Regression: `labs.sh`, `shared.sh`, `flags.sh` | 32 / 23 / 18 | 32/32, 23/23, 18/18 | PASS | `phase8/e2e-labs-8d.txt`, `phase8/e2e-shared-8d.txt`, `phase8/e2e-flags-8d.txt` |
+| E2E8D-03 | Regression: `templates.sh` (8C) | 41/41 | first run 40/41: the throw-away object of the neighbouring prefix was never written (the `mc` the script runs inside the MinIO container was OOM-killed, rc 137, under the container's 512 MiB limit; the MinIO server did not restart: 0 restarts, one start). Harness fixed (retry the write, check the neighbour exists before the DELETE): 42/42 | PASS (after the harness fix) | `phase8/e2e-templates-8d-first.txt`, `phase8/e2e-templates-8d.txt` |
+| IT8D-01 | `it-test.sh` | 30 PASS | 30 PASS, 0 skipped | PASS | `phase8/it-test-8d.txt` |
+| ORP8D-01 | `check-orphans` after all runs | 0 | 0 (the 2 orphans of E2E run 2 were removed by hand before) | PASS | `phase8/check-orphans-8d.txt` |
+| LBL8D-01 | `check-flag-labels.sh` | 28/28 | 28/28 | PASS | `phase8/check-flag-labels-8d.txt` |
+| IMG8D-01 | Lab images | the 140 `ctf-lab-*` unchanged; the community challenge's image is built once and removed by the cleanup | 140 identical before/after; 1 build (`ctf-lab-reviewed-copia-olvidada-*`, removed) | PASS | — |
+| SVC8D-01 | `svc-checks.sh`, `node-test.sh` | 20/20, 18/18 | 20/20, 18/18 | PASS | — |
+
+Left behind by the tests: nothing (no `e2e_%` user, no review job or template with an author, no
+template shared, strict, disabled or deleted, 0 orphans). Not probed: an upload of a **download**
+community challenge end to end (the publication path is the same as the admin's; `unpublish` of a
+prefix is unit-tested); a review that the AI rejects for content (run 1 was rejected for a missing
+field); MinIO's memory headroom when `mc` runs inside its container (test tooling only). Residual risks
+(documented in `SERVER_DEPLOYMENT.md`): a user's `Dockerfile` is built on the server the first time
+someone starts the challenge; an author can pass the flag to a friend; each upload costs an AI review.
+Open: F6 (emails in the public posts feed).
+
+After the owner's review of 8D, `delivery_mode` became required (see the decisions above). Checked on the
+live stack: an upload without it gets 400 on `/labs/community/review` and `/admin/templates/review`
+and no review job is created; `go test` 129/129 again (the new case is part of UT8D-01).

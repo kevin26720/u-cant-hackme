@@ -189,7 +189,11 @@ func run() error {
 		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
 
 		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).Routes)
-		r.Route("/labs", labs.NewHandler(labsSvc, required).Routes)
+		r.Route("/labs", func(lr chi.Router) {
+			labs.NewHandler(labsSvc, required).Routes(lr)
+			// Community uploads (Phase 8D); in review, which already imports labs.
+			lr.Route("/community", review.NewCommunityHandler(reviewSvc, labsSvc, required).Routes)
+		})
 		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
 		r.Route("/ranking", ranking.NewHandler(database).Routes)
 		r.Route("/bitacora", func(br chi.Router) {

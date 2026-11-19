@@ -376,72 +376,6 @@ func (h *Handler) createTemplate(w http.ResponseWriter, r *http.Request) error {
 
 func formStr(r *http.Request, k string) string { return strings.TrimSpace(r.FormValue(k)) }
 
-func parseReviewForm(r *http.Request) (review.Request, []review.File, error) {
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		return review.Request{}, nil, httpx.BadRequest("Se esperaba multipart/form-data")
-	}
-	var msgs []string
-	req := review.Request{
-		Name: formStr(r, "name"), DockerImage: formStr(r, "docker_image"), Difficulty: formStr(r, "difficulty"),
-		MemoryLimit: formStr(r, "memory_limit"), Category: formStr(r, "category"),
-		DeliveryMode: formStr(r, "delivery_mode"), Ports: formStr(r, "ports"), Flag: formStr(r, "flag"),
-	}
-	if v := formStr(r, "description"); v != "" {
-		req.Description = &v
-	}
-	if v := formStr(r, "docker_context"); v != "" {
-		req.DockerContext = &v
-	}
-	if req.Name == "" {
-		msgs = append(msgs, "name should not be empty")
-	}
-	switch req.Difficulty {
-	case "easy", "medium", "hard", "insane":
-	default:
-		msgs = append(msgs, "difficulty must be one of the following values: easy, medium, hard, insane")
-	}
-	mt, err := strconv.Atoi(formStr(r, "max_time_minutes"))
-	if err != nil || mt < 5 || mt > 480 {
-		msgs = append(msgs, "max_time_minutes must be a number between 5 and 480")
-	}
-	req.MaxTimeMinutes = mt
-	if v := formStr(r, "cpu_limit"); v != "" {
-		c, err := strconv.ParseFloat(v, 64)
-		if err != nil || c < 0.1 || c > 4 {
-			msgs = append(msgs, "cpu_limit must be a number between 0.1 and 4")
-		}
-		req.CPULimit = c
-	}
-	if len(req.Flag) < 6 {
-		msgs = append(msgs, "flag must be longer than or equal to 6 characters")
-	}
-	pts, err := strconv.Atoi(formStr(r, "points"))
-	if err != nil || pts < 1 || pts > 10000 {
-		msgs = append(msgs, "points must be a number between 1 and 10000")
-	}
-	req.Points = pts
-	if len(msgs) > 0 {
-		return req, nil, &httpx.Error{Status: 400, Message: msgs}
-	}
-	files, err := collectFiles(r, "files")
-	return req, files, err
-}
-
-func collectFiles(r *http.Request, field string) ([]review.File, error) {
-	var files []review.File
-	if r.MultipartForm == nil {
-		return files, nil
-	}
-	for _, fh := range r.MultipartForm.File[field] {
-		data, err := readHeader(fh)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, review.File{Name: fh.Filename, MimeType: fh.Header.Get("Content-Type"), Data: data})
-	}
-	return files, nil
-}
-
 // submitReview godoc
 //
 //	@Summary		Enviar plantilla al pipeline de revisión con IA (DeepSeek); responde 202
@@ -458,7 +392,7 @@ func collectFiles(r *http.Request, field string) ([]review.File, error) {
 //	@Param			cpu_limit			formData	number	false	"CPU (0.1-4)"
 //	@Param			memory_limit		formData	string	false	"Memoria, p.ej. 256m"
 //	@Param			category			formData	string	false	"Categoría"
-//	@Param			delivery_mode		formData	string	false	"container | download"
+//	@Param			delivery_mode		formData	string	true	"container (Dockerfile + docker_image) | download (solo archivos); obligatorio"
 //	@Param			ports				formData	string	false	"Puertos separados por coma"
 //	@Param			flag				formData	string	true	"Flag del reto"
 //	@Param			points				formData	int		true	"Puntos (1-10000)"
@@ -466,9 +400,12 @@ func collectFiles(r *http.Request, field string) ([]review.File, error) {
 //	@Success		202					{object}	review.SubmitResponse
 //	@Router			/admin/templates/review [post]
 func (h *Handler) submitReview(w http.ResponseWriter, r *http.Request) error {
-	req, files, err := parseReviewForm(r)
+	req, files, err := review.ParseForm(r)
 	if err != nil {
 		return err
+	}
+	if u, ok := httpx.UserFrom(r.Context()); ok {
+		req.SubmittedBy = &u.ID // the admin is the author of what they upload
 	}
 	res, err := h.review.Submit(r.Context(), req, files)
 	if err != nil {
@@ -492,7 +429,7 @@ func (h *Handler) inferMetadata(w http.ResponseWriter, r *http.Request) error {
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		return httpx.BadRequest("Se esperaba multipart/form-data")
 	}
-	files, err := collectFiles(r, "files")
+	files, err := review.CollectFiles(r, "files")
 	if err != nil {
 		return err
 	}

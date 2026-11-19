@@ -1,0 +1,51 @@
+== 1. subida de un reto desechable (e2e-del-836546fb)
+ok   subida aceptada (plantilla creada)
+ok   ficheros en MinIO labs/e2e-del-836546fb/ (Dockerfile, app.py, manifiesto)
+ok   ficheros en la caché /labs/e2e-del-836546fb
+ok   flag estática registrada
+ok   el usuario 1 resuelve el reto -> 201
+ok   el usuario 1 gana 50 puntos
+== 2. deshabilitar / habilitar
+ok   un usuario no puede deshabilitar -> 403
+ok   PATCH is_active=false -> 200
+ok   admin_disabled=true en la BD
+ok   fuera del listado público
+ok   fuera de los desbloqueos del usuario 2
+ok   sigue en /admin/templates (admin_disabled)
+ok   un usuario no ve /admin/templates -> 403
+ok   PATCH is_active=true -> 200 y vuelve al listado
+== 3. eliminar
+ok   un usuario no puede eliminar -> 403
+     respuesta: {"template_id":"4b56275b-0f0c-4f84-a60d-44534a3001c0","name":"e2e-del-836546fb","already_deleted":false,"stopped_instances":0,"removed_files":["labs/e2e-del-836546fb/"]}
+ok   DELETE -> borra labs/e2e-del-836546fb/
+ok   GET /labs/templates/{id} -> 404
+ok   fuera de /admin/templates
+ok   PATCH sobre un reto eliminado -> 404
+ok   arrancarlo -> 404
+ok   el usuario 2 ya no puede enviar su flag -> 400
+ok   el usuario 1 conserva sus puntos
+ok   fila, flag y envío conservados
+ok   MinIO sin labs/e2e-del-836546fb/
+ok   caché sin /labs/e2e-del-836546fb
+ok   auditoría: disable, enable y delete
+ok   GET /admin/audit muestra template.delete
+ok   repetir DELETE -> 200 already_deleted
+     publish-labs: skip      e2e-del-836546fb (template deleted by an admin; remove the folder from labs/)
+ok   publish-labs no vuelve a publicar un reto eliminado
+ok   sigue sin ficheros en MinIO
+== 4. reto de descarga desechable (e2e-dl-836546fb)
+ok   plantilla de descarga creada
+ok   2 objetos bajo challenges/e2e-dl-836546fb/
+ok   1 objeto bajo el vecino challenges/e2e-dl-836546fb-2/ (antes del DELETE)
+ok   DELETE del reto de descarga -> borra challenges/e2e-dl-836546fb/
+ok   MinIO sin challenges/e2e-dl-836546fb/
+ok   el prefijo vecino challenges/e2e-dl-836546fb-2/ sigue intacto
+== 5. reto del repositorio deshabilitado tras reiniciar (test-dup-a)
+ok   PATCH is_active=false -> 200
+ok   el escáner terminó tras el reinicio
+ok   el arranque sincronizó los retos desde MinIO antes del escáner
+ok   sigue deshabilitado tras el reinicio
+ok   PATCH is_active=true -> 200
+ok   vuelve a estar activo
+
+42 ok, 0 fallaron

@@ -1,0 +1,228 @@
+package review
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"sync"
+	"testing"
+
+	"github.com/jmoiron/sqlx"
+
+	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/testutil"
+)
+
+func communitySvc(t *testing.T) *Service {
+	t.Helper()
+	cfg := &config.Config{CommunityMinPoints: 300, CommunityMinSolved: 3, CommunityMaxInProgress: 1,
+		CommunityMaxPerDay: 5, CommunityMaxPoints: 500}
+	return &Service{db: testutil.DB(t), cfg: cfg, launch: func(string, Request, []File) {}}
+}
+
+// solve gives userID one solved challenge worth points.
+func solve(t *testing.T, db *sqlx.DB, userID string, points int) {
+	t.Helper()
+	tpl := testutil.Template(t, db, "easy", 15)
+	var flagID string
+	if err := db.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'x', $2) RETURNING id`, tpl, points); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO user_flags (user_id, flag_id) VALUES ($1, $2)`, userID, flagID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func validReq() Request {
+	return Request{Name: "Reto de prueba", Difficulty: "easy", MaxTimeMinutes: 30, Flag: "CTF{secreto_123}", Points: 100}
+}
+
+func validFiles() []File {
+	return []File{{Name: "Dockerfile", Data: []byte("FROM alpine:3.22\n")}, {Name: "app.py", Data: []byte("print(1)\n")}}
+}
+
+func httpStatus(err error) int {
+	var he *httpx.Error
+	if errors.As(err, &he) {
+		return he.Status
+	}
+	return 0
+}
+
+func TestEligibilityPointsOrSolved(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+
+	newbie := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, newbie, 100)
+	e, err := s.Eligibility(ctx, newbie, models.RoleUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Allowed || e.Reason == "" || e.Points != 100 || e.Solved != 1 {
+		t.Fatalf("1 solve / 100 points must not be enough: %+v", e)
+	}
+
+	bySolved := testutil.User(t, s.db, "user", true, 0)
+	for i := 0; i < 3; i++ {
+		solve(t, s.db, bySolved, 10)
+	}
+	byPoints := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, byPoints, 300)
+	for name, u := range map[string]string{"3 solved (30 points)": bySolved, "300 points (1 solved)": byPoints} {
+		if e, err := s.Eligibility(ctx, u, models.RoleUser); err != nil || !e.Allowed {
+			t.Errorf("%s must be enough (either condition): %+v %v", name, e, err)
+		}
+	}
+	admin := testutil.User(t, s.db, "admin", true, 0)
+	if e, _ := s.Eligibility(ctx, admin, models.RoleAdmin); !e.Allowed {
+		t.Errorf("admins have no requirement: %+v", e)
+	}
+}
+
+func TestSubmitCommunityLimitsAndStoredRequest(t *testing.T) {
+	s := communitySvc(t)
+	s.cfg.CommunityMaxPerDay = 2
+	ctx := context.Background()
+	uid := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, uid, 300)
+	u := httpx.User{ID: uid, Role: models.RoleUser}
+
+	first, err := s.SubmitCommunity(ctx, u, validReq(), validFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row struct {
+		By      *string `db:"submitted_by"`
+		Request []byte  `db:"request"`
+	}
+	if err := s.db.Get(&row, `SELECT submitted_by, request FROM template_reviews WHERE job_id = $1`, first.JobID); err != nil {
+		t.Fatal(err)
+	}
+	var stored map[string]any
+	if err := json.Unmarshal(row.Request, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if row.By == nil || *row.By != uid {
+		t.Errorf("submitted_by = %v, want %s", row.By, uid)
+	}
+	if _, has := stored["flag"]; has || stored["name"] != "Reto de prueba" || stored["memory_limit"] != "256m" || stored["cpu_limit"] != 0.5 {
+		t.Errorf("stored request must have the metadata (with the defaults) and no flag: %v", stored)
+	}
+
+	// One review at a time.
+	if _, err := s.SubmitCommunity(ctx, u, validReq(), validFiles()); httpStatus(err) != http.StatusForbidden {
+		t.Fatalf("second review while the first is queued: want 403, got %v", err)
+	}
+	// A review stuck by a restart (not updated for a long time) no longer blocks the user.
+	if _, err := s.db.Exec(`UPDATE template_reviews SET status = 'running', updated_at = now() - interval '1 hour' WHERE job_id = $1`, first.JobID); err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.SubmitCommunity(ctx, u, validReq(), validFiles())
+	if err != nil {
+		t.Fatalf("stale review must not count as in progress: %v", err)
+	}
+	// Daily limit (2): rejected/failed reviews count too.
+	if _, err := s.db.Exec(`UPDATE template_reviews SET status = 'failed' WHERE job_id = $1`, second.JobID); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.SubmitCommunity(ctx, u, validReq(), validFiles())
+	if httpStatus(err) != http.StatusForbidden {
+		t.Fatalf("third submission of the day with a limit of 2: want 403, got %v", err)
+	}
+	// Admins have no limit.
+	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
+	for i := 0; i < 3; i++ {
+		if _, err := s.SubmitCommunity(ctx, admin, validReq(), validFiles()); err != nil {
+			t.Fatalf("admin submission %d: %v", i+1, err)
+		}
+	}
+}
+
+func TestSubmitCommunityConcurrentRequestsPassTheLimitOnce(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+	uid := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, uid, 300)
+	u := httpx.User{ID: uid, Role: models.RoleUser}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok, forbidden := 0, 0
+	for i := 0; i < 5; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := s.SubmitCommunity(ctx, u, validReq(), validFiles())
+			mu.Lock()
+			defer mu.Unlock()
+			switch {
+			case err == nil:
+				ok++
+			case httpStatus(err) == http.StatusForbidden:
+				forbidden++
+			default:
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if ok != 1 || forbidden != 4 {
+		t.Fatalf("5 concurrent submissions with 1 allowed in progress: %d accepted, %d refused", ok, forbidden)
+	}
+}
+
+func TestCapCommunity(t *testing.T) {
+	s := communitySvc(t)
+	bad := map[string]func(*Request){
+		"cpu 1":          func(r *Request) { r.CPULimit = 1 },
+		"memory 512m":    func(r *Request) { r.MemoryLimit = "512m" },
+		"memory 1g":      func(r *Request) { r.MemoryLimit = "1g" },
+		"memory garbage": func(r *Request) { r.MemoryLimit = "lots" },
+		"200 minutes":    func(r *Request) { r.MaxTimeMinutes = 200 },
+		"600 points":     func(r *Request) { r.Points = 600 },
+	}
+	for name, mut := range bad {
+		r := validReq()
+		mut(&r)
+		if err := s.capCommunity(&r); httpStatus(err) != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %v", name, err)
+		}
+	}
+	r := validReq()
+	r.MemoryLimit, r.CPULimit, r.MaxTimeMinutes, r.Points = "128m", 0.25, 120, 500
+	if err := s.capCommunity(&r); err != nil {
+		t.Errorf("values at or under the caps must pass: %v", err)
+	}
+	// An admin is not capped.
+	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
+	big := validReq()
+	big.Points, big.CPULimit, big.MemoryLimit = 5000, 2, "1g"
+	if _, err := s.SubmitCommunity(context.Background(), admin, big, validFiles()); err != nil {
+		t.Errorf("admin upload over the community caps: %v", err)
+	}
+}
+
+func TestJobForOnlyOwnerOrAdmin(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+	owner := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, owner, 300)
+	res, err := s.SubmitCommunity(ctx, httpx.User{ID: owner, Role: models.RoleUser}, validReq(), validFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.JobFor(ctx, httpx.User{ID: owner, Role: models.RoleUser}, res.JobID); err != nil {
+		t.Errorf("owner: %v", err)
+	}
+	other := httpx.User{ID: testutil.User(t, s.db, "user", true, 0), Role: models.RoleUser}
+	if _, err := s.JobFor(ctx, other, res.JobID); httpStatus(err) != http.StatusNotFound {
+		t.Errorf("another user: want 404, got %v", err)
+	}
+	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
+	if _, err := s.JobFor(ctx, admin, res.JobID); err != nil {
+		t.Errorf("admin: %v", err)
+	}
+}

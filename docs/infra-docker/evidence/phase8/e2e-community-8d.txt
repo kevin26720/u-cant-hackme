@@ -1,0 +1,44 @@
+== reto desechable
+== 1. usuario sin requisito
+ok   elegibilidad: no permitido, con motivo
+ok   subir -> 403
+ok   sin sesión -> 401
+== 2. usuario con requisito (3 retos resueltos)
+ok   elegibilidad: permitido con 3 resueltos
+ok   puntos por encima del tope (600 > 500) -> 400
+ok   reto de contenedor sin docker_image -> 400 (antes de gastar una revisión)
+ok   subida aceptada (202, trabajo en cola)
+ok   segunda subida mientras la primera está en revisión -> 403
+ok   otro usuario no ve el trabajo -> 404
+ok   el autor ve el trabajo -> 200
+ok   la petición guardada no lleva la flag
+     esperando el veredicto de la IA (hasta 6 min)...
+     revisión: estado=completed veredicto=valid puntuación=85
+ok   la IA aprobó el reto y se publicó
+== 3. reto publicado
+ok   plantilla: autor, generated_by=review, standard, no compartida, activa
+ok   la descripción se guardó en UTF-8 (con tildes)
+ok   topes por defecto aplicados (0.5 CPU, 256m)
+ok   ficheros en MinIO labs/reviewed-copia-olvidada-6b68adca-d35c702d/
+ok   en /labs/community con su nickname
+ok   ningún email en /labs/community ni en /labs/templates
+ok   el autor no puede puntuar su reto -> 403
+== 4. otro usuario lo juega
+ok   desbloqueado para el jugador (unlock_source community)
+ok   cliente VPN del jugador conecta
+ok   el backend ve el túnel
+ok   el jugador arranca el reto (la imagen se construye la primera vez)
+ok   robots.txt revela la carpeta oculta por la VPN
+ok   el jugador obtiene la flag por la VPN
+ok   envía la flag -> 201
+ok   gana 100 puntos
+== 5. el admin lo deshabilita y lo elimina
+ok   deshabilitar -> 200
+ok   desaparece de /labs/community
+ok   eliminar -> borra labs/reviewed-copia-olvidada-6b68adca-d35c702d/
+ok   MinIO sin labs/reviewed-copia-olvidada-6b68adca-d35c702d/
+ok   el jugador conserva sus puntos
+== 6. ranking público sin emails
+ok   GET /ranking no lleva emails
+
+33 ok, 0 fallaron

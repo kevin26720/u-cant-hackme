@@ -195,6 +195,33 @@ indica de dónde sale, para poder revisar el motivo.
         una imagen). La imagen `ctf-lab-<reto>` no se borra: `docker image rm` a mano si hace falta
         espacio.
       *(Fase 8C)*
+- [ ] **Retos de la comunidad** (desde la Fase 8D). Cualquier usuario con sesión puede subir un reto a
+      revisión (`POST /api/labs/community/review`) si tiene **300 puntos o 3 retos resueltos**; como
+      mucho 1 revisión a la vez y 5 subidas al día (UTC). Topes para no admins: 0.5 CPU, 256m, 120 min y
+      500 puntos. Se ajusta con `COMMUNITY_UPLOAD_MIN_POINTS`, `COMMUNITY_UPLOAD_MIN_SOLVED`,
+      `COMMUNITY_UPLOAD_MAX_IN_PROGRESS`, `COMMUNITY_UPLOAD_MAX_PER_DAY` y `COMMUNITY_UPLOAD_MAX_POINTS`
+      en `.env` (ya pasan al backend en `docker-compose.yml`). *(Fase 8D)*
+      - Cada subida cuesta una revisión de DeepSeek: vigilar el gasto de la clave.
+      - `delivery_mode` es obligatorio en toda subida (también la del admin): `container` (lleva
+        `Dockerfile` y `docker_image`; lo normal en web) o `download` (solo archivos; lo normal en
+        cripto y forense). Si falta, 400 antes de gastar la revisión.
+      - Un reto aprobado se publica **al momento** y cualquier usuario puede arrancarlo; el admin lo
+        deshabilita o elimina (Fase 8C). Los 4 retos subidos que ya había (`reviewed-*`) también quedan
+        desbloqueados para todos.
+      - **Riesgo residual:** el `Dockerfile` de un usuario se construye en el servidor la primera vez que
+        alguien arranca el reto (sus `RUN` se ejecutan en el daemon de Docker, con salida a internet).
+        Mitigación: el requisito de subida, la revisión con IA, la lista de imágenes base,
+        `MAX_CONCURRENT_BUILDS` y deshabilitar/eliminar. Revisar los retos nuevos de la comunidad
+        (`GET /api/labs/community`) con frecuencia.
+      - El autor no puede puntuar su propio reto, pero podría pasar la flag a otro usuario; si pasa,
+        eliminar el reto no quita los puntos ya ganados (decisión de la Fase 8C).
+      - Las columnas nuevas (`lab_templates.author_id`, `template_reviews.submitted_by`, `request`) se
+        crean solas al arrancar.
+- [ ] El ranking público (`GET /api/ranking`) muestra el nickname, nunca el email (hallazgo F5,
+      arreglado en la Fase 8D). **Sigue abierto F6:** el feed `GET /api/community/posts` (público)
+      devuelve el email del autor de cada publicación. *(Fase 8D)*
+- [ ] `bash challenges/e2e/community.sh`: subida de la comunidad de punta a punta (llama a la IA de
+      verdad: una revisión por ejecución). *(Fase 8D)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
       (ver `HARDENING_MATRIX.md`). *(Fase 2)*

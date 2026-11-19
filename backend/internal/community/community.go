@@ -67,14 +67,14 @@ type postRow struct {
 	ViewsCount int       `db:"views_count"`
 	CreatedAt  time.Time `db:"created_at"`
 	UpdatedAt  time.Time `db:"updated_at"`
-	AuthorMail string    `db:"author_email"`
+	AuthorNick string    `db:"author_nickname"`
 }
 
 func (r postRow) toModel() models.CommunityPost {
 	return models.CommunityPost{
 		ID: r.ID, AuthorID: r.AuthorID, Title: r.Title, Content: r.Content, IsPinned: r.IsPinned,
 		ViewsCount: r.ViewsCount, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-		Author: models.AuthorRef{ID: r.AuthorID, Email: r.AuthorMail}, Tags: []models.TagRef{},
+		Author: models.AuthorRef{ID: r.AuthorID, Nickname: r.AuthorNick}, Tags: []models.TagRef{},
 	}
 }
 
@@ -111,7 +111,7 @@ func (s *Service) Posts(ctx context.Context, q PostQuery, currentUser string) (*
 	args = append(args, q.Limit, (q.Page-1)*q.Limit)
 	var rows []postRow
 	err := s.db.SelectContext(ctx, &rows, fmt.Sprintf(`
-		SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, a.email AS author_email
+		SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS author_nickname
 		FROM community_posts p JOIN users a ON a.id = p.author_id
 		WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, cond, order, len(args)-1, len(args)), args...)
 	if err != nil {
@@ -195,17 +195,17 @@ func (s *Service) comments(ctx context.Context, postID string) ([]models.Communi
 		Content   string    `db:"content"`
 		CreatedAt time.Time `db:"created_at"`
 		UpdatedAt time.Time `db:"updated_at"`
-		Email     string    `db:"email"`
+		Nickname  string    `db:"nickname"`
 	}
 	var rows []row
-	if err := s.db.SelectContext(ctx, &rows, `SELECT c.id, c.post_id, c.author_id, c.content, c.created_at, c.updated_at, a.email
+	if err := s.db.SelectContext(ctx, &rows, `SELECT c.id, c.post_id, c.author_id, c.content, c.created_at, c.updated_at, COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS nickname
 		FROM community_comments c JOIN users a ON a.id = c.author_id WHERE c.post_id::text = $1 ORDER BY c.created_at ASC`, postID); err != nil {
 		return nil, err
 	}
 	out := make([]models.CommunityComment, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, models.CommunityComment{ID: r.ID, PostID: r.PostID, AuthorID: r.AuthorID, Content: r.Content,
-			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Author: models.AuthorRef{ID: r.AuthorID, Email: r.Email}})
+			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Author: models.AuthorRef{ID: r.AuthorID, Nickname: r.Nickname}})
 	}
 	return out, nil
 }
@@ -217,7 +217,7 @@ func (s *Service) Post(ctx context.Context, id, currentUser string, incViews boo
 		}
 	}
 	var row postRow
-	err := s.db.GetContext(ctx, &row, `SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, a.email AS author_email
+	err := s.db.GetContext(ctx, &row, `SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS author_nickname
 		FROM community_posts p JOIN users a ON a.id = p.author_id WHERE p.id::text = $1`, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, httpx.NotFound("Post not found")

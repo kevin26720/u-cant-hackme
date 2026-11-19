@@ -129,6 +129,8 @@ definitions:
         type: string
       is_active:
         type: boolean
+      nickname:
+        type: string
       role:
         type: string
     type: object
@@ -145,12 +147,19 @@ definitions:
       email:
         maxLength: 254
         type: string
+      nickname:
+        description: 'Public display name: 3-20 characters, ASCII letters, digits,
+          "_" and "-".'
+        maxLength: 20
+        minLength: 3
+        type: string
       password:
         maxLength: 256
         minLength: 8
         type: string
     required:
     - email
+    - nickname
     - password
     type: object
   auth.SessionResponse:
@@ -658,6 +667,108 @@ definitions:
       verifiedAt:
         type: string
     type: object
+  labs.CommunityLab:
+    properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
+      artifact_manifest:
+        $ref: '#/definitions/db.JSONText'
+      artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
+        type: string
+      category:
+        type: string
+      challenge_type:
+        type: string
+      cpu_limit:
+        type: number
+      cve_references:
+        items:
+          type: string
+        type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
+      delivery_mode:
+        type: string
+      description:
+        type: string
+      difficulty:
+        type: string
+      docker_context:
+        type: string
+      docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
+        type: string
+      flags:
+        items:
+          $ref: '#/definitions/models.PublicFlag'
+        type: array
+      generated_by:
+        type: string
+      hints:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      is_active:
+        type: boolean
+      key:
+        description: |-
+          Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+          lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+        type: string
+      max_time_minutes:
+        type: integer
+      memory_limit:
+        type: string
+      name:
+        type: string
+      no_new_privileges:
+        type: boolean
+      os_type:
+        type: string
+      ports:
+        type: string
+      published_at:
+        description: 'PublishedAt: when its review approved it (nil for uploads older
+          than Phase 8D''s bookkeeping).'
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
+        type: string
+      shared:
+        description: 'Shared: un único contenedor atiende a todos los usuarios que
+          resuelven el reto (solo retos sin estado/RCE)'
+        type: boolean
+      solution_md:
+        type: string
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
+    type: object
   labs.CrateStatus:
     properties:
       availableBoxes:
@@ -680,6 +791,26 @@ definitions:
         type: integer
       totalPoints:
         type: integer
+    type: object
+  labs.DeleteResult:
+    properties:
+      already_deleted:
+        type: boolean
+      kept_files:
+        description: still used by another template
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      removed_files:
+        items:
+          type: string
+        type: array
+      stopped_instances:
+        type: integer
+      template_id:
+        type: string
     type: object
   labs.InstanceWithRelations:
     properties:
@@ -814,6 +945,10 @@ definitions:
         type: string
       docker_image:
         type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
       is_active:
         type: boolean
       max_time_minutes:
@@ -822,16 +957,38 @@ definitions:
         type: string
       name:
         type: string
+      no_new_privileges:
+        type: boolean
       ports:
+        type: string
+      security_profile:
+        description: |-
+          Hardening (see effectiveProfile). Only for templates the scanner does not manage
+          (uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.
+        enum:
+        - standard
+        - strict
         type: string
       shared:
         type: boolean
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
     type: object
   labs.TemplateUnlock:
     properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
       artifact_manifest:
         $ref: '#/definitions/db.JSONText'
       artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
         type: string
       category:
         type: string
@@ -843,6 +1000,10 @@ definitions:
         items:
           type: string
         type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
       delivery_mode:
         type: string
       description:
@@ -852,6 +1013,17 @@ definitions:
       docker_context:
         type: string
       docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
         type: string
       flags:
         items:
@@ -878,9 +1050,18 @@ definitions:
         type: string
       name:
         type: string
+      no_new_privileges:
+        type: boolean
       os_type:
         type: string
       ports:
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
         type: string
       shared:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
@@ -888,10 +1069,15 @@ definitions:
         type: boolean
       solution_md:
         type: string
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
       unlock_source:
         enum:
         - admin
         - starter
+        - community
         - box
         - locked
         type: string
@@ -920,9 +1106,9 @@ definitions:
     type: object
   models.AuthorRef:
     properties:
-      email:
-        type: string
       id:
+        type: string
+      nickname:
         type: string
     type: object
   models.BitacoraEntry:
@@ -1108,6 +1294,10 @@ definitions:
     type: object
   models.LabTemplate:
     properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
       artifact_manifest:
         $ref: '#/definitions/db.JSONText'
       artifact_prefix:
@@ -1122,6 +1312,10 @@ definitions:
         items:
           type: string
         type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
       delivery_mode:
         type: string
       description:
@@ -1131,6 +1325,17 @@ definitions:
       docker_context:
         type: string
       docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
         type: string
       generated_by:
         type: string
@@ -1153,9 +1358,18 @@ definitions:
         type: string
       name:
         type: string
+      no_new_privileges:
+        type: boolean
       os_type:
         type: string
       ports:
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
         type: string
       shared:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
@@ -1163,12 +1377,24 @@ definitions:
         type: boolean
       solution_md:
         type: string
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
     type: object
   models.LabTemplateView:
     properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
       artifact_manifest:
         $ref: '#/definitions/db.JSONText'
       artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
         type: string
       category:
         type: string
@@ -1180,6 +1406,10 @@ definitions:
         items:
           type: string
         type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
       delivery_mode:
         type: string
       description:
@@ -1189,6 +1419,17 @@ definitions:
       docker_context:
         type: string
       docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
         type: string
       flags:
         items:
@@ -1215,9 +1456,18 @@ definitions:
         type: string
       name:
         type: string
+      no_new_privileges:
+        type: boolean
       os_type:
         type: string
       ports:
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
         type: string
       shared:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
@@ -1225,6 +1475,10 @@ definitions:
         type: boolean
       solution_md:
         type: string
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
     type: object
   models.MockPayment:
     properties:
@@ -1279,6 +1533,8 @@ definitions:
         type: string
       progress:
         type: integer
+      request:
+        $ref: '#/definitions/db.JSONText'
       reviewed_at:
         type: string
       score:
@@ -1390,7 +1646,10 @@ definitions:
     type: object
   ranking.Entry:
     properties:
-      email:
+      nickname:
+        description: |-
+          Nickname is the public name ("anónimo" without one). The email is never sent: this endpoint is
+          public (finding F5, fixed in Phase 8D).
         type: string
       solvedCount:
         type: integer
@@ -1398,6 +1657,33 @@ definitions:
         type: integer
       userId:
         type: string
+    type: object
+  review.Eligibility:
+    properties:
+      admin:
+        type: boolean
+      allowed:
+        type: boolean
+      in_progress:
+        type: integer
+      max_in_progress:
+        type: integer
+      max_per_day:
+        type: integer
+      max_points:
+        type: integer
+      min_points:
+        type: integer
+      min_solved:
+        type: integer
+      points:
+        type: integer
+      reason:
+        type: string
+      solved:
+        type: integer
+      today:
+        type: integer
     type: object
   review.SubmitResponse:
     properties:
@@ -1444,6 +1730,8 @@ paths:
     post:
       consumes:
       - application/json
+      description: 'Un reto tiene una sola flag: si ya tiene una, 400 (una segunda
+        daría puntos dos veces).'
       parameters:
       - description: Flag
         in: body
@@ -1458,9 +1746,17 @@ paths:
           description: Created
           schema:
             $ref: '#/definitions/models.Flag'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Crear una flag para una plantilla
+      summary: Crear la flag de una plantilla que no tiene ninguna
       tags:
       - Admin
   /admin/generate/categories:
@@ -1758,6 +2054,21 @@ paths:
       tags:
       - Admin
   /admin/templates:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.LabTemplateView'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)
+      tags:
+      - Admin
     post:
       consumes:
       - application/json
@@ -1785,6 +2096,33 @@ paths:
       tags:
       - Admin
   /admin/templates/{id}:
+    delete:
+      description: |-
+        Para sus instancias, borra sus ficheros (labs/<contexto>/ y challenges/<clave>/ en MinIO) y la
+        marca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el
+        ranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.DeleteResult'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Eliminar una plantilla (borrado lógico)
+      tags:
+      - Admin
     patch:
       consumes:
       - application/json
@@ -1863,9 +2201,11 @@ paths:
         in: formData
         name: category
         type: string
-      - description: container | download
+      - description: container (Dockerfile + docker_image) | download (solo archivos);
+          obligatorio
         in: formData
         name: delivery_mode
+        required: true
         type: string
       - description: Puertos separados por coma
         in: formData
@@ -2959,6 +3299,117 @@ paths:
       summary: Obtener la instancia de laboratorio activa del usuario (o null)
       tags:
       - Labs
+  /labs/community:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/labs.CommunityLab'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Retos de la comunidad (activos), con su autor
+      tags:
+      - Comunidad
+  /labs/community/eligibility:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/review.Eligibility'
+      security:
+      - BearerAuth: []
+      summary: ¿Puede el usuario subir un reto ahora? (requisito y límites)
+      tags:
+      - Comunidad
+  /labs/community/metadata:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Archivos del reto (o un .zip)
+        in: formData
+        name: files
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Inferir metadatos de un reto a partir de sus archivos (IA); requiere
+        poder subir retos
+      tags:
+      - Comunidad
+  /labs/community/review:
+    post:
+      consumes:
+      - multipart/form-data
+      description: |-
+        Mismos campos que POST /admin/templates/review. Requisito: COMMUNITY_UPLOAD_MIN_POINTS puntos o
+        COMMUNITY_UPLOAD_MIN_SOLVED retos resueltos; como mucho COMMUNITY_UPLOAD_MAX_IN_PROGRESS en revisión y
+        COMMUNITY_UPLOAD_MAX_PER_DAY al día. Topes: cpu 0.5, memoria 256m, 120 minutos, COMMUNITY_UPLOAD_MAX_POINTS
+        puntos. Los admins no tienen límites. Si se aprueba, se publica al momento con el usuario como autor.
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/review.SubmitResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Subir un reto de la comunidad a revisión (IA); responde 202
+      tags:
+      - Comunidad
+  /labs/community/review/{jobId}:
+    get:
+      parameters:
+      - description: ID del trabajo
+        in: path
+        name: jobId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.TemplateReview'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Estado de una revisión (solo su autor o un admin)
+      tags:
+      - Comunidad
   /labs/crates/open:
     post:
       consumes:

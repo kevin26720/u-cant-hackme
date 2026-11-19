@@ -677,14 +677,17 @@ func (h *Handler) toggleUser(w http.ResponseWriter, r *http.Request) error {
 
 // createFlag godoc
 //
-//	@Summary	Crear una flag para una plantilla
-//	@Tags		Admin
-//	@Security	BearerAuth
-//	@Accept		json
-//	@Produce	json
-//	@Param		body	body		CreateFlagRequest	true	"Flag"
-//	@Success	201		{object}	models.Flag
-//	@Router		/admin/flags [post]
+//	@Summary		Crear la flag de una plantilla que no tiene ninguna
+//	@Description	Un reto tiene una sola flag: si ya tiene una, 400 (una segunda daría puntos dos veces).
+//	@Tags			Admin
+//	@Security		BearerAuth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		CreateFlagRequest	true	"Flag"
+//	@Success		201		{object}	models.Flag
+//	@Failure		400		{object}	httpx.ErrorBody
+//	@Failure		404		{object}	httpx.ErrorBody
+//	@Router			/admin/flags [post]
 func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 	var req CreateFlagRequest
 	if err := httpx.Decode(r, &req); err != nil {

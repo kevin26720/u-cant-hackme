@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, UploadCloud, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AdminView } from './admin/admin-view';
 import { TerminalSplash } from '@/components/ui/terminal-splash';
@@ -19,6 +19,9 @@ import { useVpnConnection } from './use-vpn-connection';
 import { VpnModal } from './vpn-modal';
 import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
+import { useCommunityLabs } from './use-community-labs';
+import { filterCommunity } from './community';
+import { ChallengeUploadForm } from './challenge-upload-form';
 import { ICON_IMAGES } from './skill-node';
 import { BRANCH_INFO, TRUNK_LINES } from './data';
 import { AppHeader, AppSidebar, FIGMA, userShellInfo } from './app-shell';
@@ -61,8 +64,26 @@ export function SkillTreeScreen() {
   const { nodes, edges } = useSkillTree();
   const branches = Object.values(BRANCH_INFO);
 
-  const selected = nodes.find((n) => n.id === selectedId) ?? null;
-  const activeChallenge = nodes.find((n) => n.id === activeChallengeId) ?? null;
+  // "Oficiales" is the skill tree; "Comunidad" the challenges users uploaded (Phase 8E), shown as a
+  // grid with the same cards, detail panel and briefing card. Not the /comunidad route: that one is
+  // the posts feed.
+  const [source, setSource] = useState<'oficiales' | 'comunidad'>('oficiales');
+  const [showUpload, setShowUpload] = useState(false);
+  const [communityQuery, setCommunityQuery] = useState('');
+  const community = useCommunityLabs(source === 'comunidad' && !!user);
+  const communityShown = useMemo(() => filterCommunity(community.nodes, communityQuery), [community.nodes, communityQuery]);
+  const allNodes = useMemo(() => [...nodes, ...community.nodes], [nodes, community.nodes]);
+
+  const selected = allNodes.find((n) => n.id === selectedId) ?? null;
+  const activeChallenge = allNodes.find((n) => n.id === activeChallengeId) ?? null;
+
+  const switchSource = (next: 'oficiales' | 'comunidad') => {
+    setSource(next);
+    setSelectedId(null);
+    setHighlightedIds(null);
+    setSpotlightBranch(null);
+    setShowUpload(false);
+  };
   const challengeSession = useChallengeSession(activeChallenge);
   const vpn = useVpnConnection();
 
@@ -185,9 +206,59 @@ export function SkillTreeScreen() {
               className="text-4xl font-bold uppercase leading-none tracking-[0.04em] sm:text-5xl"
               style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}
             >
-              retos disponibles
+              {source === 'comunidad' ? 'retos de la comunidad' : 'retos disponibles'}
             </h1>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Oficiales ⇄ Comunidad — the skill tree, or the challenges users uploaded. */}
+              <div
+                role="tablist"
+                aria-label="origen de los retos"
+                className="flex shrink-0"
+                style={{ border: `1.5px solid ${withAlpha(skillTreeTheme.accent, 0.4)}` }}
+              >
+                {(['oficiales', 'comunidad'] as const).map((s, i) => (
+                  <button
+                    key={s}
+                    type="button"
+                    role="tab"
+                    aria-selected={source === s}
+                    onClick={() => switchSource(s)}
+                    className={`px-3 py-1.5 text-xs font-terminal lowercase tracking-wide transition-colors ${i ? 'border-l' : ''}`}
+                    style={{
+                      borderColor: withAlpha(skillTreeTheme.accent, 0.4),
+                      background: source === s ? withAlpha(skillTreeTheme.accent, 0.18) : 'var(--st-bg-panel)',
+                      color: 'var(--st-accent)',
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              {source === 'comunidad' ? (
+                <>
+                  <input
+                    type="search"
+                    value={communityQuery}
+                    onChange={(e) => setCommunityQuery(e.target.value)}
+                    placeholder="buscar por título, autor o categoría"
+                    aria-label="buscar retos de la comunidad"
+                    className="w-56 px-3 py-1.5 font-terminal text-xs outline-none"
+                    style={{ border: '1px solid var(--st-border)', background: 'var(--st-bg-panel)', color: 'var(--st-text-primary)' }}
+                  />
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => setShowUpload((v) => !v)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold font-terminal lowercase tracking-wide"
+                      style={{ background: showUpload ? 'var(--st-bg-panel)' : 'var(--st-accent)', color: showUpload ? 'var(--st-accent)' : 'var(--st-bg-base)', border: '1px solid var(--st-accent)' }}
+                    >
+                      <UploadCloud size={13} />
+                      {showUpload ? 'ver retos' : 'subir reto'}
+                    </button>
+                  )}
+                </>
+              ) : (
+              <>
               <SearchFilterBar nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
               {/* Map ⇄ grid toggle — same nodes, same detail panel, just a
                   flat scrollable card list instead of the pannable canvas
@@ -228,6 +299,8 @@ export function SkillTreeScreen() {
                   <LayoutGrid size={13} />
                 </button>
               </div>
+              </>
+              )}
             </div>
           </div>
 
@@ -238,11 +311,18 @@ export function SkillTreeScreen() {
             {activeChallenge ? (
               <ChallengeBriefingCard
                 node={activeChallenge}
-                allNodes={nodes}
+                allNodes={allNodes}
                 session={challengeSession}
                 vpn={vpn}
                 onBack={() => setActiveChallengeId(null)}
               />
+            ) : source === 'comunidad' && showUpload ? (
+              <div className="min-h-0 flex-1 overflow-y-auto p-1">
+                <ChallengeUploadForm
+                  mode="community"
+                  onPublished={() => community.reload()}
+                />
+              </div>
             ) : (
             <>
             <div className="flex min-h-0 flex-1 gap-4">
@@ -250,7 +330,25 @@ export function SkillTreeScreen() {
                 className="relative min-h-0 flex-1 overflow-hidden"
                 style={{ background: 'var(--st-bg-base)', border: '1px solid var(--st-border)' }}
               >
-                {layoutMode === 'map' ? (
+                {source === 'comunidad' ? (
+                  <SkillGridView
+                    nodes={communityShown}
+                    selectedId={selectedId}
+                    highlightedIds={null}
+                    onSelect={handleSelect}
+                    emptyText={
+                      !user
+                        ? 'inicia sesión para ver los retos de la comunidad.'
+                        : community.error
+                          ? community.error
+                          : community.loading
+                            ? 'cargando retos de la comunidad…'
+                            : communityQuery
+                              ? 'ningún reto coincide con la búsqueda.'
+                              : 'todavía no hay retos de la comunidad: ¡sube el primero!'
+                    }
+                  />
+                ) : layoutMode === 'map' ? (
                   <SkillMapCanvas
                     nodes={nodes}
                     edges={edges}
@@ -280,7 +378,7 @@ export function SkillTreeScreen() {
                 {selected ? (
                   <SkillNodeDetailPanel
                     node={selected}
-                    allNodes={nodes}
+                    allNodes={allNodes}
                     onClose={() => setSelectedId(null)}
                     onStart={(n) => setActiveChallengeId(n.id)}
                   />
@@ -302,7 +400,7 @@ export function SkillTreeScreen() {
                       className="max-w-[200px] text-sm font-bold uppercase leading-snug tracking-wide"
                       style={{ color: FIGMA.accent }}
                     >
-                      selecciona un nodo del mapa
+                      {source === 'comunidad' ? 'selecciona un reto' : 'selecciona un nodo del mapa'}
                     </span>
                     <span className="max-w-[210px] text-[11px] leading-relaxed" style={{ color: FIGMA.muted }}>
                       para ver el nivel, la duración y requisitos del reto

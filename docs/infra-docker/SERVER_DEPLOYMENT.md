@@ -218,10 +218,19 @@ indica de dónde sale, para poder revisar el motivo.
       - Las columnas nuevas (`lab_templates.author_id`, `template_reviews.submitted_by`, `request`) se
         crean solas al arrancar.
 - [ ] El ranking público (`GET /api/ranking`) muestra el nickname, nunca el email (hallazgo F5,
-      arreglado en la Fase 8D). **Sigue abierto F6:** el feed `GET /api/community/posts` (público)
-      devuelve el email del autor de cada publicación. *(Fase 8D)*
+      arreglado en la Fase 8D). El feed `GET /api/community/posts` tampoco lo devuelve ya: muestra el
+      nickname del autor (hallazgo F6, arreglado en la Fase 8E). *(Fases 8D y 8E)*
+- [ ] **Frontend de la Fase 8E:** reconstruir la imagen del frontend al desplegar. En `/mapa` hay un
+      selector **oficiales | comunidad** (retos subidos por los usuarios, con su autor) y el botón
+      **Subir reto**; en el panel de admin, la pestaña **retos** (deshabilitar, habilitar, eliminar con
+      confirmación). Comprobación en un navegador real: `scripts/infra-tests/ui-8e.sh` (sube y elimina
+      un reto desechable; descarga la imagen de Playwright la primera vez). *(Fase 8E)*
 - [ ] `bash challenges/e2e/community.sh`: subida de la comunidad de punta a punta (llama a la IA de
       verdad: una revisión por ejecución). *(Fase 8D)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
-      (`PATCH /api/admin/templates/{id}`); todos los que funcionan soportan el perfil `strict`
-      (ver `HARDENING_MATRIX.md`). *(Fase 2)*
+      (`PATCH /api/admin/templates/{id}`, o el botón compartido/dedicado de la pestaña **retos** del
+      panel de admin desde la Fase 8E; la antigua página `/templates` ya no existe); todos los que
+      funcionan soportan el perfil `strict` (ver `HARDENING_MATRIX.md`). *(Fase 2; Fase 8E)*
+- [ ] Un reto tiene **una sola flag**: `POST /api/admin/flags` (botón "+ flag", que solo aparece en
+      retos sin flag, como las máquinas subidas con `upload-machine`) rechaza una segunda con 400.
+      Antes, una segunda flag daba puntos dos veces en el mismo reto. *(Fase 8E)*

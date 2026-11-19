@@ -1,22 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { UserCog, CalendarPlus, UploadCloud } from 'lucide-react';
+import { UserCog, CalendarPlus, UploadCloud, ListChecks } from 'lucide-react';
 import { GlowCard } from '@/components/ui/glow-card';
 import { AdminUsersTab } from './admin-users-tab';
 import { AdminEventsTab } from './admin-events-tab';
 import { AdminUploadTab } from './admin-upload-tab';
+import { AdminTemplatesTab } from './admin-templates-tab';
 
 const TABS = [
   { id: 'usuarios', label: 'usuarios', icon: UserCog },
   { id: 'eventos', label: 'eventos', icon: CalendarPlus },
+  { id: 'retos', label: 'retos', icon: ListChecks },
   { id: 'subir-reto', label: 'subir reto', icon: UploadCloud },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
 /** Admin-only surface — same GlowCard shell every other tab uses. Scope is
- *  deliberately narrow (users, events, challenge upload), not a port of the
+ *  deliberately narrow (users, events, challenges and their upload), not a port of the
  *  full old dashboard's admin section (templates/instances/audit). */
 export function AdminView() {
   const [tab, setTab] = useState<TabId>('usuarios');
@@ -47,6 +49,7 @@ export function AdminView() {
 
       {tab === 'usuarios' && <AdminUsersTab />}
       {tab === 'eventos' && <AdminEventsTab />}
+      {tab === 'retos' && <AdminTemplatesTab />}
       {tab === 'subir-reto' && <AdminUploadTab />}
     </GlowCard>
   );

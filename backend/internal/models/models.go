@@ -200,9 +200,11 @@ type TagRef struct {
 	Slug string `json:"slug"`
 }
 
+// AuthorRef is the public author of a post or comment: the nickname ("anónimo" without one), never the
+// email (finding F6, fixed in Phase 8E).
 type AuthorRef struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
+	ID       string `json:"id"`
+	Nickname string `json:"nickname"`
 }
 
 type CommunityPost struct {

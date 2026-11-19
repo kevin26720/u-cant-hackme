@@ -72,6 +72,15 @@ type SubmitResponse struct {
 func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) (*SubmitResponse, error) {
 	// Any attempt, right or wrong, shows the user is still working on their lab.
 	_, _ = s.db.ExecContext(ctx, `UPDATE lab_instances SET last_activity_at = now() WHERE user_id::text = $1 AND status = 'running'`, userID)
+	// The author of a community challenge knows its flag: solving it would be free points (Phase 8D).
+	var own bool
+	if err := s.db.GetContext(ctx, &own, `SELECT EXISTS(SELECT 1 FROM lab_templates WHERE id::text = $1 AND author_id::text = $2)`,
+		req.TemplateID, userID); err != nil {
+		return nil, err
+	}
+	if own {
+		return nil, httpx.Forbidden("No puedes puntuar en un reto que has subido tú")
+	}
 	flag, err := s.match(ctx, userID, req.TemplateID, Hash(req.Flag))
 	if errors.Is(err, sql.ErrNoRows) {
 		// Same answer for a wrong flag and for somebody else's flag: no oracle.

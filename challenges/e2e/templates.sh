@@ -32,6 +32,9 @@ mcx() { # mcx <args...>: mc dentro del contenedor de MinIO (las credenciales no 
     'export MC_HOST_e2e="http://$MINIO_ROOT_USER:$MINIO_ROOT_PASSWORD@localhost:9000"; mc --config-dir /tmp/.mc "$@"' mc "$@"
 }
 objects() { mcx ls -r "e2e/$MINIO_BUCKET/$1" 2>/dev/null | wc -l | tr -d ' '; }
+# put_obj <contenido> <clave>: el mc que se ejecuta dentro del contenedor de MinIO (límite 512 MiB) muere a veces
+# por OOM (rc 137; el servidor de MinIO no se reinicia): se reintenta hasta 3 veces.
+put_obj() { for _ in 1 2 3; do echo "$1" | mcx pipe "e2e/$MINIO_BUCKET/$2" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 in_cache() { MSYS_NO_PATHCONV=1 docker compose exec -T backend test -e "/labs/$1"; }
 
 LID1=$(mkuser $U1 $M1); LID2=$(mkuser $U2 $M2)
@@ -121,13 +124,12 @@ check "publish-labs no vuelve a publicar un reto eliminado" sh -c "echo '$PUB' |
 check "sigue sin ficheros en MinIO" test "$(objects "labs/$SLUG/")" = 0
 
 echo "== 4. reto de descarga desechable ($DL)"
-echo a | mcx pipe "e2e/$MINIO_BUCKET/challenges/$DL/a.txt" >/dev/null
-echo b | mcx pipe "e2e/$MINIO_BUCKET/challenges/$DL/sub/b.txt" >/dev/null
-echo c | mcx pipe "e2e/$MINIO_BUCKET/challenges/$DL-2/c.txt" >/dev/null
+put_obj a "challenges/$DL/a.txt"; put_obj b "challenges/$DL/sub/b.txt"; put_obj c "challenges/$DL-2/c.txt"
 DTID=$($PG -c "insert into lab_templates (name, docker_image, delivery_mode, artifact_prefix, difficulty)
   values ('$DL', '$DL', 'download', 'challenges/$DL', 'easy') returning id" | head -1)
 check "plantilla de descarga creada" test -n "$DTID"
 check "2 objetos bajo challenges/$DL/" test "$(objects "challenges/$DL/")" = 2
+check "1 objeto bajo el vecino challenges/$DL-2/ (antes del DELETE)" test "$(objects "challenges/$DL-2/")" = 1
 check "DELETE del reto de descarga -> borra challenges/$DL/" sh -c "curl -s -X DELETE '$API/admin/templates/$DTID' -H '$HA' | grep -q '\"removed_files\":\[\"challenges/$DL/\"\]'"
 check "MinIO sin challenges/$DL/" test "$(objects "challenges/$DL/")" = 0
 check "el prefijo vecino challenges/$DL-2/ sigue intacto" test "$(objects "challenges/$DL-2/")" = 1

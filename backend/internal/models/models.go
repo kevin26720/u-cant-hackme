@@ -85,6 +85,8 @@ type LabTemplate struct {
 	AdminDisabled bool `db:"admin_disabled" json:"admin_disabled"`
 	// DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).
 	DeletedAt *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
+	// AuthorID: who uploaded it (Phase 8D). Never sent: clients get the nickname (LabTemplateView.Author).
+	AuthorID *string `db:"author_id" json:"-"`
 	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
 	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
 	Key string `db:"-" json:"key"`
@@ -101,6 +103,8 @@ type PublicFlag struct {
 type LabTemplateView struct {
 	LabTemplate
 	Flags []PublicFlag `json:"flags"`
+	// Author: nickname of who uploaded it ("anónimo" without one); nil for platform challenges.
+	Author *string `json:"author,omitempty"`
 }
 
 type Flag struct {
@@ -306,4 +310,7 @@ type TemplateReview struct {
 	Findings   db.JSONText `db:"findings" json:"findings"`
 	ReviewedAt time.Time   `db:"reviewed_at" json:"reviewed_at"`
 	UpdatedAt  time.Time   `db:"updated_at" json:"updated_at"`
+	// Phase 8D: who submitted it (not sent) and the submitted metadata without the flag.
+	SubmittedBy *string     `db:"submitted_by" json:"-"`
+	Request     db.JSONText `db:"request" json:"request"`
 }

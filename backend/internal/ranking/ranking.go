@@ -12,8 +12,10 @@ import (
 )
 
 type Entry struct {
-	UserID      string `db:"user_id" json:"userId"`
-	Email       string `db:"email" json:"email"`
+	UserID string `db:"user_id" json:"userId"`
+	// Nickname is the public name ("anónimo" without one). The email is never sent: this endpoint is
+	// public (finding F5, fixed in Phase 8D).
+	Nickname    string `db:"nickname" json:"nickname"`
 	TotalPoints int    `db:"total_points" json:"totalPoints"`
 	SolvedCount int    `db:"solved_count" json:"solvedCount"`
 }
@@ -41,12 +43,13 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows := []Entry{}
 	err := h.db.SelectContext(r.Context(), &rows, `
-		SELECT u.id AS user_id, u.email, COALESCE(SUM(f.points),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
+		SELECT u.id AS user_id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname,
+			COALESCE(SUM(f.points),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
 		FROM user_flags uf
 		JOIN users u ON u.id = uf.user_id
 		JOIN flags f ON f.id = uf.flag_id
 		WHERE u.is_active = true
-		GROUP BY u.id, u.email
+		GROUP BY u.id, u.nickname
 		ORDER BY total_points DESC
 		LIMIT $1`, limit)
 	if err != nil {

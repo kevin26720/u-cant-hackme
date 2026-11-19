@@ -11,6 +11,7 @@ import (
 	"math/rand"
 	"path"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -147,6 +148,8 @@ type TemplateInput struct {
 	// FlagMode "dynamic" needs FlagBase (see flags.Generate); empty means "static".
 	FlagMode string
 	FlagBase *string
+	// AuthorID: the user who uploaded it (review uploads); nil for platform challenges.
+	AuthorID *string
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models.LabTemplate, error) {
@@ -187,11 +190,11 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base, author_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
 		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared,
-		in.FlagMode, in.FlagBase)
+		in.FlagMode, in.FlagBase, in.AuthorID)
 	if err != nil {
 		return nil, err
 	}
@@ -344,6 +347,10 @@ func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([
 	for _, f := range fl {
 		by[f.TemplateID] = append(by[f.TemplateID], f)
 	}
+	authors, err := s.authorNames(ctx, tpls)
+	if err != nil {
+		return nil, err
+	}
 	for i, t := range tpls {
 		t.Key = labKey(t)
 		t.ArtifactPrefix = nil // never expose the storage prefix
@@ -352,9 +359,48 @@ func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([
 			fs = []models.PublicFlag{}
 		}
 		views[i] = models.LabTemplateView{LabTemplate: t, Flags: fs}
+		if t.AuthorID != nil {
+			name := authors[*t.AuthorID]
+			if name == "" {
+				name = AnonymousAuthor // the author's account was deleted
+			}
+			views[i].Author = &name
+		}
 	}
 	return views, nil
 }
+
+// AnonymousAuthor is shown for an author without a nickname. The email is never shown.
+const AnonymousAuthor = "anónimo"
+
+// authorNames maps author ids to their public name (users.nickname).
+func (s *Service) authorNames(ctx context.Context, tpls []models.LabTemplate) (map[string]string, error) {
+	var ids []string
+	for _, t := range tpls {
+		if t.AuthorID != nil {
+			ids = append(ids, *t.AuthorID)
+		}
+	}
+	out := map[string]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ID   string `db:"id"`
+		Name string `db:"name"`
+	}
+	if err := s.db.SelectContext(ctx, &rows, `SELECT id::text AS id, COALESCE(NULLIF(trim(nickname), ''), $2) AS name
+		FROM users WHERE id::text = ANY($1)`, ids, AnonymousAuthor); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, nil
+}
+
+// IsCommunity reports whether t is a challenge uploaded through the review (community or admin upload).
+func IsCommunity(t models.LabTemplate) bool { return t.GeneratedBy == "review" }
 
 func (s *Service) Templates(ctx context.Context) ([]models.LabTemplateView, error) {
 	var tpls []models.LabTemplate
@@ -363,6 +409,54 @@ func (s *Service) Templates(ctx context.Context) ([]models.LabTemplateView, erro
 		return nil, err
 	}
 	return s.attachFlags(ctx, tpls)
+}
+
+// CommunityLab is a community challenge as GET /labs/community lists it.
+type CommunityLab struct {
+	models.LabTemplateView
+	// PublishedAt: when its review approved it (nil for uploads older than Phase 8D's bookkeeping).
+	PublishedAt *time.Time `json:"published_at"`
+}
+
+// CommunityTemplates lists the challenges uploaded through the review that are active and not
+// deleted, newest first, with their author's nickname.
+func (s *Service) CommunityTemplates(ctx context.Context) ([]CommunityLab, error) {
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE generated_by = 'review' AND is_active = true
+		AND deleted_at IS NULL ORDER BY name`); err != nil {
+		return nil, err
+	}
+	views, err := s.attachFlags(ctx, tpls)
+	if err != nil {
+		return nil, err
+	}
+	var dates []struct {
+		TemplateID string    `db:"template_id"`
+		At         time.Time `db:"at"`
+	}
+	if err := s.db.SelectContext(ctx, &dates, `SELECT template_id, max(updated_at) AS at FROM template_reviews
+		WHERE template_id IS NOT NULL AND status = 'completed' GROUP BY template_id`); err != nil {
+		return nil, err
+	}
+	at := map[string]time.Time{}
+	for _, d := range dates {
+		at[d.TemplateID] = d.At
+	}
+	out := make([]CommunityLab, len(views))
+	for i, v := range views {
+		out[i] = CommunityLab{LabTemplateView: v}
+		if t, ok := at[v.ID]; ok {
+			out[i].PublishedAt = &t
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].PublishedAt, out[j].PublishedAt
+		if a == nil || b == nil {
+			return a != nil
+		}
+		return a.After(*b)
+	})
+	return out, nil
 }
 
 // AdminTemplates lists every template that is not deleted, disabled ones included (admin panel).
@@ -391,7 +485,7 @@ func (s *Service) Template(ctx context.Context, id string) (*models.LabTemplateV
 type TemplateUnlock struct {
 	models.LabTemplateView
 	Unlocked     bool   `json:"unlocked"`
-	UnlockSource string `json:"unlock_source" enums:"admin,starter,box,locked"`
+	UnlockSource string `json:"unlock_source" enums:"admin,starter,community,box,locked"`
 }
 
 func starterIDs(tpls []models.LabTemplateView) map[string]bool {
@@ -435,11 +529,15 @@ func (s *Service) TemplatesWithUnlocks(ctx context.Context, userID, role string)
 		box[id] = true
 	}
 	for i, t := range tpls {
+		// Same order as the plan's unlock rule (8H): box, community, starter.
 		src := "locked"
-		if starters[t.ID] {
-			src = "starter"
-		} else if box[t.ID] {
+		switch {
+		case box[t.ID]:
 			src = "box"
+		case IsCommunity(t.LabTemplate):
+			src = "community" // Phase 8D: any user can start a community challenge
+		case starters[t.ID]:
+			src = "starter"
 		}
 		out[i] = TemplateUnlock{LabTemplateView: t, Unlocked: src != "locked", UnlockSource: src}
 	}

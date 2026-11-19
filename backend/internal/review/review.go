@@ -65,6 +65,17 @@ type Request struct {
 	Ports          string  `json:"ports"`
 	Flag           string  `json:"flag"`
 	Points         int     `json:"points"`
+	// SubmittedBy: the user who uploads it; becomes the template's author. Never serialised.
+	SubmittedBy *string `json:"-"`
+}
+
+// public is the request as stored in template_reviews.request: everything but the flag.
+func (r Request) public() db.JSONText {
+	raw, _ := json.Marshal(r)
+	var m map[string]any
+	_ = json.Unmarshal(raw, &m)
+	delete(m, "flag")
+	return db.NewJSON(m)
 }
 
 type Service struct {
@@ -74,6 +85,8 @@ type Service struct {
 	flags *flags.Service
 	minio *storage.Minio
 	store *labstore.Store
+	// launch replaces the asynchronous review in tests (nil: send it to the worker).
+	launch func(jobID string, req Request, files []File)
 }
 
 func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio, ls *labstore.Store) *Service {
@@ -86,6 +99,12 @@ type SubmitResponse struct {
 }
 
 func (s *Service) Submit(ctx context.Context, req Request, files []File) (*SubmitResponse, error) {
+	return s.submit(ctx, req, files, nil)
+}
+
+// submit queues a review. gate, when set, runs inside the transaction that inserts the job, after a
+// per-submitter advisory lock: two concurrent uploads of the same user cannot both pass its limits.
+func (s *Service) submit(ctx context.Context, req Request, files []File, gate func(context.Context, *sqlx.Tx) error) (*SubmitResponse, error) {
 	files, err := expandArchives(files)
 	if err != nil {
 		return nil, err
@@ -95,11 +114,34 @@ func (s *Service) Submit(ctx context.Context, req Request, files []File) (*Submi
 	}
 	jobID := uuid.NewString()
 	var review models.TemplateReview
-	err = s.db.GetContext(ctx, &review, `INSERT INTO template_reviews (job_id, filename, status, stage, progress, message, findings)
-		VALUES ($1,$2,'queued','queued',5,'Archivos recibidos; esperando al worker','[]') RETURNING *`,
-		jobID, slug(req.Name)+".bundle.json")
+	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return nil, err
+	}
+	defer tx.Rollback()
+	if req.SubmittedBy != nil {
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('review:' || $1))`, *req.SubmittedBy); err != nil {
+			return nil, err
+		}
+	}
+	if gate != nil {
+		if err := gate(ctx, tx); err != nil {
+			return nil, err
+		}
+	}
+	err = tx.GetContext(ctx, &review, `INSERT INTO template_reviews (job_id, filename, status, stage, progress, message, findings,
+		submitted_by, request)
+		VALUES ($1,$2,'queued','queued',5,'Archivos recibidos; esperando al worker','[]',$3,$4) RETURNING *`,
+		jobID, slug(req.Name)+".bundle.json", req.SubmittedBy, req.public())
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	if s.launch != nil { // tests
+		s.launch(jobID, req, files)
+		return &SubmitResponse{JobID: jobID, Review: &review}, nil
 	}
 	go func() {
 		bg, cancel := context.WithTimeout(context.Background(), timeout+2*time.Minute)
@@ -175,6 +217,7 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 	in := labs.TemplateInput{
 		Name: req.Name, Description: req.Description, Difficulty: req.Difficulty, MaxTimeMinutes: req.MaxTimeMinutes,
 		CPULimit: req.CPULimit, MemoryLimit: req.MemoryLimit, Category: req.Category, Ports: req.Ports, GeneratedBy: "review",
+		AuthorID: req.SubmittedBy,
 	}
 	if req.DeliveryMode == "download" {
 		prefix := "challenges/" + contextName
@@ -202,15 +245,40 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 	}
 	tpl, err := s.labs.CreateTemplate(ctx, in)
 	if err != nil {
+		s.unpublish(ctx, in)
 		return err
 	}
 	if _, err := s.flags.Create(ctx, tpl.ID, req.Flag, req.Points); err != nil {
+		// Nobody can have used it yet: remove the half-made template and its files.
+		if _, derr := s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM lab_templates WHERE id = $1`, tpl.ID); derr != nil {
+			slog.Error("review: could not remove a template without flag", "template", tpl.ID, "err", derr)
+		}
+		s.unpublish(ctx, in)
 		return err
 	}
 	s.update(ctx, jobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100,
 		"message": "Reto aprobado y publicado para los usuarios", "verdict": v.Verdict, "score": v.Score,
 		"findings": findings, "template_id": tpl.ID})
 	return nil
+}
+
+// unpublish removes the files of an approved challenge whose template could not be created, so a failed
+// publication leaves no orphan in the object store or the cache (check-orphans).
+func (s *Service) unpublish(ctx context.Context, in labs.TemplateInput) {
+	if s.store == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	if in.DockerContext != nil && *in.DockerContext != "" {
+		if err := s.store.Remove(ctx, *in.DockerContext); err != nil {
+			slog.Error("review: could not remove the files of a failed publication", "lab", *in.DockerContext, "err", err)
+		}
+	}
+	if in.ArtifactPrefix != nil && *in.ArtifactPrefix != "" {
+		if _, err := s.store.RemovePrefix(ctx, strings.TrimSuffix(*in.ArtifactPrefix, "/")+"/"); err != nil {
+			slog.Error("review: could not remove the files of a failed publication", "prefix", *in.ArtifactPrefix, "err", err)
+		}
+	}
 }
 
 // readsCTFFlag reports whether any uploaded file mentions the CTF_FLAG variable (Dockerfile,

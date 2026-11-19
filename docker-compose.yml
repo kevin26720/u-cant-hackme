@@ -248,6 +248,14 @@ services:
       LAB_IDLE_MINUTES: ${LAB_IDLE_MINUTES:-20}
       VPN_DOWN_GRACE_MINUTES: ${VPN_DOWN_GRACE_MINUTES:-5}
       SHARED_EMPTY_GRACE_SECONDS: ${SHARED_EMPTY_GRACE_SECONDS:-120}
+      # Community uploads (Phase 8D): a user may upload challenges with MIN_POINTS points OR MIN_SOLVED
+      # challenges solved, at most MAX_IN_PROGRESS reviews at a time and MAX_PER_DAY a day (UTC); points
+      # of a community challenge are capped at MAX_POINTS. Admins have no limit.
+      COMMUNITY_UPLOAD_MIN_POINTS: ${COMMUNITY_UPLOAD_MIN_POINTS:-300}
+      COMMUNITY_UPLOAD_MIN_SOLVED: ${COMMUNITY_UPLOAD_MIN_SOLVED:-3}
+      COMMUNITY_UPLOAD_MAX_IN_PROGRESS: ${COMMUNITY_UPLOAD_MAX_IN_PROGRESS:-1}
+      COMMUNITY_UPLOAD_MAX_PER_DAY: ${COMMUNITY_UPLOAD_MAX_PER_DAY:-5}
+      COMMUNITY_UPLOAD_MAX_POINTS: ${COMMUNITY_UPLOAD_MAX_POINTS:-500}
     ports:
       # Loopback only: browsers reach the API through the frontend's /api and
       # /socket.io proxy (next.config.mjs), so it never needs to be public.

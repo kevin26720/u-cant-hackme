@@ -1,0 +1,20 @@
+     map-nodes 45
+     map-overlaps 0
+     label-overlaps-new 0
+     label-overlaps-all 15
+     label-overlap Hash de verificación / Metadatos EXIF
+     label-overlap Registro de eventos / Captura de tráfico (PCAP)
+     label-overlap Artefactos del registro de Windows / Correlación de eventos
+     label-overlap Detección de anti-forense / Reconstrucción de la línea de tiempo
+     label-overlap Análisis de frecuencias / RSA: fundamentos
+     label-overlap Cifrado de Vigenère / Hashing y colisiones
+     label-overlap RSA: fundamentos / Hashing y colisiones
+     label-overlap Módulos RSA compartidos / Factorización de claves débiles
+     label-overlap AES en modo ECB / Factorización de claves débiles
+     label-overlap Padding oracle / Ruptura de RSA real
+     label-overlap Curvas elípticas: fundamentos / Ruptura de RSA real
+     label-overlap Longitud de clave insuficiente / ECC mal implementada
+     label-overlap Enumeración / Inyección SQL
+     label-overlap JWT / sesiones / XXE (XML External Entity)
+     label-overlap SSRF (opcional) / Deserialización
+FAIL no page error

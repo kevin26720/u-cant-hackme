@@ -225,6 +225,14 @@ indica de dónde sale, para poder revisar el motivo.
       **Subir reto**; en el panel de admin, la pestaña **retos** (deshabilitar, habilitar, eliminar con
       confirmación). Comprobación en un navegador real: `scripts/infra-tests/ui-8e.sh` (sube y elimina
       un reto desechable; descarga la imagen de Playwright la primera vez). *(Fase 8E)*
+- [ ] **Árbol de la Fase 8F:** reconstruir la imagen del frontend. El árbol tiene 52 nodos (20 web,
+      17 forense, 15 cripto; 7 nuevos) y ningún reto es más fácil que sus prerrequisitos. El nivel, los
+      puntos y la duración de cada nodo salen de su plantilla (`GET /api/labs/templates`): si un nodo
+      muestra los valores orientativos (p. ej. "15 min"), su reto no está activo en ese servidor.
+      priv-escalation (linux) no está en el árbol. Comprobación en un navegador real, sin cambiar
+      nada: `scripts/infra-tests/ui-8f.sh`. Si se cambia la dificultad o los puntos de un reto,
+      regenerar el fixture del test de orden con `scripts/infra-tests/export-lab-levels.sh` (con
+      `CHECK=1` solo compara) y pasar jest. *(Fase 8F)*
 - [ ] `bash challenges/e2e/community.sh`: subida de la comunidad de punta a punta (llama a la IA de
       verdad: una revisión por ejecución). *(Fase 8D)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin

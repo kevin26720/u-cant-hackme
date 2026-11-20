@@ -1,0 +1,49 @@
+PASS __tests__/security/open-redirect.security.test.ts
+PASS __tests__/middleware.test.ts
+PASS __tests__/lib/resolve-templates.test.ts
+PASS __tests__/lib/utils.test.ts
+PASS __tests__/security/input-validation.security.test.ts
+PASS __tests__/lib/api.test.ts
+  ● Console
+
+    console.error
+      Error: Not implemented: navigation (except hash changes)
+          at endSession (src/lib/api.ts:32:23)
+          at request (src/lib/api.ts:51:7)
+          at Object.<anonymous> (__tests__/lib/api.test.ts:71:5) {
+        type: 'not implemented'
+      }
+
+    [0m [90m 12 |[39m     )
+     [90m 13 |[39m       [36mreturn[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 14 |[39m     originalError([33m...[39margs)[33m;[39m
+     [90m    |[39m     [31m[1m^[22m[39m
+     [90m 15 |[39m   }[33m;[39m
+     [90m 16 |[39m })[33m;[39m
+     [90m 17 |[39m afterAll(() [33m=>[39m {[0m
+
+      at console.originalError [as error] (jest.setup.ts:14:5)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at navigateFetch (node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+      at exports.navigate (node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+      at LocationImpl._locationObjectNavigate (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:31:5)
+      at LocationImpl._locationObjectSetterNavigate (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:25:17)
+      at LocationImpl.set href [as href] (node_modules/jsdom/lib/jsdom/living/window/Location-impl.js:47:10)
+      at Location.set href [as href] (node_modules/jsdom/lib/jsdom/living/generated/Location.js:125:37)
+      at endSession (src/lib/api.ts:32:23)
+      at request (src/lib/api.ts:51:7)
+      at Object.<anonymous> (__tests__/lib/api.test.ts:71:5)
+
+PASS __tests__/lib/tree-order.test.ts
+PASS __tests__/lib/api-community.test.ts
+PASS __tests__/lib/auth.test.ts
+PASS __tests__/lib/community.test.ts
+PASS __tests__/security/auth-tokens.security.test.ts
+PASS __tests__/security/xss.security.test.tsx
+PASS __tests__/components/challenge-upload-form.test.tsx
+
+Test Suites: 13 passed, 13 total
+Tests:       177 passed, 177 total
+Snapshots:   0 total
+Time:        2.98 s
+Ran all test suites.

@@ -8,7 +8,8 @@ import { resolveTemplateIds, type TemplateRef } from './resolve-templates';
  * fetch. The layout and the hand-authored "status"/"progress" fields come from
  * the local fixture in `data.ts` (there is no skill-tree/progression model in
  * the backend yet); what is real is the lab behind each node: nodes name it by
- * its stable `templateSlug` and the template ids are looked up from the backend.
+ * its stable `templateSlug`, and the template id with its real level, points
+ * and duration are looked up from the backend.
  */
 export function useSkillTree() {
   const fixture = useMemo(() => getAllNodes(), []);

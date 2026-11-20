@@ -786,3 +786,71 @@ Rollback of the frontend image: the previous one is tagged `zzzizzztemazziberzeg
   --parseDependency`, as the backend README says, every definition is renamed): 68 → 73 paths (the five
   `/labs/community` routes; `GET`/`DELETE /admin/templates` sit under existing paths), `delivery_mode`
   required, `AuthorRef` and the ranking entry with `nickname` and no `email`. Served at `/api/docs-json`.
+
+### 8.7 8F (frontend) — skill tree ordered by difficulty, with real level and points
+
+**What changed.**
+
+- **Order by difficulty without moving the drawing.** Positions (`maskId`, x, y, size, prerequisites)
+  and the traced connectors of `edge-paths.json` are unchanged; only the content (icon, title,
+  description, lab) moved between positions, plus 7 new nodes (`maskId` ≥ 45, curve computed by
+  `curvedPath`): 52 nodes, 20 web + 17 forense + 15 cripto. Rule, checked per edge: a node's
+  (difficulty, points) is ≥ that of **each** prerequisite. Before 8F the tree had 4 violations
+  (`phase8/tree-order-before-8f.txt`): forensic-file-analysis (easy) behind the Windows registry
+  (medium), jwt-bypass and ssrf (medium) behind file-upload (hard), ssti (250) behind xxe (300).
+  - Web: file-upload moves to the final position that held SSTI, blind-sqli-1 takes its old place,
+    ssti-template-vault becomes a new node after command injection; new: hackers-haven-sqli and sqli-lab
+    (after enumeration), prompt-injection-01 (after XSS), blind-sqli-dark-side (after blind-sqli-1).
+  - Forense: forensic-file-analysis moves to the third level, the medium labs shift one position
+    deeper, anti-forensics takes the final position it left; new: test-dup-a and test-dup-b (easy,
+    after the two easy third-level nodes). Cripto: already ordered, unchanged.
+  - priv-escalation (linux) is not on the map (candidate for a future systems branch); community labs
+    are not on the map (they have their own tab, 8E).
+  - The hand-written status and progress (`completed`, `2/4`…) stay with the position (8H replaces
+    them); new nodes take a status consistent with their parent.
+- **Every node names its lab in `data.ts`** (`templateSlug`); `template-keys.ts`, which mapped
+  *positions* to download labs, is removed (moving content would have opened the wrong lab). 8H can
+  export the tree as `{key, requires}` straight from `getAllNodes()`.
+- **Real level, points and duration.** `resolve-templates.ts` keeps `difficulty`, the flag's points and
+  `max_time_minutes` of each template; `challengeLevel` uses the real difficulty and only falls back to
+  the disc size when the lab is not loaded (inactive on that server, or before the request returns).
+  One set of helpers in `data.ts` (`challengeLevel`, `challengePoints`, `challengeDuration`,
+  `DIFFICULTY_LEVEL`, `DURATION_BY_LEVEL`) feeds the detail panel, the grid card, the level filter and
+  the briefing card; the copies in `skill-node-detail-panel.tsx` and `use-challenge-session.ts`
+  (`BACKEND_LEVEL`, `DURATION_BY_LEVEL`) are gone.
+- Grid card (`challenge-card.tsx`, shared with the community grid): the points moved from the meta line
+  to their own line (with "por <nickname>" for community challenges). With the official cards now
+  carrying level and points, a narrow card cut the points off with an ellipsis ("básico · 1…").
+- Test tooling: `scripts/infra-tests/export-lab-levels.sh` writes `frontend/__tests__/fixtures/lab-levels.json`
+  (difficulty and points of every active lab except community uploads, whose keys differ on every
+  server, from the public `GET /api/labs/templates`; `CHECK=1`
+  compares it with the live API) for the order test; `scripts/infra-tests/ui-8f.sh` (read-only browser
+  check; `MEASURE_ONLY=1` measures an older image).
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| JEST8F-01 | jest (new `tree-order.test.ts`: 20/17/15 nodes, one lab per node and each lab once, 25 `tree-*`, no priv-escalation or `reviewed-*`, one root per branch, prerequisites in the branch, no cycles, every lab in the fixture, no node easier than its prerequisites, the check reports a planted violation of difficulty and one of points, the 7 new nodes, unique mask ids, no traced path for them, inside the canvas, no two discs overlap, their labels clear of other labels and discs; `resolve-templates`: real level/points/duration, cleared when the lab disappears, flagless lab falls back) | 161 + new, 0 failed | 177/177 (13 suites; baseline 161/161, 12) | PASS | `phase8/jest-8f.txt` |
+| JEST8F-02 | the order check on the pre-8F `data.ts` | reports the known problems | 4 violations (listed above) | PASS | `phase8/tree-order-before-8f.txt` |
+| FIX8F-01 | `export-lab-levels.sh` with `CHECK=1` after all tests | fixture = live API | "fixture up to date (53 labs)" | PASS | — |
+| BLD8F-01 | `next build` (type check + lint) | succeeds | succeeds | PASS | `phase8/frontend-build-8f.txt` |
+| UI8F-01 | `ui-8f.sh`: real browser as the admin; expected values read from the API | 52 nodes drawn, the 7 new among them; no disc overlap; no label of a new node overlapping a label or disc; detail panel of 7 nodes (3 new) = real level / duration / points; 52 grid cards all with level and points, none of them cut off on screen with the detail panel open (`scrollWidth`, not `innerText`, which ignores the ellipsis); filter "experto" = the 4 insane labs on the map; no page error | 11/11 | PASS | `phase8/ui-8f.txt`, `phase8/ui-8f/*.png` |
+| UI8F-02 | same measurement on the pre-8F image (`MEASURE_ONLY=1`) | for comparison | 45 nodes, 0 disc overlaps, 15 label overlaps between traced positions | info | `phase8/ui-8f-before.txt` |
+| UI8E-02 | `ui-8e.sh` again (community tab, admin actions) | 19/19 | 19/19; throw-away template removed | PASS | `phase8/ui-8e-rerun-8f.txt` |
+| UT8F-01 | `go test` (no backend change) | 131 | 131/131, 0 skipped | PASS | `phase8/ut-go-test-8f-frontend.txt` |
+| SVC8F-01 | `svc-checks.sh`, `node-test.sh`, `check-flag-labels.sh`, `check-orphans` | 20 / 18 / 28 / 0 | 20 / 18 / 28 / 0 | PASS | — |
+
+The browser runs found three real problems, fixed before the results above: two new nodes' labels
+overlapped (test-dup-a with "Correlación de eventos"; the two new SQLi nodes with each other) and were
+moved, and the jest label check added afterwards flags both old positions; the grid cut off the points
+(and, in a first fix that put them in a right-hand column, the level "intermedio"), fixed by the
+separate line and caught by the new on-screen check (15 cards cut before the second fix). The 15 label overlaps
+between traced positions are the same position pairs before and after 8F (positions are never moved);
+cripto, where nothing moved, accounts for 8 of them.
+
+Not run again in 8F (frontend only; no lab, backend, VPN or lab-lifecycle code changed): triage,
+`labs.sh`, `shared.sh`, `flags.sh`, `templates.sh`, `community.sh`, IT, load tests. Not probed: a
+non-admin user's view of the tree (nodes and data are the same for every user; unlocks are 8H), small
+screens. Known limits: long titles are still truncated on the cards (as before 8F); the `node`
+field in `challenges/tree/build.py` (used only as a key by `seed.py` / `verify.py`) still names the
+pre-8F position of the forense labs; it does not affect the map, which looks labs up by key, and the
+artifacts were not regenerated. Rollback of the frontend image: `zzzizzztemazziberzeguridad-frontend:pre-8f`.

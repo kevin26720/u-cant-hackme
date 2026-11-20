@@ -1,14 +1,7 @@
 import { X, Lock, Play, Smile, Timer, Gift } from 'lucide-react';
 import type { SkillNode } from './types';
-import { toFlagToken, challengeLevel, REWARD_BY_LEVEL, type ChallengeLevel } from './data';
+import { toFlagToken, challengeLevel, challengePoints, challengeDuration } from './data';
 import { Typewriter } from './typewriter';
-
-const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
-  'básico': '15 min',
-  intermedio: '25 min',
-  avanzado: '35 min',
-  experto: '50 min',
-};
 
 export function SkillNodeDetailPanel({
   node,
@@ -24,11 +17,11 @@ export function SkillNodeDetailPanel({
   const missing = node.prerequisiteIds
     .map((id) => allNodes.find((n) => n.id === id))
     .filter((n): n is SkillNode => n != null && n.status !== 'completed');
-  // Community nodes carry their real level and points (community.ts); the tree's own nodes still
-  // derive them from the disc size until Phase 8F.
-  const level = node.level ?? challengeLevel(node);
-  const duration = DURATION_BY_LEVEL[level];
-  const reward = node.points ?? REWARD_BY_LEVEL[level];
+  // Real level, points and duration of the node's lab (resolve-templates.ts / community.ts); the
+  // illustrative fallbacks in data.ts only apply while the lab is not loaded.
+  const level = challengeLevel(node);
+  const duration = challengeDuration(node);
+  const reward = challengePoints(node);
 
   return (
     <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">
@@ -94,9 +87,8 @@ export function SkillNodeDetailPanel({
         )}
       </button>
 
-      {/* Reto info — level, duration and reward, derived from the node's own
-          size so it stays consistent with how "important" it already reads
-          on the map, instead of being a separate value to author per node. */}
+      {/* Reto info — level, duration (the lab's time limit) and reward (its
+          flag's points), taken from the node's real template. */}
       <ul className="mt-5 flex flex-col gap-4">
         <li className="flex items-center gap-3 text-sm" style={{ color: '#7B8194' }}>
           <Smile size={26} style={{ color: '#9BE801' }} aria-hidden="true" />

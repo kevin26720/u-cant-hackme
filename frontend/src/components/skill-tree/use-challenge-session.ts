@@ -1,23 +1,11 @@
 import { useEffect, useState } from 'react';
-import { challengeLevel, REWARD_BY_LEVEL, type ChallengeLevel } from './data';
+import {
+  challengeDuration, challengeLevel, challengePoints, DIFFICULTY_LEVEL, DURATION_BY_LEVEL, REWARD_BY_LEVEL,
+} from './data';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
-
-export const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
-  'básico': '15 min',
-  intermedio: '25 min',
-  avanzado: '35 min',
-  experto: '50 min',
-};
-
-const BACKEND_LEVEL: Record<LabTemplate['difficulty'], ChallengeLevel> = {
-  easy: 'básico',
-  medium: 'intermedio',
-  hard: 'avanzado',
-  insane: 'experto',
-};
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -91,9 +79,10 @@ export function useChallengeSession(node: SkillNode | null) {
 
   const connected = !!node?.templateId;
   const locked = node?.status === 'locked';
-  const level = node ? (realTemplate ? BACKEND_LEVEL[realTemplate.difficulty] : challengeLevel(node)) : 'básico';
-  const duration = realTemplate ? `${realTemplate.max_time_minutes} min` : DURATION_BY_LEVEL[level];
-  const points = realTemplate ? (realTemplate.flags[0]?.points ?? REWARD_BY_LEVEL[level]) : REWARD_BY_LEVEL[level];
+  // The freshly fetched template wins; otherwise the node's own (resolved) data and its fallbacks.
+  const level = realTemplate ? DIFFICULTY_LEVEL[realTemplate.difficulty] : node ? challengeLevel(node) : 'básico';
+  const duration = realTemplate ? `${realTemplate.max_time_minutes} min` : node ? challengeDuration(node) : DURATION_BY_LEVEL[level];
+  const points = realTemplate?.flags[0]?.points ?? (node ? challengePoints(node) : REWARD_BY_LEVEL[level]);
 
   async function handleStart() {
     if (!node) return;

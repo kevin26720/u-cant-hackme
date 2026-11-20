@@ -1,0 +1,48 @@
+     insane labs: tree-longitud-de-clave-insuficiente tree-ruptura-de-rsa-real tree-ecc-mal-implementada rce-chain-final
+     login 200
+     map-nodes 52
+     new-nodes-drawn 7
+     map-overlaps 0
+     label-overlaps-new 0
+     label-overlaps-all 15
+     label-overlap Hash de verificación / Metadatos EXIF
+     label-overlap Registro de eventos / Captura de tráfico (PCAP)
+     label-overlap Análisis de disco / Detección de anti-forense
+     label-overlap Artefactos del registro de Windows / Reconstrucción de la línea de tiempo
+     label-overlap Análisis de frecuencias / RSA: fundamentos
+     label-overlap Cifrado de Vigenère / Hashing y colisiones
+     label-overlap RSA: fundamentos / Hashing y colisiones
+     label-overlap Módulos RSA compartidos / Factorización de claves débiles
+     label-overlap AES en modo ECB / Factorización de claves débiles
+     label-overlap Padding oracle / Ruptura de RSA real
+     label-overlap Curvas elípticas: fundamentos / Ruptura de RSA real
+     label-overlap Longitud de clave insuficiente / ECC mal implementada
+     label-overlap Enumeración / Inyección SQL
+     label-overlap JWT / sesiones / XXE (XML External Entity)
+     label-overlap SSRF (opcional) / Deserialización
+     panel ok JWT / sesiones: intermedio / 120 min / 250
+     panel ok Blind SQLi avanzada: intermedio / 60 min / 300
+     panel ok Subida de archivos y Path Traversal: avanzado / 90 min / 300
+     panel ok Mensaje oculto en un log: básico / 30 min / 100
+     panel ok SSTI: intermedio / 60 min / 250
+     panel ok Cadena de custodia: básico / 60 min / 100
+     panel ok ECC mal implementada: experto / 60 min / 500
+     grid-cards 52
+     grid-cards-with-level-and-points 52
+     grid-cards-cut 0 []
+     filter-experto 4 ['CADENA DE RCE', 'ECC MAL IMPLEMENTADA', 'LONGITUD DE CLAVE INSUFICIENTE', 'RUPTURA DE RSA REAL']
+     page-errors 0
+ok   login in the browser
+ok   map draws the 52 nodes
+ok   the 7 new nodes are drawn
+ok   no two discs overlap on the map
+ok   no title label of a new node overlaps another label or disc
+ok   detail panel shows the real level / duration / points (7 nodes, 3 new)
+ok   grid shows the 52 cards
+ok   every grid card shows level and points
+ok   level and points are not cut off on any card (detail panel open)
+ok   filter "experto" keeps the insane labs on the map (4)
+ok   no page error
+screenshots: docs/infra-docker/evidence/phase8/ui-8f
+
+11 ok, 0 fallaron

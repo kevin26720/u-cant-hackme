@@ -1,5 +1,5 @@
 import { resolveTemplateIds } from '@/components/skill-tree/resolve-templates';
-import { getAllNodes } from '@/components/skill-tree/data';
+import { challengeDuration, challengeLevel, challengePoints, getAllNodes } from '@/components/skill-tree/data';
 import type { SkillNode } from '@/components/skill-tree/types';
 
 const node = (over: Partial<SkillNode>): SkillNode =>
@@ -26,6 +26,28 @@ describe('resolveTemplateIds', () => {
 
   it('is unconnected until the templates arrive, never pointing at a stale id', () => {
     expect(resolveTemplateIds([node({ templateSlug: 'idor-user-vault' })], [])[0].templateId).toBeUndefined();
+  });
+
+  it('carries the real level, points and duration of the lab (Phase 8F)', () => {
+    const [out] = resolveTemplateIds([node({ templateSlug: 'jwt-bypass', size: 37 })], [
+      { id: 'u', key: 'jwt-bypass', difficulty: 'medium', max_time_minutes: 120, flags: [{ points: 250 }] },
+    ]);
+    expect([out.level, out.points, out.durationMinutes]).toEqual(['intermedio', 250, 120]);
+    expect([challengeLevel(out), challengePoints(out), challengeDuration(out)]).toEqual(['intermedio', 250, '120 min']);
+  });
+
+  it('drops stale real data when the lab disappears, so the fallbacks apply again', () => {
+    const [out] = resolveTemplateIds([node({ templateSlug: 'gone', size: 37, level: 'experto', points: 500, durationMinutes: 9 })], []);
+    expect([out.level, out.points, out.durationMinutes]).toEqual([undefined, undefined, undefined]);
+    // size 37 → the illustrative "básico" level, its reward and duration.
+    expect([challengeLevel(out), challengePoints(out), challengeDuration(out)]).toEqual(['básico', 100, '15 min']);
+  });
+
+  it('a lab without a flag has no real points (fallback by level)', () => {
+    const [out] = resolveTemplateIds([node({ templateSlug: 'k' })], [
+      { id: 'u', key: 'k', difficulty: 'hard', max_time_minutes: 60, flags: null },
+    ]);
+    expect([challengeLevel(out), challengePoints(out)]).toEqual(['avanzado', 350]);
   });
 });
 

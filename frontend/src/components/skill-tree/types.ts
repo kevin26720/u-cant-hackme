@@ -35,11 +35,17 @@ export interface SkillNode {
    *  GET /labs/templates, so the map keeps working on any database — template
    *  UUIDs are generated per install and must never be written in this file. */
   templateSlug?: string;
-  /** Community challenges only (see community.ts): who uploaded it, its real points and level. */
+  /** Community challenges only (see community.ts): who uploaded it. */
   author?: string;
+  /** Real data of the node's lab, filled from its template (resolve-templates.ts for the map,
+   *  community.ts for community challenges). Undefined while the lab is not loaded: the helpers in
+   *  data.ts then fall back to illustrative values. */
   points?: number;
-  level?: 'básico' | 'intermedio' | 'avanzado' | 'experto';
+  level?: ChallengeLevel;
+  durationMinutes?: number;
 }
+
+export type ChallengeLevel = 'básico' | 'intermedio' | 'avanzado' | 'experto';
 
 export interface SkillEdge {
   from: string;

@@ -7,9 +7,9 @@ import { ICON_IMAGES } from './skill-node';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 
 /**
- * One challenge as a card: icon, title, category and, when the node carries real data (community
- * challenges; the official tree gets it in Phase 8F), its level, points and author. Shared by the
- * official grid and the community grid so both read the same.
+ * One challenge as a card: icon, title, category and, when the node carries real data from its
+ * template (every connected node since Phase 8F), its level and points; community challenges also
+ * show their author. Shared by the official grid and the community grid so both read the same.
  */
 export function ChallengeCard({
   node,
@@ -25,7 +25,9 @@ export function ChallengeCard({
   const branch = BRANCH_INFO[node.branch];
   const locked = node.status === 'locked';
   const iconSrc = node.image ?? ICON_IMAGES[node.icon];
-  const meta = [branch.label, node.level, node.points != null ? `${node.points} pts` : null].filter(Boolean).join(' · ');
+  // Points go on their own line (with the author for community challenges): inside the meta line a
+  // narrow card cut them off.
+  const meta = [branch.label, node.level].filter(Boolean).join(' · ');
   return (
     <button
       type="button"
@@ -56,9 +58,15 @@ export function ChallengeCard({
         <span className="block truncate text-[10px] lowercase tracking-wide" style={{ color: branch.color }}>
           {meta}
         </span>
-        {node.author && (
+        {(node.points != null || node.author) && (
           <span className="block truncate text-[10px] tracking-wide" style={{ color: 'var(--st-text-secondary)' }}>
-            por {node.author}
+            {node.points != null && (
+              <span className="font-semibold" style={{ color: branch.color }}>
+                {node.points} pts
+              </span>
+            )}
+            {node.points != null && node.author && ' · '}
+            {node.author && `por ${node.author}`}
           </span>
         )}
       </span>

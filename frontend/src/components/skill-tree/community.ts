@@ -1,14 +1,8 @@
-import type { CommunityLab, LabTemplate } from '@/lib/types';
-import { BRANCH_INFO, type ChallengeLevel } from './data';
+import type { CommunityLab } from '@/lib/types';
+import { BRANCH_INFO, DIFFICULTY_LEVEL } from './data';
 import type { Branch, SkillNode } from './types';
 
-/** Backend difficulty → the level names the map shows. */
-export const DIFFICULTY_LEVEL: Record<LabTemplate['difficulty'], ChallengeLevel> = {
-  easy: 'básico',
-  medium: 'intermedio',
-  hard: 'avanzado',
-  insane: 'experto',
-};
+export { DIFFICULTY_LEVEL };
 
 /** Template category → the map branch whose color and label it borrows ("web" for anything else). */
 export function categoryBranch(category?: string): Branch {
@@ -52,6 +46,7 @@ export function templateToNode(t: CommunityLab): SkillNode {
     author: t.author ?? 'anónimo',
     points: t.flags?.[0]?.points,
     level: DIFFICULTY_LEVEL[t.difficulty],
+    durationMinutes: t.max_time_minutes,
   };
 }
 

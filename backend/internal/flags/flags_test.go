@@ -37,15 +37,15 @@ func TestSubmitFlow(t *testing.T) {
 		return 0
 	}
 
-	_, err := s.Submit(ctx, user, SubmitRequest{TemplateID: tpl, Flag: "CTF{wrong}"})
+	_, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{wrong}"})
 	if status(err) != http.StatusBadRequest {
 		t.Fatalf("wrong flag: want 400, got %v", err)
 	}
-	res, err := s.Submit(ctx, user, SubmitRequest{TemplateID: tpl, Flag: " CTF{ok} "})
+	res, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: " CTF{ok} "})
 	if err != nil || res.Points != 75 {
 		t.Fatalf("correct flag: %+v %v", res, err)
 	}
-	_, err = s.Submit(ctx, user, SubmitRequest{TemplateID: tpl, Flag: "CTF{ok}"})
+	_, err = s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{ok}"})
 	if status(err) != http.StatusBadRequest {
 		t.Fatalf("duplicate: want 400, got %v", err)
 	}

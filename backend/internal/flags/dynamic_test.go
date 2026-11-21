@@ -87,7 +87,7 @@ func TestDynamicSubmitAcceptsOnlyOwnContainerFlag(t *testing.T) {
 	e := newDynamicEnv(t)
 	ctx := context.Background()
 	submit := func(user, flag string) (*SubmitResponse, error) {
-		return e.s.Submit(ctx, user, SubmitRequest{TemplateID: e.tpl, Flag: flag})
+		return e.s.Submit(ctx, user, "user", SubmitRequest{TemplateID: e.tpl, Flag: flag})
 	}
 
 	// Rejections all look the same: 400 "Incorrect flag".
@@ -118,7 +118,7 @@ func TestDynamicSubmitAcceptsOnlyOwnContainerFlag(t *testing.T) {
 
 func TestDynamicSubmitUnknownTemplate(t *testing.T) {
 	e := newDynamicEnv(t)
-	_, err := e.s.Submit(context.Background(), e.alice, SubmitRequest{TemplateID: "00000000-0000-0000-0000-000000000000", Flag: e.aliceFlag})
+	_, err := e.s.Submit(context.Background(), e.alice, "user", SubmitRequest{TemplateID: "00000000-0000-0000-0000-000000000000", Flag: e.aliceFlag})
 	if httpStatus(err) != http.StatusBadRequest {
 		t.Fatalf("unknown template: want 400, got %v", err)
 	}
@@ -130,10 +130,10 @@ func TestStaticTemplateIgnoresInstanceFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if _, err := e.s.Submit(ctx, e.alice, SubmitRequest{TemplateID: e.tpl, Flag: e.aliceFlag}); httpStatus(err) != http.StatusBadRequest {
+	if _, err := e.s.Submit(ctx, e.alice, "user", SubmitRequest{TemplateID: e.tpl, Flag: e.aliceFlag}); httpStatus(err) != http.StatusBadRequest {
 		t.Fatalf("a static template only accepts its registered flag, got %v", err)
 	}
-	if _, err := e.s.Submit(ctx, e.alice, SubmitRequest{TemplateID: e.tpl, Flag: "CTF{base}"}); err != nil {
+	if _, err := e.s.Submit(ctx, e.alice, "user", SubmitRequest{TemplateID: e.tpl, Flag: "CTF{base}"}); err != nil {
 		t.Fatalf("registered flag on a static template: %v", err)
 	}
 }

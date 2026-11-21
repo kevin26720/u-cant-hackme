@@ -113,15 +113,21 @@ func (h *Handler) template(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	octet-stream
 //	@Param		id		path		string	true	"ID de la plantilla"
 //	@Param		index	path		int		true	"Índice del archivo en el manifiesto"
+//	@Description	Solo si el reto está desbloqueado para el usuario (Fase 8H); si no, 403.
 //	@Success	200		{file}		binary
+//	@Failure	403		{object}	httpx.ErrorBody
 //	@Failure	404		{object}	httpx.ErrorBody
 //	@Router		/labs/templates/{id}/artifacts/{index} [get]
 func (h *Handler) artifact(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
 	idx, err := strconv.Atoi(chi.URLParam(r, "index"))
 	if err != nil {
 		return httpx.NotFound("Archivo del reto no encontrado")
 	}
-	a, err := h.svc.Artifact(r.Context(), chi.URLParam(r, "id"), idx)
+	a, err := h.svc.Artifact(r.Context(), u.ID, u.Role, chi.URLParam(r, "id"), idx)
 	if err != nil {
 		return err
 	}
@@ -351,8 +357,10 @@ func (h *Handler) hints(w http.ResponseWriter, r *http.Request) error {
 //	@Security		BearerAuth
 //	@Produce		json
 //	@Param			id	path		string	true	"ID de la plantilla"
+//	@Description	En un reto bloqueado para el usuario (Fase 8H) responde 403 sin revelar ni penalizar.
 //	@Success		200	{object}	HintState
 //	@Failure		400	{object}	httpx.ErrorBody
+//	@Failure		403	{object}	httpx.ErrorBody
 //	@Failure		404	{object}	httpx.ErrorBody
 //	@Router			/labs/templates/{id}/hints/next [post]
 func (h *Handler) nextHint(w http.ResponseWriter, r *http.Request) error {
@@ -360,7 +368,7 @@ func (h *Handler) nextHint(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	st, err := h.svc.RevealNextHint(r.Context(), u.ID, chi.URLParam(r, "id"))
+	st, err := h.svc.RevealNextHint(r.Context(), u.ID, u.Role, chi.URLParam(r, "id"))
 	if err != nil {
 		return err
 	}

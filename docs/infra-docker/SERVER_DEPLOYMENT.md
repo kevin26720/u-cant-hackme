@@ -272,6 +272,20 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] `bash challenges/e2e/community.sh`: subida de la comunidad de punta a punta (llama a la IA de
       verdad: una revisión por ejecución). Desde 8G el reto de prueba lleva pistas y guía, usa
       `COPY . /app` y comprueba que ninguna de las dos acaba dentro del contenedor. *(Fases 8D y 8G)*
+- [ ] **Progreso real del árbol (Fase 8H, backend).** Reconstruir el backend (sin cambios de
+      esquema). La estructura del árbol va dentro del binario (`backend/internal/labs/skilltree.json`,
+      generado desde el árbol del frontend con `scripts/infra-tests/export-skilltree.sh`; jest falla si
+      difieren). **Aviso a los jugadores:** los retos fáciles del árbol dejan de estar abiertos por ser
+      fáciles; un jugador nuevo solo tiene abiertas las 3 raíces (`basic-web`, cadena de custodia,
+      fundamentos de cifrado) y abre el resto resolviendo **algún** prerrequisito o con cofres. Los
+      jugadores actuales pierden los retos fáciles que no hayan resuelto ni abierto con cofre (en este
+      entorno, `jugador1` pasa de 17 a 3 nodos del árbol abiertos); lo ya resuelto sigue abierto. Un
+      reto bloqueado da 403 al arrancarlo, al descargar sus ficheros, al revelar una pista y al enviar
+      su flag. Si un admin deshabilita o elimina todos los prerrequisitos de un nodo, el nodo queda
+      abierto como raíz. Comprobación: `bash challenges/e2e/tree.sh` (crea y borra un jugador
+      desechable; necesita `challenges/tree/out/`). Para dar un reto a mano sin gastar cofres:
+      `INSERT INTO user_lab_unlocks (user_id, template_id, source) VALUES (…, …, 'starter')`.
+      Rollback: imagen `…-backend:pre-8h` (vuelve a abrir todos los fáciles). *(Fase 8H)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`, o el botón compartido/dedicado de la pestaña **retos** del
       panel de admin desde la Fase 8E; la antigua página `/templates` ya no existe); todos los que

@@ -81,6 +81,11 @@ check "usuario 2 envía la flag estática pública -> 400" test "$(submit "$H2" 
 # rol se lee de la base de datos en cada petición; un admin vería la guía siempre).
 echo "== pistas y guía (Fase 8G)"
 $PG -c "update users set role='user' where email='$M2'" >/dev/null
+# Fase 8H: $LAB no es raíz del árbol, así que para un jugador nuevo está bloqueado (403 al revelar una
+# pista o enviar la flag). Se le desbloquea a mano (fuente 'starter': no gasta cofres); se borra con el
+# usuario (ON DELETE CASCADE).
+$PG -c "insert into user_lab_unlocks (user_id, template_id, source) select id, '$TID', 'starter' from users where email='$M2'
+        on conflict do nothing" >/dev/null
 P=$($PG -c "select points from flags where template_id='$TID' order by id limit 1")
 N=$($PG -c "select json_array_length(hints::json) from lab_templates where id='$TID'")
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }

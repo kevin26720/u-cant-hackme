@@ -313,12 +313,12 @@ func TestIntegrationLabs(t *testing.T) {
 			if fa == "" || fa == f1 || fo == "" || fo == fa {
 				t.Fatalf("flags must differ per start: first=%t again=%t other=%t", f1 != "", fa != "", fo != "")
 			}
-			_, err = e.fl.Submit(ctx, u2, flags.SubmitRequest{TemplateID: tpl.ID, Flag: fa})
+			_, err = e.fl.Submit(ctx, u2, "user", flags.SubmitRequest{TemplateID: tpl.ID, Flag: fa})
 			var he *httpx.Error
 			if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
 				t.Errorf("another user's flag must be rejected, got %v", err)
 			}
-			if _, err := e.fl.Submit(ctx, u2, flags.SubmitRequest{TemplateID: tpl.ID, Flag: fo}); err != nil {
+			if _, err := e.fl.Submit(ctx, u2, "user", flags.SubmitRequest{TemplateID: tpl.ID, Flag: fo}); err != nil {
 				t.Errorf("own flag must be accepted: %v", err)
 			}
 		})

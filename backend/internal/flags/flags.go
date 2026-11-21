@@ -56,6 +56,8 @@ func Generate(base string) (string, error) {
 type Service struct {
 	db       *sqlx.DB
 	bitacora *bitacora.Service
+	// lockCheck: see SetLockCheck (nil = no unlock check).
+	lockCheck LockCheck
 }
 
 func NewService(d *sqlx.DB, b *bitacora.Service) *Service { return &Service{db: d, bitacora: b} }
@@ -70,7 +72,19 @@ type SubmitResponse struct {
 	Points  int    `json:"points" example:"100"`
 }
 
-func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) (*SubmitResponse, error) {
+// LockCheck reports whether the skill tree's unlock rule keeps a template closed for a user (Phase 8H;
+// labs.Service.Locked). A function, not an import: package labs already imports flags.
+type LockCheck func(ctx context.Context, userID, role, templateID string) (bool, error)
+
+// SetLockCheck makes Submit refuse (403) a flag for a challenge the user may not play yet, so a flag
+// learned elsewhere cannot mark a locked node solved and open its children (the user's decision, 8H).
+// Without it (unit tests) every submission is checked only against the flag.
+func (s *Service) SetLockCheck(c LockCheck) { s.lockCheck = c }
+
+// ErrLocked is the 403 for a flag sent to a locked challenge (same text as labs.ErrLocked).
+const ErrLocked = "Reto bloqueado: resuelve uno de sus requisitos o abre un cofre."
+
+func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitRequest) (*SubmitResponse, error) {
 	// Any attempt, right or wrong, shows the user is still working on their lab.
 	_, _ = s.db.ExecContext(ctx, `UPDATE lab_instances SET last_activity_at = now() WHERE user_id::text = $1 AND status = 'running'`, userID)
 	// The author of a community challenge knows its flag: solving it would be free points (Phase 8D).
@@ -81,6 +95,15 @@ func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) 
 	}
 	if own {
 		return nil, httpx.Forbidden("No puedes puntuar en un reto que has subido tú")
+	}
+	if s.lockCheck != nil {
+		locked, err := s.lockCheck(ctx, userID, role, req.TemplateID)
+		if err != nil {
+			return nil, err
+		}
+		if locked {
+			return nil, httpx.Forbidden(ErrLocked)
+		}
 	}
 	flag, err := s.match(ctx, userID, req.TemplateID, Hash(req.Flag))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -258,6 +281,7 @@ func (h *Handler) Routes(r chi.Router) {
 //	@Param		body	body		SubmitRequest	true	"Flag"
 //	@Success	201		{object}	SubmitResponse
 //	@Failure	400		{object}	httpx.ErrorBody
+//	@Failure	403		{object}	httpx.ErrorBody	"Reto propio, o bloqueado para el usuario (Fase 8H)"
 //	@Router		/flags/submit [post]
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
@@ -268,7 +292,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.Decode(r, &req); err != nil {
 		return err
 	}
-	res, err := h.svc.Submit(r.Context(), u.ID, req)
+	res, err := h.svc.Submit(r.Context(), u.ID, u.Role, req)
 	if err != nil {
 		return err
 	}

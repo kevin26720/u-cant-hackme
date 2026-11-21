@@ -367,6 +367,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
 | F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | **Fixed in Phase 8D** (owner's decision): the entry carries `nickname` (`users.nickname`, "anónimo" without one) and no email field; checked by `community.sh` (no `@` and no `email` key in `GET /ranking?limit=500`). The frontend did not use the field. |
 | F6 | found during 8D (grep of the public handlers for `email`) | The public `GET /community/posts` and `GET /community/posts/{id}` (the posts feed, no authentication) return each post's and comment's author as `{id, email}`. Pre-existing, not introduced by Phase 8. | Medium (same as F5) | **Fixed in Phase 8E** (owner's decision): `models.AuthorRef` carries `nickname` ("anónimo" without one) instead of `email` for posts and comments; checked by a unit test (no `email` key nor address in the list and the detail) and on the live stack (a temporary post and comment, then removed). The frontend did not display the field. |
+| F7 | found during 8H (`tree.sh`: a new player had 401 crates) | Every new user starts with `users.box_credits = 400` (schema default), i.e. about 400 crates: opening crates unlocks almost any challenge, so a player can skip the skill tree's order that 8H enforces. Pre-existing, not introduced by Phase 8. | Medium (game rules: the tree can be bypassed) | Not fixed yet. Owner's decision: new users must start with 0 credits and nothing unlocked; to be done in a separate plan (together with the community upload limits). |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -955,3 +956,71 @@ and reads JSON hints as comma text). **But the pre-8G backend serialises `hints`
 public `GET /labs/templates`, and both are now filled**: rolling the backend back publishes every
 writeup unless `solution_md` is cleared first (`UPDATE lab_templates SET solution_md = NULL`; the files
 in MinIO keep the content). The pre-8G lab images are still in the build cache.
+
+### 8.9 8H (backend) — real skill tree progress: solving unlocks the next nodes, crates stay a shortcut
+
+**What changed.**
+
+- **One source for the tree's structure:** `backend/internal/labs/skilltree.json`, embedded with
+  `go:embed`: per branch, each node's lab key (`docker_image` of a container lab, MinIO folder of a
+  download) and the keys of its prerequisites. It is generated from the frontend's tree
+  (`getAllNodes()` in `data.ts`) by `scripts/infra-tests/export-skilltree.sh`; the jest test
+  `__tests__/lib/skilltree-sync.test.ts` fails while the two differ (`frontend-test.sh` now mounts
+  `backend/internal/labs` read-only for it). The backend refuses to start with a broken file (unique
+  keys, prerequisites in the same branch, one root per branch, no cycles).
+- **Unlock rule** (`labs.TemplatesWithUnlocks`, first match wins): admin → **root** (branch root, or a
+  tree node none of whose prerequisites is an active template: user's decision, so disabling or deleting
+  a node never cuts its branch) → **tree** (the user solved *any* prerequisite; a solved prerequisite
+  counts even after it was disabled or deleted) → **box** (crate; a `user_lab_unlocks` row with source
+  `starter` is a manual grant and reads `starter`) → **community** → **starter** (easy and *not* on the
+  tree) → **solved** (solved before and not open otherwise: outside the plan's list, decided while
+  implementing, because the plan's regression note keeps solved labs playable) → locked. Tree nodes are
+  no longer open for being easy. The old fallback "no easy template → the first two are starters" is
+  gone (it could have opened two arbitrary tree nodes).
+- **Response:** `GET /labs/templates/unlocks` adds `solved`, `solved_at` and `points_awarded` (what
+  solving gave, after the hint penalty; outside the plan, for the branch cards' real points in the
+  frontend step). `solved` uses the same definition as `GET …/hints` (any correct submission on the
+  template's flag), also for admins.
+- **Where the rule is enforced** (403 "Reto bloqueado: resuelve uno de sus requisitos o abre un
+  cofre."): `StartLab` (as before, now with the tree; a disabled template still starts only for an
+  admin), the artifact download of download challenges (new), `POST …/hints/next` (new, user's
+  decision: no hint text and no penalty before the player may play it; `GET …/hints` stays: counts
+  and already revealed hints only) and `POST /flags/submit` (new, user's decision: a flag learned
+  elsewhere cannot mark a locked node solved and open its children; injected as `flags.LockCheck` from
+  `main.go`, `labs` already imports `flags`). An unknown, disabled or deleted template is never
+  "locked": a disabled one still takes the flag of whoever was solving it (8C).
+- Crates (`CrateStatus.lockedLabs`, `OpenCrate`) draw from the same rule, so a crate can open any
+  locked tree node.
+
+- **Test adaptation:** `flags.sh` turns its second user back into a player on `idor-user-vault`, which
+  is no longer open to a new player; the script now grants it with a `user_lab_unlocks` row of source
+  `starter` (spends no crate, removed with the user). No suite was switched to an admin.
+- **Behaviour change for existing players** (expected, the plan's warning): before 8H every easy
+  challenge was a starter (17 of them). After 8H a player with no solves and no crates has 3 tree
+  nodes open (the three roots). `jugador1` has no solves and no crate unlocks (checked in Postgres
+  before rebuilding), so it now sees exactly what `tree.sh`'s new player sees: it lost 14 easy
+  challenges (`security-headers-audit`, `endpoint-enumeration`, `idor-user-vault`, `sql-injection`,
+  `sqli-lab`, `hackers-haven-sqli`, `caesars-cipher`, `crypto-starter`, `digital-footprint`,
+  `forensic-file-analysis`, `test-dup-a`, `test-dup-b`, `tree-hash-de-verificacion`,
+  `tree-xor-bit-a-bit`) until it solves a root or opens a crate.
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UT8H-01 | `go test` (new: embedded tree parses, 52 nodes 20/17/15, 3 roots, every key is `labs/<key>/Dockerfile` or a `challenges/tree` download; broken trees refused (cycle, unknown or cross-branch prerequisite, two roots, duplicate, empty key, no branches, bad JSON); rule on throw-away templates: new player → root / locked easy tree node / starter off the tree / community, prerequisite solved → tree, grandchild locked, crate → box, manual grant → starter, solved without prerequisite → solved, admin with own progress, crate status counts locked tree nodes; deleted solved prerequisite still counts, node with every prerequisite gone → root; download nodes keyed by their folder; locked node: start 403 (root passes to 412 without VPN, admin passes, disabled 403), hint reveal 403 with nothing recorded, GET hints 200, flag 403 then accepted once the root is solved, disabled template not "locked"; artifact of a locked download 403) | 146 + new, 0 failed | 153/153, 0 skipped | PASS | `phase8/ut-go-test-8h.txt` |
+| JEST8H-01 | jest (new `skilltree-sync.test.ts`: `skilltree.json` equals `data.ts`, prerequisites in the same branch, one root per branch = the `isRoot` node) | 186 + 3 | 189/189 (15 suites) | PASS | `phase8/jest-8h.txt` |
+| E2E8H-01 | `tree.sh` (new): throw-away player; the 52 tree keys are active templates; open tree nodes = the 3 roots; an easy non-root locked; community open; nothing solved; locked container node start 403, root start 412 (VPN); locked download artifact 403, root's 200; hint reveal 403 and none recorded; GET hints 200; flag 403; root flag 201 → root `solved` with `solved_at`, child `tree`, grandchildren locked, child artifact 200, hint 200; a bronze crate opens one locked lab (`box`), one locked less, `lockedLabs` matches | all | 28/28 | PASS | `phase8/e2e-tree-8h.txt` |
+| E2E8H-02 | `flags.sh` (adapted, see above), `templates.sh`, `shared.sh`, `community.sh` (real AI review; `unlock_source` community; author 403 still before the lock check), `labs.sh` | 29, 42, 23, 39, 32 | 29/29, 42/42, 23/23, 39/39, 32/32 | PASS | `phase8/e2e-{flags,templates,shared,community,labs}-8h.txt` |
+| SVC8H-01 | `node-test.sh`, `svc-checks.sh`, `check-flag-labels.sh`, `check-orphans`; leftover e2e users / templates, shared / strict / disabled / deleted templates | 20 / 20 / 28 / 0 / none | 20 / 20 / 28 / 0 / none | PASS | — |
+| IT8H-01 | IT (`Submit` signature changed; labs started as admin) | 30 | 30 PASS, 0 failed, 0 skipped | PASS | `phase8/it-test-8h.txt` |
+
+Found on the way: the first `tree.sh` run failed 9 checks: download challenges were looked up by their
+`docker_image`, because the public views no longer carry the storage prefix their key is derived from
+(`attachFlags` blanks it); the rule now uses the view's `Key`, and `TestDownloadNodesAreKeyedByTheirFolder`
+fails on the old code. Swagger regenerated (`TemplateUnlock` fields and enum, three new 403s).
+
+F7 (new users start with 400 crate credits, so crates can skip the tree) was found here; see section 6.
+
+Not probed: the frontend (next sub-phase); triage (only the unlock check before `StartLab`'s existing
+steps changed, admins skip it, and `labs.sh` started all 32 labs); load tests.
+Rollback: images `zzzizzztemazziberzeguridad-backend:pre-8h` and `zzzizzztemazziberzeguridad-frontend:pre-8h`;
+no schema change. Rolling back reopens every easy challenge and drops the new 403s.

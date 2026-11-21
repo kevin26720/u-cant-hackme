@@ -85,6 +85,10 @@ type Service struct {
 	// files brings a lab's files from the object store into LABS_PATH before its image is built
 	// (labstore.Store). nil = the files are already on disk (tests, integration tests).
 	files labFiles
+
+	// tree is the skill tree the unlock rule follows (Phase 8H): the embedded skilltree.json; tests
+	// swap in a small one keyed by their own templates.
+	tree *skillTree
 }
 
 // labFiles is the part of labstore.Store that StartLab and DeleteTemplate use.
@@ -101,7 +105,7 @@ func (s *Service) SetLabFiles(f labFiles) { s.files = f }
 
 func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio, cfg *config.Config) *Service {
 	s := &Service{
-		db: d, minio: m, cfg: cfg,
+		db: d, minio: m, cfg: cfg, tree: defaultSkillTree,
 		emptyShared:  map[string]*emptyShared{},
 		vpnDownSince: map[string]time.Time{},
 		lastBytes:    map[string]int64{},
@@ -485,67 +489,205 @@ func (s *Service) Template(ctx context.Context, id string) (*models.LabTemplateV
 	return &v[0], nil
 }
 
-// TemplateUnlock is a template plus the caller's unlock state.
+// TemplateUnlock is a template plus the caller's unlock state and progress (Phase 8H).
 type TemplateUnlock struct {
 	models.LabTemplateView
-	Unlocked     bool   `json:"unlocked"`
-	UnlockSource string `json:"unlock_source" enums:"admin,starter,community,box,locked"`
+	Unlocked bool `json:"unlocked"`
+	// UnlockSource says why it is open (see TemplatesWithUnlocks): admin, root (a branch root, or a tree
+	// node whose prerequisites are all disabled or deleted), tree (a prerequisite solved), box (opened
+	// with a crate), community, starter (an easy challenge that is not on the tree, or a manual grant),
+	// solved (solved before and not open otherwise), or locked.
+	UnlockSource string `json:"unlock_source" enums:"admin,root,tree,box,community,starter,solved,locked"`
+	// Solved: the caller has a correct submission on it (same definition as GET …/hints `solved`).
+	Solved bool `json:"solved"`
+	// SolvedAt: when it was solved (first correct submission); null if not solved.
+	SolvedAt *time.Time `json:"solved_at"`
+	// PointsAwarded: what solving it gave (after the hint penalty); null if not solved.
+	PointsAwarded *int `json:"points_awarded"`
 }
 
-func starterIDs(tpls []models.LabTemplateView) map[string]bool {
-	ids := map[string]bool{}
+// Unlock sources (TemplateUnlock.UnlockSource).
+const (
+	UnlockAdmin     = "admin"
+	UnlockRoot      = "root"
+	UnlockTree      = "tree"
+	UnlockBox       = "box"
+	UnlockCommunity = "community"
+	UnlockStarter   = "starter"
+	UnlockSolved    = "solved"
+	UnlockLocked    = "locked"
+)
+
+// ErrLocked is the 403 a player gets on a challenge the unlock rule keeps closed.
+const ErrLocked = "Reto bloqueado: resuelve uno de sus requisitos o abre un cofre."
+
+// solvedTemplate is one template the user solved.
+type solvedTemplate struct {
+	TemplateID string    `db:"template_id"`
+	At         time.Time `db:"at"`
+	Points     int       `db:"points"`
+}
+
+// solvedBy returns the templates userID solved (any correct submission on any of its flags, the same
+// definition HintState uses), by template id, and the lab keys of those templates, deleted and
+// disabled ones included: solving a prerequisite counts even if an admin later switched it off.
+func (s *Service) solvedBy(ctx context.Context, userID string) (map[string]solvedTemplate, map[string]bool, error) {
+	var rows []solvedTemplate
+	if err := s.db.SelectContext(ctx, &rows, `SELECT f.template_id::text AS template_id, MIN(uf.submitted_at) AS at,
+		SUM(COALESCE(uf.points_awarded, f.points))::int AS points
+		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1 GROUP BY f.template_id`, userID); err != nil {
+		return nil, nil, err
+	}
+	byID := make(map[string]solvedTemplate, len(rows))
+	ids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		byID[r.TemplateID] = r
+		ids = append(ids, r.TemplateID)
+	}
+	keys := map[string]bool{}
+	if len(ids) == 0 {
+		return byID, keys, nil
+	}
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE id::text = ANY($1)`, ids); err != nil {
+		return nil, nil, err
+	}
 	for _, t := range tpls {
-		if t.Difficulty == "easy" {
-			ids[t.ID] = true
-		}
+		keys[labKey(t)] = true
 	}
-	if len(ids) > 0 {
-		return ids
-	}
-	for i, t := range tpls {
-		if i >= 2 {
-			break
-		}
-		ids[t.ID] = true
-	}
-	return ids
+	return byID, keys, nil
 }
 
+// TemplatesWithUnlocks lists the active templates with the caller's unlock state. The rule (Phase 8H),
+// first match wins:
+//  1. admin: everything;
+//  2. root: the root of a tree branch, or a tree node none of whose prerequisites is an active
+//     template (an admin disabled or deleted them all: the branch must not be cut);
+//  3. tree: the user solved any of its prerequisites;
+//  4. box: opened with a crate (user_lab_unlocks; a row with source 'starter' is a manual grant and
+//     reads "starter");
+//  5. community: an uploaded challenge, open to everyone (Phase 8D);
+//  6. starter: an easy challenge that is not on the tree;
+//  7. solved: solved before (e.g. while every easy challenge was a starter) and not open otherwise;
+//  8. locked.
+//
+// Tree nodes are no longer open just for being easy: they follow the tree.
 func (s *Service) TemplatesWithUnlocks(ctx context.Context, userID, role string) ([]TemplateUnlock, error) {
 	tpls, err := s.Templates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]TemplateUnlock, len(tpls))
-	if role == models.RoleAdmin {
-		for i, t := range tpls {
-			out[i] = TemplateUnlock{LabTemplateView: t, Unlocked: true, UnlockSource: "admin"}
-		}
-		return out, nil
-	}
-	starters := starterIDs(tpls)
-	var unlocked []string
-	if err := s.db.SelectContext(ctx, &unlocked, `SELECT template_id::text FROM user_lab_unlocks WHERE user_id::text = $1`, userID); err != nil {
+	solved, solvedKeys, err := s.solvedBy(ctx, userID)
+	if err != nil {
 		return nil, err
 	}
-	box := map[string]bool{}
-	for _, id := range unlocked {
-		box[id] = true
+	var grants []struct {
+		TemplateID string `db:"template_id"`
+		Source     string `db:"source"`
 	}
-	for i, t := range tpls {
-		// Same order as the plan's unlock rule (8H): box, community, starter.
-		src := "locked"
-		switch {
-		case box[t.ID]:
-			src = "box"
-		case IsCommunity(t.LabTemplate):
-			src = "community" // Phase 8D: any user can start a community challenge
-		case starters[t.ID]:
-			src = "starter"
+	if err := s.db.SelectContext(ctx, &grants, `SELECT template_id::text AS template_id, source::text AS source
+		FROM user_lab_unlocks WHERE user_id::text = $1`, userID); err != nil {
+		return nil, err
+	}
+	granted := map[string]string{}
+	for _, g := range grants {
+		granted[g.TemplateID] = UnlockBox
+		if g.Source == "starter" {
+			granted[g.TemplateID] = UnlockStarter
 		}
-		out[i] = TemplateUnlock{LabTemplateView: t, Unlocked: src != "locked", UnlockSource: src}
+	}
+	// t.Key, not labKey(t.LabTemplate): attachFlags already blanked the views' storage prefix, without
+	// which a download challenge's key would fall back to its docker_image.
+	live := map[string]bool{}
+	for _, t := range tpls {
+		live[t.Key] = true
+	}
+	tree := s.tree
+	if tree == nil {
+		tree = defaultSkillTree
+	}
+	out := make([]TemplateUnlock, len(tpls))
+	for i, t := range tpls {
+		key := t.Key
+		onTree := tree.has(key)
+		src := UnlockLocked
+		switch {
+		case role == models.RoleAdmin:
+			src = UnlockAdmin
+		case onTree && noneLive(tree.requires[key], live):
+			src = UnlockRoot
+		case onTree && anyOf(tree.requires[key], solvedKeys):
+			src = UnlockTree
+		case granted[t.ID] != "":
+			src = granted[t.ID]
+		case IsCommunity(t.LabTemplate):
+			src = UnlockCommunity
+		case !onTree && t.Difficulty == "easy":
+			src = UnlockStarter
+		}
+		u := TemplateUnlock{LabTemplateView: t, UnlockSource: src}
+		if st, ok := solved[t.ID]; ok {
+			at, pts := st.At, st.Points
+			u.Solved, u.SolvedAt, u.PointsAwarded = true, &at, &pts
+			if src == UnlockLocked {
+				u.UnlockSource = UnlockSolved
+			}
+		}
+		u.Unlocked = u.UnlockSource != UnlockLocked
+		out[i] = u
 	}
 	return out, nil
+}
+
+// noneLive reports whether none of keys is an active template (true for a root: no prerequisites).
+func noneLive(keys []string, live map[string]bool) bool {
+	for _, k := range keys {
+		if live[k] {
+			return false
+		}
+	}
+	return true
+}
+
+// anyOf reports whether any of keys is in set.
+func anyOf(keys []string, set map[string]bool) bool {
+	for _, k := range keys {
+		if set[k] {
+			return true
+		}
+	}
+	return false
+}
+
+// Locked reports whether the unlock rule keeps templateID closed for this user. Only an active template
+// can be locked: an unknown, disabled or deleted one is left to the caller's own checks (a disabled
+// challenge still accepts the flag of whoever was solving it, Phase 8C).
+func (s *Service) Locked(ctx context.Context, userID, role, templateID string) (bool, error) {
+	if role == models.RoleAdmin {
+		return false, nil
+	}
+	list, err := s.TemplatesWithUnlocks(ctx, userID, role)
+	if err != nil {
+		return false, err
+	}
+	for _, t := range list {
+		if t.ID == templateID {
+			return !t.Unlocked, nil
+		}
+	}
+	return false, nil
+}
+
+// checkUnlocked returns the 403 ErrLocked when the unlock rule keeps templateID closed for this user.
+func (s *Service) checkUnlocked(ctx context.Context, userID, role, templateID string) error {
+	locked, err := s.Locked(ctx, userID, role, templateID)
+	if err != nil {
+		return err
+	}
+	if locked {
+		return httpx.Forbidden(ErrLocked)
+	}
+	return nil
 }
 
 type CrateStatus struct {
@@ -720,7 +862,9 @@ type Artifact struct {
 	Data []byte
 }
 
-func (s *Service) Artifact(ctx context.Context, templateID string, index int) (*Artifact, error) {
+// Artifact returns file index of a download challenge, only to a user the unlock rule lets play it
+// (Phase 8H: 403 otherwise).
+func (s *Service) Artifact(ctx context.Context, userID, role, templateID string, index int) (*Artifact, error) {
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1 AND is_active = true AND deleted_at IS NULL`, templateID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -728,6 +872,9 @@ func (s *Service) Artifact(ctx context.Context, templateID string, index int) (*
 	}
 	if err != nil || t.DeliveryMode != "download" || t.ArtifactPrefix == nil || *t.ArtifactPrefix == "" {
 		return nil, httpx.NotFound("Archivos del reto no encontrados")
+	}
+	if err := s.checkUnlocked(ctx, userID, role, templateID); err != nil {
+		return nil, err
 	}
 	var manifest []models.ArtifactItem
 	if len(t.ArtifactManifest.Raw) > 0 {

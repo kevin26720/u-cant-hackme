@@ -60,20 +60,13 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 	if tpl.DeliveryMode == "download" {
 		return nil, httpx.BadRequest("Este reto se entrega mediante archivos; descárgalos desde su página")
 	}
-	if role != models.RoleAdmin {
-		list, err := s.TemplatesWithUnlocks(ctx, userID, role)
-		if err != nil {
-			return nil, err
-		}
-		unlocked := false
-		for _, t := range list {
-			if t.ID == templateID {
-				unlocked = t.Unlocked
-			}
-		}
-		if !unlocked {
-			return nil, httpx.Forbidden("Laboratorio bloqueado. Abre cajas para desbloquear operaciones.")
-		}
+	// A disabled template starts only for an admin (as before Phase 8H).
+	if !tpl.IsActive && role != models.RoleAdmin {
+		return nil, httpx.Forbidden(ErrLocked)
+	}
+	// Phase 8H: the skill tree's unlock rule (TemplatesWithUnlocks); admins skip it.
+	if err := s.checkUnlocked(ctx, userID, role, tpl.ID); err != nil {
+		return nil, err
 	}
 	// Container labs are only reachable through the user's own VPN tunnel,
 	// so there's no point building one for a user who isn't connected.

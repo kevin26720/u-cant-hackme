@@ -1,5 +1,5 @@
 [
-  "The home page links to the server's request log.",
-  "Each request in the log is followed by the client's User-Agent header.",
-  "One client did not send a browser name as its User-Agent."
+  "La página principal enlaza al registro de peticiones del servidor.",
+  "Cada petición del registro va seguida de la cabecera User-Agent del cliente.",
+  "Un cliente no envió el nombre de un navegador como User-Agent."
 ]

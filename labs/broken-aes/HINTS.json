@@ -1,5 +1,5 @@
 [
-  "Encrypt 32 identical bytes (e.g. 41 repeated 32 times). Do two blocks of the answer look the same? That is ECB mode.",
-  "The service encrypts your data followed by its secret token. By choosing how long your data is, you choose where the token's bytes fall inside a 16-byte block.",
-  "Byte-at-a-time: send 15 known bytes so that one unknown byte of the token ends the block, then try all 256 values of that byte with the same 15-byte prefix until one block matches. Repeat for every byte."
+  "Cifra 32 bytes iguales (por ejemplo, 41 repetido 32 veces). ¿Hay dos bloques iguales en la respuesta? Eso es el modo ECB.",
+  "El servicio cifra tus datos seguidos de su token secreto. Eligiendo la longitud de tus datos eliges dónde caen los bytes del token dentro de un bloque de 16 bytes.",
+  "Byte a byte: envía 15 bytes conocidos para que un byte desconocido del token cierre el bloque; después prueba los 256 valores de ese byte con el mismo prefijo de 15 bytes hasta que un bloque coincida. Repite con cada byte."
 ]

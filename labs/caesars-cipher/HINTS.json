@@ -1,5 +1,5 @@
 [
-  "The service encrypts any message you give it with the same key it used for the flag.",
-  "Encrypt the letter 'a' and see which letter comes out: that is the shift.",
-  "There are only 25 possible shifts: you can also try them all on the encrypted flag."
+  "El servicio cifra cualquier mensaje que le des con la misma clave que usó para la flag.",
+  "Cifra la letra 'a' y mira qué letra sale: ese es el desplazamiento.",
+  "Solo hay 25 desplazamientos posibles: también puedes probarlos todos sobre la flag cifrada."
 ]

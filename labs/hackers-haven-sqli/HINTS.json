@@ -1,5 +1,5 @@
 [
-  "The forum's login checks your username and password with a single SQL query.",
-  "What happens to that query if your username contains a single quote?",
-  "Log in as admin without knowing the password (the rest of the query can be commented out with --), then open /admin."
+  "El login del foro comprueba tu usuario y tu contraseña con una única consulta SQL.",
+  "¿Qué le pasa a esa consulta si tu nombre de usuario contiene una comilla simple?",
+  "Entra como admin sin conocer la contraseña (el resto de la consulta se puede comentar con --) y después abre /admin."
 ]

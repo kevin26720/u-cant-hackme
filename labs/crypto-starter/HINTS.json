@@ -1,5 +1,5 @@
 [
-  "Encrypt a few letters of your own with the form and compare them with what you typed.",
-  "Every letter moves the same number of places in the alphabet; digits and symbols do not change.",
-  "Shift every letter of the encrypted message back by the same amount (13 places is a well-known choice: ROT13)."
+  "Cifra unas cuantas letras tuyas con el formulario y compáralas con lo que escribiste.",
+  "Todas las letras se mueven el mismo número de posiciones en el alfabeto; los dígitos y los símbolos no cambian.",
+  "Mueve hacia atrás cada letra del mensaje cifrado la misma cantidad (13 posiciones es una elección muy conocida: ROT13)."
 ]

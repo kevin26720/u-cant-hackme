@@ -1,5 +1,5 @@
 [
-  "Download document.pdf. The visible text is not the interesting part.",
-  "PDF files carry metadata (author, title, subject...). Tools: exiftool, pdfinfo, or open the file in a text editor and look for the /Info dictionary.",
-  "One metadata value is written as a hex string between < and >. Decode it."
+  "Descarga document.pdf. El texto visible no es lo interesante.",
+  "Los PDF llevan metadatos (autor, título, asunto...). Herramientas: exiftool, pdfinfo, o abrir el fichero con un editor de texto y buscar el diccionario /Info.",
+  "Uno de los metadatos está escrito como cadena hexadecimal entre < y >. Descodifícala."
 ]

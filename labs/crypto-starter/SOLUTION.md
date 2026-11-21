@@ -1,32 +1,32 @@
-# Writeup: Crypto Starter: Broken Caesar Cipher
+# Solución: Crypto Starter: Broken Caesar Cipher
 
-## Attack vector
+## Vector de ataque
 
-The home page shows the secret message encrypted with a Caesar cipher whose shift is "secret".
-The service also encrypts any text you send (`POST /encrypt`), which reveals the shift at once.
-The shift is 13 (ROT13), so encrypting the ciphertext again decrypts it.
+La página principal muestra el mensaje secreto cifrado con César y un desplazamiento "secreto". El
+servicio también cifra cualquier texto que le envíes (`POST /encrypt`), lo que delata el desplazamiento
+al momento. Es 13 (ROT13), así que cifrar otra vez el texto cifrado lo descifra.
 
-## Tools
+## Herramientas
 
-- `curl`, `tr` (or CyberChef's ROT13)
+- `curl`, `tr` (o el ROT13 de CyberChef)
 
-## Steps
+## Pasos
 
-### 1. Find the shift with a chosen plaintext
+### 1. Sacar el desplazamiento con un texto elegido
 
 ```bash
-curl -s -d "message=abc" http://TARGET/encrypt | grep -o 'Encrypted: <code>[^<]*'
-# Encrypted: <code>nop    -> a->n: shift 13
+curl -s -d "message=abc" http://OBJETIVO/encrypt | grep -o 'Encrypted: <code>[^<]*'
+# Encrypted: <code>nop    -> a->n: desplazamiento 13
 ```
 
-### 2. Decrypt the message
+### 2. Descifrar el mensaje
 
 ```bash
-curl -s http://TARGET/ | grep -o 'Encrypted message: <code>[^<]*' | sed 's/.*<code>//' \
+curl -s http://OBJETIVO/ | grep -o 'Encrypted message: <code>[^<]*' | sed 's/.*<code>//' \
   | tr 'A-Za-z' 'N-ZA-Mn-za-m'
 ```
 
-## Flag
+## La flag
 
-The decrypted message is the flag, generated for each lab instance:
-`CTF{CAESAR_IS_BROKEN_<16 hex chars>}`.
+El mensaje descifrado es la flag, generada para cada instancia del reto:
+`CTF{CAESAR_IS_BROKEN_<16 caracteres hexadecimales>}`.

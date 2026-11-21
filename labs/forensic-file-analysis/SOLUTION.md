@@ -1,26 +1,27 @@
-# Writeup: Forensic File Analysis: Hidden Message
+# Solución: Forensic File Analysis: Hidden Message
 
-## Attack vector
+## Vector de ataque
 
-`/log.txt` is a 400-line system log. All lines but one repeat a small set of normal messages; the
-odd one (from `backupd`) is ROT13-encoded and contains the flag (`CTF{` becomes `PGS{`).
+`/log.txt` es un log del sistema de 400 líneas. Todas menos una repiten un pequeño conjunto de mensajes
+normales; la distinta (de `backupd`) está codificada en ROT13 y contiene la flag (`CTF{` se convierte en
+`PGS{`).
 
-## Tools
+## Herramientas
 
-- `curl`, `grep`, `tr` (or CyberChef)
+- `curl`, `grep`, `tr` (o CyberChef)
 
-## Steps
+## Pasos
 
 ```bash
-curl -s http://TARGET/log.txt -o log.txt
-# The intro lines already hint at ROT13 ("Or does it?"). Find the line that is not like the others:
+curl -s http://OBJETIVO/log.txt -o log.txt
+# Las líneas del principio ya apuntan a ROT13 ("Or does it?"). Busca la línea que no es como las demás:
 cut -d: -f4- log.txt | sort | uniq -c | sort -n | head
 grep backupd log.txt
-# Decode it
+# Descodifícala
 grep backupd log.txt | cut -d: -f4- | tr 'A-Za-z' 'N-ZA-Mn-za-m'
 # note to self: the key is CTF{...}
 ```
 
-## Flag
+## La flag
 
-Generated for each lab instance: `CTF{HIDDEN_MESSAGE_FOUND_<16 hex chars>}`.
+Se genera para cada instancia del reto: `CTF{HIDDEN_MESSAGE_FOUND_<16 caracteres hexadecimales>}`.

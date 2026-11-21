@@ -27,7 +27,7 @@ export function RankingScreen() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="ranking" isAdmin={isAdmin} onNavigate={navigate} />
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
+        <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           <h1
             className="text-[clamp(26px,3.33vw,64px)] leading-tight"
             style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}

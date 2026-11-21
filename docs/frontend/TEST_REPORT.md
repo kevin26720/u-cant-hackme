@@ -37,3 +37,34 @@ the first answer).
 
 Rollback: image `zzzizzztemazziberzeguridad-frontend:pre-9b`. The backend (9A) keeps working with the
 old frontend: the new endpoints are simply not called.
+
+## 2. Phase 9C — scale of the screens outside "retos" (2026-11-21)
+
+What changed: `CHANGELOG.md`, Phase 9C. The browser check reproduces the 50 % browser zoom the owner
+approved as a viewport twice as large drawn at device scale factor 0.5, which is what the browser does.
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UI9C-01 | Before the change: `scripts/infra-tests/ui-9c.sh` (new, read-only; signed in as `jugador2`, signed out for login and register) at 1920×1080, 1366×768 and the owner's reference (50 % zoom at 1920 and at 1366). Measures the title size, horizontal overflow, and header and sidebar size | baseline | page title 64 px at 1920 against 32 px at 50 % zoom (login 80 against 40); no overflow; header 72 px and sidebar 120 px on every screen | — | `evidence/ui-9c-before.txt`, `evidence/ui-9c/` (`before-*`) |
+| UI9C-02 | After the change, at 1920×1080, 1600×900, 1366×768, 2560×1440 and 3840×2160: title size of every scaled screen, no horizontal overflow (page and `<main>`), header and sidebar unchanged on every signed-in screen, no page error | title about 32 px × width / 1920 (login 40 px × width / 1920); 20 checks | Ranking, eventos and recompensas: 23 / 27 / 32 / 43 / 64 px. Comunidad and ajustes: 16 / 21 / 32 / 43 / 64 px. Their title is a fixed size, so it shrinks with the factor; the vw screens' title has a 26 px floor. Login and register: 24 / 32 / 40 / 53 / 80 px. No overflow; header 72 px and sidebar 120 px everywhere; 20/20 | PASS | `evidence/ui-9c-after.txt`, `evidence/ui-9c/` (`after-*`) |
+| UI9C-03 | Screenshots compared by eye with the 50 % reference, through contact sheets (one per size, 8 screens each) and the full-size screenshots where it mattered | 1920 like the reference; smaller below, larger above, same layout | 1920: ranking, eventos, comunidad, recompensas, login and register look like the reference (eventos' smallest labels are slightly smaller, from `vw` sizes without a ceiling). 1366 and 1600: same layout, smaller. 2560 and 3840: same layout, larger. Nothing cut off | PASS | `evidence/ui-9c-sheets/` |
+| JEST9C-01 / BLD9C-01 | jest and `next build` | 230, succeeds | 230/230 (20 suites), succeeds | PASS | `evidence/jest-9c.txt`, `evidence/frontend-build-9c.txt` |
+| UI9C-04 | `ui-9b.sh` again on the 9C image (the scaled /ajustes switch, "mis retos", the crate bar) | 21 | 21/21 | PASS | `evidence/ui-9b-rerun-9c.txt` |
+
+Found on the way: CSS `zoom` and browser zoom treat `vw` differently. Under the browser's zoom a `vw` keeps
+its share of the screen; under `zoom` it is scaled too. At 1920 this makes no difference, because the
+`clamp()` maxima are calibrated for 1920. Below 1920, though, the screens built on `vw` shrink by
+themselves while the fixed-size ones do not. That is why there are two factors (`ui-scale` and
+`ui-scale-fixed`). The owner chose "todo proporcional" after seeing the 1366 screenshots, and asked about
+1440p and 4K, which led to the factor above 1920.
+
+Not probed:
+- Firefox and Safari: the check uses Chromium; Firefox has supported `zoom` since version 126.
+- Widths between the measured ones: the factor changes in steps.
+- A real 4K monitor with operating-system scaling. At 150 % it reports 2560 px and at 200 % 1920 px, so
+  it gets the factor of that width.
+- The mobile layouts: factor 1, unchanged.
+- /mapa, the header and the sidebar on 1440p and 4K: they are not scaled and keep their px size.
+
+Rollback: image `zzzizzztemazziberzeguridad-frontend:pre-9c` (built afterwards from commit 7e56fd6, 9B, in a temporary
+worktree: the image was not tagged before the first 9C rebuild).

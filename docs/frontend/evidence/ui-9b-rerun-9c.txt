@@ -1,0 +1,48 @@
+     login 200
+     mine-button-right-of-upload ok
+     quota 5/5 subidos
+     states deshabilitado,fallido,publicado,publicado,publicado,publicado,rechazado
+     disabled-notice 1
+     delete-buttons 5
+     upload-5of5-reason 1
+     upload-fields-disabled True
+     link-opens-mine 1
+     after-delete-quota 4/5 subidos
+     after-delete-rows 6
+     splash-off 3.0
+     animations-off cursor-blink,st-arrow-nudge
+     motion-off {'lights': 2, 'cursors': 5, 'attr': False}
+     crate-goals bronce listo para abrir | plata a 500 pts | élite a 900 pts
+     ajustes-switch-before false
+     ajustes-switch-after true
+     ajustes-attr True
+     api-me-reduce-motion True
+     splash-on 0.4
+     animations-on none
+     motion-on {'lights': 0, 'cursors': 0, 'attr': True}
+     api-me-reduce-motion-reset False
+     errors 0 []
+ok   login in the browser
+ok   "mis retos" sits to the right of "subir reto"
+ok   mis retos: quota 5/5
+ok   mis retos: every state listed (4 published, 1 disabled, 1 rejected, 1 failed)
+ok   the disabled one says "reto deshabilitado por un admin"
+ok   "borrar" only on the 5 published/disabled
+ok   upload form at 5/5: the reason, fields disabled
+ok   "ver mis retos" from the form opens the list
+ok   delete the disabled one -> 4/5, 6 rows
+ok   the delete reached the database (deleted_at)
+ok   /mapa, setting off: lights on the branches and a blinking cursor
+ok   /mapa, setting off: decorative CSS animations running (cursor-blink,st-arrow-nudge)
+ok   /mapa, setting off: the splash keeps its 2.5 s floor (3.0 s)
+ok   detail panel: points bar towards each crate (bronce listo para abrir | plata a 500 pts | élite a 900 pts)
+ok   /ajustes from the sidebar: switch off, then on
+ok   the switch sets <html data-reduce-motion> and the account (GET /auth/me)
+ok   /mapa, setting on: no lights, no cursor
+ok   /mapa, setting on: no CSS animation running (none)
+ok   /mapa, setting on: no 2.5 s splash floor (0.4 s)
+ok   switched back off
+ok   no page error
+     screenshots: /tmp/tmp.nkVGM8vTMj/ui-9b
+
+21 ok, 0 fallaron

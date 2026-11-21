@@ -1,0 +1,55 @@
+     login 1920 200
+     page 1920 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '1239x960'} errors 0
+     page 1920 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '1238x960'} errors 0
+     login 1366 200
+     page 1366 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 45, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 45, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 45, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 45, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 45, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 68, 'header': '-', 'sidebar': '1239x683'} errors 0
+     page 1366 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 68, 'header': '-', 'sidebar': '1238x683'} errors 0
+     login z50-1920 200
+     page z50-1920 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page z50-1920 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '2160x1920'} errors 0
+     page z50-1920 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '2160x1920'} errors 0
+     login z50-1366 200
+     page z50-1366 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x2732', 'sidebar': '1464x120'} errors 0
+     page z50-1366 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '1536x1366'} errors 0
+     page z50-1366 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '1536x1366'} errors 0
+ok   login in the browser (1920)
+ok   no horizontal overflow (1920)
+ok   no page error (1920)
+ok   header and sidebar the same size on every signed-in screen (1920)
+ok   login in the browser (1366)
+ok   no horizontal overflow (1366)
+ok   no page error (1366)
+ok   header and sidebar the same size on every signed-in screen (1366)
+ok   login in the browser (z50-1920)
+ok   no horizontal overflow (z50-1920)
+ok   no page error (z50-1920)
+ok   header and sidebar the same size on every signed-in screen (z50-1920)
+ok   login in the browser (z50-1366)
+ok   no horizontal overflow (z50-1366)
+ok   no page error (z50-1366)
+ok   header and sidebar the same size on every signed-in screen (z50-1366)
+     screenshots: /d/Universidad/tesis/zzzizzztemazziberzeguridad/docs/frontend/evidence/ui-9c
+
+16 ok, 0 fallaron

@@ -1,5 +1,5 @@
 [
-  "The login page only tells you whether the login worked. That is enough to ask the database yes/no questions.",
-  "The flag is not in the users table. SQLite describes its own schema in sqlite_master, and pragma_table_info('<table>') lists a table's columns.",
-  "Extract one character at a time (substr/unicode comparisons), or let sqlmap do it with --technique=B --dbms=sqlite --tables, then --dump."
+  "La página de login solo dice si el acceso funcionó. Eso basta para hacerle preguntas de sí o no a la base de datos.",
+  "La flag no está en la tabla users. SQLite describe su propio esquema en sqlite_master, y pragma_table_info('<tabla>') lista las columnas de una tabla.",
+  "Extrae carácter a carácter (comparaciones con substr/unicode) o deja que lo haga sqlmap con --technique=B --dbms=sqlite --tables y después --dump."
 ]

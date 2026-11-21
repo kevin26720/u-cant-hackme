@@ -1,5 +1,5 @@
 [
-  "Download /log.txt. Most lines repeat the same few messages: look for the one that does not fit.",
-  "Sort and count the messages (cut, sort, uniq -c) or look for words that are not English.",
-  "The odd line is encoded with a classic letter substitution: try ROT13."
+  "Descarga /log.txt. Casi todas las líneas repiten los mismos pocos mensajes: busca la que no encaja.",
+  "Ordena y cuenta los mensajes (cut, sort, uniq -c) o busca palabras que no son inglés.",
+  "La línea rara está codificada con una sustitución de letras clásica: prueba ROT13."
 ]

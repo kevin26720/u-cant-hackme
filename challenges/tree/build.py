@@ -31,11 +31,441 @@ def challenge(node, slug, name, category, difficulty, points, description, flag,
         with open(os.path.join(d, fname), "wb") as fh:
             fh.write(data)
         manifest.append(fname)
+    solution = SOLUTIONS[slug]  # KeyError si falta: toda guía es obligatoria (ver check al final)
+    # La guía se escribe para poder revisarla, pero NO entra en el manifiesto ni en `files`: seed.py
+    # solo sube los ficheros del manifiesto (los descargables), así que la solución nunca se sirve como
+    # artefacto. seed.py la publica en lab_templates.solution_md, que solo se entrega tras resolver (8G).
+    with open(os.path.join(d, "SOLUTION.md"), "w", encoding="utf-8") as fh:
+        fh.write(solution)
     meta = dict(node=node, slug=slug, name=name, category=category, difficulty=difficulty,
-                points=points, description=description, flag=flag, hints=hints, files=manifest)
+                points=points, description=description, flag=flag, hints=hints, files=manifest,
+                solution=solution)
     with open(os.path.join(d, "challenge.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=2)
     CHALLENGES.append(meta)
+
+
+# Guías de resolución (en español). Dan el método y la FORMA de la flag, nunca su valor concreto: estos
+# retos tienen flag estática (la misma para todos), así que el valor literal no se escribe; el alumno lo
+# calcula. seed.py las publica en solution_md (solo se entregan tras resolver, Fase 8G).
+SOLUTIONS = {
+    "cadena-de-custodia": """# Solución: Cadena de custodia: eslabón roto
+
+## Vector
+El registro encadena cada fila con el hash de la anterior: `hash_entry = SHA-256("id|item|entrega|recibe|hash_prev")`.
+Una entrada fue alterada y su `hash_entry` ya no cuadra con ese cálculo.
+
+## Herramientas
+Una hoja de cálculo o unas líneas de Python (`hashlib`).
+
+## Pasos
+1. Abre `custodia.csv`.
+2. Para cada fila, recalcula `SHA-256("id|item|entrega|recibe|hash_prev")` y compáralo con el `hash_entry` guardado.
+3. La primera fila cuyo hash recalculado no coincide es el eslabón roto.
+
+## La flag
+`CTF{custodia_<ID de la primera entrada alterada, en minúsculas>}`.
+""",
+    "hash-de-verificacion": """# Solución: Hash de verificación: ¿qué copia cambió?
+
+## Vector
+Se entregan tres copias forenses y los hashes SHA-256 originales. Una copia fue modificada, así que su
+hash actual ya no coincide con el registrado.
+
+## Herramientas
+`sha256sum` (o `Get-FileHash` en Windows).
+
+## Pasos
+1. `sha256sum *.img`.
+2. Compara cada hash con los de `hashes_originales.txt`.
+3. El fichero cuyo hash no coincide es la copia alterada.
+
+## La flag
+`CTF{hash_<nombre del archivo alterado, sin extensión>}`.
+""",
+    "imagen-bit-a-bit": """# Solución: Imagen bit a bit: espacio sobrante
+
+## Vector
+La imagen de disco conserva datos fuera de los archivos visibles (espacio no asignado / slack space).
+El texto escondido no está en ningún fichero del sistema, sino en los bytes crudos.
+
+## Herramientas
+`strings`, `xxd` o un editor hexadecimal.
+
+## Pasos
+1. `strings disco.img` (o inspecciona con `xxd`).
+2. Busca una cadena de texto legible entre los bytes de relleno: aparece `FLAG=CTF{...}`.
+
+## La flag
+La cadena `CTF{...}` recuperada del espacio no asignado.
+""",
+    "timestamps-del-sistema": """# Solución: Timestamps: el archivo que miente
+
+## Vector
+En un sistema de ficheros, un archivo no puede modificarse antes de existir. Un timestomping deja la
+fecha de modificación anterior a la de creación.
+
+## Herramientas
+Una hoja de cálculo o lectura directa del CSV.
+
+## Pasos
+1. Abre `mft_resumen.csv`.
+2. Compara, en cada fila, la columna `modificado` con `creado`.
+3. El archivo cuya fecha de modificación es anterior a su creación es el manipulado.
+
+## La flag
+`CTF{timestomp_<nombre del archivo sin extensión>}`.
+""",
+    "analisis-de-memoria-ram": """# Solución: Memoria RAM: proceso oculto
+
+## Vector
+Un proceso fue desenlazado de la lista activa del sistema para esconderse, pero su estructura sigue en
+memoria. El formato del volcado está descrito en `LEEME.txt`: cada proceso es un registro que empieza
+por la marca `PRC1`, con un byte `enlazado` (1 si aparece en la lista activa, 0 si no).
+
+## Herramientas
+Un script corto en Python (`struct`) o `strings`.
+
+## Pasos
+1. Recorre `memoria.raw` buscando todas las marcas `PRC1` y descodifica cada registro según `LEEME.txt`.
+2. Compara el conjunto completo con los que tienen `enlazado=1`: el que falta en la lista activa es el oculto.
+3. Lee su línea de comandos (también `strings memoria.raw` la muestra): contiene la flag.
+
+## La flag
+`CTF{ram_proceso_oculto_<pid del proceso oculto>}`.
+""",
+    "analisis-de-disco": """# Solución: Análisis de disco: partición eliminada
+
+## Vector
+La tabla de particiones marca una entrada como eliminada, pero sus datos siguen en el fragmento
+recuperado de esa partición.
+
+## Herramientas
+`strings` o un editor hexadecimal.
+
+## Pasos
+1. Lee `tabla_particiones.txt` para identificar la partición ELIMINADA.
+2. `strings particion3.bin`: entre los bytes aparece una línea `RECUPERADO: CTF{...}`.
+
+## La flag
+La cadena `CTF{...}` recuperada del fragmento de la partición eliminada.
+""",
+    "registro-de-eventos": """# Solución: Registro de eventos: acceso tras fuerza bruta
+
+## Vector
+Varios fallos de inicio de sesión (evento 4625) desde la misma IP, seguidos de un acceso exitoso
+(4624) y de la creación de una cuenta: un ataque de fuerza bruta con éxito.
+
+## Herramientas
+`grep`, o lectura directa del log.
+
+## Pasos
+1. Filtra los eventos de fallo: `grep 4625 eventos.log`. Todos vienen de la misma IP.
+2. Comprueba que esa misma IP consigue después un 4624 (logon correcto).
+3. Esa es la IP del atacante.
+
+## La flag
+`CTF{eventos_<IP del atacante con los puntos sustituidos por guiones bajos>}`.
+""",
+    "artefactos-registro-windows": """# Solución: Registro de Windows: persistencia
+
+## Vector
+La clave `...\\CurrentVersion\\Run` del registro de Windows lanza programas al iniciar sesión: es un
+mecanismo de persistencia habitual del malware.
+
+## Herramientas
+Lectura del export del registro.
+
+## Pasos
+1. Abre `export.reg`.
+2. Busca la clave `Run`: lanza un ejecutable desde una ruta sospechosa (`C:\\Users\\Public\\...`).
+3. El nombre de ese ejecutable da la flag.
+
+## La flag
+`CTF{registro_<nombre del ejecutable sin extensión>}`.
+""",
+    "deteccion-anti-forense": """# Solución: Anti-forense: el hueco en los logs
+
+## Vector
+El atacante borró entradas del log para ocultar su actividad, dejando un salto de tiempo anómalo entre
+dos líneas consecutivas.
+
+## Herramientas
+Lectura del log y cálculo de diferencias de tiempo.
+
+## Pasos
+1. Abre `auth_resumen.log`.
+2. Calcula la diferencia de tiempo entre cada par de líneas consecutivas.
+3. El mayor salto marca el borrado; la hora de inicio de ese hueco es la respuesta.
+
+## La flag
+`CTF{antiforense_<hora de inicio del hueco en formato hhmmss>}`.
+""",
+    "captura-de-trafico": """# Solución: Captura de tráfico: exfiltración por DNS
+
+## Vector
+Entre consultas DNS normales hay un grupo que exfiltra datos: los nombres de subdominio llevan texto
+hexadecimal y van a un servidor DNS distinto del habitual.
+
+## Herramientas
+Wireshark o `tshark`.
+
+## Pasos
+1. Abre `captura.pcap` y filtra `dns`.
+2. Fíjate en las consultas dirigidas al servidor DNS sospechoso: sus etiquetas tienen un prefijo numérico y datos en hexadecimal.
+3. Ordena por el prefijo numérico, concatena el hexadecimal y conviértelo a texto: ese es el dato exfiltrado.
+
+## La flag
+La cadena `CTF{...}` reconstruida a partir del hexadecimal exfiltrado.
+""",
+    "reconstruccion-linea-de-tiempo": """# Solución: Línea de tiempo del incidente
+
+## Vector
+Los eventos llegaron desordenados desde cuatro fuentes. Ordenados por hora, revelan la secuencia real
+del incidente.
+
+## Herramientas
+Una hoja de cálculo o `sort`.
+
+## Pasos
+1. Abre `eventos_desordenados.csv`.
+2. Ordena las filas por la columna `hora`.
+3. Identifica la fuente del tercer evento en orden cronológico.
+
+## La flag
+`CTF{timeline_<fuente del tercer evento en orden cronológico>}`.
+""",
+    "analisis-de-malware": """# Solución: Análisis de malware: configuración cifrada
+
+## Vector
+Análisis estático de un dropper (pseudocódigo en texto, no ejecuta nada). Su configuración (C2 y mutex)
+está cifrada con un XOR de un byte; la clave se deduce del propio código.
+
+## Herramientas
+Lectura del código y un XOR de un byte (CyberChef o unas líneas de Python).
+
+## Pasos
+1. Lee `muestra.c.txt`. La función `derive_key()` indica que la clave es un carácter del nombre de sección (`.texZ`).
+2. Aplica XOR de ese byte sobre el arreglo `CFG`.
+3. El texto descifrado contiene el C2 y el nombre del mutex; ese nombre de mutex es la flag.
+
+## La flag
+El nombre del mutex que aparece en la configuración descifrada (de la forma `CTF{malware_mutex_...}`).
+""",
+    "informe-pericial": """# Solución: Informe pericial: hallazgos críticos
+
+## Vector
+El informe lista hallazgos con su severidad. La respuesta es cuántos son de severidad CRÍTICA.
+
+## Herramientas
+Lectura del CSV o `grep -c`.
+
+## Pasos
+1. Abre `hallazgos.csv`.
+2. Cuenta las filas con severidad `CRITICO`.
+
+## La flag
+`CTF{informe_<número de hallazgos con severidad CRITICO>}`.
+""",
+    "fundamentos-de-cifrado": """# Solución: Fundamentos: desplazamiento de bytes
+
+## Vector
+Cada byte del mensaje se cifró sumándole una clave fija (0-255). Solo hay 256 claves posibles.
+
+## Herramientas
+Unas líneas de Python o CyberChef.
+
+## Pasos
+1. Lee el valor hexadecimal de `mensaje.hex`.
+2. Prueba las 256 claves: para cada una, resta la clave a cada byte.
+3. La clave correcta produce un texto que empieza por `CTF{`.
+
+## La flag
+El texto descifrado (empieza por `CTF{`).
+""",
+    "xor-bit-a-bit": """# Solución: XOR: clave corta reutilizada
+
+## Vector
+El mensaje se cifró con XOR usando una clave de 3 bytes repetida. Como el texto claro empieza por `CTF`,
+los primeros bytes revelan la clave (texto_claro XOR cifrado = clave).
+
+## Herramientas
+Python o CyberChef.
+
+## Pasos
+1. XOR de los tres primeros bytes del cifrado con `CTF` para recuperar la clave de 3 bytes.
+2. Aplica esa clave repetida (XOR) sobre todo el cifrado.
+
+## La flag
+El texto descifrado.
+""",
+    "cifrado-de-vigenere": """# Solución: Vigenère: longitud de clave
+
+## Vector
+Texto en español cifrado con Vigenère (clave de 5 letras). La longitud de clave se obtiene por el método
+de Kasiski o el índice de coincidencia; luego, análisis de frecuencias por columna.
+
+## Herramientas
+dcode.fr, CyberChef o un script.
+
+## Pasos
+1. Determina la longitud de la clave (5) con Kasiski o el índice de coincidencia.
+2. Separa el texto en 5 columnas y rompe cada una con análisis de frecuencias (español).
+3. El texto claro contiene la frase 'VIGENERE ROTO' y delata la clave.
+
+## La flag
+`CTF{<clave de 5 letras en minúsculas>}`.
+""",
+    "rsa-fundamentos": """# Solución: RSA: módulo pequeño
+
+## Vector
+RSA con un módulo `n` producto de dos primos cercanos a 10^6: se factoriza al instante. Cada número de
+`c` es un carácter ASCII cifrado por separado.
+
+## Herramientas
+Python (o una herramienta como factordb / sympy).
+
+## Pasos
+1. Factoriza `n = p·q` (ambos cercanos a 10^6).
+2. Calcula `d = e^{-1} mod (p-1)(q-1)`.
+3. Descifra cada número de `c` con `m = c^d mod n` y conviértelo a carácter.
+
+## La flag
+El texto ASCII resultante.
+""",
+    "hashing-y-colisiones": """# Solución: Hashing: colisión en un hash truncado
+
+## Vector
+El sistema solo guarda los 5 primeros caracteres hex (20 bits) del SHA-256. Con 20 bits, encontrar una
+colisión por fuerza bruta cuesta del orden de un millón de intentos.
+
+## Herramientas
+Python (`hashlib`).
+
+## Pasos
+1. Lee la firma guardada (`firma_guardada.txt`) y el formato del contrato fraudulento (`LEEME.txt`).
+2. Prueba `N = 0, 1, 2, ...` calculando `sha256("Transferir 9999 USD a la cuenta 6677 ref=<N>")[:5]`.
+3. El primer `N` cuyo hash truncado coincide con la firma guardada es la respuesta.
+
+## La flag
+`CTF{colision_<N>}`.
+""",
+    "modulos-rsa-compartidos": """# Solución: RSA: primo compartido
+
+## Vector
+Dos módulos RSA comparten un factor primo. Su máximo común divisor es, directamente, ese primo
+compartido; con él se factorizan ambos.
+
+## Herramientas
+Python (`math.gcd`).
+
+## Pasos
+1. Lee `n1` y `n2` de `claves.txt`.
+2. Calcula `gcd(n1, n2)`: es el primo compartido.
+
+## La flag
+`CTF{<primo compartido>}`.
+""",
+    "padding-oracle": """# Solución: Padding oracle: respuestas del servidor
+
+## Vector
+Se registra la respuesta del oráculo (relleno válido SÍ/NO) para los 256 valores del último byte. Solo
+uno es válido.
+
+## Herramientas
+Lectura del CSV o `grep`.
+
+## Pasos
+1. Abre `oraculo.csv`.
+2. Busca la única fila con `relleno_valido=SI` y toma su valor decimal.
+3. Conviértelo a hexadecimal.
+
+## La flag
+`CTF{oraculo_<valor hexadecimal del intento válido, en minúsculas>}`.
+""",
+    "factorizacion-claves-debiles": """# Solución: Claves débiles: módulo diminuto
+
+## Vector
+El módulo RSA es demasiado pequeño: se factoriza probando divisores hasta su raíz cuadrada.
+
+## Herramientas
+Python, factordb o una calculadora.
+
+## Pasos
+1. Lee `n` de `n.txt`.
+2. Factorízalo (`p·q`), por división por tentativa hasta √n.
+
+## La flag
+`CTF{<primo menor>_<primo mayor>}`.
+""",
+    "curvas-elipticas-fundamentos": """# Solución: ECC: duplicar un punto
+
+## Vector
+Operación básica de curva elíptica: calcular 2G = G + G con la fórmula de duplicación sobre el cuerpo
+finito dado.
+
+## Herramientas
+Python o cálculo a mano con la fórmula.
+
+## Pasos
+1. Lee `p`, `a`, `b` y `G` de `curva.txt`.
+2. Aplica la duplicación: `λ = (3·x² + a) / (2·y) mod p`, luego `x_r = λ² − 2x`, `y_r = λ(x − x_r) − y`.
+3. El resultado es el punto 2G = (x, y).
+
+## La flag
+`CTF{ecc_<x>_<y>}`.
+""",
+    "longitud-de-clave-insuficiente": """# Solución: Clave de 16 bits: fuerza bruta
+
+## Vector
+El mensaje se cifró con XOR y una clave de solo 16 bits: son 65 536 claves, triviales de recorrer.
+
+## Herramientas
+Python.
+
+## Pasos
+1. Lee el hexadecimal de `cifrado.hex`.
+2. Prueba las 65 536 claves de 2 bytes aplicando XOR.
+3. La clave correcta da un texto que empieza por `CTF{`.
+
+## La flag
+El texto descifrado (empieza por `CTF{`).
+""",
+    "ruptura-de-rsa-real": """# Solución: RSA sin padding: e=3
+
+## Vector
+Mensaje corto cifrado con `e=3` y sin relleno: como `m^3 < n`, el cifrado `c = m^3` no se reduce módulo
+`n`, así que basta la raíz cúbica entera de `c`.
+
+## Herramientas
+Python (raíz cúbica entera, por ejemplo con búsqueda binaria o `gmpy2`).
+
+## Pasos
+1. Lee `c` de `datos.txt`.
+2. Calcula la raíz cúbica entera de `c`: es `m`.
+3. Convierte `m` de entero a bytes ASCII.
+
+## La flag
+El texto ASCII resultante.
+""",
+    "ecc-mal-implementada": """# Solución: ECC: curva diminuta
+
+## Vector
+El grupo de la curva es diminuto, así que el logaritmo discreto (recuperar `k` tal que `Q = kG`) se
+resuelve por fuerza bruta.
+
+## Herramientas
+Python.
+
+## Pasos
+1. Lee `p`, `a`, `b`, `G` y `Q` de `publico.txt`.
+2. Calcula `kG` para `k = 1, 2, 3, ...` hasta que coincida con `Q`.
+3. Ese `k` es la clave privada.
+
+## La flag
+`CTF{ecc_k_<k>}`.
+""",
+}
 
 
 # ───────────────────────── forense ─────────────────────────
@@ -447,10 +877,14 @@ challenge("cripto-1", "ecc-mal-implementada", "ECC: curva diminuta", "crypto", "
 
 
 def finish():
+    used = {c["slug"] for c in CHALLENGES}
+    extra = set(SOLUTIONS) - used
+    if extra:
+        raise SystemExit(f"SOLUTIONS tiene guías para slugs inexistentes: {sorted(extra)}")
     index = os.path.join(OUT, "index.json")
     with open(index, "w", encoding="utf-8") as fh:
         json.dump(CHALLENGES, fh, ensure_ascii=False, indent=2)
-    print(f"{len(CHALLENGES)} retos generados en {OUT}")
+    print(f"{len(CHALLENGES)} retos generados en {OUT} ({len(used)} con guía)")
 
 
 if __name__ == "__main__":

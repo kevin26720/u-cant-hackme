@@ -1,0 +1,5 @@
+[
+  "La herramienta ejecuta un ping al host que escribes. ¿Cómo construye el servidor ese comando?",
+  "Si tu texto se pega dentro de una orden de shell, los separadores como ; o && te dejan añadir otra orden detrás.",
+  "Escribe un host cualquiera seguido de ; y una orden que lea /root/flag.txt (por ejemplo, con cat)."
+]

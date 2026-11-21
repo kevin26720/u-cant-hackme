@@ -1,0 +1,5 @@
+[
+  "Entra como guest / guest y copia el JWT que te devuelve. Decodifica sus tres partes (base64url): cabecera, datos y firma.",
+  "La cabecera dice qué algoritmo firma el token. El estándar JWT también define el algoritmo none, sin firma. ¿Lo rechaza el servidor?",
+  "Construye un token con cabecera {\"alg\":\"none\"}, datos con \"role\":\"admin\" y la firma vacía (termina en un punto), y envíalo en /admin."
+]

@@ -1,5 +1,5 @@
 [
-  "Count the requests per client IP in /logs/access.log. One IP does not behave like a shop visitor.",
-  "That client keeps loading a tiny image with parameters that change on every request.",
-  "Sort its requests by the seq parameter, join the d values and decode them from hex."
+  "Cuenta las peticiones por IP de cliente en /logs/access.log. Una IP no se comporta como un visitante de la tienda.",
+  "Ese cliente carga una y otra vez una imagen diminuta con parámetros que cambian en cada petición.",
+  "Ordena sus peticiones por el parámetro seq, une los valores de d y descodifícalos de hexadecimal."
 ]

@@ -1,0 +1,5 @@
+[
+  "La página principal no enlaza a nada interesante. Los servidores web suelen publicar ficheros estándar para los buscadores.",
+  "Pide /robots.txt: lista las rutas que el sitio no quiere que se indexen.",
+  "Visita la ruta que aparece en la línea Disallow de robots.txt."
+]

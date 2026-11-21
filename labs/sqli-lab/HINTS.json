@@ -1,5 +1,5 @@
 [
-  "The page greets you by the name it found in the database. What else could it print?",
-  "Try a single quote in the username: the database error tells you the query is built by string concatenation.",
-  "The query returns one column. A UNION SELECT with one column can make the greeting print any value, such as the admin's password."
+  "La página te saluda con el nombre que encontró en la base de datos. ¿Qué otra cosa podría imprimir?",
+  "Prueba una comilla simple en el usuario: el error de la base de datos dice que la consulta se construye concatenando cadenas.",
+  "La consulta devuelve una sola columna. Un UNION SELECT de una columna hace que el saludo imprima el valor que quieras, como la contraseña del admin."
 ]

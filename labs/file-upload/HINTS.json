@@ -1,0 +1,5 @@
+[
+  "Sube una imagen y fíjate en la URL desde la que el servidor la sirve: /uploads/<nombre>.",
+  "El servidor une /app/uploads con lo que pongas detrás de /uploads/ sin limpiar la ruta. ¿Qué hace ../ en esa ruta?",
+  "Pide /uploads/../../../root/flag.txt. El navegador y curl normalizan los ../: usa curl --path-as-is."
+]

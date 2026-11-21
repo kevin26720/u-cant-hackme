@@ -1,22 +1,23 @@
-# Writeup: Forensic Analysis: Hidden Messages
+# Solución: Forensic Analysis: Hidden Messages
 
-## Attack vector
+## Vector de ataque
 
-`/log` is the web server's request log: every request line is followed by the client's
-`User-Agent`. One `POST /contact` request carries the flag as its User-Agent.
+`/log` es el registro de peticiones del servidor web: cada línea de petición va seguida del `User-Agent`
+del cliente. Una petición `POST /contact` lleva la flag como User-Agent.
 
-## Tools
+## Herramientas
 
 - `curl`, `grep`, `sort`, `uniq`
 
-## Steps
+## Pasos
 
 ```bash
-curl -s http://TARGET/log -o log.txt
-# List the User-Agents seen and how often: the odd one appears once
+curl -s http://OBJETIVO/log -o log.txt
+# Lista los User-Agent vistos y cuántas veces aparecen: el raro aparece una sola vez
 grep '^User-Agent:' log.txt | sort | uniq -c | sort -n
 ```
 
-## Flag
+## La flag
 
-The odd User-Agent, generated for each lab instance: `CTF{HIDDEN_IN_PLAIN_SIGHT_<16 hex chars>}`.
+Es el User-Agent raro, generado para cada instancia del reto:
+`CTF{HIDDEN_IN_PLAIN_SIGHT_<16 caracteres hexadecimales>}`.

@@ -1,26 +1,28 @@
-# Writeup: Digital Footprint: Metadata Mishap
+# Solución: Digital Footprint: Metadata Mishap
 
-## Attack vector
+## Vector de ataque
 
-The leaked PDF (`/document.pdf`) keeps the metadata of the tool that produced it. The `Author`
-field names the leaker and the `Subject` field holds the flag, stored as a PDF hex string
-(`<...>`), so a plain `strings | grep CTF` does not find it but any metadata reader does.
+El PDF filtrado (`/document.pdf`) conserva los metadatos de la herramienta que lo generó. El campo
+`Author` delata a quien lo filtró y el campo `Subject` contiene la flag, guardada como cadena
+hexadecimal de PDF (`<...>`): un simple `strings | grep CTF` no la encuentra, pero cualquier lector de
+metadatos sí.
 
-## Tools
+## Herramientas
 
-- `curl`, and `exiftool` or `pdfinfo` (poppler-utils), or `xxd`
+- `curl` y `exiftool` o `pdfinfo` (poppler-utils), o `xxd`
 
-## Steps
+## Pasos
 
 ```bash
-curl -s -o document.pdf http://TARGET/document.pdf
+curl -s -o document.pdf http://OBJETIVO/document.pdf
 exiftool document.pdf      # Author: John Doe, Subject: CTF{...}
-# or
+# o bien
 pdfinfo document.pdf
-# or by hand: the Info dictionary is plain text in the file
+# o a mano: el diccionario Info está en texto plano dentro del fichero
 grep -a '/Subject' document.pdf | sed -E 's/.*\/Subject <([0-9a-f]+)>.*/\1/' | xxd -r -p
 ```
 
-## Flag
+## La flag
 
-The document's Subject, generated for each lab instance: `CTF{leaked_by_john_doe_<16 hex chars>}`.
+Es el asunto (Subject) del documento, generado para cada instancia del reto:
+`CTF{leaked_by_john_doe_<16 caracteres hexadecimales>}`.

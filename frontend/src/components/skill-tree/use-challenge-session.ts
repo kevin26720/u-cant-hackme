@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
+import { useHintState } from './use-hint-state';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -29,6 +30,9 @@ export function useChallengeSession(node: SkillNode | null) {
   // user attacks through their VPN tunnel.
   const [instance, setInstance] = useState<LabInstance | null>(null);
   const [stopping, setStopping] = useState(false);
+  // Hints and their penalty (Phase 8G): signed-in users only, and not on a locked node.
+  const hints = useHintState(node?.templateId, !!user && node?.status !== 'locked');
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     setRealTemplate(null);
@@ -82,7 +86,8 @@ export function useChallengeSession(node: SkillNode | null) {
   // The freshly fetched template wins; otherwise the node's own (resolved) data and its fallbacks.
   const level = realTemplate ? DIFFICULTY_LEVEL[realTemplate.difficulty] : node ? challengeLevel(node) : 'básico';
   const duration = realTemplate ? `${realTemplate.max_time_minutes} min` : node ? challengeDuration(node) : DURATION_BY_LEVEL[level];
-  const points = realTemplate?.flags[0]?.points ?? (node ? challengePoints(node) : REWARD_BY_LEVEL[level]);
+  // After the hint penalty when known: what solving it now gives (or what it gave).
+  const points = hints.state?.points_now ?? realTemplate?.flags[0]?.points ?? (node ? challengePoints(node) : REWARD_BY_LEVEL[level]);
 
   async function handleStart() {
     if (!node) return;
@@ -141,6 +146,7 @@ export function useChallengeSession(node: SkillNode | null) {
       const res = await api.flags.submit(node.templateId!, flag.trim());
       setNotice({ kind: 'ok', text: `${res.message} (+${res.points} pts)` });
       setFlag('');
+      void hints.refresh(); // solved: unlocks the writeup, freezes the points
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'no se pudo verificar la flag.';
       setNotice({ kind: 'error', text: message });
@@ -166,7 +172,7 @@ export function useChallengeSession(node: SkillNode | null) {
 
   return {
     flag, setFlag, notice, starting, submitting, realTemplate, loadingReal,
-    connected, locked, level, duration, points, instance, stopping,
+    connected, locked, level, duration, points, instance, stopping, hints, isAdmin,
     handleStart, handleStop, handleSubmitFlag,
   };
 }

@@ -79,7 +79,7 @@ mkdir -p "$E2E_TMP/lab"
 cat > "$E2E_TMP/lab/Dockerfile" <<EOF
 FROM python:3.12-slim-bookworm
 WORKDIR /app
-COPY server.py /app/server.py
+COPY . /app
 RUN useradd --system --no-create-home ctf
 USER ctf
 EXPOSE $PORT
@@ -121,11 +121,18 @@ EOF
 # La descripción va en un fichero: en Windows, curl convierte sus argumentos a la página de códigos ANSI
 # (la "í" llegaría como Latin-1) y el backend rechaza el texto que no es UTF-8.
 printf "%s" "Una tienda online todavía en construcción. Los administradores dejaron algo que los buscadores no deberían ver. Reconocimiento web básico: revisa robots.txt." > "$E2E_TMP/desc.txt"
-review() { # review <cabecera-auth> <puntos>
+# Fase 8G: pistas (una con comas) y guía, obligatorias para la comunidad. La guía da la forma de la flag,
+# nunca su valor.
+printf '%s' '["Empieza por lo que los buscadores no deberían indexar.", "Lee robots.txt, y visita la carpeta que esconde.", "Dentro hay una copia de configuración: ábrela."]' > "$E2E_TMP/lab/HINTS.json"
+printf '%s\n' '# Guía' '' '1. Pide `/robots.txt`: la línea `Disallow` nombra una carpeta oculta.' \
+  '2. Abre esa carpeta y descarga **config.bak**.' '3. La flag está en la línea `flag=` (forma `CTF{...}`).' > "$E2E_TMP/lab/SOLUTION.md"
+review() { # review <cabecera-auth> <puntos> [sin-guias]
+  local guides=(-F "files=@$E2E_TMP/lab/HINTS.json" -F "files=@$E2E_TMP/lab/SOLUTION.md")
+  [ "${3:-}" = sin-guias ] && guides=()
   curl -s -X POST $API/labs/community/review -H "$1" -F "name=$NAME" -F "description=<$E2E_TMP/desc.txt" -F difficulty=easy \
     -F max_time_minutes=30 -F category=web -F delivery_mode=container -F "docker_image=${DOCKER_IMAGE-ctf-copia-olvidada:1.0}" \
     -F ports=$PORT -F "flag=$FLAG" -F "points=$2" \
-    -F "files=@$E2E_TMP/lab/Dockerfile" -F "files=@$E2E_TMP/lab/server.py"
+    -F "files=@$E2E_TMP/lab/Dockerfile" -F "files=@$E2E_TMP/lab/server.py" "${guides[@]}"
 }
 status_of() { echo "$1" | sed -nE 's/.*"status":"([^"]+)".*/\1/p'; }
 
@@ -140,6 +147,7 @@ $PG -c "insert into user_flags (user_id, flag_id) select '$UID_A', f.id from fla
 check "elegibilidad: permitido con 3 resueltos" sh -c "curl -s $API/labs/community/eligibility -H '$HU' | grep -q '\"allowed\":true'"
 check "puntos por encima del tope (600 > 500) -> 400" test "$(review "$HU" 600 | grep -c 'points no puede superar 500')" = 1
 check "reto de contenedor sin docker_image -> 400 (antes de gastar una revisión)" test "$(DOCKER_IMAGE= review "$HU" 100 | grep -c 'docker_image should not be empty')" = 1
+check "sin HINTS.json ni SOLUTION.md -> 400 (antes de gastar una revisión)" test "$(review "$HU" 100 sin-guias | grep -c 'deben incluir HINTS.json')" = 1
 R=$(review "$HU" 100)
 JOB=$(echo "$R" | sed -nE 's/.*"jobId":"([^"]+)".*/\1/p')
 check "subida aceptada (202, trabajo en cola)" test -n "$JOB"
@@ -171,6 +179,10 @@ check "plantilla: autor, generated_by=review, standard, no compartida, activa" t
 check "la descripción se guardó en UTF-8 (con tildes)" test "$($PG -c "select description like '%todavía en construcción%' from lab_templates where id='$TID'")" = t
 check "topes por defecto aplicados (0.5 CPU, 256m)" test "$($PG -c "select cpu_limit=0.5 and memory_limit='256m' from lab_templates where id='$TID'")" = t
 check "ficheros en MinIO labs/$CTX/" test "$(objects "labs/$CTX/")" -ge 3
+check "pistas (3, la primera con coma) y guía guardadas en la plantilla" test \
+  "$($PG -c "select json_array_length(hints::json)=3 and hints::json->>0 like '%indexar.' and solution_md like '# Guía%' from lab_templates where id='$TID'")" = t
+check "la guía no se sirve antes de resolver (jugador) -> 403" test "$(code $API/labs/templates/$TID/solution -H "$HP")" = 403
+check "el autor ve su guía -> 200" test "$(code $API/labs/templates/$TID/solution -H "$HU")" = 200
 check "en /labs/community con su nickname" sh -c "curl -s $API/labs/community -H '$HP' | grep -q '\"author\":\"$NICK\"'"
 check "ningún email en /labs/community ni en /labs/templates" sh -c "! curl -s $API/labs/community -H '$HP' | grep -q '@ops.range' && ! curl -s $API/labs/templates | grep -q '@ops.range'"
 check "el autor no puede puntuar su reto -> 403" test "$(code -X POST $API/flags/submit -H "$HU" -H 'Content-Type: application/json' -d "{\"templateId\":\"$TID\",\"flag\":\"$FLAG\"}")" = 403
@@ -193,6 +205,10 @@ P0=$(body $API/flags/progress -H "$HP" | sed -nE 's/.*"totalPoints":([0-9]+).*/\
 check "envía la flag -> 201" test "$(code -X POST $API/flags/submit -H "$HP" -H 'Content-Type: application/json' -d "{\"templateId\":\"$TID\",\"flag\":\"$F\"}")" = 201
 P1=$(body $API/flags/progress -H "$HP" | sed -nE 's/.*"totalPoints":([0-9]+).*/\1/p')
 check "gana 100 puntos" test "$((P1 - P0))" = 100
+check "tras resolver, el jugador ve la guía -> 200" test "$(code $API/labs/templates/$TID/solution -H "$HP")" = 200
+CID=$($PG -c "select container_id from lab_instances where id='$IID'")
+check "ni SOLUTION.md ni HINTS.json dentro del contenedor del reto" sh -c \
+  "[ -n '$CID' ] && ! docker export '$CID' | tar -t | grep -qiE '(^|/)(SOLUTION\.md|HINTS\.json)\$'"
 [ -n "$IID" ] && curl -s -o /dev/null -X POST $API/labs/stop/$IID -H "$HP"; sleep 2
 
 echo "== 5. el admin lo deshabilita y lo elimina"

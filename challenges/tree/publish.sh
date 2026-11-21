@@ -11,10 +11,11 @@ T="$(pwd -W 2>/dev/null || pwd)/challenges/tree"
 E=challenges/tree/.publish.env
 trap 'rm -f $E' EXIT
 
-# Red del stack en marcha (ctf_app_network, o la que haya renombrado un docker-compose.override.yml).
+# Red donde están postgres y minio (ctf_data_network, o la que haya renombrado un override). El backend
+# está en varias redes: tomar las suyas concatenaba los nombres (corregido en la Fase 8G).
 BACKEND=$(docker compose ps -q backend)
 [ -n "$BACKEND" ] || { echo "El backend no está levantado: ejecuta primero 'docker compose up -d'"; exit 1; }
-NET=${NET:-$(docker inspect "$BACKEND" -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')}
+NET=${NET:-$(docker inspect "$(docker compose ps -q postgres)" -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' | awk '{print $1}')}
 
 { grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|MINIO_ROOT_USER|MINIO_ROOT_PASSWORD|MINIO_BUCKET|ADMIN_PASSWORD)=' .env | tr -d '\r'
   echo "ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ops.range}"; echo "PGHOST=postgres"; } > $E

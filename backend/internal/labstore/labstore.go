@@ -6,9 +6,9 @@
 //
 //	labs/<context>/<path>          one object per regular file (user metadata "mode", octal)
 //	labs/<context>/.manifest.json  every entry (files and directories) with its mode, and the
-//	                               docker.ContextTag of the tree
+//	                               docker.TreeHash of the tree
 //
-// The mode of every entry is kept because it is part of docker.ContextTag (the image cache key):
+// The mode of every entry is kept because it is part of docker.TreeHash and docker.ContextTag (the image cache key):
 // a materialised tree hashes exactly like the tree that was published, so moving the platform to a
 // new volume rebuilds no image. The manifest is written last: a context without a manifest does not
 // exist for readers.
@@ -64,7 +64,7 @@ type ObjectStore interface {
 }
 
 // Entry is one file or directory of a lab. Mode is the os.FileMode as Go reports it (the directory
-// bit included), the same value docker.ContextTag hashes.
+// bit included), the same value docker.TreeHash hashes.
 type Entry struct {
 	Path string `json:"path"`
 	Mode uint32 `json:"mode"`
@@ -76,7 +76,7 @@ func (e Entry) dir() bool { return os.FileMode(e.Mode).IsDir() }
 // Manifest describes one published lab.
 type Manifest struct {
 	Context string  `json:"context"`
-	Tag     string  `json:"tag"` // docker.ContextTag of the tree
+	Tag     string  `json:"tag"` // docker.TreeHash of the tree
 	Entries []Entry `json:"entries"`
 }
 
@@ -272,7 +272,7 @@ func (s *Store) PublishDir(ctx context.Context, name, dir string, overwrite bool
 	if err != nil {
 		return nil, false, err
 	}
-	tag, err := docker.ContextTag(dir)
+	tag, err := docker.TreeHash(dir)
 	if err != nil {
 		return nil, false, err
 	}
@@ -366,7 +366,7 @@ func (s *Store) materialize(ctx context.Context, name string) (written bool, err
 		return false, fmt.Errorf("lab %s: %w", name, err)
 	}
 	if haveLocal {
-		if tag, err := docker.ContextTag(local); err == nil && tag == m.Tag {
+		if tag, err := docker.TreeHash(local); err == nil && tag == m.Tag {
 			return false, nil
 		}
 	}
@@ -428,7 +428,7 @@ func (s *Store) materialize(ctx context.Context, name string) (written bool, err
 		}
 	}
 	// 3. The tree must hash like the published one, or the image cache would miss.
-	tag, err := docker.ContextTag(tmp)
+	tag, err := docker.TreeHash(tmp)
 	if err != nil {
 		return false, err
 	}
@@ -587,7 +587,7 @@ func removeTree(dir string) error {
 }
 
 // chmodBits keeps everything os.Chmod can set (permissions, setuid, setgid, sticky): all of it is
-// part of the mode that docker.ContextTag hashes.
+// part of the mode that docker.TreeHash hashes.
 func chmodBits(mode uint32) os.FileMode {
 	return os.FileMode(mode) & (os.ModePerm | os.ModeSetuid | os.ModeSetgid | os.ModeSticky)
 }

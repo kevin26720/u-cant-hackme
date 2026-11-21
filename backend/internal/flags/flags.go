@@ -17,6 +17,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/bitacora"
+	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 )
@@ -97,13 +98,50 @@ func (s *Service) Submit(ctx context.Context, userID string, req SubmitRequest) 
 	if exists {
 		return nil, httpx.BadRequest("Flag already submitted")
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id) VALUES ($1, $2)`, userID, flag.ID); err != nil {
+	awarded, err := s.awardedPoints(ctx, userID, req.TemplateID, flag.Points)
+	if err != nil {
 		return nil, err
 	}
-	if err := s.bitacora.AutoLogFlagCapture(ctx, userID, req.TemplateID, "", req.Flag, flag.Points); err != nil {
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, $3)`,
+		userID, flag.ID, awarded); err != nil {
+		return nil, err
+	}
+	if err := s.bitacora.AutoLogFlagCapture(ctx, userID, req.TemplateID, "", req.Flag, awarded); err != nil {
 		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
 	}
-	return &SubmitResponse{Message: "Correct flag!", Points: flag.Points}, nil
+	return &SubmitResponse{Message: "Correct flag!", Points: awarded}, nil
+}
+
+// HintPenalty is the share of the points the hints can take away: with every hint revealed a challenge
+// still gives 30 % (Phase 8G, the user's decision). PenalizedPoints implements it in integers.
+const HintPenalty = 0.7
+
+// PenalizedPoints is round(p × (1 − 0.7 × k / n)) for k of n hints revealed before solving, computed in
+// integers (a float can land just below an exact .5 and round the wrong way): p·(10n − 7k) / (10n),
+// rounded half up. k is clamped to [0, n] (a rescan can shrink the hint list); without hints, no penalty.
+func PenalizedPoints(p, k, n int) int {
+	if n <= 0 || k <= 0 || p <= 0 {
+		return p
+	}
+	if k > n {
+		k = n
+	}
+	return (2*p*(10*n-7*k) + 10*n) / (20 * n)
+}
+
+// awardedPoints is what a correct first submission earns: the flag's points minus the penalty for the
+// hints this user revealed on the template (all of them before this solve: there is only one).
+func (s *Service) awardedPoints(ctx context.Context, userID, templateID string, points int) (int, error) {
+	var hints db.HintList
+	if err := s.db.GetContext(ctx, &hints, `SELECT hints FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
+		return 0, err
+	}
+	var k int
+	if err := s.db.GetContext(ctx, &k, `SELECT COUNT(*) FROM user_hint_reveals
+		WHERE user_id::text = $1 AND template_id::text = $2 AND hint_index < $3`, userID, templateID, len(hints)); err != nil {
+		return 0, err
+	}
+	return PenalizedPoints(points, k, len(hints)), nil
 }
 
 // match returns the template's flags row (points, what user_flags points at) when hash is a
@@ -148,7 +186,7 @@ type Progress struct {
 func (s *Service) Progress(ctx context.Context, userID string) (*Progress, error) {
 	subs := []Submission{}
 	err := s.db.SelectContext(ctx, &subs, `
-		SELECT uf.flag_id, f.template_id, t.name AS template_name, f.points, uf.submitted_at
+		SELECT uf.flag_id, f.template_id, t.name AS template_name, COALESCE(uf.points_awarded, f.points) AS points, uf.submitted_at
 		FROM user_flags uf
 		JOIN flags f ON f.id = uf.flag_id
 		LEFT JOIN lab_templates t ON t.id = f.template_id

@@ -308,3 +308,20 @@ ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS author_id uuid REFERENCES use
 ALTER TABLE template_reviews ADD COLUMN IF NOT EXISTS submitted_by uuid REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE template_reviews ADD COLUMN IF NOT EXISTS request jsonb;
 CREATE INDEX IF NOT EXISTS template_reviews_submitted_by_idx ON template_reviews (submitted_by, reviewed_at);
+
+-- Hints and solutions (Phase 8G).
+--   user_hint_reveals:          which hints each user opened, in order (hint_index 0..N-1). UNIQUE makes a
+--                               double click on "next hint" a no-op. Cascades: deleting a user or a
+--                               template (e2e cleanup, failed review publication) removes its reveals.
+--   user_flags.points_awarded:  points credited after the hint penalty; NULL for older submissions
+--                               (every sum is COALESCE(uf.points_awarded, f.points)).
+--   lab_templates.hints:        written as a JSON array since 8G (older rows: comma-separated text).
+CREATE TABLE IF NOT EXISTS user_hint_reveals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  hint_index integer NOT NULL CHECK (hint_index >= 0),
+  revealed_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, template_id, hint_index)
+);
+ALTER TABLE user_flags ADD COLUMN IF NOT EXISTS points_awarded integer;

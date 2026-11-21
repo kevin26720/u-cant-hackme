@@ -1,0 +1,36 @@
+    inet 10.8.1.2/24 brd 10.8.1.255 scope global tun0
+    inet6 fe80::489d:5640:1af5:edc6/64 scope link stable-privacy proto kernel_ll 
+ok   Crypto Challenge: Broken AES
+ok   Crypto Challenge: Caesar's Cipher
+ok   Crypto Starter: Broken Caesar Cipher
+ok   Digital Footprint: Hidden Tracker
+ok   Digital Footprint: Metadata Mishap
+ok   Forensic Analysis: Hidden Messages
+ok   Forensic File Analysis: Hidden Message
+ok   Privilege Escalation: SUID Exploit
+ok   Prompt Injection: SupportBot Jailbreak
+ok   Agua CyberReport Studio - SSTI
+ok   Blind SQLi: The Dark Side
+ok   CSRF: cambio de estado sin token
+ok   Cabeceras y cookies
+ok   Cadena de RCE
+ok   Challenge Name: Blind SQLi
+ok   Command Injection: NetDiag Tool
+ok   CyberReport Studio
+ok   Deserialización Insegura
+ok   Enumeración de endpoints
+ok   File Upload: Path Traversal
+ok   Hacker's Haven: SQL Injection
+ok   JWT Bypass: Algorithm Confusion
+ok   Portal de Documentos Aurelia
+ok   Recon: Hidden Endpoints
+ok   SQL Injection: SecureCorp Login
+ok   SQLi Lab: Extracting Secrets
+ok   SSRF: sondeo interno
+ok   Web: Insecure Direct Object Reference (IDOR)
+ok   Web: Server-Side Template Injection
+ok   Web: Server-Side Template Injection (SSTI)
+ok   XSS: GuestBook Exploit
+ok   XXE: lectura de archivos
+
+32 ok, 0 fallaron

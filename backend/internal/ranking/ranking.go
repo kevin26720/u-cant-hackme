@@ -44,7 +44,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
 	rows := []Entry{}
 	err := h.db.SelectContext(r.Context(), &rows, `
 		SELECT u.id AS user_id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname,
-			COALESCE(SUM(f.points),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
+			COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int AS total_points, COUNT(uf.id)::int AS solved_count
 		FROM user_flags uf
 		JOIN users u ON u.id = uf.user_id
 		JOIN flags f ON f.id = uf.flag_id

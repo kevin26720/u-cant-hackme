@@ -1,0 +1,34 @@
+ok    ctf-lab-basic-web:2c9342d9dbd6
+ok    ctf-lab-blind-sqli-1:56ee24341672
+ok    ctf-lab-blind-sqli-dark-side:4cbc74183d58
+ok    ctf-lab-broken-aes:417a9d7520b4
+ok    ctf-lab-caesars-cipher:76b54ca61e8d
+ok    ctf-lab-command-injection:2bd3d11241f4
+ok    ctf-lab-crypto-starter:3197aaec5b9f
+ok    ctf-lab-csrf-account-takeover:e22e716c9181
+ok    ctf-lab-digital-footprint:957a49810a83
+ok    ctf-lab-endpoint-enumeration:cfa93f1fd9e3
+ok    ctf-lab-file-upload:e87d4b72d657
+ok    ctf-lab-forensic-file-analysis:4b5914b90079
+ok    ctf-lab-hackers-haven-sqli:578d237b2e0e
+ok    ctf-lab-idor-user-vault:38baed01e128
+ok    ctf-lab-insecure-deserialization:dd77ad42c9e6
+ok    ctf-lab-jwt-bypass:152f1be103ea
+ok    ctf-lab-priv-escalation:110daa1304dd
+ok    ctf-lab-prompt-injection-01:945810a4de38
+ok    ctf-lab-rce-chain-final:a4f1934c8538
+ok    ctf-lab-reviewed-agua-cyberreport-studio-ssti-bf4f0ab4:b89c389b4a9e
+ok    ctf-lab-reviewed-cyberreport-studio-de14f621:b89c389b4a9e
+ok    ctf-lab-reviewed-portal-de-documentos-aurelia-85827ecf:018a8ebc6359
+ok    ctf-lab-reviewed-web-server-side-template-injection-4f07742e:ef54c36fa995
+ok    ctf-lab-security-headers-audit:fdb12154cd0d
+ok    ctf-lab-sql-injection:0d7f47b34344
+ok    ctf-lab-sqli-lab:aa0ae076a242
+ok    ctf-lab-ssrf-internal-probe:29cfd22ca7b9
+ok    ctf-lab-ssti-template-vault:113f41069c86
+ok    ctf-lab-test-dup-a:b23a3e712139
+ok    ctf-lab-test-dup-b:3bc2dc710d22
+ok    ctf-lab-xss-attack:c8198617bbde
+ok    ctf-lab-xxe-file-disclosure:33ab34d3e38f
+
+32 ok, 0 failed, 0 not built

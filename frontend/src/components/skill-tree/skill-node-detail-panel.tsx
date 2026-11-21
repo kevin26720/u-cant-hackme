@@ -2,6 +2,8 @@ import { X, Lock, Play, Smile, Timer, Gift } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken, challengeLevel, challengePoints, challengeDuration } from './data';
 import { Typewriter } from './typewriter';
+import { useAuth } from '@/lib/auth';
+import { useHintState } from './use-hint-state';
 
 export function SkillNodeDetailPanel({
   node,
@@ -21,7 +23,10 @@ export function SkillNodeDetailPanel({
   // illustrative fallbacks in data.ts only apply while the lab is not loaded.
   const level = challengeLevel(node);
   const duration = challengeDuration(node);
-  const reward = challengePoints(node);
+  // Points after the hint penalty for a signed-in user (Phase 8G); the template's points otherwise.
+  const { user } = useAuth();
+  const hints = useHintState(node.templateId, !!user && node.status !== 'locked');
+  const reward = hints.state?.points_now ?? challengePoints(node);
 
   return (
     <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">

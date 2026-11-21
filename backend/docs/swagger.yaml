@@ -722,10 +722,6 @@ definitions:
         type: array
       generated_by:
         type: string
-      hints:
-        items:
-          type: string
-        type: array
       id:
         type: string
       is_active:
@@ -762,8 +758,6 @@ definitions:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
           resuelven el reto (solo retos sin estado/RCE)'
         type: boolean
-      solution_md:
-        type: string
       tmpfs_paths:
         items:
           type: string
@@ -811,6 +805,36 @@ definitions:
         type: integer
       template_id:
         type: string
+    type: object
+  labs.HintState:
+    properties:
+      points:
+        description: 'Points: the challenge''s full points.'
+        example: 200
+        type: integer
+      points_next:
+        description: |-
+          PointsNext: what solving it would give after revealing one more hint (= PointsNow when none is
+          left or the challenge is solved: hints opened after solving cost nothing).
+        example: 107
+        type: integer
+      points_now:
+        description: 'PointsNow: what solving it now would give (after solving: what
+          it gave).'
+        example: 153
+        type: integer
+      revealed:
+        description: 'Revealed: the hints this user has opened, in order (their texts).'
+        items:
+          type: string
+        type: array
+      solved:
+        description: 'Solved: the user already solved it (the writeup is then available).'
+        type: boolean
+      total:
+        description: Total number of hints of the challenge.
+        example: 3
+        type: integer
     type: object
   labs.InstanceWithRelations:
     properties:
@@ -915,6 +939,11 @@ definitions:
         $ref: '#/definitions/labs.CrateStatus'
       unlocked:
         $ref: '#/definitions/labs.UnlockedLab'
+    type: object
+  labs.SolutionResponse:
+    properties:
+      solution_md:
+        type: string
     type: object
   labs.StartRequest:
     properties:
@@ -1031,10 +1060,6 @@ definitions:
         type: array
       generated_by:
         type: string
-      hints:
-        items:
-          type: string
-        type: array
       id:
         type: string
       is_active:
@@ -1067,8 +1092,6 @@ definitions:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
           resuelven el reto (solo retos sin estado/RCE)'
         type: boolean
-      solution_md:
-        type: string
       tmpfs_paths:
         items:
           type: string
@@ -1339,10 +1362,6 @@ definitions:
         type: string
       generated_by:
         type: string
-      hints:
-        items:
-          type: string
-        type: array
       id:
         type: string
       is_active:
@@ -1375,8 +1394,6 @@ definitions:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
           resuelven el reto (solo retos sin estado/RCE)'
         type: boolean
-      solution_md:
-        type: string
       tmpfs_paths:
         items:
           type: string
@@ -1437,10 +1454,6 @@ definitions:
         type: array
       generated_by:
         type: string
-      hints:
-        items:
-          type: string
-        type: array
       id:
         type: string
       is_active:
@@ -1473,8 +1486,6 @@ definitions:
         description: 'Shared: un único contenedor atiende a todos los usuarios que
           resuelven el reto (solo retos sin estado/RCE)'
         type: boolean
-      solution_md:
-        type: string
       tmpfs_paths:
         items:
           type: string
@@ -3593,6 +3604,95 @@ paths:
       security:
       - BearerAuth: []
       summary: Descargar un artefacto de la plantilla por índice
+      tags:
+      - Labs
+  /labs/templates/{id}/hints:
+    get:
+      description: |-
+        Cuántas pistas tiene, las ya reveladas (texto) y los puntos que daría resolverlo ahora y tras
+        revelar una más. Las pistas no reveladas nunca se envían (Fase 8G).
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.HintState'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Estado de las pistas de un reto para el usuario
+      tags:
+      - Labs
+  /labs/templates/{id}/hints/next:
+    post:
+      description: |-
+        Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta
+        puntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic
+        revela una sola. Con todas reveladas no cambia nada.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.HintState'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Revelar la siguiente pista
+      tags:
+      - Labs
+  /labs/templates/{id}/solution:
+    get:
+      description: Solo para quien lo resolvió, su autor o un admin; a cualquier otro,
+        403.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.SolutionResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Guía de resolución de un reto
       tags:
       - Labs
   /labs/templates/unlocks:

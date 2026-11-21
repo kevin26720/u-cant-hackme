@@ -233,8 +233,45 @@ indica de dónde sale, para poder revisar el motivo.
       nada: `scripts/infra-tests/ui-8f.sh`. Si se cambia la dificultad o los puntos de un reto,
       regenerar el fixture del test de orden con `scripts/infra-tests/export-lab-levels.sh` (con
       `CHECK=1` solo compara) y pasar jest. *(Fase 8F)*
+- [ ] **Pistas y guías de la Fase 8G.** Reconstruir backend y frontend. El esquema se aplica solo al
+      arrancar (tabla `user_hint_reveals`, columna `user_flags.points_awarded`; idempotente). En este
+      orden:
+      1. backend nuevo arriba;
+      2. `scripts/publish-labs.sh` (todos los retos: cada uno lleva ya `HINTS.json` y SOLUTION.md) y
+         `restart backend` → el escáner carga pistas y guías;
+      3. `challenges/tree/publish.sh` → pistas (como array JSON) y guías de los 25 retos de descarga;
+      4. pre-construir las imágenes de los retos (ver el punto "Obligatorio: pre-construir…"): **cada
+         reto con guía se reconstruye una vez**, porque `HINTS.json`/SOLUTION.md ya no entran en el
+         contexto de build ni en la clave de caché de la imagen (así nunca acaban dentro del contenedor
+         del jugador); después, editar una pista no reconstruye nada;
+      5. `bash scripts/infra-tests/check-guides-in-images.sh` → `32 ok, 0 failed, 0 not built`
+         (comprueba las imágenes exactas que arrancaría el backend, con `server lab-images`).
+      Comprobar también: `curl -s localhost:4000/api/labs/templates | grep -c '"hints"\|"solution_md"'`
+      → `0`; en Postgres, toda plantilla activa con pistas las tiene en JSON
+      (`select count(*) from lab_templates where hints <> '' and hints not like '[%'` → `0`).
+      **Rollback con cuidado:** el backend anterior a 8G publica `hints` y `solution_md` en
+      `GET /api/labs/templates`; si se vuelve a él, vaciar antes `solution_md`
+      (`UPDATE lab_templates SET solution_md = NULL`; las guías siguen en MinIO). *(Fase 8G)*
+- [ ] **Penalización por pistas** (decisión del responsable): con N pistas y k vistas antes de resolver,
+      el reto da `round(P × (1 − 0,7 × k / N))` (todas = 30 %; ninguna = 100 %); verlas después de
+      resolver no penaliza. Ranking, cofres, requisito de subida e historial suman los puntos
+      acreditados; los envíos anteriores a 8G conservan sus puntos (no hay cambio retroactivo). La guía
+      (`GET /api/labs/templates/{id}/solution`) solo se sirve a quien resolvió el reto, a su autor o a un
+      admin. Comprobación en navegador: `scripts/infra-tests/ui-8g.sh` (crea y borra un jugador
+      desechable; necesita `challenges/tree/out/`, que genera `publish.sh`). *(Fase 8G)*
+- [ ] **Retos de la comunidad: pistas y guía obligatorias** (desde la Fase 8G). Una subida de un
+      usuario sin `HINTS.json` (array JSON con al menos una pista) y SOLUTION.md en la raíz se rechaza
+      con 400 antes de gastar una revisión (y el review-worker lo bloquea también). Las subidas del
+      admin no lo exigen. En los retos de descarga esos dos ficheros no se publican como artefactos.
+      *(Fase 8G)*
+- [ ] `challenges/tree/publish.sh` ya toma la red de Postgres/MinIO (`ctf_data_network`); antes
+      concatenaba las tres redes del backend y fallaba con "network … not found". *(Fase 8G)*
+- [ ] El reto subido `reviewed-portal-de-documentos-aurelia-85827ecf` **no está en git** (solo existe
+      en este MinIO local; su flag literal se quitó de los ficheros en 8G y se republicó). Si se lleva
+      `minio_data` al servidor, viaja con él ya corregido; si no, no existe allí. *(Fase 8G)*
 - [ ] `bash challenges/e2e/community.sh`: subida de la comunidad de punta a punta (llama a la IA de
-      verdad: una revisión por ejecución). *(Fase 8D)*
+      verdad: una revisión por ejecución). Desde 8G el reto de prueba lleva pistas y guía, usa
+      `COPY . /app` y comprueba que ninguna de las dos acaba dentro del contenedor. *(Fases 8D y 8G)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`, o el botón compartido/dedicado de la pestaña **retos** del
       panel de admin desde la Fase 8E; la antigua página `/templates` ya no existe); todos los que

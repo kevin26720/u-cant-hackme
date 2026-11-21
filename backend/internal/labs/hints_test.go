@@ -1,0 +1,201 @@
+package labs
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+
+	"ctf-platform/backend/internal/bitacora"
+	"ctf-platform/backend/internal/flags"
+	"ctf-platform/backend/internal/models"
+	"ctf-platform/backend/internal/testutil"
+)
+
+// hintedTemplate makes a template with three hints (one with a comma), a writeup and a 100-point flag.
+func hintedTemplate(t *testing.T, s *Service) string {
+	t.Helper()
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	if _, err := s.db.Exec(`UPDATE lab_templates SET hints = $2, solution_md = '# Guía secreta' WHERE id = $1`,
+		tpl, `["primera, con coma","segunda","tercera"]`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, $2, 100)`, tpl, flags.Hash("CTF{h}")); err != nil {
+		t.Fatal(err)
+	}
+	return tpl
+}
+
+func TestHintsAreRevealedInOrder(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s)
+	u := testutil.User(t, s.db, "user", true, 0)
+	st, err := s.HintState(ctx, u, tpl)
+	if err != nil || st.Total != 3 || len(st.Revealed) != 0 || st.PointsNow != 100 || st.PointsNext != 77 || st.Solved {
+		t.Fatalf("initial: %+v %v", st, err)
+	}
+	want := []struct{ now, next int }{{77, 53}, {53, 30}, {30, 30}}
+	texts := []string{"primera, con coma", "segunda", "tercera"}
+	for i, w := range want {
+		st, err = s.RevealNextHint(ctx, u, tpl)
+		if err != nil || len(st.Revealed) != i+1 || st.Revealed[i] != texts[i] || st.PointsNow != w.now || st.PointsNext != w.next {
+			t.Fatalf("reveal %d: %+v %v", i+1, st, err)
+		}
+	}
+	// Every hint open: nothing changes.
+	if st, err = s.RevealNextHint(ctx, u, tpl); err != nil || len(st.Revealed) != 3 || st.PointsNow != 30 {
+		t.Fatalf("after the last hint: %+v %v", st, err)
+	}
+	// A template without hints: 400 on next, and its state says 0 hints / full points.
+	bare := testutil.Template(t, s.db, "easy", 15)
+	_, err = s.RevealNextHint(ctx, u, bare)
+	wantStatus(t, err, http.StatusBadRequest, "next hint of a template without hints")
+	if st, err := s.HintState(ctx, u, bare); err != nil || st.Total != 0 || st.PointsNow != st.Points {
+		t.Fatalf("no hints: %+v %v", st, err)
+	}
+	_, err = s.HintState(ctx, u, "00000000-0000-0000-0000-000000000000")
+	wantStatus(t, err, http.StatusNotFound, "hints of a missing template")
+}
+
+// Concurrent requests (a double click) never fail and never skip or exceed a hint.
+func TestNextHintConcurrent(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s)
+	u := testutil.User(t, s.db, "user", true, 0)
+	var wg sync.WaitGroup
+	errs := make(chan error, 8)
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := s.RevealNextHint(ctx, u, tpl); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Errorf("concurrent next hint: %v", err)
+	}
+	var n, max int
+	s.db.Get(&n, `SELECT count(*) FROM user_hint_reveals WHERE user_id = $1 AND template_id = $2`, u, tpl)
+	s.db.Get(&max, `SELECT max(hint_index) FROM user_hint_reveals WHERE user_id = $1 AND template_id = $2`, u, tpl)
+	// Requests that happen to run one after the other each open the next one: never a gap, never > N.
+	if n < 1 || n > 3 || max != n-1 {
+		t.Fatalf("reveals: %d (max index %d)", n, max)
+	}
+	// Two requests that start together insert the same index: exactly one row results.
+	u2 := testutil.User(t, s.db, "user", true, 0)
+	start := make(chan struct{})
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			s.RevealNextHint(ctx, u2, tpl)
+		}()
+	}
+	close(start)
+	wg.Wait()
+	s.db.Get(&n, `SELECT count(*) FROM user_hint_reveals WHERE user_id = $1 AND template_id = $2`, u2, tpl)
+	if n < 1 || n > 2 {
+		t.Fatalf("double click: %d reveals", n)
+	}
+}
+
+// Hints opened after solving cost nothing; the writeup is served only after solving.
+func TestSolutionOnlyAfterSolvingAndNoPenaltyAfter(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s)
+	fs := flags.NewService(s.db, bitacora.NewService(s.db))
+	u := testutil.User(t, s.db, "user", true, 0)
+
+	_, err := s.Solution(ctx, u, models.RoleUser, tpl)
+	wantStatus(t, err, http.StatusForbidden, "writeup before solving")
+	if _, err := s.RevealNextHint(ctx, u, tpl); err != nil {
+		t.Fatal(err)
+	}
+	res, err := fs.Submit(ctx, u, flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"})
+	if err != nil || res.Points != 77 {
+		t.Fatalf("submit with 1 of 3 hints: %+v %v", res, err)
+	}
+	sol, err := s.Solution(ctx, u, models.RoleUser, tpl)
+	if err != nil || sol.SolutionMD != "# Guía secreta" {
+		t.Fatalf("writeup after solving: %+v %v", sol, err)
+	}
+	st, err := s.RevealNextHint(ctx, u, tpl)
+	if err != nil || !st.Solved || len(st.Revealed) != 2 || st.PointsNow != 77 || st.PointsNext != 77 {
+		t.Fatalf("hint after solving: %+v %v", st, err)
+	}
+	var awarded int
+	s.db.Get(&awarded, `SELECT uf.points_awarded FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
+		WHERE uf.user_id = $1 AND f.template_id = $2`, u, tpl)
+	if awarded != 77 {
+		t.Fatalf("points changed after solving: %d", awarded)
+	}
+	// The crate status (points that earn boxes) uses the penalised points too.
+	if cs, err := s.CrateStatus(ctx, u); err != nil || cs.TotalPoints != 77 {
+		t.Fatalf("crate status: %+v %v", cs, err)
+	}
+	// An admin and the author read it without solving; a template without a writeup is 404.
+	admin := testutil.User(t, s.db, "admin", true, 0)
+	if _, err := s.Solution(ctx, admin, models.RoleAdmin, tpl); err != nil {
+		t.Fatalf("admin: %v", err)
+	}
+	author := testutil.User(t, s.db, "user", true, 0)
+	s.db.Exec(`UPDATE lab_templates SET author_id = $2 WHERE id = $1`, tpl, author)
+	if _, err := s.Solution(ctx, author, models.RoleUser, tpl); err != nil {
+		t.Fatalf("author: %v", err)
+	}
+	bare := testutil.Template(t, s.db, "easy", 15)
+	_, err = s.Solution(ctx, admin, models.RoleAdmin, bare)
+	wantStatus(t, err, http.StatusNotFound, "template without writeup")
+}
+
+// No listing carries the hints or the writeup (they are json:"-").
+func TestPublicViewsCarryNoHintsNorSolution(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s)
+	author := testutil.User(t, s.db, "user", true, 0)
+	s.db.Exec(`UPDATE lab_templates SET generated_by = 'review', author_id = $2 WHERE id = $1`, tpl, author)
+	u := testutil.User(t, s.db, "user", true, 0)
+	all, err := s.Templates(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, err := s.Template(ctx, tpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unlocks, err := s.TemplatesWithUnlocks(ctx, u, models.RoleUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	community, err := s.CommunityTemplates(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := s.AdminTemplates(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range map[string]any{"templates": all, "template": one, "unlocks": unlocks, "community": community, "admin": admin} {
+		raw, _ := json.Marshal(v)
+		body := string(raw)
+		if !strings.Contains(body, tpl) {
+			t.Errorf("%s: test template not listed", name)
+		}
+		for _, leak := range []string{`"hints"`, `"solution_md"`, "Guía secreta", "primera, con coma"} {
+			if strings.Contains(body, leak) {
+				t.Errorf("%s leaks %s", name, leak)
+			}
+		}
+	}
+}

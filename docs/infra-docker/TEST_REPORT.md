@@ -854,3 +854,104 @@ screens. Known limits: long titles are still truncated on the cards (as before 8
 field in `challenges/tree/build.py` (used only as a key by `seed.py` / `verify.py`) still names the
 pre-8F position of the forense labs; it does not affect the map, which looks labs up by key, and the
 artifacts were not regenerated. Rollback of the frontend image: `zzzizzztemazziberzeguridad-frontend:pre-8f`.
+
+### 8.8 8G — hints and writeups: content, penalty, where they are shown
+
+**What changed.**
+
+- **Content** (committed separately): the 32 container labs carry `HINTS.json` (3 hints, from
+  orientation to almost-solution) and SOLUTION.md (vector, tools, steps with commands, the *form* of
+  the flag, never its value), in Spanish; the 25 tree downloads get a writeup from
+  `challenges/tree/build.py` (`SOLUTIONS`), which writes `out/<slug>/SOLUTION.md` but keeps it out of
+  the downloadable manifest. The two community downloads "Rastro en PowerShell" bring neither (checked
+  in MinIO: `challenge.yaml` has no hints), so they show "no hints" and no writeup.
+- **Hints storage.** `lab_templates.hints` was `db.StringList` (comma-separated): 21 of 32 container
+  hints and 4 of 25 tree hints contain commas, so a hint was split in several (wrong N for the penalty,
+  broken text); `seed.py` replaced commas by ";". New `db.HintList` writes a JSON array in the same text
+  column and still reads the old comma text (no migration); a malformed value is read as one hint, never
+  an error (an error would fail every `SELECT *` of templates). `seed.py` writes JSON.
+- **Loading.** The scanner reads `HINTS.json` (else the `ctf.hints` label) and SOLUTION.md of every
+  repo lab; for uploaded `reviewed-*` labs (not scanner-managed) it now updates only `hints` /
+  `solution_md` from their files (outside the plan: without it their guides never reached the
+  database). `review.process` stores both from an approved upload; in **download** uploads they are
+  dropped from the published files (they would have been downloadable artifacts).
+- **Never in the image.** `docker.ContextTag` (the image cache key) and the build tar now leave out
+  the root `HINTS.json` / SOLUTION.md (`docker.IsGuideFile`): a community Dockerfile with
+  `COPY . /app` would otherwise put the writeup inside the container a player attacks (path traversal /
+  RCE challenges could read it). The lab store keeps hashing every file (`docker.TreeHash`, the
+  previous algorithm), so existing `.manifest.json` files stay valid and a hint edit is still synced.
+  Effect, approved by the user: every lab with guides is rebuilt once; after that, editing a hint
+  rebuilds nothing. No repository lab copies its whole context (they `COPY` named files), so the risk
+  was the community uploads.
+- **Penalty** (user's decision): `round(P × (1 − 0.7 × k / N))`, in integers
+  (`flags.PenalizedPoints`, half up; k clamped to N; N = 0 no penalty). `flags.Submit` stores it in the
+  new `user_flags.points_awarded`; the response and the bitácora entry use it. Every sum uses
+  `COALESCE(uf.points_awarded, f.points)`: ranking, crate status, the community upload requirement and
+  the history (`/flags/progress`); older submissions keep their points. Hints opened after solving cost
+  nothing.
+- **Endpoints** (authenticated): `GET /labs/templates/{id}/hints` → `{total, revealed (texts), points,
+  points_now, points_next, solved}` (`points_next` and `solved` added to the plan's fields so the UI
+  needs no copy of the formula); `POST …/hints/next` reveals the next one with a single
+  `INSERT … SELECT max+1 … WHERE next < N ON CONFLICT DO NOTHING` (a double click reveals one; 400
+  without hints); `GET …/solution` → 200 for whoever solved it, its author (outside the plan: the author
+  cannot score their own challenge, 8D) or an admin, else 403; 404 without a writeup.
+  `user_hint_reveals` cascades with the user and the template.
+- **Public view.** `SolutionMD` and `Hints` are `json:"-"` in `models.LabTemplate`, so no listing
+  (templates, template, unlocks, community, admin) carries them. Swagger regenerated (swag v1.16.6,
+  3 new paths, `hints`/`solution_md` gone from the template schemas).
+- **Community uploads must bring both** (non-admin): the backend refuses the upload with 400 before
+  the AI review, and the review worker's `checks.js` blocks it too (`require_guides` in the artifact).
+  The community upload form says so (one line under the file field) and shows the backend's message.
+- **Frontend.** Under the flag field of the challenge view: "Pistas (k/N)" with the revealed hints,
+  "Ver pista k+1 (−X pts)" and a confirmation stating the points that would be left (free after
+  solving); "Solución" locked ("Resuelve el reto para ver la guía") until solved (always for an
+  admin), rendered by a minimal Markdown renderer that builds React elements only (no
+  `dangerouslySetInnerHTML`; links are not rendered). The reward card and the map's detail panel show
+  the points after the penalty.
+- **Tooling.** `check-flag-labels.sh` also checks `HINTS.json` (array of non-empty strings) and
+  SOLUTION.md, and that no `CTF{…}` token in them hashes to the lab's flag or carries a literal
+  16-hex instance suffix; `server lab-images` prints the exact image each container template would
+  start (`ctf-lab-<image>:<ContextTag>`); `check-guides-in-images.sh` lists every such image with
+  `docker export | tar -t` (lab images often have no shell); `ui-8g.sh` (browser, throw-away player).
+- **Fixed on the way** (outside the plan): `challenges/tree/publish.sh` picked the network by
+  concatenating the backend's three network names ("network … not found"); it now uses Postgres's.
+  The challenge view scrolled 7 px sideways (the briefing's corner glyphs sit 8 px outside its box;
+  measured as older than 8G by removing the new section); fixed with `pr-2`.
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UT8G-01 | `go test` (new: `HintList` round trip with commas / legacy text / malformed value; scanner loads `HINTS.json` with commas and SOLUTION.md, label fallback when missing or invalid, guides of `reviewed-*`; `ContextTag` unchanged by guide edits while `TreeHash` changes, build tar without the root guides; penalty formula for N = 1, 3, 5 and k = 0…N, exact .5 cases, clamping, cross-checked against exact rationals for P ≤ 600, N ≤ 6; `Submit` stores the penalised points, history uses them, legacy rows keep theirs; hints revealed in order, 400 without hints, 404 unknown template; concurrent `hints/next`; writeup 403 before / 200 after solving, admin and author 200, 404 without one; no penalty after solving; crate status with penalised points; no listing carries hints or writeup; ranking sums `points_awarded`; community upload without guides 400, admin upload allowed, download uploads drop the guides) | 131 + new, 0 failed | 146/146, 0 skipped | PASS | `phase8/ut-go-test-8g.txt` |
+| JEST8G-01 | jest (new `challenge-upload-form.test.tsx` case: the community form says HINTS.json and SOLUTION.md are required, the admin form does not; new `challenge-guides.test.tsx`: "Pistas (k/N)", cost and confirmation with the points left, cancel, list in order, none left, free after solving, no hints, disabled while revealing; writeup locked without calling the API, loaded and rendered when unlocked, 404 message; `xss.security.test.tsx`: HTML, script, links, iframe and svg in a writeup rendered as text) | 177 + new | 186/186 (14 suites) | PASS | `phase8/jest-8g.txt` |
+| BLD8G-01 | `next build` | succeeds | succeeds | PASS | `phase8/frontend-build-8g.txt` |
+| RW8G-01 | `node-test.sh` (new: community uploads without / with invalid guides are blocking, admin uploads unaffected; every repository lab has a valid `HINTS.json` and SOLUTION.md) | 18 + new | 20/20 | PASS | `phase8/rw-node-test-8g.txt` |
+| LBL8G-01 | `check-flag-labels.sh` with the guide checks; planted probes: `"a,b"`, object, `[""]`, `[]`, `[1]`, a literal flag and a 16-hex suffix are each reported | 28/28; every probe reported | 28/28; all probes reported (probe folder removed) | PASS | `phase8/check-flag-labels-8g.txt` |
+| DB8G-01 | after `publish-labs` + restart + `challenges/tree/publish.sh`: active templates with hints / in JSON / with a writeup | all but the 2 "Rastro" downloads | 57 / 57 / 57 of 59 | PASS | — |
+| API8G-01 | `GET /labs/templates`, `/labs/templates/{id}`: no `hints` / `solution_md` keys; the 3 new endpoints without a session | 0 keys; 401 | 0; 401 ×3 | PASS | — |
+| IMG8G-01 | `check-guides-in-images.sh`: the exact image every container template starts (`server lab-images`), listed with `docker export` | none contains SOLUTION.md / HINTS.json | 32 ok, 0 failed, 0 not built | PASS | `phase8/guides-in-images-8g.txt` |
+| IMG8G-02 | negative control: same listing on an image built by the Docker CLI (no exclusion) from a `COPY . /app` context with both files | finds them | `app/HINTS.json app/SOLUTION.md` (the 3 pre-8G lab images sampled had none: no repository lab copies its whole context) | PASS | `phase8/guides-in-images-before-8g.txt` |
+| E2E8G-01 | `flags.sh` (new: hints stored as JSON, writeup 403 / 401, public listing clean, 1 of 3 hints → 115 of 150 (77 %) credited and stored, writeup 200 after solving, hint after solving free, the other user without hints gets 150) | 18 + new | 29/29 | PASS | `phase8/e2e-flags-8g.txt` |
+| E2E8G-02 | `community.sh` with a real AI review (new: upload without guides 400 before the review; hints (3, one with a comma) and writeup stored; player 403 before / 200 after solving; author 200; fixture uses `COPY . /app` and neither file is inside the running container) | 33 + new | 39/39 (verdict valid, score 92) | PASS | `phase8/e2e-community-8g.txt` |
+| E2E8G-03 | `labs.sh`, `templates.sh` (images rebuilt) | 32/32, 42/42 | 32/32, 42/42 | PASS | `phase8/e2e-labs-8g.txt`, `phase8/e2e-templates-8g.txt` |
+| TRI8G-01 | triage, `standard` and forced `strict` (images rebuilt) | 32/32 start and flag, both | 32/32 and 32/32, both; profiles restored to `standard` | PASS | `phase8/triage-8g-standard.txt`, `phase8/triage-8g-strict.txt` |
+| IT8G-01 | IT | 30 | 30 PASS, 0 failed, 0 skipped | PASS | `phase8/it-test-8g.txt` |
+| UI8G-01 | `ui-8g.sh`: throw-away player in a real browser, "Cadena de custodia" (2 hints, 100 points); expected values read from `GET /hints` | panel 100; "Pistas (0/2)", "Ver pista 1 (−35 pts)", writeup locked; confirmation "65 … en lugar de 100"; "Pistas (1/2)" with the hint on screen; reward card 65; flag credits 65; writeup unlocked as Markdown, no raw HTML; no horizontal overflow and nothing cut off; no page error | 17/17 | PASS | `phase8/ui-8g.txt`, `phase8/ui-8g/*.png` |
+| UI8F-03 | `ui-8f.sh` again | 11/11 | 11/11 | PASS | `phase8/ui-8f-rerun-8g.txt` |
+| UI8E-03 | `ui-8e.sh` again (admin upload, community tab, admin actions) | 19/19 | 19/19; throw-away template removed | PASS | `phase8/ui-8e-rerun-8g.txt` |
+| E2E8G-04 | `shared.sh` (shared labs, images rebuilt, `flags.Submit` changed) | 23/23 | 23/23 | PASS | `phase8/e2e-shared-8g.txt` |
+| FLG8G-01 | what the platform serves: every `CTF{…}` token in `solution_md` and `hints` of every live template (tree, repository, `reviewed-*`, community; 57 templates, 57 tokens) hashed in Postgres and compared with its `flags.flag_hash`; tokens with a 16-hex suffix; a dynamic lab's `flag_base` inside its guides | 0 / 0 / 0 | 0 / 0 / 0 | PASS | — |
+| SVC8G-01 | `svc-checks.sh`, `check-orphans`, `check-report-links.sh`; leftover e2e users / templates, shared / strict / disabled / deleted templates | 20 / 0 / 0 missing / none | 20 / 0 / 0 missing / none | PASS | — |
+
+The browser check found two layout problems, fixed before the results above: the 7 px sideways
+scroll (older than 8G, see above) and the writeup's list numbers drawn outside its box (`ml-4` with
+outside markers; now `pl-5`). Evidence files were scanned for the `.env` secret values and for
+`CTF{…_<16 hex>}` instance flags: none.
+
+Not probed: the two "Rastro en PowerShell" downloads (no guides exist for them); hints on a locked
+challenge (the endpoints do not check unlocks: revealing costs nothing until solved, and 8H changes
+the unlock rule); small screens; load tests (no change in the lab lifecycle).
+Rollback: images `zzzizzztemazziberzeguridad-backend:pre-8g` and `zzzizzztemazziberzeguridad-frontend:pre-8g`;
+the schema change is additive (an older backend ignores `user_hint_reveals` and `points_awarded`
+and reads JSON hints as comma text). **But the pre-8G backend serialises `hints` and `solution_md` in the
+public `GET /labs/templates`, and both are now filled**: rolling the backend back publishes every
+writeup unless `solution_md` is cleared first (`UPDATE lab_templates SET solution_md = NULL`; the files
+in MinIO keep the content). The pre-8G lab images are still in the build cache.

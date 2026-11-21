@@ -108,6 +108,63 @@ func (l *StringList) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// HintList is the hints column (lab_templates.hints, text). Hints are prose and often contain commas,
+// so they are written as a JSON array; StringList's comma split would cut one hint into several
+// (wrong N in the hint penalty, broken text). Rows written before Phase 8G hold comma-separated text:
+// a value that does not start with '[' is still read that way (no migration needed).
+type HintList []string
+
+func (l *HintList) Scan(src any) error {
+	var s string
+	switch v := src.(type) {
+	case nil:
+		*l = nil
+		return nil
+	case string:
+		s = v
+	case []byte:
+		s = string(v)
+	default:
+		return fmt.Errorf("HintList: unsupported type %T", src)
+	}
+	s = strings.TrimSpace(s)
+	if s == "" {
+		*l = HintList{}
+		return nil
+	}
+	if strings.HasPrefix(s, "[") {
+		var out []string
+		if err := json.Unmarshal([]byte(s), &out); err != nil {
+			// Never fail the scan: every SELECT * of lab_templates would fail with it. Shown as one hint.
+			*l = HintList{s}
+			return nil
+		}
+		if out == nil {
+			out = []string{}
+		}
+		*l = HintList(out)
+		return nil
+	}
+	*l = HintList(strings.Split(s, ","))
+	return nil
+}
+
+func (l HintList) Value() (driver.Value, error) {
+	if l == nil {
+		return nil, nil
+	}
+	if len(l) == 0 {
+		return "", nil
+	}
+	b, err := json.Marshal([]string(l))
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
+}
+
+var _ sql.Scanner = (*HintList)(nil)
+
 // JSONText maps TypeORM's "simple-json" (JSON stored in a text column) and
 // jsonb columns to an arbitrary JSON value.
 type JSONText struct {

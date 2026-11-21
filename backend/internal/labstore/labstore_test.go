@@ -126,7 +126,7 @@ func TestPublishDirMaterializeKeepsContextTag(t *testing.T) {
 	s, mem := newStore(t)
 	src := t.TempDir()
 	writeTree(t, src)
-	want, err := docker.ContextTag(src)
+	want, err := docker.TreeHash(src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestPublishDirMaterializeKeepsContextTag(t *testing.T) {
 	if err := s.Materialize(context.Background(), "lab-one"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := docker.ContextTag(filepath.Join(s.Root(), "lab-one"))
+	got, err := docker.TreeHash(filepath.Join(s.Root(), "lab-one"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func TestMaterializeReplacesChangedTreeAndRemovedFiles(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(s.Root(), "lab", "z")); !os.IsNotExist(err) {
 		t.Fatal("removed directory is still in the cache")
 	}
-	if tag, _ := docker.ContextTag(filepath.Join(s.Root(), "lab")); tag != m.Tag {
+	if tag, _ := docker.TreeHash(filepath.Join(s.Root(), "lab")); tag != m.Tag {
 		t.Fatalf("cache tag %s, manifest %s", tag, m.Tag)
 	}
 }

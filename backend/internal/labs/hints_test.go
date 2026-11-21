@@ -40,18 +40,18 @@ func TestHintsAreRevealedInOrder(t *testing.T) {
 	want := []struct{ now, next int }{{77, 53}, {53, 30}, {30, 30}}
 	texts := []string{"primera, con coma", "segunda", "tercera"}
 	for i, w := range want {
-		st, err = s.RevealNextHint(ctx, u, tpl)
+		st, err = s.RevealNextHint(ctx, u, models.RoleUser, tpl)
 		if err != nil || len(st.Revealed) != i+1 || st.Revealed[i] != texts[i] || st.PointsNow != w.now || st.PointsNext != w.next {
 			t.Fatalf("reveal %d: %+v %v", i+1, st, err)
 		}
 	}
 	// Every hint open: nothing changes.
-	if st, err = s.RevealNextHint(ctx, u, tpl); err != nil || len(st.Revealed) != 3 || st.PointsNow != 30 {
+	if st, err = s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil || len(st.Revealed) != 3 || st.PointsNow != 30 {
 		t.Fatalf("after the last hint: %+v %v", st, err)
 	}
 	// A template without hints: 400 on next, and its state says 0 hints / full points.
 	bare := testutil.Template(t, s.db, "easy", 15)
-	_, err = s.RevealNextHint(ctx, u, bare)
+	_, err = s.RevealNextHint(ctx, u, models.RoleUser, bare)
 	wantStatus(t, err, http.StatusBadRequest, "next hint of a template without hints")
 	if st, err := s.HintState(ctx, u, bare); err != nil || st.Total != 0 || st.PointsNow != st.Points {
 		t.Fatalf("no hints: %+v %v", st, err)
@@ -72,7 +72,7 @@ func TestNextHintConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := s.RevealNextHint(ctx, u, tpl); err != nil {
+			if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
 				errs <- err
 			}
 		}()
@@ -97,7 +97,7 @@ func TestNextHintConcurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			s.RevealNextHint(ctx, u2, tpl)
+			s.RevealNextHint(ctx, u2, models.RoleUser, tpl)
 		}()
 	}
 	close(start)
@@ -118,10 +118,10 @@ func TestSolutionOnlyAfterSolvingAndNoPenaltyAfter(t *testing.T) {
 
 	_, err := s.Solution(ctx, u, models.RoleUser, tpl)
 	wantStatus(t, err, http.StatusForbidden, "writeup before solving")
-	if _, err := s.RevealNextHint(ctx, u, tpl); err != nil {
+	if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
 		t.Fatal(err)
 	}
-	res, err := fs.Submit(ctx, u, flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"})
+	res, err := fs.Submit(ctx, u, "user", flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"})
 	if err != nil || res.Points != 77 {
 		t.Fatalf("submit with 1 of 3 hints: %+v %v", res, err)
 	}
@@ -129,7 +129,7 @@ func TestSolutionOnlyAfterSolvingAndNoPenaltyAfter(t *testing.T) {
 	if err != nil || sol.SolutionMD != "# Guía secreta" {
 		t.Fatalf("writeup after solving: %+v %v", sol, err)
 	}
-	st, err := s.RevealNextHint(ctx, u, tpl)
+	st, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl)
 	if err != nil || !st.Solved || len(st.Revealed) != 2 || st.PointsNow != 77 || st.PointsNext != 77 {
 		t.Fatalf("hint after solving: %+v %v", st, err)
 	}

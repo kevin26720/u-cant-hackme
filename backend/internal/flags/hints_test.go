@@ -57,7 +57,7 @@ func TestSubmitAppliesHintPenalty(t *testing.T) {
 	if _, err := conn.Exec(`INSERT INTO user_hint_reveals (user_id, template_id, hint_index) VALUES ($1, $2, 0)`, helped, tpl); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.Submit(ctx, helped, SubmitRequest{TemplateID: tpl, Flag: "CTF{pistas}"})
+	res, err := s.Submit(ctx, helped, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{pistas}"})
 	if err != nil || res.Points != 153 { // 200 × (1 − 0.7/3) = 153.3
 		t.Fatalf("1 of 3 hints: %+v %v", res, err)
 	}
@@ -70,7 +70,7 @@ func TestSubmitAppliesHintPenalty(t *testing.T) {
 		t.Fatalf("history must show the penalised points: %+v", p)
 	}
 	clean := testutil.User(t, conn, "user", true, 0)
-	if res, err := s.Submit(ctx, clean, SubmitRequest{TemplateID: tpl, Flag: "CTF{pistas}"}); err != nil || res.Points != 200 {
+	if res, err := s.Submit(ctx, clean, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{pistas}"}); err != nil || res.Points != 200 {
 		t.Fatalf("no hints: %+v %v", res, err)
 	}
 	// A submission from before 8G (points_awarded NULL) keeps the flag's points.

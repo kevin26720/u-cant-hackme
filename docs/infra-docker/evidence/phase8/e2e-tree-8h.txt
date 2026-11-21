@@ -1,0 +1,36 @@
+ok   el usuario de prueba es jugador (role user)
+== 1. jugador nuevo: solo las raíces
+ok   el árbol tiene 52 nodos y 3 raíces
+ok   las 52 claves del árbol son plantillas activas
+     nodos del árbol abiertos: basic-web=root tree-cadena-de-custodia=root tree-fundamentos-de-cifrado=root 
+ok   abiertos del árbol = las 3 raíces (fuente root)
+ok   un reto fácil que no es raíz (tree-hash-de-verificacion) ya no es de inicio: locked
+ok   los retos de la comunidad siguen abiertos (community)
+ok   nada resuelto aún (solved=false, sin solved_at)
+== 2. un reto bloqueado se niega
+ok   arrancar idor-user-vault (bloqueado) -> 403
+ok   arrancar la raíz basic-web pasa el desbloqueo y pide la VPN -> 412
+ok   descargar los ficheros de tree-hash-de-verificacion -> 403
+ok   descargar los ficheros de la raíz -> 200
+ok   revelar una pista de tree-hash-de-verificacion -> 403
+ok   ninguna pista registrada
+ok   GET de pistas de tree-hash-de-verificacion sigue respondiendo (solo el total) -> 200
+ok   enviar una flag a tree-hash-de-verificacion -> 403
+== 3. resolver la raíz abre sus hijos, no sus nietos
+ok   flag de la raíz -> 201
+ok   la raíz figura resuelta (solved=true, solved_at)
+ok   tree-hash-de-verificacion abierto por el árbol (tree)
+ok   otro nieto (digital-footprint, hijo de tree-hash-de-verificacion) sigue bloqueado
+ok   el nieto forensic-file-analysis sigue bloqueado
+ok   descargar los ficheros de tree-hash-de-verificacion -> 200
+ok   revelar una pista de tree-hash-de-verificacion -> 200
+ok   las pistas del reto resuelto informan solved=true
+== 4. un cofre abre un reto bloqueado
+ok   el jugador tiene al menos un cofre (tiene 401)
+ok   abrir un cofre bronze desbloquea un reto
+     el cofre abrió: tree-padding-oracle
+ok   ese reto pasa a fuente box
+ok   un bloqueado menos (49 -> 48)
+ok   lockedLabs del estado de cofres coincide
+
+28 ok, 0 fallaron

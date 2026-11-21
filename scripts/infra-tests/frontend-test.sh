@@ -11,7 +11,13 @@ export MSYS_NO_PATHCONV=1
 ROOT=$(pwd -W 2>/dev/null || pwd)
 CMD='npx jest --ci "$@"'
 [ "${BUILD:-0}" = 1 ] && CMD='npm run build'
+# Phase 8H: the skill tree's structure lives in backend/internal/labs/skilltree.json; the jest test
+# __tests__/lib/skilltree-sync.test.ts reads it there (read-only, unless WRITE_SKILLTREE=1, which
+# scripts/infra-tests/export-skilltree.sh sets to regenerate it).
+TREE_MODE=ro
+[ "${WRITE_SKILLTREE:-0}" = 1 ] && TREE_MODE=rw
 docker run --rm -v "$ROOT/frontend:/src:ro" -v ctf-frontend-node-modules:/app/node_modules -v ctf-npm-cache:/root/.npm \
+  -v "$ROOT/backend/internal/labs:/backend/internal/labs:$TREE_MODE" -e WRITE_SKILLTREE="${WRITE_SKILLTREE:-0}" \
   -e CI=true -e NEXT_TELEMETRY_DISABLED=1 -w /app "${NODE_IMAGE:-node:22-bookworm-slim}" sh -c '
     set -e
     (cd /src && tar cf - --exclude=./node_modules --exclude=./.next --exclude=./coverage .) | tar xf -

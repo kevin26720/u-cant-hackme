@@ -1,0 +1,328 @@
+{
+  "branches": {
+    "forense": [
+      {
+        "key": "tree-cadena-de-custodia",
+        "requires": []
+      },
+      {
+        "key": "tree-hash-de-verificacion",
+        "requires": [
+          "tree-cadena-de-custodia"
+        ]
+      },
+      {
+        "key": "forensic-file-analysis",
+        "requires": [
+          "tree-hash-de-verificacion"
+        ]
+      },
+      {
+        "key": "digital-footprint",
+        "requires": [
+          "tree-hash-de-verificacion"
+        ]
+      },
+      {
+        "key": "test-dup-a",
+        "requires": [
+          "forensic-file-analysis"
+        ]
+      },
+      {
+        "key": "test-dup-b",
+        "requires": [
+          "digital-footprint"
+        ]
+      },
+      {
+        "key": "tree-imagen-bit-a-bit",
+        "requires": [
+          "forensic-file-analysis"
+        ]
+      },
+      {
+        "key": "tree-timestamps-del-sistema",
+        "requires": [
+          "digital-footprint"
+        ]
+      },
+      {
+        "key": "tree-analisis-de-memoria-ram",
+        "requires": [
+          "tree-imagen-bit-a-bit"
+        ]
+      },
+      {
+        "key": "tree-registro-de-eventos",
+        "requires": [
+          "tree-timestamps-del-sistema",
+          "tree-analisis-de-memoria-ram"
+        ]
+      },
+      {
+        "key": "tree-analisis-de-disco",
+        "requires": [
+          "tree-timestamps-del-sistema"
+        ]
+      },
+      {
+        "key": "tree-artefactos-registro-windows",
+        "requires": [
+          "tree-analisis-de-memoria-ram"
+        ]
+      },
+      {
+        "key": "tree-captura-de-trafico",
+        "requires": [
+          "tree-registro-de-eventos"
+        ]
+      },
+      {
+        "key": "tree-deteccion-anti-forense",
+        "requires": [
+          "tree-analisis-de-disco"
+        ]
+      },
+      {
+        "key": "tree-reconstruccion-linea-de-tiempo",
+        "requires": [
+          "tree-artefactos-registro-windows",
+          "tree-captura-de-trafico"
+        ]
+      },
+      {
+        "key": "tree-analisis-de-malware",
+        "requires": [
+          "tree-captura-de-trafico",
+          "tree-reconstruccion-linea-de-tiempo"
+        ]
+      },
+      {
+        "key": "tree-informe-pericial",
+        "requires": [
+          "tree-captura-de-trafico",
+          "tree-deteccion-anti-forense"
+        ]
+      }
+    ],
+    "cripto": [
+      {
+        "key": "tree-fundamentos-de-cifrado",
+        "requires": []
+      },
+      {
+        "key": "caesars-cipher",
+        "requires": [
+          "tree-fundamentos-de-cifrado"
+        ]
+      },
+      {
+        "key": "tree-xor-bit-a-bit",
+        "requires": [
+          "tree-fundamentos-de-cifrado"
+        ]
+      },
+      {
+        "key": "crypto-starter",
+        "requires": [
+          "caesars-cipher"
+        ]
+      },
+      {
+        "key": "tree-cifrado-de-vigenere",
+        "requires": [
+          "tree-xor-bit-a-bit"
+        ]
+      },
+      {
+        "key": "tree-rsa-fundamentos",
+        "requires": [
+          "crypto-starter"
+        ]
+      },
+      {
+        "key": "tree-hashing-y-colisiones",
+        "requires": [
+          "tree-cifrado-de-vigenere"
+        ]
+      },
+      {
+        "key": "tree-modulos-rsa-compartidos",
+        "requires": [
+          "tree-rsa-fundamentos",
+          "tree-hashing-y-colisiones"
+        ]
+      },
+      {
+        "key": "broken-aes",
+        "requires": [
+          "tree-hashing-y-colisiones"
+        ]
+      },
+      {
+        "key": "tree-padding-oracle",
+        "requires": [
+          "tree-modulos-rsa-compartidos"
+        ]
+      },
+      {
+        "key": "tree-factorizacion-claves-debiles",
+        "requires": [
+          "tree-modulos-rsa-compartidos"
+        ]
+      },
+      {
+        "key": "tree-curvas-elipticas-fundamentos",
+        "requires": [
+          "broken-aes"
+        ]
+      },
+      {
+        "key": "tree-longitud-de-clave-insuficiente",
+        "requires": [
+          "tree-padding-oracle"
+        ]
+      },
+      {
+        "key": "tree-ruptura-de-rsa-real",
+        "requires": [
+          "tree-factorizacion-claves-debiles"
+        ]
+      },
+      {
+        "key": "tree-ecc-mal-implementada",
+        "requires": [
+          "tree-curvas-elipticas-fundamentos",
+          "tree-ruptura-de-rsa-real",
+          "tree-longitud-de-clave-insuficiente"
+        ]
+      }
+    ],
+    "web": [
+      {
+        "key": "basic-web",
+        "requires": []
+      },
+      {
+        "key": "security-headers-audit",
+        "requires": [
+          "basic-web"
+        ]
+      },
+      {
+        "key": "endpoint-enumeration",
+        "requires": [
+          "basic-web",
+          "security-headers-audit"
+        ]
+      },
+      {
+        "key": "idor-user-vault",
+        "requires": [
+          "security-headers-audit"
+        ]
+      },
+      {
+        "key": "sql-injection",
+        "requires": [
+          "endpoint-enumeration"
+        ]
+      },
+      {
+        "key": "xss-attack",
+        "requires": [
+          "idor-user-vault"
+        ]
+      },
+      {
+        "key": "hackers-haven-sqli",
+        "requires": [
+          "endpoint-enumeration"
+        ]
+      },
+      {
+        "key": "sqli-lab",
+        "requires": [
+          "endpoint-enumeration"
+        ]
+      },
+      {
+        "key": "blind-sqli-1",
+        "requires": [
+          "sql-injection",
+          "xss-attack"
+        ]
+      },
+      {
+        "key": "prompt-injection-01",
+        "requires": [
+          "xss-attack"
+        ]
+      },
+      {
+        "key": "command-injection",
+        "requires": [
+          "xss-attack"
+        ]
+      },
+      {
+        "key": "ssti-template-vault",
+        "requires": [
+          "command-injection"
+        ]
+      },
+      {
+        "key": "blind-sqli-dark-side",
+        "requires": [
+          "blind-sqli-1"
+        ]
+      },
+      {
+        "key": "jwt-bypass",
+        "requires": [
+          "blind-sqli-1"
+        ]
+      },
+      {
+        "key": "ssrf-internal-probe",
+        "requires": [
+          "blind-sqli-1"
+        ]
+      },
+      {
+        "key": "csrf-account-takeover",
+        "requires": [
+          "command-injection"
+        ]
+      },
+      {
+        "key": "xxe-file-disclosure",
+        "requires": [
+          "jwt-bypass",
+          "csrf-account-takeover"
+        ]
+      },
+      {
+        "key": "insecure-deserialization",
+        "requires": [
+          "ssrf-internal-probe",
+          "xxe-file-disclosure"
+        ]
+      },
+      {
+        "key": "file-upload",
+        "requires": [
+          "csrf-account-takeover",
+          "xxe-file-disclosure"
+        ]
+      },
+      {
+        "key": "rce-chain-final",
+        "requires": [
+          "xxe-file-disclosure"
+        ]
+      }
+    ]
+  }
+}

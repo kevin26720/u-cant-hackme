@@ -168,7 +168,7 @@ func TestDeleteTemplateStopsLeasesRemovesFilesKeepsPoints(t *testing.T) {
 	on := true
 	_, err = e.s.UpdateTemplate(ctx, e.tpl, TemplatePatch{IsActive: &on})
 	wantStatus(t, err, http.StatusNotFound, "re-enable deleted template")
-	_, err = flags.NewService(e.s.db, nil).Submit(ctx, testutil.User(t, e.s.db, "user", true, 0),
+	_, err = flags.NewService(e.s.db, nil).Submit(ctx, testutil.User(t, e.s.db, "user", true, 0), "user",
 		flags.SubmitRequest{TemplateID: e.tpl, Flag: "CTF{deleted_lab}"})
 	wantStatus(t, err, http.StatusBadRequest, "submit to deleted template")
 

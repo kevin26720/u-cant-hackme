@@ -96,7 +96,7 @@ func TestAuthorCannotScoreOwnChallenge(t *testing.T) {
 		t.Fatal(err)
 	}
 	fs := flags.NewService(s.db, nil)
-	_, err := fs.Submit(ctx, author, flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{own_lab}"})
+	_, err := fs.Submit(ctx, author, "user", flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{own_lab}"})
 	wantStatus(t, err, http.StatusForbidden, "author submits the flag of their own challenge")
 	var n int
 	if err := s.db.Get(&n, `SELECT count(*) FROM user_flags WHERE user_id = $1`, author); err != nil || n != 0 {

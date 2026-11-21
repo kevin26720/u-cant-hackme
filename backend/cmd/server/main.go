@@ -116,6 +116,8 @@ func run() error {
 	labStore := labstore.New(minio, cfg.LabsPath, storage.IsNotFound)
 	labsSvc := labs.NewService(database, dk, vpnSvc, minio, cfg)
 	labsSvc.SetLabFiles(labStore)
+	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
+	flagsSvc.SetLockCheck(labsSvc.Locked)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)

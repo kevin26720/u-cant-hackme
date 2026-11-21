@@ -2181,6 +2181,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
                         }
+                    },
+                    "403": {
+                        "description": "Reto propio, o bloqueado para el usuario (Fase 8H)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
                     }
                 }
             }
@@ -2927,6 +2933,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Solo si el reto está desbloqueado para el usuario (Fase 8H); si no, 403.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -2955,6 +2962,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "type": "file"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "404": {
@@ -3013,7 +3026,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta\npuntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic\nrevela una sola. Con todas reveladas no cambia nada.",
+                "description": "Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta\npuntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic\nrevela una sola. Con todas reveladas no cambia nada.\nEn un reto bloqueado para el usuario (Fase 8H) responde 403 sin revelar ni penalizar.",
                 "produces": [
                     "application/json"
                 ],
@@ -3039,6 +3052,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
                         }
@@ -4975,6 +4994,10 @@ const docTemplate = `{
                 "os_type": {
                     "type": "string"
                 },
+                "points_awarded": {
+                    "description": "PointsAwarded: what solving it gave (after the hint penalty); null if not solved.",
+                    "type": "integer"
+                },
                 "ports": {
                     "type": "string"
                 },
@@ -4990,6 +5013,14 @@ const docTemplate = `{
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
                 },
+                "solved": {
+                    "description": "Solved: the caller has a correct submission on it (same definition as GET …/hints ` + "`" + `solved` + "`" + `).",
+                    "type": "boolean"
+                },
+                "solved_at": {
+                    "description": "SolvedAt: when it was solved (first correct submission); null if not solved.",
+                    "type": "string"
+                },
                 "tmpfs_paths": {
                     "type": "array",
                     "items": {
@@ -4997,12 +5028,16 @@ const docTemplate = `{
                     }
                 },
                 "unlock_source": {
+                    "description": "UnlockSource says why it is open (see TemplatesWithUnlocks): admin, root (a branch root, or a tree\nnode whose prerequisites are all disabled or deleted), tree (a prerequisite solved), box (opened\nwith a crate), community, starter (an easy challenge that is not on the tree, or a manual grant),\nsolved (solved before and not open otherwise), or locked.",
                     "type": "string",
                     "enum": [
                         "admin",
-                        "starter",
-                        "community",
+                        "root",
+                        "tree",
                         "box",
+                        "community",
+                        "starter",
+                        "solved",
                         "locked"
                     ]
                 },

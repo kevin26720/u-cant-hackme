@@ -101,10 +101,14 @@ func (s *Service) hintState(ctx context.Context, q sqlx.QueryerContext, userID, 
 // RevealNextHint opens the caller's next hint (hints go in order) and returns the new state. The next
 // index is computed and inserted in one statement; the UNIQUE (user, template, index) turns a double
 // click into a no-op, so two concurrent requests reveal one hint, not two. With every hint already
-// open it changes nothing.
-func (s *Service) RevealNextHint(ctx context.Context, userID, templateID string) (*HintState, error) {
+// open it changes nothing. On a challenge the unlock rule keeps closed it answers 403 (Phase 8H, the
+// user's decision): no hint text leaks and no penalty is recorded before the player may play it.
+func (s *Service) RevealNextHint(ctx context.Context, userID, role, templateID string) (*HintState, error) {
 	g, err := guideOf(ctx, s.db, templateID)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkUnlocked(ctx, userID, role, templateID); err != nil {
 		return nil, err
 	}
 	n := len(g.Hints)

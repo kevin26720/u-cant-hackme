@@ -149,7 +149,7 @@ func (s *Service) provision(ctx context.Context, logtoID string) (*models.User, 
 
 	err = s.db.GetContext(ctx, &u,
 		`INSERT INTO users (email, password_hash, logto_id, auth_provider, role, box_credits)
-		 VALUES ($1, NULL, $2, 'logto', 'user', 400)
+		 VALUES ($1, NULL, $2, 'logto', 'user', 0)
 		 ON CONFLICT (logto_id) DO UPDATE SET logto_id = EXCLUDED.logto_id
 		 RETURNING *`, email, logtoID)
 	if err != nil {
@@ -172,13 +172,15 @@ func placeholderEmail(ident *logto.User, logtoID string) string {
 }
 
 type Profile struct {
-	ID         string    `json:"id"`
-	Email      string    `json:"email"`
-	Nickname   *string   `json:"nickname"`
-	Role       string    `json:"role"`
-	IsActive   bool      `json:"is_active"`
-	BoxCredits int       `json:"box_credits"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID         string  `json:"id"`
+	Email      string  `json:"email"`
+	Nickname   *string `json:"nickname"`
+	Role       string  `json:"role"`
+	IsActive   bool    `json:"is_active"`
+	BoxCredits int     `json:"box_credits"`
+	// Phase 9A: the "menos animaciones" setting.
+	ReduceMotion bool      `json:"reduce_motion"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) {
@@ -189,7 +191,26 @@ func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) 
 	if u == nil {
 		return nil, httpx.Unauthorized("Unauthorized")
 	}
-	return &Profile{ID: u.ID, Email: u.Email, Nickname: u.Nickname, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits, CreatedAt: u.CreatedAt}, nil
+	return &Profile{ID: u.ID, Email: u.Email, Nickname: u.Nickname, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits,
+		ReduceMotion: u.ReduceMotion, CreatedAt: u.CreatedAt}, nil
+}
+
+// SettingsRequest is the body of PATCH /auth/me/settings. reduce_motion is required (a pointer, so a
+// missing field is a 400 and never read as false).
+type SettingsRequest struct {
+	ReduceMotion *bool `json:"reduce_motion"`
+}
+
+// UpdateSettings stores the user's own settings and returns the updated profile.
+func (s *Service) UpdateSettings(ctx context.Context, userID string, in SettingsRequest) (*Profile, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET reduce_motion = $2 WHERE id::text = $1`, userID, *in.ReduceMotion)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, httpx.Unauthorized("Unauthorized")
+	}
+	return s.Profile(ctx, userID)
 }
 
 // NicknameTaken reports whether another account already uses the nickname

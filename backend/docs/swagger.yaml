@@ -131,6 +131,9 @@ definitions:
         type: boolean
       nickname:
         type: string
+      reduce_motion:
+        description: 'Phase 9A: the "menos animaciones" setting.'
+        type: boolean
       role:
         type: string
     type: object
@@ -172,6 +175,11 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/auth.Profile'
+    type: object
+  auth.SettingsRequest:
+    properties:
+      reduce_motion:
+        type: boolean
     type: object
   bitacora.CreateEntry:
     properties:
@@ -1703,6 +1711,8 @@ definitions:
         type: integer
       max_points:
         type: integer
+      max_uploaded:
+        type: integer
       min_points:
         type: integer
       min_solved:
@@ -1714,6 +1724,64 @@ definitions:
       solved:
         type: integer
       today:
+        type: integer
+      uploaded:
+        description: |-
+          Phase 9A: challenges that count towards the per-user quota (see countUploaded) and the quota
+          (0: no limit).
+        type: integer
+    type: object
+  review.MyChallenge:
+    properties:
+      can_delete:
+        type: boolean
+      category:
+        type: string
+      counts:
+        type: boolean
+      difficulty:
+        type: string
+      id:
+        description: ID is the template id for publicado/deshabilitado (the id DELETE
+          takes) and empty otherwise.
+        type: string
+      job_id:
+        description: JobID is the review job for en_revision/rechazado/fallido.
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      points:
+        type: integer
+      progress:
+        type: integer
+      published_at:
+        type: string
+      state:
+        enum:
+        - en_revision
+        - publicado
+        - deshabilitado
+        - rechazado
+        - fallido
+        type: string
+      submitted_at:
+        type: string
+    type: object
+  review.MyChallenges:
+    properties:
+      allowed:
+        type: boolean
+      challenges:
+        items:
+          $ref: '#/definitions/review.MyChallenge'
+        type: array
+      max_uploaded:
+        type: integer
+      reason:
+        type: string
+      uploaded:
         type: integer
     type: object
   review.SubmitResponse:
@@ -2486,6 +2554,37 @@ paths:
       security:
       - BearerAuth: []
       summary: Obtener el perfil del usuario autenticado (token de acceso de Logto)
+      tags:
+      - Auth
+  /auth/me/settings:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ajustes (reduce_motion obligatorio)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.Profile'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Guardar los ajustes del usuario autenticado ("menos animaciones")
       tags:
       - Auth
   /auth/refresh:
@@ -3350,6 +3449,35 @@ paths:
       summary: Retos de la comunidad (activos), con su autor
       tags:
       - Comunidad
+  /labs/community/{id}:
+    delete:
+      description: |-
+        Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus
+        ficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.
+        Las revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.DeleteResult'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Eliminar uno de mis retos de la comunidad (publicado o deshabilitado;
+        borrado lógico)
+      tags:
+      - Comunidad
   /labs/community/eligibility:
     get:
       produces:
@@ -3390,6 +3518,24 @@ paths:
       - BearerAuth: []
       summary: Inferir metadatos de un reto a partir de sus archivos (IA); requiere
         poder subir retos
+      tags:
+      - Comunidad
+  /labs/community/mine:
+    get:
+      description: |-
+        uploaded/max_uploaded es el cupo (COMMUNITY_UPLOAD_MAX_UPLOADED): cuentan los retos en revisión,
+        publicados y deshabilitados por un admin; los rechazados, fallidos y eliminados no cuentan.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/review.MyChallenges'
+      security:
+      - BearerAuth: []
+      summary: 'Mis retos de la comunidad: en revisión, publicados, deshabilitados
+        por un admin, rechazados y fallidos'
       tags:
       - Comunidad
   /labs/community/review:

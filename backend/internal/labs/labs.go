@@ -702,18 +702,20 @@ type CrateStatus struct {
 	CrateCosts     map[string]int `json:"crateCosts"`
 }
 
+// earnedBoxes is the number of crates a user has earned with their points. Phase 9A (finding F7): the
+// first crate comes at 200 points (it used to be given at 0), so a new player has none.
 func earnedBoxes(points int) int {
 	switch {
 	case points < 200:
-		return 1
+		return 0
 	case points < 500:
-		return 2
+		return 1
 	case points < 900:
-		return 3
+		return 2
 	case points < 1400:
-		return 4
+		return 3
 	}
-	return 5 + (points-1400)/600
+	return 4 + (points-1400)/600
 }
 
 func (s *Service) CrateStatus(ctx context.Context, userID string) (*CrateStatus, error) {

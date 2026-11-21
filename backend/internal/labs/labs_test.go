@@ -25,7 +25,7 @@ func TestExpiryFor15Minutes(t *testing.T) {
 }
 
 func TestEarnedBoxes(t *testing.T) {
-	cases := map[int]int{0: 1, 199: 1, 200: 2, 499: 2, 500: 3, 899: 3, 900: 4, 1399: 4, 1400: 5, 1999: 5, 2000: 6}
+	cases := map[int]int{0: 0, 199: 0, 200: 1, 499: 1, 500: 2, 899: 2, 900: 3, 1399: 3, 1400: 4, 1999: 4, 2000: 5}
 	for pts, want := range cases {
 		if got := earnedBoxes(pts); got != want {
 			t.Errorf("earnedBoxes(%d)=%d want %d", pts, got, want)
@@ -259,7 +259,7 @@ func TestOpenCrateConsumesCreditsAndUnlocks(t *testing.T) {
 func TestOpenCrateWithoutBalanceFails(t *testing.T) {
 	s := newSvc(t)
 	user := testutil.User(t, s.db, "user", true, 0)
-	// earnedBoxes is always >= 1 so an "elite" crate (cost 3) cannot be paid with 0 credits.
+	// No points and no credits: 0 crates, so an "elite" crate (cost 3) cannot be paid.
 	_, err := s.OpenCrate(context.Background(), user, "elite")
 	var he *httpx.Error
 	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
@@ -319,5 +319,24 @@ func TestLabKeyIsStableAndHidesTheStoragePrefix(t *testing.T) {
 	ct := models.LabTemplate{DeliveryMode: "container", DockerImage: "idor-user-vault"}
 	if got := labKey(ct); got != "idor-user-vault" {
 		t.Fatalf("container key = %q, want the docker image", got)
+	}
+}
+
+// Phase 9A (F7): a new player (0 points, 0 credits) has no crate, so not even a bronze one opens.
+func TestNewPlayerHasNoCrates(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	st, err := s.CrateStatus(ctx, user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.EarnedBoxes != 0 || st.AvailableBoxes != 0 {
+		t.Fatalf("new player: earned=%d available=%d, want 0/0", st.EarnedBoxes, st.AvailableBoxes)
+	}
+	_, err = s.OpenCrate(ctx, user, "bronze")
+	var he *httpx.Error
+	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
+		t.Fatalf("bronze crate with 0 crates: want 400, got %v", err)
 	}
 }

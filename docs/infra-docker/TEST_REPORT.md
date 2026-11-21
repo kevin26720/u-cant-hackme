@@ -367,7 +367,7 @@ table and reasons: `BASE_IMAGES.md`.
 | F4 | LS-04 | With ≈ 50 or more players on one shared lab, p95/p99 response times reach 1–2 s (median stays 2 ms): the labs use Python's single-threaded `HTTPServer` with a listen backlog of 5, so the kernel drops connections that the client retries after 1 s / 3 s. No errors, no crash. | Low (user experience) | Lab code, out of the infrastructure scope: use `ThreadingHTTPServer` (or a larger `request_queue_size`) in labs meant to be shared by a whole class (`CAPACITY.md`). **Fixed in Phase 8A** for the 16 read-only Python labs: `request_queue_size = 128`, still single-threaded (`ThreadingHTTPServer` was measured and rejected: it does not remove the tail and cuts stress throughput 3–4× under the 0.5 CPU limit; section 8.1). |
 | F5 | found during 8C (code review) | The public `GET /api/ranking` (no authentication) returns every ranked user's **email** next to their points. Pre-existing, not introduced by Phase 8. | Medium (personal data exposed to anyone who can reach the frontend) | **Fixed in Phase 8D** (owner's decision): the entry carries `nickname` (`users.nickname`, "anónimo" without one) and no email field; checked by `community.sh` (no `@` and no `email` key in `GET /ranking?limit=500`). The frontend did not use the field. |
 | F6 | found during 8D (grep of the public handlers for `email`) | The public `GET /community/posts` and `GET /community/posts/{id}` (the posts feed, no authentication) return each post's and comment's author as `{id, email}`. Pre-existing, not introduced by Phase 8. | Medium (same as F5) | **Fixed in Phase 8E** (owner's decision): `models.AuthorRef` carries `nickname` ("anónimo" without one) instead of `email` for posts and comments; checked by a unit test (no `email` key nor address in the list and the detail) and on the live stack (a temporary post and comment, then removed). The frontend did not display the field. |
-| F7 | found during 8H (`tree.sh`: a new player had 401 crates) | Every new user starts with `users.box_credits = 400` (schema default), i.e. about 400 crates: opening crates unlocks almost any challenge, so a player can skip the skill tree's order that 8H enforces. Pre-existing, not introduced by Phase 8. | Medium (game rules: the tree can be bypassed) | Not fixed yet. Owner's decision: new users must start with 0 credits and nothing unlocked; to be done in a separate plan (together with the community upload limits). |
+| F7 | found during 8H (`tree.sh`: a new player had 401 crates) | Every new user starts with `users.box_credits = 400` (schema default), i.e. about 400 crates: opening crates unlocks almost any challenge, so a player can skip the skill tree's order that 8H enforces. Pre-existing, not introduced by Phase 8. | Medium (game rules: the tree can be bypassed) | **Fixed in Phase 9A** (owner's decision): new users start with 0 credits (schema default and the sign-up insert), existing accounts keep theirs, and the crate formula gives the first crate at 200 points for everybody (it gave one at 0). A new player has 0 crates and only the 3 tree roots open (plus community challenges and easy ones off the tree); checked by `community-quota.sh` and `tree.sh` (section 9.1). |
 
 ### 6.2 Not applied (by design or after testing)
 
@@ -1075,3 +1075,82 @@ no schema change. Rolling back reopens every easy challenge and drops the new 40
 Not probed: small screens; `ui-8g.sh` (calls the real AI review; the upload path did not change).
 Rollback: image `zzzizzztemazziberzeguridad-frontend:pre-8h` (the fake statuses come back; the backend
 still enforces the tree).
+
+## 9. Phase 9
+
+Phase 9 fixes F7 (crates), limits community uploads per user, lets authors list and delete their own
+challenges, and adds an account setting for fewer animations (9A, backend: this section). The interface
+work of Phase 9 (the "mis retos" view, the settings page, the UI scale) is not part of the Docker layer
+and is documented separately, outside this folder. Evidence: `phase9/`.
+
+### 9.1 9A (backend) — crates start at 0 (F7), community quota, "mis retos", deleting one's own, account setting
+
+**What changed.**
+
+- **F7 fixed** (owner's decisions): `users.box_credits` defaults to 0 (`schema.sql`: the `CREATE TABLE`
+  and an idempotent `ALTER … SET DEFAULT 0`) and the sign-up insert (`auth.go`) writes 0. Existing
+  accounts keep their credits. The crate formula (`labs.earnedBoxes`) shifts by one for everybody:
+  <200 points → 0, 200–499 → 1, 500–899 → 2, 900–1399 → 3, then 4 + (points − 1400)/600. Measured
+  before the change: only `jugador2` is affected (130 points, 0 credits, no crate opened: 1 available
+  crate → 0); the admin keeps its 397 credits.
+- **Quota** (`review/community.go`, `COMMUNITY_UPLOAD_MAX_UPLOADED`, default 5, 0 = no limit):
+  `uploaded` = the user's community templates that are not deleted (published or disabled by an admin)
+  + their reviews queued/running and not stale (the same `staleReview` rule as the in-progress limit).
+  Rejected, failed, interrupted and deleted challenges do not count. One function (`countUploaded`)
+  feeds the eligibility gate (before the body is read), the check inside `SubmitCommunity`'s
+  transaction (under the per-user advisory lock) and `GET …/mine`, so the screen and the gate cannot
+  disagree. Reason at 5/5: "Tienes 5/5 retos subidos: borra uno de los tuyos para subir otro." Admins
+  have no quota. `eligibility` adds `uploaded` and `max_uploaded`.
+- **`GET /labs/community/mine`**: the caller's challenges with an explicit projection (id or job id,
+  name, category, difficulty, points, state, counts, can_delete, progress, message, dates; never the
+  flag, hints, writeup or anybody's email): `en_revision`, `publicado`, `deshabilitado` and every
+  `rechazado` / `fallido` review the user ever submitted (owner's decision; a stale queued/running
+  review reads `fallido`, "se interrumpió"). `deshabilitado` means only that an admin decided the
+  challenge cannot be deployed (`admin_disabled`, 8C; owner's definition): a template that is merely
+  inactive reads `publicado`. A review that published a template is listed once, as the template.
+- **`DELETE /labs/community/{id}`**: author only; 404 for anything else (another user's challenge, an
+  official template, already deleted, unknown or malformed id), so it does not confirm ids. It reuses
+  `labs.DeleteTemplate` (logical delete: instances stopped, files removed, flags and `user_flags` kept,
+  so whoever solved it keeps the points) and writes an `audit_logs` row `community.delete` (written in
+  `review`, which cannot import `admin`; same partial-error handling as the admin delete). Reviews in
+  progress cannot be cancelled.
+- **Account setting**: `users.reduce_motion boolean NOT NULL DEFAULT false` (idempotent) with its field
+  in `models.User` (read with `SELECT *`) and in `auth.Profile`; `PATCH /auth/me/settings`
+  `{"reduce_motion": bool}`: the field is required (a pointer: missing or `null` is 400, never read
+  as false) and unknown fields are refused. Swagger regenerated (additions only).
+- **Outside the plan:** `scripts/infra-tests/go-test.sh` no longer publishes the throw-away Postgres on
+  host port 55432: after a reboot Windows reserved 55410–55509 and the gate could not start; the tests
+  never used the host port. `tree.sh` gives its player one crate credit by SQL before its crate
+  section (a new player now has none) and checks that it starts with 0 (28 → 29 checks).
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| UT9A-01 | `go test` (new: `earnedBoxes` shifted; a new player has 0 crates and a bronze crate is refused; sign-up writes 0 credits and `reduce_motion` false; quota: other users' challenges never count, published + disabled count, deleted / manual / rejected / failed / stale do not, in review counts, 4/5 allowed, 5/5 refused in the gate and in `SubmitCommunity` with the reason, admin unlimited, 0 = no limit; `mine`: states, counts, can_delete, an inactive template without `admin_disabled` reads publicado, 6 extra rejected/failed reviews all listed, no deleted or foreign challenge, a published review listed once, no email / flag / hints / solution in the JSON; author delete: 404 for another user, an admin, a manual template, malformed and unknown ids, author 200 with the solve kept and one audit row, then 404, quota back down; `PATCH /me/settings`: 401 without token, 400 for `{}`, `null`, a string, an extra field and no body, true/false stored, `/me` returns it, other users untouched) | 153 + new, 0 failed | 158/158, 0 skipped | PASS | `phase9/ut-go-test-9a.txt` |
+| E2E9A-01 | `community-quota.sh` (new, no AI): new player 0 credits, 0/0 crates, bronze 400, open tree nodes = 3 roots; `reduce_motion` false → PATCH 401/400/400/200 → true, other user and role unchanged; 300 points → 0/5 allowed; 5 own SQL templates (one disabled) → 5/5 refused with the reason, upload and metadata 403 at the gate, no review row; `mine` 5/5 with 4 publicado + 1 deshabilitado, all 4 rejected and 3 failed SQL reviews listed (not counting, not deletable), no foreign challenge, no email/flag; deletes: foreign 404 (untouched), unknown 404, malformed 404, official 404, no token 401, own disabled 200 (deleted_at, flag kept, audit row), again 404 → 4/5 allowed; public list has the 4 | 41 | 41/41 | PASS | `phase9/e2e-community-quota-9a.txt` |
+| E2E9A-02 | `tree.sh` (adapted, see above) | 29 | 29/29 | PASS | `phase9/e2e-tree-9a.txt` |
+| E2E9A-03 | `community.sh` (real AI review: one per run; the upload gate changed), `flags.sh`, `templates.sh`, `shared.sh` | 39, 29, 42, 23 | 39/39, 29/29, 42/42, 23/23 | PASS | `phase9/e2e-community-9a.txt`, `phase9/e2e-flags-9a.txt`, `phase9/e2e-templates-9a.txt`, `phase9/e2e-shared-9a.txt` |
+| E2E9A-04 | `labs.sh` (every active container lab started through the VPN) | 33 (one more lab than in 8H, see below) | 32/33 | FAIL (accepted by the owner: test upload, see below) | `phase9/e2e-labs-9a.txt` |
+| IT9A-01 | IT | 30 | 30 PASS, 0 failed, 0 skipped | PASS | `phase9/it-test-9a.txt` |
+| SVC9A-01 | `node-test.sh`, `svc-checks.sh`, `check-flag-labels.sh`, `check-orphans`; leftover e2e users / templates / running instances | 20 / 20 / 28 / 0 / none | 20 / 20 / 28 / 0 / none | PASS | — |
+
+E2E9A-04: the failing lab is "Backup olvidado", a container challenge an admin uploaded through the
+review on 2026-11-21 02:25, before this sub-phase (so `labs.sh` now starts 33 labs, 32 in 8H). It
+starts and answers over the VPN, but its flag is written in its `server.py` instead of
+`/run/ctf/flag`, `CTF_FLAG` or `/flag.txt`, which is where `labs.sh` looks for it. A limitation of the
+check (or of that upload), not of 9A; the other 32 pass. Owner's decision: it is a test upload, left as is
+for now and deleted before the server deployment (`SERVER_DEPLOYMENT.md`). A `templates.sh` run before the final campaign
+failed one check ("2 objetos bajo challenges/e2e-dl-…/": the `mc` client inside the MinIO container,
+which the script already retries because it gets OOM-killed); the re-run and the final run passed 42/42.
+
+Known limits: between the review's `CreateTemplate` and its row turning `completed` (seconds), the
+challenge counts twice and `mine` lists it twice (`en_revision` and `publicado`); the one-review-at-a-
+time limit already blocks a new upload during that window.
+
+Not probed: the frontend (9B uses these endpoints); deleting a challenge with a running instance or
+files through the author route (the route only adds an ownership check in front of
+`labs.DeleteTemplate`, whose instance and file handling 8C tests); running the `:pre-9a` image against
+the migrated schema (the rollback below follows from sqlx's strict scan, not from a run).
+Rollback: `ALTER TABLE users DROP COLUMN reduce_motion; ALTER TABLE users ALTER COLUMN box_credits SET
+DEFAULT 400;` then image `zzzizzztemazziberzeguridad-backend:pre-9a` (the old binary scans `users`
+with `SELECT *` into a struct without `reduce_motion`, which strict sqlx refuses). New users created
+while 9A ran keep their 0 credits.

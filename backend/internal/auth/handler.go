@@ -52,6 +52,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/refresh", httpx.H(h.refresh))
 	r.Post("/logout", httpx.H(h.logout))
 	r.With(h.svc.Required).Get("/me", httpx.H(h.me))
+	r.With(h.svc.Required).Patch("/me/settings", httpx.H(h.settings))
 }
 
 // LoginRequest is the body of POST /auth/login.
@@ -247,6 +248,37 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	p, err := h.svc.Profile(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, p)
+}
+
+// settings godoc
+//
+//	@Summary	Guardar los ajustes del usuario autenticado ("menos animaciones")
+//	@Tags		Auth
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		SettingsRequest	true	"Ajustes (reduce_motion obligatorio)"
+//	@Success	200		{object}	Profile
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Failure	401		{object}	httpx.ErrorBody
+//	@Router		/auth/me/settings [patch]
+func (h *Handler) settings(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var in SettingsRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.ReduceMotion == nil {
+		return &httpx.Error{Status: http.StatusBadRequest, Message: []string{"reduce_motion is required"}}
+	}
+	p, err := h.svc.UpdateSettings(r.Context(), u.ID, in)
 	if err != nil {
 		return err
 	}

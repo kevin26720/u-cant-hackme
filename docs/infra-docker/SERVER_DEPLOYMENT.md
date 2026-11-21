@@ -294,8 +294,47 @@ indica de dónde sale, para poder revisar el motivo.
       Comprobación en navegador, solo lectura, con una cuenta de jugador:
       `PLAYER=… PLAYER_PASSWORD=… bash scripts/infra-tests/ui-8h.sh` → `10 ok`. *(Fase 8H)*
 - [ ] **Usuario de prueba:** `jugador1` ya no existe; el jugador de prueba es `jugador2@ops.range`
-      (creado con 0 créditos de cofre a mano; ver F7 en `TEST_REPORT.md`: los usuarios nuevos siguen
-      naciendo con 400 hasta el plan de los cofres). No llevarlo a producción. *(Fase 8H)*
+      (creado con 0 créditos de cofre a mano antes de que F7 se arreglara en 9A). No llevarlo a
+      producción. *(Fase 8H)*
+- [ ] **Cofres a 0 (Fase 9A, F7).** Reconstruir el backend; el esquema se migra solo al arrancar
+      (`ALTER TABLE users ALTER COLUMN box_credits SET DEFAULT 0` y la columna nueva
+      `users.reduce_motion`, ambos idempotentes). Los usuarios **nuevos** nacen con 0 créditos de
+      cofre; los existentes **conservan** los suyos (revisar en el servidor quién tiene 400 heredados:
+      `SELECT nickname, box_credits FROM users WHERE box_credits > 0`; ponerlos a 0 es decisión del
+      responsable, no se hace solo). La fórmula de cofres por puntos cambia para **todos**: menos de
+      200 puntos → 0, 200–499 → 1, 500–899 → 2, 900–1399 → 3, desde 1400 → 4 + (puntos − 1400)/600.
+      Quien ya hubiera abierto cofres que la nueva fórmula no le da ve 0 disponibles y conserva lo
+      abierto (en este entorno solo afectó a `jugador2`: de 1 disponible a 0, sin cofres abiertos).
+      Comprobación: `bash challenges/e2e/community-quota.sh` (sección 1: jugador nuevo con 0 cofres y
+      solo las 3 raíces). *(Fase 9A)*
+- [ ] **Cupo de retos de la comunidad (Fase 9A).** Variable nueva `COMMUNITY_UPLOAD_MAX_UPLOADED`
+      (por defecto 5; 0 = sin límite) en `docker-compose.yml`. Cuentan los retos del usuario en
+      revisión, publicados y deshabilitados por un admin; los rechazados, fallidos, interrumpidos y
+      eliminados no. Con el cupo lleno, la subida (y `metadata`) da 403 antes de leer el cuerpo, sin
+      gastar una revisión de IA. Rutas nuevas: `GET /api/labs/community/mine` (todos sus retos con
+      estado, también todos los rechazados y fallidos, y el cupo; "deshabilitado" significa solo que
+      un admin decidió que no se puede desplegar) y `DELETE /api/labs/community/{id}` (solo el autor; mismo borrado lógico que el admin:
+      para instancias, borra ficheros, conserva flags y envíos, fila de auditoría `community.delete`;
+      404 para cualquier reto ajeno). Las revisiones en curso no se pueden cancelar. Los admins no
+      tienen cupo. Comprobación: `bash challenges/e2e/community-quota.sh` → `41 ok` (sin IA).
+      *(Fase 9A)*
+- [ ] **Ajuste "menos animaciones" (Fase 9A, backend).** `PATCH /api/auth/me/settings`
+      `{"reduce_motion": true|false}` (obligatorio; 400 si falta o trae otros campos) y `GET
+      /api/auth/me` lo devuelve. La interfaz que lo usa llega con el frontend de la Fase 9.
+      *(Fase 9A)*
+- [ ] **Borrar el reto de prueba "Backup olvidado"** (subido por un admin el 2026-11-21 para probar;
+      su flag está dentro de `server.py`, por eso `labs.sh` da 32/33) antes de desplegar en el
+      servidor: `DELETE /api/admin/templates/{id}` o el botón eliminar de la pestaña **retos**.
+      Decisión del responsable. *(Fase 9A)*
+- [ ] **Rollback de 9A.** La imagen `…-backend:pre-9a` **no basta**: lee `users` con `SELECT *` en un
+      struct sin `reduce_motion` y sqlx falla con la columna nueva. Para volver atrás:
+      `ALTER TABLE users DROP COLUMN reduce_motion; ALTER TABLE users ALTER COLUMN box_credits SET
+      DEFAULT 400;` y después la imagen `:pre-9a` (deducido del escaneo estricto de sqlx; no se probó
+      a arrancar la imagen vieja sobre el esquema migrado). *(Fase 9A)*
+- [ ] **Pruebas del backend en Windows:** `scripts/infra-tests/go-test.sh` ya no publica el Postgres de
+      pruebas en el puerto 55432 del host (los tests entran por la red del contenedor); Windows había
+      reservado ese puerto al arrancar (`netsh interface ipv4 show excludedportrange protocol=tcp`).
+      *(Fase 9A)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`, o el botón compartido/dedicado de la pestaña **retos** del
       panel de admin desde la Fase 8E; la antigua página `/templates` ya no existe); todos los que

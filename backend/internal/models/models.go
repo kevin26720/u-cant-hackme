@@ -30,6 +30,7 @@ type User struct {
 	Role           string    `db:"role" json:"role"`
 	IsActive       bool      `db:"is_active" json:"is_active"`
 	BoxCredits     int       `db:"box_credits" json:"box_credits"`
+	ReduceMotion   bool      `db:"reduce_motion" json:"reduce_motion"`
 	CreatedAt      time.Time `db:"created_at" json:"created_at"`
 }
 

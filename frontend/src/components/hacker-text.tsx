@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*/\\<>';
 const STEP_MS = 45;
@@ -27,7 +28,7 @@ export function HackerText({
   useEffect(() => {
     const reduceMotion =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      prefersReducedMotion();
     if (reduceMotion) return;
 
     const totalSteps = Math.ceil(scrambleMs / STEP_MS);

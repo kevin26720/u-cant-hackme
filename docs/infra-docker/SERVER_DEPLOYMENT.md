@@ -322,6 +322,12 @@ indica de dónde sale, para poder revisar el motivo.
       `{"reduce_motion": true|false}` (obligatorio; 400 si falta o trae otros campos) y `GET
       /api/auth/me` lo devuelve. La interfaz que lo usa llega con el frontend de la Fase 9.
       *(Fase 9A)*
+- [ ] **Frontend de la Fase 9B ("mis retos" y /ajustes).** Reconstruir el frontend (sin variables
+      nuevas). Botón "mis retos" junto a "subir reto" en la pestaña comunidad de /mapa; "ajustes" de la
+      barra lateral abre /ajustes con el interruptor "menos animaciones"; la ficha de cada reto muestra una barra de puntos hacia el próximo cofre (bronce/plata/élite) en lugar de "cofre misterioso". Comprobación en navegador (crea
+      y borra su propio jugador desechable): `bash scripts/infra-tests/ui-9b.sh` → `21 ok`. Detalle y
+      pruebas: `docs/frontend/CHANGELOG.md` y `docs/frontend/TEST_REPORT.md`. Rollback: imagen
+      `…-frontend:pre-9b`. *(Fase 9B)*
 - [ ] **Borrar el reto de prueba "Backup olvidado"** (subido por un admin el 2026-11-21 para probar;
       su flag está dentro de `server.py`, por eso `labs.sh` da 32/33) antes de desplegar en el
       servidor: `DELETE /api/admin/templates/{id}` o el botón eliminar de la pestaña **retos**.

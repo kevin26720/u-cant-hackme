@@ -1,0 +1,223 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { FolderOpen, Loader2, Trash2 } from 'lucide-react';
+import { api, ApiError } from '@/lib/api';
+import type { MyChallenge, MyChallenges as MyChallengesData, MyChallengeState } from '@/lib/types';
+import { withAlpha } from '@/lib/skill-tree-theme';
+
+/** Chip text and color per state. `deshabilitado` is always an admin's decision (Phase 9A). */
+const STATE_CHIP: Record<MyChallengeState, { label: string; color: string }> = {
+  en_revision: { label: 'en revisión', color: 'var(--st-color-warning)' },
+  publicado: { label: 'publicado', color: 'var(--st-accent)' },
+  deshabilitado: { label: 'reto deshabilitado por un admin', color: 'var(--st-color-critical)' },
+  rechazado: { label: 'rechazado', color: 'var(--st-text-secondary)' },
+  fallido: { label: 'falló', color: 'var(--st-text-secondary)' },
+};
+
+const DIFFICULTY: Record<string, string> = { easy: 'fácil', medium: 'media', hard: 'difícil', insane: 'extrema' };
+
+function rowKey(c: MyChallenge) {
+  return c.id ?? c.job_id ?? c.name;
+}
+
+function details(c: MyChallenge) {
+  return [c.category, c.difficulty ? DIFFICULTY[c.difficulty] ?? c.difficulty : null, c.points != null ? `${c.points} pts` : null]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * "Mis retos" (Phase 9B): every challenge the user uploaded, with its state, and the quota. Published and
+ * disabled ones can be deleted (with a confirmation); reviews in progress cannot be cancelled; rejected
+ * and failed ones are listed dimmed and do not count.
+ */
+export function MyChallenges({
+  onChanged,
+  onUpload,
+  isAdmin = false,
+}: {
+  /** Admins have no upload quota (9A): the count is shown without a limit. */
+  isAdmin?: boolean;
+  /** After a delete: reload the community grid and the unlocks. */
+  onChanged?: () => void;
+  /** Opens the upload form. */
+  onUpload?: () => void;
+}) {
+  const [data, setData] = useState<MyChallengesData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    api.labs
+      .communityMine()
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'no se pudieron cargar tus retos.'));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // A review in progress moves on its own: ask again every few seconds while there is one.
+  const reviewing = data?.challenges.some((c) => c.state === 'en_revision') ?? false;
+  useEffect(() => {
+    if (!reviewing) return;
+    const id = setInterval(load, 5000);
+    return () => clearInterval(id);
+  }, [reviewing, load]);
+
+  async function remove(id: string) {
+    setDeleting(id);
+    setDeleteError(null);
+    try {
+      await api.labs.communityDelete(id);
+      setConfirming(null);
+      load();
+      onChanged?.();
+    } catch (err) {
+      setDeleteError(err instanceof ApiError ? err.message : 'no se pudo borrar el reto.');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  const limited = !!data && !isAdmin && data.max_uploaded > 0;
+  const full = limited && data.uploaded >= data.max_uploaded;
+
+  return (
+    <div className="space-y-4 font-terminal" aria-label="mis retos">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <FolderOpen size={18} style={{ color: 'var(--st-accent)' }} />
+          <h2 className="text-sm font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--st-text-primary)' }}>
+            mis retos
+          </h2>
+        </div>
+        {data && (
+          <p
+            className="text-xs lowercase"
+            data-testid="my-challenges-quota"
+            style={{ color: full ? 'var(--st-color-warning)' : 'var(--st-text-secondary)' }}
+          >
+            {limited ? `${data.uploaded}/${data.max_uploaded} subidos` : `${data.uploaded} subidos (sin límite)`}
+          </p>
+        )}
+      </div>
+
+      {data && (
+        <p className="border p-3 text-xs lowercase" style={{ borderColor: 'var(--st-border)', color: 'var(--st-text-secondary)' }}>
+          {isAdmin
+            ? 'como admin no tienes cupo de retos.'
+            : full
+              ? 'tienes el cupo lleno: borra uno de tus retos publicados o deshabilitados para subir otro.'
+              : 'cuentan para el cupo los retos en revisión, publicados y deshabilitados por un admin; los rechazados y fallidos no.'}{' '}
+          las revisiones en curso no se pueden cancelar.
+        </p>
+      )}
+
+      {error ? (
+        <p className="text-xs" style={{ color: 'var(--st-color-critical)' }}>{error}</p>
+      ) : !data ? (
+        <p className="flex items-center gap-2 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+          <Loader2 size={12} className="animate-spin" /> cargando tus retos…
+        </p>
+      ) : data.challenges.length === 0 ? (
+        <div className="space-y-3 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+          <p>todavía no has subido ningún reto.</p>
+          {onUpload && data.allowed && (
+            <button type="button" onClick={onUpload} className="underline" style={{ color: 'var(--st-accent)' }}>
+              subir el primero
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {data.challenges.map((c) => {
+            const chip = STATE_CHIP[c.state];
+            const key = rowKey(c);
+            const dim = !c.counts;
+            return (
+              <li
+                key={key}
+                data-testid="my-challenge"
+                data-state={c.state}
+                className="flex flex-wrap items-center justify-between gap-3 border p-3"
+                style={{ borderColor: 'var(--st-border)', background: 'var(--st-bg-base)', opacity: dim ? 0.6 : 1 }}
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="truncate text-sm font-semibold" style={{ color: 'var(--st-text-primary)' }} title={c.name}>
+                    {c.name}
+                  </p>
+                  {details(c) && <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>{details(c)}</p>}
+                  {c.state === 'deshabilitado' && (
+                    <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                      un admin decidió que no se puede desplegar. sigue contando para tu cupo hasta que lo borres.
+                    </p>
+                  )}
+                  {(c.state === 'rechazado' || c.state === 'fallido') && (
+                    <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                      {c.message ? `${c.message}. ` : ''}no cuenta para tu cupo.
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold lowercase"
+                    style={{ color: chip.color, border: `1px solid ${chip.color}`, background: 'var(--st-bg-panel)' }}
+                  >
+                    {chip.label}
+                    {c.state === 'en_revision' ? ` · ${c.progress}%` : ''}
+                  </span>
+                  {c.can_delete && c.id && (
+                    confirming === c.id ? (
+                      <span className="flex items-center gap-2 text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                        ¿borrar? no se puede deshacer
+                        <button
+                          type="button"
+                          onClick={() => remove(c.id!)}
+                          disabled={deleting === c.id}
+                          className="rounded px-2 py-1 font-semibold"
+                          style={{ background: 'var(--st-color-critical)', color: '#fff' }}
+                        >
+                          {deleting === c.id ? 'borrando…' : 'sí, borrar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(null)}
+                          className="rounded px-2 py-1"
+                          style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}
+                        >
+                          cancelar
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirming(c.id!);
+                          setDeleteError(null);
+                        }}
+                        aria-label={`borrar ${c.name}`}
+                        className="flex items-center gap-1 rounded px-2 py-1 text-[11px] lowercase"
+                        style={{ border: `1px solid ${withAlpha('#ff4d4d', 0.6)}`, color: 'var(--st-color-critical)' }}
+                      >
+                        <Trash2 size={12} /> borrar
+                      </button>
+                    )
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {deleteError && <p className="text-xs" style={{ color: 'var(--st-color-critical)' }}>{deleteError}</p>}
+    </div>
+  );
+}

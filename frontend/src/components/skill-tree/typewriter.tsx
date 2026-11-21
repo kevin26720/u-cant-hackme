@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useReducedMotionPref } from '@/lib/reduced-motion';
 
 /**
  * Reveals `text` character by character, like a mission-briefing terminal
  * typing itself out — not HackerText's scramble-then-resolve, a straight
  * left-to-right reveal with a blinking cursor while it's still going.
  * Re-types from scratch whenever `text` changes (new node selected).
+ * With "menos animaciones" (account setting or the OS, Phase 9B) the text is
+ * shown whole at once and there is no blinking cursor.
  */
 export function Typewriter({
   text,
@@ -28,17 +31,15 @@ export function Typewriter({
    *  four of them going at once in different colors reads as noise. */
   showCursor?: boolean;
 }) {
+  const reduced = useReducedMotionPref();
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    setCount(0);
-    const reduceMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) {
+    if (reduced) {
       setCount(text.length);
       return;
     }
+    setCount(0);
 
     let i = 0;
     let id: ReturnType<typeof setTimeout>;
@@ -56,14 +57,14 @@ export function Typewriter({
     };
     id = setTimeout(step, speedMs);
     return () => clearTimeout(id);
-  }, [text, speedMs]);
+  }, [text, speedMs, reduced]);
 
   return (
     <span className={className}>
-      <span aria-hidden="true">{text.slice(0, count)}</span>
+      <span aria-hidden="true">{reduced ? text : text.slice(0, count)}</span>
       {/* Keeps blinking after the text finishes too — an idle terminal
           cursor, not just a typing indicator that vanishes on done. */}
-      {showCursor && <span className={cursorClassName} aria-hidden="true" />}
+      {showCursor && !reduced && <span className={cursorClassName} aria-hidden="true" />}
       <span className="sr-only">{text}</span>
     </span>
   );

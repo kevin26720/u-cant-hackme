@@ -13,6 +13,7 @@ import { ChallengeNode } from './challenge-node';
 import { FiberEdge } from './fiber-edge';
 import { buildGraph, TIER_NAME } from './layout';
 import { labelFor, type ChallengeNodeData } from './node-types';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 const nodeTypes = { challenge: ChallengeNode };
 const edgeTypes = { fiber: FiberEdge };
@@ -47,7 +48,7 @@ function useTypewriter(text: string, cps = 100) {
 
   useEffect(() => {
     if (typeof window !== 'undefined'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      && prefersReducedMotion()) {
       setShown(text);
       return;
     }

@@ -1,0 +1,24 @@
+     login 200
+     api-open 4
+     api-branches progreso en forense=6 progreso en web=0 progreso en cripto=0
+     nodes 52 locked 48 open 4 ['Cadena de custodia — resuelto', 'Hash de verificación', 'Fundamentos de cifrado', 'Reconocimiento']
+     progress-chips 0
+     branch-cards progreso en forense=6 progreso en web=0 progreso en cripto=0
+     locked-panel-text Resuelve Hash de verificación, o abre un cofre.
+     header-pos oficiales [579, 87, 806, 94] comunidad [579, 87, 806, 94] same
+     community-filter-groups ['categoría', 'dificultad']
+     avatar-menu-on-mapa ok
+     errors 0 []
+ok   login in the browser
+ok   map draws the 52 nodes
+ok   open nodes on the map = unlocked tree labs in the API (4)
+ok   no hand-written progress counters
+ok   branch cards = solved/total from the API (progreso en forense=6 progreso en web=0 progreso en cripto=0)
+ok   a locked node explains how to open it
+ok   selector and search bar keep their position between tabs
+ok   community filter: category and difficulty, no status
+ok   user menu clickable on /mapa
+ok   no page error
+     screenshots: docs/infra-docker/evidence/phase8/ui-8h
+
+10 ok, 0 fallaron

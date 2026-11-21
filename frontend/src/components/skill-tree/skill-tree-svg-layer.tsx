@@ -218,8 +218,8 @@ export function SkillTreeSvgLayer({
         if (!from || !to) return null;
 
         // "Lit": the path has actually been travelled — the source is
-        // cleared (or in progress) and the target isn't locked behind it.
-        const lit = (from.status === 'completed' || from.status === 'in_progress') && to.status !== 'locked';
+        // solved and the target isn't locked behind it.
+        const lit = from.status === 'completed' && to.status !== 'locked';
         const path = tracedPath(edge.from, edge.to) ?? curvedPath(from.x, from.y, to.x, to.y);
         const approxLength = Math.hypot(to.x - from.x, to.y - from.y) * 1.2 + 40;
         const pathId = `st-edge-path-${edge.from}-${edge.to}`;

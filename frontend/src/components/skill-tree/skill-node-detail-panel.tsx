@@ -4,6 +4,7 @@ import { toFlagToken, challengeLevel, challengePoints, challengeDuration } from 
 import { Typewriter } from './typewriter';
 import { useAuth } from '@/lib/auth';
 import { useHintState } from './use-hint-state';
+import { unlockHint } from './unlock-hint';
 
 export function SkillNodeDetailPanel({
   node,
@@ -16,9 +17,6 @@ export function SkillNodeDetailPanel({
   onClose: () => void;
   onStart: (node: SkillNode) => void;
 }) {
-  const missing = node.prerequisiteIds
-    .map((id) => allNodes.find((n) => n.id === id))
-    .filter((n): n is SkillNode => n != null && n.status !== 'completed');
   // Real level, points and duration of the node's lab (resolve-templates.ts / community.ts); the
   // illustrative fallbacks in data.ts only apply while the lab is not loaded.
   const level = challengeLevel(node);
@@ -87,7 +85,7 @@ export function SkillNodeDetailPanel({
         ) : (
           <>
             <Play size={13} strokeWidth={2.2} />
-            {node.status === 'in_progress' ? 'Continuar' : 'Intentar'}
+            {node.status === 'completed' ? 'Volver a jugar' : 'Intentar'}
           </>
         )}
       </button>
@@ -115,9 +113,9 @@ export function SkillNodeDetailPanel({
         </li>
       </ul>
 
-      {node.progress && (
+      {node.status === 'completed' && (
         <p className="mt-4 font-mono text-xs" style={{ color: node.color }}>
-          $ {toFlagToken(node.title)} --progreso={node.progress.current}/{node.progress.total}
+          $ {toFlagToken(node.title)} --resuelto{node.pointsAwarded != null ? ` (+${node.pointsAwarded} ptos)` : ''}
         </p>
       )}
 
@@ -127,11 +125,7 @@ export function SkillNodeDetailPanel({
           style={{ borderColor: 'var(--st-locked-border)', color: 'var(--st-text-secondary)' }}
         >
           <Lock size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {missing.length > 0
-              ? `requiere completar: ${missing.map((n) => n.title).join(', ')}.`
-              : 'requisito pendiente.'}
-          </span>
+          <span>{unlockHint(node, allNodes)}</span>
         </div>
       )}
     </div>

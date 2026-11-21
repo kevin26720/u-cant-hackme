@@ -1024,3 +1024,54 @@ Not probed: the frontend (next sub-phase); triage (only the unlock check before 
 steps changed, admins skip it, and `labs.sh` started all 32 labs); load tests.
 Rollback: images `zzzizzztemazziberzeguridad-backend:pre-8h` and `zzzizzztemazziberzeguridad-frontend:pre-8h`;
 no schema change. Rolling back reopens every easy challenge and drops the new 403s.
+
+### 8.10 8H (frontend) — the map shows each player's real progress
+
+**What changed.**
+
+- **Real status per node:** `data.ts` no longer carries hand-written statuses (`completed`,
+  `in_progress`…) nor the fake counters (`3/5`, `2/4`…). For a signed-in user `use-skill-tree.ts` reads
+  `GET /labs/templates/unlocks` and `resolve-templates.ts` sets each node to `completed` (solved, with
+  a check badge), `available` (the backend's rule opens it) or `locked`; without unlock data only the
+  roots read as available. `in_progress` is gone from the type. After a correct flag the map asks
+  again, so the solved node turns completed and its children open without a reload. Community
+  challenges read completed once solved.
+- **Locked nodes explain themselves** (`unlock-hint.ts`): "Resuelve A o B, o abre un cofre." (any
+  prerequisite opens it) in the detail panel and the challenge view; the amber "nearly unlocked" ring
+  now means "some prerequisite is already playable" (it meant "one prerequisite missing" under the old
+  all-prerequisites reading). Edges light up from solved nodes only.
+- **Branch cards** (user's requests): the "Injection" placeholder card is gone (those challenges are in
+  the web branch); each branch shows solved/total and the points earned in it (`points_awarded`,
+  after hint penalties) instead of the fake 21/39/17. **The progress bar never showed** (before 8H
+  too): the card did not stretch its children, so the bar's track measured 0 px wide; now full width,
+  and the fill animation is keyed by the value so it replays after a solve (the old one, with
+  `fill-mode: both` towards a CSS variable, would keep its first width).
+- **Same search bar on both tabs** (user's request): the community tab uses the official
+  `SearchFilterBar` (title or author search with suggestions; category and difficulty filters, no
+  status group) instead of its own text box.
+- **Fixed header** (user's request): smaller title that reserves the width of its longest text, so the
+  oficiales/comunidad selector and the search bar stay at the same pixel position on both tabs;
+  the controls that differ go last.
+- **User menu** (user's report): on /mapa the main panel (`z-10`, later in the DOM) covered the
+  header's sign-out menu (measured with `elementFromPoint`); the header is now `z-40`, above every
+  page's content and below the modals and the splash.
+- **Lab address with its port** (found by the user while testing): the challenge view and the start
+  notice showed `http://<vpn_ip>`; a lab on 8080 then looked down ("connection refused" on port 80
+  while the VPN was up). They now show `http://<vpn_ip>:<first port>` (`lab-address.ts`; `:80` left
+  out). Pre-existing, not introduced by Phase 8.
+- **Test user:** `jugador1` was deleted (Logto and Postgres; it had no dependent rows) and replaced by
+  `jugador2` (`jugador2@ops.range`), created with `box_credits = 0` by hand (F7 is not fixed yet: the
+  schema default is still 400, and the crate formula still gives one crate under 200 points).
+
+| ID | Test | Expected | Actual | Result | Evidence |
+|---|---|---|---|---|---|
+| JEST8H-02 | jest (new `tree-progress.test.ts`: status from the unlock list, roots only without it, points awarded, a new player sees exactly the 3 roots, `data.ts` has no status or counter, "A, B o C, o abre un cofre"; new `lab-address.test.ts`: port kept unless 80, `5000/tcp`, lists, no IP) | 189 + new | 199/199 (17 suites) | PASS | `phase8/jest-8h-frontend.txt` |
+| BLD8H-01 | `next build` | succeeds | succeeds | PASS | `phase8/frontend-build-8h.txt` |
+| UI8H-01 | `ui-8h.sh` (new, read-only, as a player): 52 nodes; open nodes on the map = unlocked tree labs in the player's API answer; no counters; branch cards = solved/total from the API; a locked node's hint; selector and search bar at the same position on both tabs; community filter groups; user menu clickable on /mapa; no page error | 10/10 | 10/10 (run on `jugador2` after it solved "Cadena de custodia": 4 open, forense 6 %, 30 pts). Before that solve, the same probe on the new `jugador2` gave 49 of 52 locked, the 3 roots open, every branch at 0 % | PASS | `phase8/ui-8h.txt`, `phase8/ui-8h/*.png` |
+| MAN8H-01 | the user, by hand in the browser as `jugador2`: hints and writeup of "Cadena de custodia", the next node opening after the flag, an admin upload of a community challenge, deploying it from the community tab over the VPN and solving it | works | works (after the port fix above) | PASS | — |
+
+| UI8F-04 / UI8E-04 | `ui-8f.sh` (admin, read-only) and `ui-8e.sh` (admin upload, community tab, admin actions; throw-away template removed) again | 11/11, 19/19 | 11/11, 19/19; no e2e users or templates left | PASS | `phase8/ui-8f-rerun-8h.txt`, `phase8/ui-8e-rerun-8h.txt` |
+
+Not probed: small screens; `ui-8g.sh` (calls the real AI review; the upload path did not change).
+Rollback: image `zzzizzztemazziberzeguridad-frontend:pre-8h` (the fake statuses come back; the backend
+still enforces the tree).

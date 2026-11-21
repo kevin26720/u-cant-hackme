@@ -35,7 +35,13 @@ export interface LabTemplate {
   is_active: boolean;
   flags: Flag[];
   unlocked?: boolean;
-  unlock_source?: 'starter' | 'box' | 'community' | 'admin' | 'locked';
+  /** Why it is open for the caller (GET /labs/templates/unlocks, Phase 8H). */
+  unlock_source?: 'admin' | 'root' | 'tree' | 'box' | 'community' | 'starter' | 'solved' | 'locked';
+  /** The caller solved it (GET /labs/templates/unlocks only). */
+  solved?: boolean;
+  solved_at?: string | null;
+  /** What solving it gave, after the hint penalty; null if not solved. */
+  points_awarded?: number | null;
   /** Stable public name of the lab (docker image, or the folder of a download). */
   key?: string;
   /** Nickname of whoever uploaded it ("anónimo" without one); absent for platform challenges. */

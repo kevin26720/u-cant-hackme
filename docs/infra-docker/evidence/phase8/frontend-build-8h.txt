@@ -1,0 +1,40 @@
+   - Environments: .env.local
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully in 12.3s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/14) ...
+   Generating static pages (3/14) 
+   Generating static pages (6/14) 
+   Generating static pages (10/14) 
+ ✓ Generating static pages (14/14)
+   Finalizing page optimization ...
+   Collecting build traces ...
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    11.2 kB         162 kB
+├ ○ /_not-found                            991 B         103 kB
+├ ƒ /api/[...path]                         136 B         102 kB
+├ ƒ /api/auth/login                        136 B         102 kB
+├ ƒ /api/auth/register                     136 B         102 kB
+├ ƒ /api/auth/sign-out                     136 B         102 kB
+├ ƒ /api/auth/token                        136 B         102 kB
+├ ○ /audit                               3.27 kB         112 kB
+├ ○ /comunidad                           5.36 kB         118 kB
+├ ○ /eventos                             6.25 kB         122 kB
+├ ○ /instances                           1.62 kB         124 kB
+├ ○ /login                               6.47 kB         128 kB
+├ ○ /mapa                                42.9 kB         167 kB
+├ ○ /ranking                             4.64 kB         117 kB
+├ ○ /recompensas                         5.47 kB         123 kB
+├ ○ /register                            6.43 kB         121 kB
+└ ○ /users                                 866 B         123 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-38b49df12a94ee57.js         46 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.94 kB
+ƒ Middleware                             34.4 kB
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

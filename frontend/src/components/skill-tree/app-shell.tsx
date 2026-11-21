@@ -137,8 +137,11 @@ function UserMenu({ userInitial }: { userInitial: string }) {
  *  status and the session avatar on the right. */
 export function AppHeader({ userInitial }: { userInitial: string }) {
   return (
+    // z-40: above every page's content (the /mapa main panel is z-10 and comes later in the DOM, so with
+    // an equal z-index it covered the user menu, which can only stack inside the header's own context).
+    // Modals (VPN, z-60) and the splash (z-50) still go over it.
     <header
-      className="relative z-10 flex h-[72px] shrink-0 items-center justify-between border-b px-4"
+      className="relative z-40 flex h-[72px] shrink-0 items-center justify-between border-b px-4"
       style={{ borderColor: FIGMA.edge, background: FIGMA.base }}
     >
       <div className="flex items-center gap-3">

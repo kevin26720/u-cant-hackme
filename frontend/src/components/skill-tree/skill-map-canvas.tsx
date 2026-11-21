@@ -202,14 +202,14 @@ export function SkillMapCanvas({
               height={CANVAS_HEIGHT}
             />
             {nodes.map((node) => {
-              // "Casi desbloqueado" — locked, but only one prerequisite
-              // still missing (e.g. 3/4 done) — gets the amber warning
-              // treatment instead of the flat locked gray.
-              const missingCount = node.prerequisiteIds.filter((id) => {
+              // "Casi desbloqueado" — locked, but one solve away: solving
+              // any one prerequisite opens it (Phase 8H), so it is nearly
+              // unlocked when some prerequisite is already playable. Gets
+              // the amber warning treatment instead of the flat locked gray.
+              const nearlyUnlocked = node.status === 'locked' && node.prerequisiteIds.some((id) => {
                 const p = nodes.find((n) => n.id === id);
-                return !p || p.status !== 'completed';
-              }).length;
-              const nearlyUnlocked = node.status === 'locked' && node.prerequisiteIds.length > 0 && missingCount === 1;
+                return p?.status === 'available';
+              });
               return (
                 <SkillNodeView
                   key={node.id}

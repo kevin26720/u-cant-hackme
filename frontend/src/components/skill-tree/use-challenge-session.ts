@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
 import { useHintState } from './use-hint-state';
+import { labAddress } from './lab-address';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -17,7 +18,8 @@ export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
  * rendered in two different slots of the map's own layout, without
  * duplicating the real-template fetch or the flag-submit flow.
  */
-export function useChallengeSession(node: SkillNode | null) {
+/** `onSolved` runs after a correct flag (Phase 8H: the map reloads the unlocks, so the next nodes open). */
+export function useChallengeSession(node: SkillNode | null, onSolved?: () => void) {
   // Session lives in an HttpOnly cookie; `user` (loaded via /auth/me) is the signed-in signal.
   const { user } = useAuth();
   const [flag, setFlag] = useState('');
@@ -109,7 +111,7 @@ export function useChallengeSession(node: SkillNode | null) {
     try {
       const inst = await api.labs.start(node.templateId!);
       setInstance(inst);
-      setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en http://${inst.vpn_ip} a través de tu VPN.` });
+      setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en ${labAddress(inst.vpn_ip, realTemplate?.ports)} a través de tu VPN.` });
     } catch (err) {
       // A first start can outlast the proxy while the lab image builds; the
       // backend still finishes it, so look for the instance before failing.
@@ -117,7 +119,7 @@ export function useChallengeSession(node: SkillNode | null) {
         const active = await api.labs.active().catch(() => null);
         if (active?.template_id === node.templateId) {
           setInstance(active);
-          setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en http://${active.vpn_ip} a través de tu VPN.` });
+          setNotice({ kind: 'ok', text: `laboratorio en marcha — atácalo en ${labAddress(active.vpn_ip, realTemplate?.ports)} a través de tu VPN.` });
           return;
         }
       }
@@ -147,6 +149,7 @@ export function useChallengeSession(node: SkillNode | null) {
       setNotice({ kind: 'ok', text: `${res.message} (+${res.points} pts)` });
       setFlag('');
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
+      onSolved?.();
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'no se pudo verificar la flag.';
       setNotice({ kind: 'error', text: message });

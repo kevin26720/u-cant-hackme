@@ -11,6 +11,8 @@ import type { useChallengeSession } from './use-challenge-session';
 import type { VpnConnection } from './use-vpn-connection';
 import { VpnStatusIndicator } from './vpn-status-indicator';
 import { HintsBlock, SolutionBlock } from './challenge-guides';
+import { unlockHint } from './unlock-hint';
+import { labAddress } from './lab-address';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -69,9 +71,6 @@ export function ChallengeBriefingCard({
   // user's own VPN tunnel; file challenges don't need it.
   const needsVpn = connected && realTemplate?.delivery_mode !== 'download';
   const vpnOnline = vpn.vpnStatus === 'connected';
-  const missing = node.prerequisiteIds
-    .map((id) => allNodes.find((n) => n.id === id))
-    .filter((n): n is SkillNode => n != null && n.status !== 'completed');
   const noticeColor = notice?.kind === 'ok' ? 'var(--st-accent)' : notice?.kind === 'error' ? 'var(--st-color-critical)' : 'var(--st-color-warning)';
 
   return (
@@ -164,9 +163,9 @@ export function ChallengeBriefingCard({
         </div>
       </div>
 
-      {node.progress && (
+      {node.status === 'completed' && (
         <p className="mt-3 font-mono text-xs" style={{ color: node.color }}>
-          $ {toFlagToken(node.title)} --progreso={node.progress.current}/{node.progress.total}
+          $ {toFlagToken(node.title)} --resuelto{node.pointsAwarded != null ? ` (+${node.pointsAwarded} ptos)` : ''}
         </p>
       )}
 
@@ -176,11 +175,7 @@ export function ChallengeBriefingCard({
           style={{ borderColor: 'var(--st-locked-border)', color: 'var(--st-text-secondary)' }}
         >
           <Lock size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {missing.length > 0
-              ? `requiere completar: ${missing.map((n) => n.title).join(', ')}.`
-              : 'requisito pendiente.'}
-          </span>
+          <span>{unlockHint(node, allNodes)}</span>
         </div>
       ) : (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-stretch">
@@ -205,7 +200,7 @@ export function ChallengeBriefingCard({
               <p className="font-mono text-xs" style={{ color: 'var(--st-text-secondary)' }}>
                 objetivo:{' '}
                 <span className="select-all font-semibold" style={{ color: node.color }}>
-                  http://{instance.vpn_ip}
+                  {labAddress(instance.vpn_ip, realTemplate?.ports)}
                 </span>
               </p>
               {!vpnOnline && (

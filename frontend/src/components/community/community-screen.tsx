@@ -22,7 +22,7 @@ export function CommunityScreen() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="comunidad" isAdmin={isAdmin} onNavigate={navigate} />
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
+        <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           <div className="mx-auto max-w-[2000px] [container-type:inline-size]">
             <h1
               className="text-[clamp(26px,3.33vw,64px)] leading-tight"

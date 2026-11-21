@@ -7,7 +7,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen font-terminal lg:grid lg:grid-cols-2">
+    <div className="ui-scale ui-scale-fixed min-h-screen font-terminal lg:grid lg:grid-cols-2">
       {/* ── Brand panel (Left) ── */}
       <aside className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-[#0C1222]">
         <div className="w-full max-w-[887px] flex flex-col items-center relative">

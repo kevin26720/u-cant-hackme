@@ -82,3 +82,29 @@ Backend counterpart: Phase 9A (`docs/infra-docker/TEST_REPORT.md`, section 9.1):
 - The thresholds (`frontend/src/lib/crate-progress.ts`, `pointsForCrates`) mirror `labs.earnedBoxes` in
   the backend. A goal is the points at which earned + bonus credits − spent reaches the crate's cost.
   The two must be kept in step: there is no shared source.
+
+## Phase 9C — scale of the screens outside "retos"
+
+- **Problem:** ranking, eventos, comunidad, recompensas, login and register were laid out 1:1 on the
+  Figma artboard of 1920 px and read as zoomed in. The owner sees them right at **50 % browser zoom on
+  1920×1080**. The "retos" screen (/mapa) was already right and is not touched.
+- **Fix** (`frontend/src/app/globals.css`, "UI SCALE"): CSS `zoom: var(--ui-scale)` on the class
+  `ui-scale`, applied to the `<main>` of ranking, eventos, comunidad, recompensas and ajustes, and to
+  the whole auth layout (login and register). The shared header and sidebar keep the size they have on
+  "retos". `zoom` scales fonts, boxes and the px floors of every `clamp()`. Inside a scaled box,
+  `min-h-screen` is compensated: `calc(100vh / var(--ui-scale))`.
+- **Factor** (owner's decision, "todo proporcional"): everything looks as at 1920 multiplied by
+  width / 1920.
+  - Ranking, eventos and recompensas size themselves in `vw`/`cqw`. Under `zoom: 0.5` they already
+    shrink with the screen below 1920, so they keep 0.5 there.
+  - Comunidad, ajustes, login and register use fixed sizes (or a capped container). They add the class
+    `ui-scale-fixed`, whose factor is 0.5 × width / 1920 in steps, using each step's lower bound: 1366 →
+    0.356, 1600 → 0.4, 1920 → 0.5.
+  - Above 1920 (owner's question about 1440p and 4K) both kinds use 0.5 × width / 1920: 2560 → 0.667,
+    3840 → 1. Without this the screens would have kept their 1080p size on larger screens.
+  - Under 1200 px (the mobile layouts) the factor is 1, as before.
+- **Settings page:** /ajustes (9B) used normal sizes, which became tiny once scaled. Its sizes are now on
+  the artboard, like the other screens (title 36 px, text 28 px, a twice-as-large switch), so at 1920 it
+  looks as it did in 9B.
+- Not scaled: /mapa ("retos", the owner's reference), the shared header and sidebar, the landing page
+  and the admin view (an in-page view of /mapa).

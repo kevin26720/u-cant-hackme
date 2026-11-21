@@ -579,3 +579,44 @@
     animation: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════
+   UI SCALE (Phase 9C) — the screens outside "retos" (ranking, eventos, comunidad, recompensas,
+   ajustes: their <main>; login and register: the whole page) were laid out 1:1 on the 1920 px Figma
+   artboard and read as zoomed in; the owner sees them right at 50 % browser zoom on 1920×1080.
+   `zoom` scales the content the same way (fonts, boxes and the px floors of every clamp); the shared
+   header and sidebar stay as on "retos". Below 1920 the vw/cqw sizes inside shrink with the screen on
+   their own, so the same factor gives a smaller result there. Narrow screens (< 1200 px, the mobile
+   layouts) are left at 1.
+═══════════════════════════════════════════════════ */
+:root { --ui-scale: 1; }
+@media (min-width: 1200px) {
+  :root { --ui-scale: 0.5; }
+}
+.ui-scale { zoom: var(--ui-scale); }
+/* A full-height box inside (or being) a scaled one: 100vh of the screen, not 100vh × the scale. */
+.ui-scale.min-h-screen,
+.ui-scale .min-h-screen { min-height: calc(100vh / var(--ui-scale)); }
+/* "Todo proporcional" (owner's decision for widths under 1920): ranking, eventos and recompensas size
+   themselves in vw/cqw, so under the 0.5 zoom they already shrink with the screen. Comunidad, ajustes,
+   login and register use fixed sizes (or a capped container), so they add `ui-scale-fixed`, whose
+   factor follows the width: 0.5 × width / 1920, in steps (each step uses its lower bound). */
+:root { --ui-scale-fixed: 1; }
+@media (min-width: 1200px) { :root { --ui-scale-fixed: 0.3125; } }
+@media (min-width: 1280px) { :root { --ui-scale-fixed: 0.3333; } }
+@media (min-width: 1366px) { :root { --ui-scale-fixed: 0.3557; } }
+@media (min-width: 1440px) { :root { --ui-scale-fixed: 0.375; } }
+@media (min-width: 1536px) { :root { --ui-scale-fixed: 0.4; } }
+@media (min-width: 1680px) { :root { --ui-scale-fixed: 0.4375; } }
+@media (min-width: 1800px) { :root { --ui-scale-fixed: 0.4688; } }
+@media (min-width: 1920px) { :root { --ui-scale-fixed: 0.5; } }
+.ui-scale-fixed { --ui-scale: var(--ui-scale-fixed); }
+/* Wider than 1920 (1440p, 4K): the same rule upwards, for both kinds of screen — the vw/cqw sizes hit
+   their clamp maxima at about 1920, so past that both behave like fixed sizes. Factor 0.5 × width /
+   1920 in steps (lower bound): 2560 px → 0.667, 3840 px → 1. */
+@media (min-width: 2048px) { :root { --ui-scale: 0.5333; --ui-scale-fixed: 0.5333; } }
+@media (min-width: 2304px) { :root { --ui-scale: 0.6; --ui-scale-fixed: 0.6; } }
+@media (min-width: 2560px) { :root { --ui-scale: 0.6667; --ui-scale-fixed: 0.6667; } }
+@media (min-width: 2880px) { :root { --ui-scale: 0.75; --ui-scale-fixed: 0.75; } }
+@media (min-width: 3200px) { :root { --ui-scale: 0.8333; --ui-scale-fixed: 0.8333; } }
+@media (min-width: 3840px) { :root { --ui-scale: 1; --ui-scale-fixed: 1; } }

@@ -1,0 +1,68 @@
+     login 1920 200
+     page 1920 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '72x1920', 'sidebar': '1008x120'} errors 0
+     page 1920 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 40, 'header': '-', 'sidebar': '1080x960'} errors 0
+     page 1920 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 40, 'header': '-', 'sidebar': '1080x960'} errors 0
+     login 1600 200
+     page 1600 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 27, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 27, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 21, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 27, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 21, 'header': '72x1600', 'sidebar': '828x120'} errors 0
+     page 1600 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '-', 'sidebar': '900x800'} errors 0
+     page 1600 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 32, 'header': '-', 'sidebar': '900x800'} errors 0
+     login 1366 200
+     page 1366 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 23, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 23, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 16, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 23, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 16, 'header': '72x1366', 'sidebar': '696x120'} errors 0
+     page 1366 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 24, 'header': '-', 'sidebar': '768x683'} errors 0
+     page 1366 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 24, 'header': '-', 'sidebar': '768x683'} errors 0
+     login 2560 200
+     page 2560 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 43, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 43, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 43, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 43, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 43, 'header': '72x2560', 'sidebar': '1368x120'} errors 0
+     page 2560 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 53, 'header': '-', 'sidebar': '1440x1280'} errors 0
+     page 2560 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 53, 'header': '-', 'sidebar': '1440x1280'} errors 0
+     login 3840 200
+     page 3840 mapa {'pageOverflow': False, 'mainOverflow': False, 'h1': 30, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 ranking {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 eventos {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 comunidad {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 recompensas {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 ajustes {'pageOverflow': False, 'mainOverflow': False, 'h1': 64, 'header': '72x3840', 'sidebar': '2088x120'} errors 0
+     page 3840 login {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '2160x1920'} errors 0
+     page 3840 register {'pageOverflow': False, 'mainOverflow': False, 'h1': 80, 'header': '-', 'sidebar': '2160x1920'} errors 0
+ok   login in the browser (1920)
+ok   no horizontal overflow (1920)
+ok   no page error (1920)
+ok   header and sidebar the same size on every signed-in screen (1920)
+ok   login in the browser (1600)
+ok   no horizontal overflow (1600)
+ok   no page error (1600)
+ok   header and sidebar the same size on every signed-in screen (1600)
+ok   login in the browser (1366)
+ok   no horizontal overflow (1366)
+ok   no page error (1366)
+ok   header and sidebar the same size on every signed-in screen (1366)
+ok   login in the browser (2560)
+ok   no horizontal overflow (2560)
+ok   no page error (2560)
+ok   header and sidebar the same size on every signed-in screen (2560)
+ok   login in the browser (3840)
+ok   no horizontal overflow (3840)
+ok   no page error (3840)
+ok   header and sidebar the same size on every signed-in screen (3840)
+     screenshots: /d/Universidad/tesis/zzzizzztemazziberzeguridad/docs/frontend/evidence/ui-9c
+
+20 ok, 0 fallaron

@@ -63,7 +63,7 @@ export function RewardsScreen() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="recompensas" isAdmin={isAdmin} onNavigate={navigate} />
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
+        <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           {/* ── Header: title left, points balance right ── */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <h1 className={TEXT_64} style={PAGE_TITLE_STYLE}>

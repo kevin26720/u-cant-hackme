@@ -328,6 +328,12 @@ indica de dónde sale, para poder revisar el motivo.
       y borra su propio jugador desechable): `bash scripts/infra-tests/ui-9b.sh` → `21 ok`. Detalle y
       pruebas: `docs/frontend/CHANGELOG.md` y `docs/frontend/TEST_REPORT.md`. Rollback: imagen
       `…-frontend:pre-9b`. *(Fase 9B)*
+- [ ] **Escala de la interfaz (Fase 9C).** Reconstruir el frontend. Ranking, eventos, comunidad, recompensas y
+      ajustes (su contenido) y login/registro (la página entera) se ven a 1920 como con el zoom del
+      navegador al 50 %, y en proporción al ancho por debajo y por encima (1440p, 4K); retos, la
+      cabecera y la barra lateral no cambian. Comprobación en navegador, solo lectura:
+      `PLAYER=… PLAYER_PASSWORD=… SIZES=1920,1600,1366,2560,3840 bash scripts/infra-tests/ui-9c.sh` →
+      `20 ok`. Detalle: `docs/frontend/TEST_REPORT.md` sección 2. Rollback: imagen `…-frontend:pre-9c`. *(Fase 9C)*
 - [ ] **Borrar el reto de prueba "Backup olvidado"** (subido por un admin el 2026-11-21 para probar;
       su flag está dentro de `server.py`, por eso `labs.sh` da 32/33) antes de desplegar en el
       servidor: `DELETE /api/admin/templates/{id}` o el botón eliminar de la pestaña **retos**.

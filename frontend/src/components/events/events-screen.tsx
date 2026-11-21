@@ -31,7 +31,7 @@ export function EventsScreen() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="eventos" isAdmin={isAdmin} onNavigate={navigate} />
 
-        <main className="flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
+        <main className="ui-scale flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
           <h1
             className="shrink-0 text-[clamp(26px,3.33vw,64px)] leading-tight"
             style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${EVENT_COLORS.shadow}` }}

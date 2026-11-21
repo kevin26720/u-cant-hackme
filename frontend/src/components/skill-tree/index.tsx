@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, Syringe, UploadCloud, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AdminView } from './admin/admin-view';
 import { TerminalSplash } from '@/components/ui/terminal-splash';
@@ -20,7 +20,6 @@ import { VpnModal } from './vpn-modal';
 import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
 import { useCommunityLabs } from './use-community-labs';
-import { filterCommunity } from './community';
 import { ChallengeUploadForm } from './challenge-upload-form';
 import { ICON_IMAGES } from './skill-node';
 import { BRANCH_INFO, TRUNK_LINES } from './data';
@@ -35,17 +34,14 @@ const BRANCH_ICONS: Record<Branch, LucideIcon> = {
 };
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Fourth category in the design with no skill-tree branch behind it yet —
- *  rendered as an empty 0/0 card so the row matches the frame. */
-const INJECTION_PLACEHOLDER = { label: 'injection', color: '#f97316' } as const;
 
 /**
  * Star Wars Jedi: Fallen Order–style skill tree — one unified constellation
  * map (all categories at once, fanned out from a shared trunk, each with
  * its own accent color) instead of category tabs. Dark navy/gray base;
  * red is reserved for real critical alerts elsewhere in the app, never for
- * progress here. Runs on local fixture data (see data.ts) since there's no
- * backend skill-tree model yet.
+ * progress here. The layout comes from data.ts; each node's status is the
+ * signed-in user's real one (Phase 8H, use-skill-tree.ts).
  */
 export function SkillTreeScreen() {
   const [ selectedId, setSelectedId] = useState<string | null>(null);
@@ -61,7 +57,9 @@ export function SkillTreeScreen() {
   }, []);
   const [highlightedIds, setHighlightedIds] = useState<Set<string> | null>(null);
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(null);
-  const { nodes, edges } = useSkillTree();
+  // Phase 8H: each node's status is the signed-in user's real one (GET /labs/templates/unlocks).
+  const tree = useSkillTree(!!user);
+  const { nodes, edges } = tree;
   const branches = Object.values(BRANCH_INFO);
 
   // "Oficiales" is the skill tree; "Comunidad" the challenges users uploaded (Phase 8E), shown as a
@@ -69,10 +67,21 @@ export function SkillTreeScreen() {
   // the posts feed.
   const [source, setSource] = useState<'oficiales' | 'comunidad'>('oficiales');
   const [showUpload, setShowUpload] = useState(false);
-  const [communityQuery, setCommunityQuery] = useState('');
+  // Community filters come from the same SearchFilterBar as the official tree (category, difficulty).
+  const [communityMatch, setCommunityMatch] = useState<Set<string> | null>(null);
   const community = useCommunityLabs(source === 'comunidad' && !!user);
-  const communityShown = useMemo(() => filterCommunity(community.nodes, communityQuery), [community.nodes, communityQuery]);
-  const allNodes = useMemo(() => [...nodes, ...community.nodes], [nodes, community.nodes]);
+  // A solved community challenge reads "completed" too (same unlock list as the tree).
+  const communityNodes = useMemo(
+    () => community.nodes.map((n) => (tree.byTemplateId.get(n.templateId ?? '')?.solved
+      ? { ...n, status: 'completed' as const, pointsAwarded: tree.byTemplateId.get(n.templateId ?? '')?.points_awarded ?? undefined }
+      : n)),
+    [community.nodes, tree.byTemplateId],
+  );
+  const communityShown = useMemo(
+    () => (communityMatch ? communityNodes.filter((n) => communityMatch.has(n.id)) : communityNodes),
+    [communityNodes, communityMatch],
+  );
+  const allNodes = useMemo(() => [...nodes, ...communityNodes], [nodes, communityNodes]);
 
   const selected = allNodes.find((n) => n.id === selectedId) ?? null;
   const activeChallenge = allNodes.find((n) => n.id === activeChallengeId) ?? null;
@@ -81,10 +90,12 @@ export function SkillTreeScreen() {
     setSource(next);
     setSelectedId(null);
     setHighlightedIds(null);
+    setCommunityMatch(null);
     setSpotlightBranch(null);
     setShowUpload(false);
   };
-  const challengeSession = useChallengeSession(activeChallenge);
+  // A correct flag reloads the unlocks: the solved node turns completed and its children open.
+  const challengeSession = useChallengeSession(activeChallenge, tree.reload);
   const vpn = useVpnConnection();
 
   const handleSelect = (node: SkillNode) => setSelectedId(node.id);
@@ -201,12 +212,17 @@ export function SkillTreeScreen() {
           {/* ── Map + selection detail, side by side — or, when a challenge
               is active, the briefing card takes over this exact same slot
               instead of navigating anywhere. ── */}
-          <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          {/* Title + controls. The title takes the width of its longest text (both texts share one
+              grid cell, the inactive one invisible), so the selector and the search bar stay in the
+              same place when switching between "oficiales" and "comunidad"; the controls that differ
+              go last. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
             <h1
-              className="text-4xl font-bold uppercase leading-none tracking-[0.04em] sm:text-5xl"
+              className="grid text-2xl font-bold uppercase leading-none tracking-[0.04em] sm:text-3xl"
               style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}
             >
-              {source === 'comunidad' ? 'retos de la comunidad' : 'retos disponibles'}
+              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
+              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
             </h1>
             <div className="flex flex-wrap items-center gap-3">
               {/* Oficiales ⇄ Comunidad — the skill tree, or the challenges users uploaded. */}
@@ -234,32 +250,35 @@ export function SkillTreeScreen() {
                   </button>
                 ))}
               </div>
+              {/* Same search + filter bar on both tabs (same design, same place); the community one
+                  filters the grid by category and difficulty and also searches by author. Keyed by
+                  tab so switching clears the other tab's filters. */}
               {source === 'comunidad' ? (
-                <>
-                  <input
-                    type="search"
-                    value={communityQuery}
-                    onChange={(e) => setCommunityQuery(e.target.value)}
-                    placeholder="buscar por título, autor o categoría"
-                    aria-label="buscar retos de la comunidad"
-                    className="w-56 px-3 py-1.5 font-terminal text-xs outline-none"
-                    style={{ border: '1px solid var(--st-border)', background: 'var(--st-bg-panel)', color: 'var(--st-text-primary)' }}
-                  />
-                  {user && (
-                    <button
-                      type="button"
-                      onClick={() => setShowUpload((v) => !v)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold font-terminal lowercase tracking-wide"
-                      style={{ background: showUpload ? 'var(--st-bg-panel)' : 'var(--st-accent)', color: showUpload ? 'var(--st-accent)' : 'var(--st-bg-base)', border: '1px solid var(--st-accent)' }}
-                    >
-                      <UploadCloud size={13} />
-                      {showUpload ? 'ver retos' : 'subir reto'}
-                    </button>
-                  )}
-                </>
+                <SearchFilterBar
+                  key="comunidad"
+                  nodes={communityNodes}
+                  onPickNode={handleSelect}
+                  onMatchChange={setCommunityMatch}
+                  showStatus={false}
+                  placeholder="buscar por título o autor..."
+                />
+              ) : (
+                <SearchFilterBar key="oficiales" nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
+              )}
+              {source === 'comunidad' ? (
+                user && (
+                  <button
+                    type="button"
+                    onClick={() => setShowUpload((v) => !v)}
+                    className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold font-terminal lowercase tracking-wide"
+                    style={{ background: showUpload ? 'var(--st-bg-panel)' : 'var(--st-accent)', color: showUpload ? 'var(--st-accent)' : 'var(--st-bg-base)', border: '1.5px solid var(--st-accent)' }}
+                  >
+                    <UploadCloud size={13} />
+                    {showUpload ? 'ver retos' : 'subir reto'}
+                  </button>
+                )
               ) : (
               <>
-              <SearchFilterBar nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
               {/* Map ⇄ grid toggle — same nodes, same detail panel, just a
                   flat scrollable card list instead of the pannable canvas
                   for anyone who'd rather scan a list than navigate a map. */}
@@ -320,7 +339,7 @@ export function SkillTreeScreen() {
               <div className="min-h-0 flex-1 overflow-y-auto p-1">
                 <ChallengeUploadForm
                   mode="community"
-                  onPublished={() => community.reload()}
+                  onPublished={() => { community.reload(); tree.reload(); }}
                 />
               </div>
             ) : (
@@ -343,8 +362,8 @@ export function SkillTreeScreen() {
                           ? community.error
                           : community.loading
                             ? 'cargando retos de la comunidad…'
-                            : communityQuery
-                              ? 'ningún reto coincide con la búsqueda.'
+                            : communityMatch && communityNodes.length > 0
+                              ? 'ningún reto coincide con los filtros.'
                               : 'todavía no hay retos de la comunidad: ¡sube el primero!'
                     }
                   />
@@ -418,15 +437,19 @@ export function SkillTreeScreen() {
               active, this same 3-card row shows that reto's own stats. ──
               Each category card doubles as the branch spotlight toggle that
               the old pill row used to be. */}
-          <div className={`grid shrink-0 grid-cols-2 gap-3 ${activeChallenge ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+          <div className={`grid shrink-0 gap-3 ${activeChallenge ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-3'}`}>
             {activeChallenge ? (
               <ChallengeStatCards node={activeChallenge} session={challengeSession} />
             ) : (
               <>
                 {branches.map((b) => {
+                  // Phase 8H: the user's real progress in the branch — solved nodes over all its nodes,
+                  // and the points those solves gave (after the hint penalty).
                   const branchNodes = nodes.filter((n) => n.branch === b.id);
-                  const done = branchNodes.filter((n) => n.status === 'completed').length;
-                  const pct = Math.round((done / branchNodes.length) * 100);
+                  const solvedNodes = branchNodes.filter((n) => n.status === 'completed');
+                  const done = solvedNodes.length;
+                  const earned = solvedNodes.reduce((sum, n) => sum + (n.pointsAwarded ?? n.points ?? 0), 0);
+                  const pct = branchNodes.length > 0 ? Math.round((done / branchNodes.length) * 100) : 0;
                   // Same temperature logic as the nodes: under 60% is just the
                   // category color (dim while it's still early), 60-89% shifts
                   // to amber ("getting close"), 90-100% is the category color
@@ -440,20 +463,20 @@ export function SkillTreeScreen() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleBranchSpotlight(b.id)}
-                      className="flex flex-col gap-2 border p-2.5 text-left font-terminal transition-shadow"
+                      className="flex flex-col items-stretch gap-2 border p-2.5 text-left font-terminal transition-shadow"
                       style={{
                         background: FIGMA.base,
                         borderColor: active ? b.color : FIGMA.edge,
                         boxShadow: active ? `0 0 14px ${withAlpha(b.color, 0.4)}` : undefined,
                       }}
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex w-full items-center justify-between">
                         <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide" style={{ color: b.color }}>
                           <BranchIcon size={16} aria-hidden="true" />
                           <Typewriter text={capitalize(b.label)} speedMs={42} />
                         </p>
-                        <p className="text-xs font-semibold" style={{ color: '#fff' }}>
-                          {b.score}
+                        <p className="text-xs font-semibold" style={{ color: '#fff' }} title="puntos ganados en la rama">
+                          {earned} pts
                         </p>
                       </div>
                       <p className="mt-3 flex items-center gap-1 text-xs" style={{ color: '#fff' }}>
@@ -461,9 +484,20 @@ export function SkillTreeScreen() {
                         {pct === 100 && <CheckCircle2 size={12} style={{ color: b.color }} />}
                       </p>
                       {/* Fills in from empty on mount — a bit of motion
-                          instead of a static readout. */}
-                      <div className="h-2 overflow-hidden rounded-full" style={{ background: '#E5E7EB' }}>
+                          instead of a static readout. Keyed by the value: the
+                          fill animation (fill-mode both, to a CSS variable)
+                          would otherwise keep its first width after a solve. */}
+                      <div
+                        className="h-2 w-full overflow-hidden rounded-full"
+                        style={{ background: '#E5E7EB' }}
+                        role="progressbar"
+                        aria-label={`progreso en ${b.label}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={pct}
+                      >
                         <div
+                          key={pct}
                           className="st-progress-fill h-full rounded-full"
                           style={{ background: barColor, width: `${pct}%`, ['--st-progress-target' as string]: `${pct}%` }}
                         />
@@ -471,22 +505,6 @@ export function SkillTreeScreen() {
                     </button>
                   );
                 })}
-                {/* Fourth category from the design — no skill-tree branch
-                    behind it yet, so it renders empty and inert. */}
-                <div
-                  className="hidden flex-col gap-2 border p-2.5 font-terminal lg:flex"
-                  style={{ background: FIGMA.base, borderColor: FIGMA.edge }}
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide" style={{ color: INJECTION_PLACEHOLDER.color }}>
-                      <Syringe size={16} aria-hidden="true" />
-                      {capitalize(INJECTION_PLACEHOLDER.label)}
-                    </p>
-                    <p className="text-xs font-semibold" style={{ color: '#fff' }}>0</p>
-                  </div>
-                  <p className="mt-3 text-xs" style={{ color: '#fff' }}>0/0 retos</p>
-                  <div className="h-2 rounded-full" style={{ background: '#E5E7EB' }} />
-                </div>
               </>
             )}
           </div>

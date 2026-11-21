@@ -286,6 +286,16 @@ indica de dónde sale, para poder revisar el motivo.
       desechable; necesita `challenges/tree/out/`). Para dar un reto a mano sin gastar cofres:
       `INSERT INTO user_lab_unlocks (user_id, template_id, source) VALUES (…, …, 'starter')`.
       Rollback: imagen `…-backend:pre-8h` (vuelve a abrir todos los fáciles). *(Fase 8H)*
+- [ ] **Progreso real en el mapa (Fase 8H, frontend).** Reconstruir el frontend. Cada nodo muestra el
+      estado del jugador (resuelto con check, disponible, bloqueado con candado y el texto "Resuelve
+      A o B, o abre un cofre"); ya no hay contadores inventados; las tarjetas de rama muestran
+      resueltos/total y los puntos ganados (la tarjeta "Injection" se quitó). La ficha del reto da la
+      dirección con su puerto (`http://<ip>:8080`); antes faltaba y un reto en 8080 parecía caído.
+      Comprobación en navegador, solo lectura, con una cuenta de jugador:
+      `PLAYER=… PLAYER_PASSWORD=… bash scripts/infra-tests/ui-8h.sh` → `10 ok`. *(Fase 8H)*
+- [ ] **Usuario de prueba:** `jugador1` ya no existe; el jugador de prueba es `jugador2@ops.range`
+      (creado con 0 créditos de cofre a mano; ver F7 en `TEST_REPORT.md`: los usuarios nuevos siguen
+      naciendo con 400 hasta el plan de los cofres). No llevarlo a producción. *(Fase 8H)*
 - [ ] Ningún reto compartido por defecto: compartir uno es decisión del admin
       (`PATCH /api/admin/templates/{id}`, o el botón compartido/dedicado de la pestaña **retos** del
       panel de admin desde la Fase 8E; la antigua página `/templates` ya no existe); todos los que

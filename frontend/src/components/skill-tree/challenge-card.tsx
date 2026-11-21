@@ -1,10 +1,10 @@
 'use client';
 
-import { CheckCircle2, Loader2, Lock, Search } from 'lucide-react';
+import { CheckCircle2, Lock, Search } from 'lucide-react';
 import type { SkillNode } from './types';
 import { BRANCH_INFO } from './data';
 import { ICON_IMAGES } from './skill-node';
-import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
+import { withAlpha } from '@/lib/skill-tree-theme';
 
 /**
  * One challenge as a card: icon, title, category and, when the node carries real data from its
@@ -74,8 +74,6 @@ export function ChallengeCard({
       <span className="shrink-0">
         {node.status === 'completed' ? (
           <CheckCircle2 size={14} style={{ color: branch.color }} />
-        ) : node.status === 'in_progress' ? (
-          <Loader2 size={14} className="animate-spin" style={{ color: skillTreeTheme.warning }} />
         ) : locked ? (
           <Lock size={13} style={{ color: 'var(--st-text-secondary)' }} />
         ) : null}

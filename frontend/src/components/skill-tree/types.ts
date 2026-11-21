@@ -1,4 +1,5 @@
-export type NodeStatus = 'locked' | 'available' | 'in_progress' | 'completed';
+/** Per user, from GET /labs/templates/unlocks (Phase 8H): solved → completed, unlocked → available. */
+export type NodeStatus = 'locked' | 'available' | 'completed';
 
 export type Branch = 'forense' | 'web' | 'cripto';
 
@@ -21,7 +22,6 @@ export interface SkillNode {
   title: string;
   description: string;
   status: NodeStatus;
-  progress?: { current: number; total: number };
   isRoot?: boolean;
   isFinal?: boolean;
   prerequisiteIds: string[];
@@ -41,6 +41,8 @@ export interface SkillNode {
    *  community.ts for community challenges). Undefined while the lab is not loaded: the helpers in
    *  data.ts then fall back to illustrative values. */
   points?: number;
+  /** What solving it gave this user (after the hint penalty); only on completed nodes (Phase 8H). */
+  pointsAwarded?: number;
   level?: ChallengeLevel;
   durationMinutes?: number;
 }
@@ -56,7 +58,6 @@ export interface BranchInfo {
   id: Branch;
   label: string;
   color: string;
-  score: number;
 }
 
 export interface TrunkLine {

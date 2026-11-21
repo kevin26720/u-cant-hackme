@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, Lock, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Lock, type LucideIcon } from 'lucide-react';
 import type { SkillNode as SkillNodeType } from './types';
 import { skillTreeTheme, withAlpha, dim, lockedTint } from '@/lib/skill-tree-theme';
 
@@ -111,7 +111,7 @@ export function SkillNodeView({
     <button
       type="button"
       onClick={handleClick}
-      title={locked ? `${node.title} — bloqueado` : node.title}
+      title={locked ? `${node.title} — bloqueado` : completed ? `${node.title} — resuelto` : node.title}
       className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 transition-opacity duration-300 focus-visible:outline-none ${shaking ? 'shake-err' : ''}`}
       style={{ left: node.x, top: node.y, width: size + 40, opacity: dimmed ? 0.15 : 1 }}
     >
@@ -195,22 +195,19 @@ export function SkillNodeView({
           </span>
         )}
 
-        {/* Progress chip — fixed top-right corner (same convention as the
-            lock badge, which it never overlaps with since a node is never
-            both locked and mid-progress) instead of floating under the
-            disc, where it crowded the title label and read as loose
-            debug text rather than a real UI chip. */}
-        {!locked && node.progress && (
+        {/* Solved badge — top-right corner, where the lock badge sits on a
+            locked node (a node is never both). Phase 8H: the user's real
+            progress replaced the hand-written "3/5" chips. */}
+        {completed && (
           <span
-            className="absolute grid place-items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+            className="absolute grid place-items-center rounded-full"
             style={{
-              right: -8, top: -8,
-              background: skillTreeTheme.bgBase,
-              border: `1.5px solid ${color}`,
-              color,
+              right: -4, top: -4, width: node.isFinal ? 26 : 20, height: node.isFinal ? 26 : 20,
+              background: color, border: `1px solid ${skillTreeTheme.bgBase}`,
             }}
+            aria-label="resuelto"
           >
-            {node.progress.current}/{node.progress.total}
+            <Check size={node.isFinal ? 15 : 12} strokeWidth={3} color={skillTreeTheme.bgBase} />
           </span>
         )}
       </div>

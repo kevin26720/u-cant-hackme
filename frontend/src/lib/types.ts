@@ -70,6 +70,42 @@ export interface UploadEligibility {
   max_per_day: number;
   /** Most points a community challenge may be worth. */
   max_points: number;
+  /** Phase 9A: challenges that count towards the per-user quota (in review, published, disabled by an
+   *  admin) and the quota (0: no limit). */
+  uploaded?: number;
+  max_uploaded?: number;
+}
+
+/** State of one of the user's own challenges (GET /labs/community/mine). */
+export type MyChallengeState = 'en_revision' | 'publicado' | 'deshabilitado' | 'rechazado' | 'fallido';
+
+/** One row of GET /labs/community/mine. `deshabilitado` means an admin decided it cannot be deployed. */
+export interface MyChallenge {
+  /** Template id (publicado / deshabilitado): the id DELETE /labs/community/{id} takes. */
+  id?: string;
+  /** Review job (en_revision / rechazado / fallido). */
+  job_id?: string;
+  name: string;
+  category: string | null;
+  difficulty: string | null;
+  points: number | null;
+  state: MyChallengeState;
+  /** Counts towards the quota. */
+  counts: boolean;
+  can_delete: boolean;
+  progress: number;
+  message: string | null;
+  published_at: string | null;
+  submitted_at: string | null;
+}
+
+/** GET /labs/community/mine. */
+export interface MyChallenges {
+  uploaded: number;
+  max_uploaded: number;
+  allowed: boolean;
+  reason?: string;
+  challenges: MyChallenge[];
 }
 
 export type ReviewVerdict = 'valid' | 'invalid' | 'insecure';

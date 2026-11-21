@@ -58,3 +58,33 @@ describe('ChallengeUploadForm — guides (Phase 8G)', () => {
     expect(screen.queryByText(/obligatorio en la raíz: HINTS\.json/)).not.toBeInTheDocument();
   });
 });
+
+describe('ChallengeUploadForm — quota (Phase 9B)', () => {
+  it('shows uploaded/max next to the requirement', async () => {
+    (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({ allowed: true, points: 320, uploaded: 3, max_uploaded: 5 }));
+    render(<ChallengeUploadForm mode="community" />);
+    expect(await screen.findByText(/retos subidos: 3\/5/)).toBeInTheDocument();
+  });
+
+  it('with 5/5 shows the reason, blocks the form and links to "mis retos"', async () => {
+    (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({
+      allowed: false, points: 320, uploaded: 5, max_uploaded: 5,
+      reason: 'Tienes 5/5 retos subidos: borra uno de los tuyos para subir otro.',
+    }));
+    const onShowMine = jest.fn();
+    render(<ChallengeUploadForm mode="community" onShowMine={onShowMine} />);
+    expect(await screen.findByText(/Tienes 5\/5 retos subidos/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('nombre del reto')).toBeDisabled();
+    screen.getByRole('button', { name: 'ver mis retos' }).click();
+    expect(onShowMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('no "mis retos" link when the refusal is not the quota', async () => {
+    (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({
+      allowed: false, uploaded: 1, max_uploaded: 5, reason: 'Ya tienes 1 reto(s) en revisión; espera a que termine.',
+    }));
+    render(<ChallengeUploadForm mode="community" onShowMine={jest.fn()} />);
+    expect(await screen.findByText(/en revisión; espera/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'ver mis retos' })).not.toBeInTheDocument();
+  });
+});

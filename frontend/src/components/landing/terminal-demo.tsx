@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { LandingCopy } from './content';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 const SCRIPT: Array<{ p: '$' | '>'; text: string }> = [
   { p: '$', text: 'nmap -sV -p- 10.10.14.22' },
@@ -21,7 +22,7 @@ export function TerminalDemo({ t }: { t: LandingCopy }) {
   const [chars, setChars] = useState(0);
 
   useEffect(() => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefersReducedMotion();
     if (reduce) {
       setShown(SCRIPT.length);
       return;

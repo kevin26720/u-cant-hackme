@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 /**
  * PantherMatrix
@@ -222,7 +223,7 @@ export function PantherMatrix({
 
     const reduceMotion =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      prefersReducedMotion();
 
     // Deterministic per-cell pseudo-random hash — same idea as the sine hash
     // Cloudflare uses for its globe dither. Used both for the fixed dot

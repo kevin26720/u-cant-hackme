@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, FolderOpen, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { useReducedMotionPref } from '@/lib/reduced-motion';
 import { AdminView } from './admin/admin-view';
 import { TerminalSplash } from '@/components/ui/terminal-splash';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
@@ -21,6 +22,7 @@ import { Typewriter } from './typewriter';
 import { useSkillTree } from './use-skill-tree';
 import { useCommunityLabs } from './use-community-labs';
 import { ChallengeUploadForm } from './challenge-upload-form';
+import { MyChallenges } from './my-challenges';
 import { ICON_IMAGES } from './skill-node';
 import { BRANCH_INFO, TRUNK_LINES } from './data';
 import { AppHeader, AppSidebar, FIGMA, userShellInfo } from './app-shell';
@@ -66,7 +68,9 @@ export function SkillTreeScreen() {
   // grid with the same cards, detail panel and briefing card. Not the /comunidad route: that one is
   // the posts feed.
   const [source, setSource] = useState<'oficiales' | 'comunidad'>('oficiales');
-  const [showUpload, setShowUpload] = useState(false);
+  // What the community slot shows: the grid, the upload form or the user's own challenges (9B).
+  const [communityPanel, setCommunityPanel] = useState<'grid' | 'upload' | 'mine'>('grid');
+  const togglePanel = (p: 'upload' | 'mine') => setCommunityPanel((cur) => (cur === p ? 'grid' : p));
   // Community filters come from the same SearchFilterBar as the official tree (category, difficulty).
   const [communityMatch, setCommunityMatch] = useState<Set<string> | null>(null);
   const community = useCommunityLabs(source === 'comunidad' && !!user);
@@ -92,7 +96,7 @@ export function SkillTreeScreen() {
     setHighlightedIds(null);
     setCommunityMatch(null);
     setSpotlightBranch(null);
-    setShowUpload(false);
+    setCommunityPanel('grid');
   };
   // A correct flag reloads the unlocks: the solved node turns completed and its children open.
   const challengeSession = useChallengeSession(activeChallenge, tree.reload);
@@ -129,11 +133,18 @@ export function SkillTreeScreen() {
   // load — on a warm cache imagesReady can flip true almost immediately,
   // which reads as a flicker rather than an intentional splash beat.
   const SPLASH_MIN_MS = 2500;
+  // With "menos animaciones" (account or OS, Phase 9B) there is no floor: the map shows as soon as the
+  // images are in.
+  const reducedMotion = useReducedMotionPref();
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   useEffect(() => {
+    if (reducedMotion) {
+      setMinTimeElapsed(true);
+      return;
+    }
     const id = setTimeout(() => setMinTimeElapsed(true), SPLASH_MIN_MS);
     return () => clearTimeout(id);
-  }, []);
+  }, [reducedMotion]);
   const dataReady = imagesReady && minTimeElapsed;
 
   // Once ready, the map mounts immediately (underneath) and the splash
@@ -190,12 +201,13 @@ export function SkillTreeScreen() {
             active={view === 'map' ? 'retos' : view}
             isAdmin={isAdmin}
             onNavigate={(key) => {
-              // Eventos, ranking, comunidad and recompensas are their own routes; admin
+              // Eventos, ranking, comunidad, recompensas and ajustes are their own routes; admin
               // stays an in-page view of /mapa.
               if (key === 'eventos') router.push('/eventos');
               else if (key === 'ranking') router.push('/ranking');
               else if (key === 'comunidad') router.push('/comunidad');
               else if (key === 'recompensas') router.push('/recompensas');
+              else if (key === 'ajustes') router.push('/ajustes');
               else setView(key === 'retos' ? 'map' : key);
             }}
           />
@@ -267,15 +279,29 @@ export function SkillTreeScreen() {
               )}
               {source === 'comunidad' ? (
                 user && (
-                  <button
-                    type="button"
-                    onClick={() => setShowUpload((v) => !v)}
-                    className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold font-terminal lowercase tracking-wide"
-                    style={{ background: showUpload ? 'var(--st-bg-panel)' : 'var(--st-accent)', color: showUpload ? 'var(--st-accent)' : 'var(--st-bg-base)', border: '1.5px solid var(--st-accent)' }}
-                  >
-                    <UploadCloud size={13} />
-                    {showUpload ? 'ver retos' : 'subir reto'}
-                  </button>
+                  <>
+                    {/* "subir reto" and, on its right, "mis retos" (9B): same pill; the open one turns
+                        outlined and reads "ver retos" to go back to the grid. */}
+                    {([
+                      { panel: 'upload', label: 'subir reto', Icon: UploadCloud },
+                      { panel: 'mine', label: 'mis retos', Icon: FolderOpen },
+                    ] as const).map(({ panel, label, Icon }) => {
+                      const open = communityPanel === panel;
+                      return (
+                        <button
+                          key={panel}
+                          type="button"
+                          aria-pressed={open}
+                          onClick={() => togglePanel(panel)}
+                          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold font-terminal lowercase tracking-wide"
+                          style={{ background: open ? 'var(--st-bg-panel)' : 'var(--st-accent)', color: open ? 'var(--st-accent)' : 'var(--st-bg-base)', border: '1.5px solid var(--st-accent)' }}
+                        >
+                          <Icon size={13} />
+                          {open ? 'ver retos' : label}
+                        </button>
+                      );
+                    })}
+                  </>
                 )
               ) : (
               <>
@@ -335,11 +361,20 @@ export function SkillTreeScreen() {
                 vpn={vpn}
                 onBack={() => setActiveChallengeId(null)}
               />
-            ) : source === 'comunidad' && showUpload ? (
+            ) : source === 'comunidad' && communityPanel === 'upload' ? (
               <div className="min-h-0 flex-1 overflow-y-auto p-1">
                 <ChallengeUploadForm
                   mode="community"
                   onPublished={() => { community.reload(); tree.reload(); }}
+                  onShowMine={() => setCommunityPanel('mine')}
+                />
+              </div>
+            ) : source === 'comunidad' && communityPanel === 'mine' ? (
+              <div className="min-h-0 flex-1 overflow-y-auto p-1">
+                <MyChallenges
+                  isAdmin={isAdmin}
+                  onChanged={() => { community.reload(); tree.reload(); }}
+                  onUpload={() => setCommunityPanel('upload')}
                 />
               </div>
             ) : (

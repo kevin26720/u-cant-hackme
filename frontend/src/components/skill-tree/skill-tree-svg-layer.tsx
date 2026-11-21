@@ -1,6 +1,7 @@
 import type { SkillEdge, SkillNode, TrunkLine } from './types';
 import { skillTreeTheme } from '@/lib/skill-tree-theme';
 import edgePaths from './edge-paths.json';
+import { useReducedMotionPref } from '@/lib/reduced-motion';
 
 /** Catmull-Rom → cubic-Bezier spline through a real point sequence — the
  *  traced edges were joined with straight `L` segments between simplified
@@ -163,6 +164,8 @@ export function SkillTreeSvgLayer({
   height: number;
 }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  // "Menos animaciones" (account or OS, Phase 9B): no light travels along the branches.
+  const reduced = useReducedMotionPref();
 
   return (
     <svg
@@ -256,8 +259,8 @@ export function SkillTreeSvgLayer({
                 animateMotion, so it reads as light actually travelling
                 the fiber rather than a generic loading spinner. Only on
                 lit edges — a locked/dashed connector has nothing flowing
-                through it yet. */}
-            {lit && (
+                through it yet. Not rendered at all with "menos animaciones". */}
+            {lit && !reduced && (
               <>
                 <circle r={5} fill={from.color} filter="url(#st-fiber-glow)" opacity={0.8}>
                   <animateMotion dur={`${dur}s`} begin={`${beginOffset}s`} repeatCount="indefinite">

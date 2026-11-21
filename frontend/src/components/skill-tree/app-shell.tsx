@@ -24,7 +24,7 @@ export const FIGMA = {
 const SIDEBAR_ITEM =
   'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
-export type NavKey = 'retos' | 'eventos' | 'ranking' | 'comunidad' | 'recompensas' | 'admin';
+export type NavKey = 'retos' | 'eventos' | 'ranking' | 'comunidad' | 'recompensas' | 'ajustes' | 'admin';
 
 /** Route behind each sidebar entry. Admin is an in-page view of /mapa. */
 const NAV_ROUTES: Record<NavKey, string> = {
@@ -33,6 +33,7 @@ const NAV_ROUTES: Record<NavKey, string> = {
   ranking: '/ranking',
   comunidad: '/comunidad',
   recompensas: '/recompensas',
+  ajustes: '/ajustes',
   admin: '/mapa',
 };
 
@@ -169,8 +170,7 @@ export function AppHeader({ userInitial }: { userInitial: string }) {
   );
 }
 
-/** Left icon rail. Ajustes has no screen behind it yet — an inert,
- *  clearly-disabled placeholder instead of a dead link. */
+/** Left icon rail. Ajustes opens /ajustes (Phase 9B: the "menos animaciones" setting). */
 export function AppSidebar({
   active,
   isAdmin,
@@ -222,10 +222,9 @@ export function AppSidebar({
       </button>
       <button
         type="button"
-        disabled
-        title="Próximamente"
-        className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'} cursor-not-allowed opacity-60`}
-        style={{ color: FIGMA.muted }}
+        onClick={() => onNavigate('ajustes')}
+        className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'}`}
+        style={{ color: color('ajustes') }}
       >
         <Settings size={30} />
         ajustes

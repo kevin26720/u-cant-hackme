@@ -1,6 +1,6 @@
 import type {
   CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, HintState, LabTemplate,
-  SolutionResponse, TemplateReview, UploadEligibility,
+  MyChallenges, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
 // Empty string = relative path, proxied through Next.js to the backend.
@@ -70,11 +70,14 @@ async function formRequest<T>(endpoint: string, formData: FormData, fallback: st
   return body as T;
 }
 
-type SessionUser ={ id: string; email: string; role: string; nickname?: string | null };
+type SessionUser = { id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean };
 
 export const api = {
   auth: {
     me: () => request<SessionUser>('/auth/me'),
+    /** Saves the user's own settings ("menos animaciones"); answers with the updated profile. */
+    updateSettings: (settings: { reduce_motion: boolean }) =>
+      request<SessionUser>('/auth/me/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
     /** Signs in through the backend; the session is stored in HttpOnly cookies by the server. */
     login: (identifier: string, password: string) =>
       request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
@@ -127,6 +130,11 @@ export const api = {
     communityReview: (formData: FormData) =>
       formRequest<{ jobId: string; review: TemplateReview }>('/labs/community/review', formData, 'No se pudo enviar el reto'),
     communityReviewStatus: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`),
+    /** The signed-in user's own challenges with their state, and the upload quota (Phase 9A). */
+    communityMine: () => request<MyChallenges>('/labs/community/mine'),
+    /** Deletes one of the user's own published/disabled challenges (404 for anything else). */
+    communityDelete: (id: string) =>
+      request<DeleteTemplateResult>(`/labs/community/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     /** Hint progress on a challenge: total, the revealed texts and the points solving it would give (8G). */
     hints: (templateId: string) => request<HintState>(`/labs/templates/${templateId}/hints`),
     /** Reveals the next hint (in order); each one revealed before solving lowers the points. */

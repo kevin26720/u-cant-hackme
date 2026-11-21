@@ -7,6 +7,8 @@ interface AuthUser {
   role: string;
   /** Public display name chosen at sign-up; null for accounts created before it existed. */
   nickname?: string | null;
+  /** "Menos animaciones" (Phase 9A/9B), stored in the account. */
+  reduce_motion?: boolean;
 }
 
 interface AuthState {

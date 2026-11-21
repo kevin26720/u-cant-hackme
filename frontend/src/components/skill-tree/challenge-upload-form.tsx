@@ -46,9 +46,12 @@ const ENDPOINTS = {
 export function ChallengeUploadForm({
   mode,
   onPublished,
+  onShowMine,
 }: {
   mode: 'admin' | 'community';
   onPublished?: (templateId?: string) => void;
+  /** Opens "mis retos" (community mode): offered when the upload quota is full. */
+  onShowMine?: () => void;
 }) {
   const endpoint = ENDPOINTS[mode];
   const community = mode === 'community';
@@ -96,6 +99,9 @@ export function ChallengeUploadForm({
   const capped = community && !eligibility?.admin;
   const maxPoints = capped ? eligibility?.max_points ?? 500 : 10000;
   const blocked = community && (eligibility === null || !eligibility.allowed);
+  // Phase 9A quota: full when the user already has max_uploaded challenges (0 = no limit; admins none).
+  const quotaFull = !!eligibility && !eligibility.admin && (eligibility.max_uploaded ?? 0) > 0
+    && (eligibility.uploaded ?? 0) >= (eligibility.max_uploaded ?? 0);
 
   function resetForm() {
     setReview(null);
@@ -235,11 +241,24 @@ export function ChallengeUploadForm({
           ) : (
             <p className="flex items-start gap-2" style={{ color: 'var(--st-color-warning)' }}>
               <Lock size={13} className="mt-0.5 shrink-0" />
-              {eligibility.reason}
+              <span>
+                {eligibility.reason}
+                {quotaFull && onShowMine && (
+                  <>
+                    {' '}
+                    <button type="button" onClick={onShowMine} className="underline" style={{ color: 'var(--st-accent)' }}>
+                      ver mis retos
+                    </button>
+                  </>
+                )}
+              </span>
             </p>
           )}
           {eligibility && !eligibility.admin && (
             <p>
+              {(eligibility.max_uploaded ?? 0) > 0 && (
+                <>retos subidos: {eligibility.uploaded ?? 0}/{eligibility.max_uploaded} · </>
+              )}
               requisito: {eligibility.min_points} puntos o {eligibility.min_solved} retos resueltos (tienes {eligibility.points} y {eligibility.solved}) ·
               en revisión {eligibility.in_progress}/{eligibility.max_in_progress} · hoy {eligibility.today}/{eligibility.max_per_day} ·
               topes: {COMMUNITY_CAPS.cpu} cpu, {COMMUNITY_CAPS.memory}, {COMMUNITY_CAPS.maxMinutes} min, {eligibility.max_points} puntos

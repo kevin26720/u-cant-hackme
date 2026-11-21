@@ -497,3 +497,85 @@
   .st-arrow-nudge,
   .st-marquee-scroll { animation: none !important; }
 }
+
+/* ═══════════════════════════════════════════════════
+   "MENOS ANIMACIONES" (Phase 9B) — the account setting, mirrored by MotionProvider as
+   <html data-reduce-motion>. Same rules as the prefers-reduced-motion blocks above (the OS
+   preference keeps working on its own); keep both lists in step.
+═══════════════════════════════════════════════════ */
+:root[data-reduce-motion] .ui-fade-up,
+:root[data-reduce-motion] .ui-fade-up-delayed,
+:root[data-reduce-motion] .ui-hover-lift,
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible,
+:root[data-reduce-motion] .shake-err,
+:root[data-reduce-motion] .node-breathe,
+:root[data-reduce-motion] .node-spin,
+:root[data-reduce-motion] .node-lockon,
+:root[data-reduce-motion] .node-drop-in,
+:root[data-reduce-motion] .hud-ring-pulse,
+:root[data-reduce-motion] .hud-sweep,
+:root[data-reduce-motion] .hud-caret,
+:root[data-reduce-motion] .hud-boot,
+:root[data-reduce-motion] .hud-node-in,
+:root[data-reduce-motion] .st-node-pulse,
+:root[data-reduce-motion] .st-node-unlock,
+:root[data-reduce-motion] .st-edge-draw,
+:root[data-reduce-motion] .st-branch-in,
+:root[data-reduce-motion] .st-branch-out,
+:root[data-reduce-motion] .st-led-pulse,
+:root[data-reduce-motion] .st-node-current-pulse,
+:root[data-reduce-motion] .st-dot-pulse,
+:root[data-reduce-motion] .st-progress-fill,
+:root[data-reduce-motion] .st-arrow-nudge,
+:root[data-reduce-motion] .st-marquee-scroll {
+  animation: none !important;
+}
+:root[data-reduce-motion] .ui-fade-up,
+:root[data-reduce-motion] .ui-fade-up-delayed,
+:root[data-reduce-motion] .ui-hover-lift,
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible,
+:root[data-reduce-motion] .shake-err,
+:root[data-reduce-motion] .hud-layer {
+  transition: none !important;
+}
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible {
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-reduce-motion] .hud-node {
+  transition: none !important;
+  transform: none !important;
+}
+:root[data-reduce-motion] .fiber-pulse {
+  display: none !important;
+}
+
+/* The blinking green terminal cursor goes away entirely (setting or OS), not only stops blinking. */
+:root[data-reduce-motion] .term-cursor,
+:root[data-reduce-motion] .term-cursor-h {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-cursor,
+  .term-cursor-h {
+    display: none !important;
+  }
+}
+
+/* Tailwind's decorative pulses (status dots, mascot, particles, landing cursors, skeletons) stop too.
+   animate-spin is left alone: it marks work in progress. */
+:root[data-reduce-motion] .animate-pulse,
+:root[data-reduce-motion] .animate-ping,
+:root[data-reduce-motion] .animate-bounce {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce {
+    animation: none !important;
+  }
+}

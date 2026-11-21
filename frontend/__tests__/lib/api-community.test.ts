@@ -92,3 +92,30 @@ describe('api.admin template actions (Phase 8C/8E)', () => {
     expect(lastCall()[1].method).toBe('DELETE');
   });
 });
+
+describe('Phase 9A/9B routes', () => {
+  it('GETs /api/labs/community/mine', async () => {
+    mockFetch({ uploaded: 1, max_uploaded: 5, allowed: true, challenges: [] });
+    const m = await api.labs.communityMine();
+    expect(m.max_uploaded).toBe(5);
+    expect(lastCall()[0]).toBe('/api/labs/community/mine');
+  });
+
+  it('DELETEs /api/labs/community/{id}, with the id encoded', async () => {
+    mockFetch({ template_id: 'a/b' });
+    await api.labs.communityDelete('a/b');
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/labs/community/a%2Fb');
+    expect(init.method).toBe('DELETE');
+  });
+
+  it('PATCHes /api/auth/me/settings with the JSON body', async () => {
+    mockFetch({ id: '1', reduce_motion: true });
+    const p = await api.auth.updateSettings({ reduce_motion: true });
+    expect(p.reduce_motion).toBe(true);
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/auth/me/settings');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body as string)).toEqual({ reduce_motion: true });
+  });
+});

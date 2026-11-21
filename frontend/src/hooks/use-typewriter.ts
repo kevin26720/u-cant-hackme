@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 /**
  * Types `text` out character by character, like a terminal echoing input.
@@ -36,7 +37,7 @@ export function useTypewriter(text: string, cps = 35, resetKey?: unknown) {
     settledRef.current = false;
 
     if (typeof window !== 'undefined'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      && prefersReducedMotion()) {
       shownRef.current = textRef.current;
       setShown(textRef.current);
       settledRef.current = true;

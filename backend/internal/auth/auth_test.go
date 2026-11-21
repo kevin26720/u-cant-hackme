@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
+
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/logto"
 	"ctf-platform/backend/internal/oidc"
@@ -131,7 +133,7 @@ func TestFirstSeenIdentityIsProvisioned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.Email != strings.ToLower(email) || u.Role != "user" || u.BoxCredits != 400 || !u.IsActive {
+	if u.Email != strings.ToLower(email) || u.Role != "user" || u.BoxCredits != 0 || u.ReduceMotion || !u.IsActive {
 		t.Fatalf("unexpected provisioned user: %+v", u)
 	}
 	again, err := s.Authenticate(context.Background(), "t")
@@ -185,4 +187,62 @@ type noEmailDir struct{}
 func (noEmailDir) GetUser(_ context.Context, id string) (*logto.User, error) {
 	name := "KevinPrueba"
 	return &logto.User{ID: id, Username: &name}, nil
+}
+
+// Phase 9A: PATCH /auth/me/settings stores reduce_motion for the caller only and GET /auth/me returns it.
+func TestSettingsPatchStoresReduceMotion(t *testing.T) {
+	conn := testutil.DB(t)
+	user := testutil.User(t, conn, "user", true, 0)
+	other := testutil.User(t, conn, "user", true, 0)
+	var sub string
+	if err := conn.Get(&sub, `SELECT logto_id FROM users WHERE id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
+	r := chi.NewRouter()
+	NewHandler(NewService(conn, nil, fakeVerifier{"u": sub}, fakeDir{}), nil).Routes(r)
+	do := func(method, path, token, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+	stored := func(id string) bool {
+		var v bool
+		if err := conn.Get(&v, `SELECT reduce_motion FROM users WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+
+	if rec := do(http.MethodGet, "/me", "u", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"reduce_motion":false`) {
+		t.Fatalf("GET /me before: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(http.MethodPatch, "/me/settings", "", `{"reduce_motion":true}`); rec.Code != http.StatusUnauthorized {
+		t.Errorf("without a token: want 401, got %d", rec.Code)
+	}
+	for _, bad := range []string{`{}`, `{"reduce_motion":null}`, `{"reduce_motion":"yes"}`, `{"reduce_motion":true,"role":"admin"}`, ``} {
+		if rec := do(http.MethodPatch, "/me/settings", "u", bad); rec.Code != http.StatusBadRequest {
+			t.Errorf("body %q: want 400, got %d %s", bad, rec.Code, rec.Body)
+		}
+	}
+	if stored(user) {
+		t.Fatal("a refused PATCH changed reduce_motion")
+	}
+	rec := do(http.MethodPatch, "/me/settings", "u", `{"reduce_motion":true}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"reduce_motion":true`) || !stored(user) {
+		t.Fatalf("PATCH true: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(http.MethodGet, "/me", "u", ""); !strings.Contains(rec.Body.String(), `"reduce_motion":true`) {
+		t.Errorf("GET /me after: %s", rec.Body)
+	}
+	if stored(other) {
+		t.Error("another user's setting changed")
+	}
+	if rec := do(http.MethodPatch, "/me/settings", "u", `{"reduce_motion":false}`); rec.Code != 200 || stored(user) {
+		t.Errorf("PATCH false: %d %s", rec.Code, rec.Body)
+	}
 }

@@ -3,12 +3,15 @@ package review
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"regexp"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jmoiron/sqlx"
 
+	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
@@ -46,6 +49,21 @@ type Eligibility struct {
 	Today         int    `db:"today" json:"today"`
 	MaxPerDay     int    `json:"max_per_day"`
 	MaxPoints     int    `json:"max_points"`
+	// Phase 9A: challenges that count towards the per-user quota (see countUploaded) and the quota
+	// (0: no limit).
+	Uploaded    int `json:"uploaded"`
+	MaxUploaded int `json:"max_uploaded"`
+}
+
+// countUploaded is the single definition of "uploaded" for the quota, shared by the eligibility gate,
+// the transaction of SubmitCommunity and GET /labs/community/mine: the user's community templates that
+// are not deleted (published or disabled by an admin) plus the reviews in progress (InProgress, which
+// already leaves out stale ones). Rejected, failed and deleted challenges do not count.
+func countUploaded(ctx context.Context, q sqlx.QueryerContext, userID string, inProgress int) (int, error) {
+	var n int
+	err := sqlx.GetContext(ctx, q, &n, `SELECT COUNT(*)::int FROM lab_templates
+		WHERE author_id::text = $1 AND generated_by = 'review' AND deleted_at IS NULL`, userID)
+	return n + inProgress, err
 }
 
 // Eligibility tells whether userID may upload a challenge now, and why not.
@@ -55,7 +73,8 @@ func (s *Service) Eligibility(ctx context.Context, userID, role string) (*Eligib
 
 func (s *Service) eligibility(ctx context.Context, q sqlx.QueryerContext, userID, role string) (*Eligibility, error) {
 	e := &Eligibility{Admin: role == models.RoleAdmin, MinPoints: s.cfg.CommunityMinPoints, MinSolved: s.cfg.CommunityMinSolved,
-		MaxInProgress: s.cfg.CommunityMaxInProgress, MaxPerDay: s.cfg.CommunityMaxPerDay, MaxPoints: s.cfg.CommunityMaxPoints}
+		MaxInProgress: s.cfg.CommunityMaxInProgress, MaxPerDay: s.cfg.CommunityMaxPerDay, MaxPoints: s.cfg.CommunityMaxPoints,
+		MaxUploaded: s.cfg.CommunityMaxUploaded}
 	// Same sums as the ranking (ranking.go).
 	if err := sqlx.GetContext(ctx, q, e, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int AS points, COUNT(uf.id)::int AS solved
 		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
@@ -69,12 +88,19 @@ func (s *Service) eligibility(ctx context.Context, q sqlx.QueryerContext, userID
 		FROM template_reviews WHERE submitted_by::text = $1`, userID); err != nil {
 		return nil, err
 	}
+	uploaded, err := countUploaded(ctx, q, userID, e.InProgress)
+	if err != nil {
+		return nil, err
+	}
+	e.Uploaded = uploaded
 	switch {
 	case e.Admin:
 		e.Allowed = true
 	case e.Points < e.MinPoints && e.Solved < e.MinSolved:
 		e.Reason = fmt.Sprintf("Para subir retos necesitas %d puntos o %d retos resueltos (tienes %d puntos y %d resueltos).",
 			e.MinPoints, e.MinSolved, e.Points, e.Solved)
+	case e.MaxUploaded > 0 && e.Uploaded >= e.MaxUploaded:
+		e.Reason = fmt.Sprintf("Tienes %d/%d retos subidos: borra uno de los tuyos para subir otro.", e.Uploaded, e.MaxUploaded)
 	case e.InProgress >= e.MaxInProgress:
 		e.Reason = fmt.Sprintf("Ya tienes %d reto(s) en revisión; espera a que termine.", e.InProgress)
 	case e.Today >= e.MaxPerDay:
@@ -150,6 +176,154 @@ func (s *Service) JobFor(ctx context.Context, u httpx.User, jobID string) (*mode
 	return r, nil
 }
 
+// States of a row of GET /labs/community/mine.
+const (
+	MineInReview  = "en_revision"   // review queued or running (counts)
+	MinePublished = "publicado"     // community template not deleted (counts, can be deleted)
+	MineDisabled  = "deshabilitado" // an admin decided it cannot be deployed (admin_disabled; counts, can be deleted)
+	MineRejected  = "rechazado"     // the review did not approve it (does not count)
+	MineFailed    = "fallido"       // the review failed or was interrupted (does not count)
+)
+
+// MyChallenge is one row of GET /labs/community/mine. Only metadata: never the flag, the hints, the
+// writeup or another user's data.
+type MyChallenge struct {
+	// ID is the template id for publicado/deshabilitado (the id DELETE takes) and empty otherwise.
+	ID string `json:"id,omitempty"`
+	// JobID is the review job for en_revision/rechazado/fallido.
+	JobID       string     `json:"job_id,omitempty"`
+	Name        string     `json:"name"`
+	Category    *string    `json:"category"`
+	Difficulty  *string    `json:"difficulty"`
+	Points      *int       `json:"points"`
+	State       string     `json:"state" enums:"en_revision,publicado,deshabilitado,rechazado,fallido"`
+	Counts      bool       `json:"counts"`
+	CanDelete   bool       `json:"can_delete"`
+	Progress    int        `json:"progress"`
+	Message     *string    `json:"message"`
+	PublishedAt *time.Time `json:"published_at"`
+	SubmittedAt *time.Time `json:"submitted_at"`
+}
+
+// MyChallenges is the answer of GET /labs/community/mine.
+type MyChallenges struct {
+	Uploaded    int           `json:"uploaded"`
+	MaxUploaded int           `json:"max_uploaded"`
+	Allowed     bool          `json:"allowed"`
+	Reason      string        `json:"reason,omitempty"`
+	Challenges  []MyChallenge `json:"challenges"`
+}
+
+// Mine lists the user's own community challenges: reviews in progress, published and disabled
+// templates, and every rejected/failed review (informative: they do not count), with the quota from
+// eligibility.
+func (s *Service) Mine(ctx context.Context, u httpx.User) (*MyChallenges, error) {
+	e, err := s.eligibility(ctx, s.db, u.ID, u.Role)
+	if err != nil {
+		return nil, err
+	}
+	out := &MyChallenges{Uploaded: e.Uploaded, MaxUploaded: e.MaxUploaded, Allowed: e.Allowed, Reason: e.Reason,
+		Challenges: []MyChallenge{}}
+
+	var reviews []struct {
+		JobID      string    `db:"job_id"`
+		Name       string    `db:"name"`
+		Category   *string   `db:"category"`
+		Difficulty *string   `db:"difficulty"`
+		Points     *int      `db:"points"`
+		Status     string    `db:"status"`
+		Fresh      bool      `db:"fresh"`
+		Progress   int       `db:"progress"`
+		Message    *string   `db:"message"`
+		Submitted  time.Time `db:"reviewed_at"`
+	}
+	// Reviews that did not publish a template (the published ones are listed as templates below).
+	if err := s.db.SelectContext(ctx, &reviews, `SELECT job_id, COALESCE(request->>'name', filename) AS name,
+		request->>'category' AS category, request->>'difficulty' AS difficulty, (request->>'points')::int AS points,
+		status, (updated_at > now() - interval '`+staleReview+`') AS fresh, progress, message, reviewed_at
+		FROM template_reviews WHERE submitted_by::text = $1 AND template_id IS NULL
+		ORDER BY reviewed_at DESC`, u.ID); err != nil {
+		return nil, err
+	}
+	for _, r := range reviews {
+		c := MyChallenge{JobID: r.JobID, Name: r.Name, Category: r.Category, Difficulty: r.Difficulty, Points: r.Points,
+			Progress: r.Progress, Message: r.Message, SubmittedAt: &r.Submitted}
+		switch {
+		case (r.Status == "queued" || r.Status == "running") && r.Fresh:
+			c.State, c.Counts = MineInReview, true
+		case r.Status == "completed":
+			c.State = MineRejected
+		default: // failed, or queued/running but stale (interrupted by a restart)
+			c.State = MineFailed
+			if r.Status != "failed" {
+				msg := "La revisión se interrumpió; puedes volver a subir el reto"
+				c.Message = &msg
+			}
+		}
+		out.Challenges = append(out.Challenges, c)
+	}
+
+	var tpls []struct {
+		ID            string     `db:"id"`
+		Name          string     `db:"name"`
+		Category      *string    `db:"category"`
+		Difficulty    *string    `db:"difficulty"`
+		Points        *int       `db:"points"`
+		AdminDisabled bool       `db:"admin_disabled"`
+		PublishedAt   *time.Time `db:"published_at"`
+	}
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT t.id, t.name, t.category, t.difficulty::text AS difficulty,
+		(SELECT max(f.points) FROM flags f WHERE f.template_id = t.id) AS points, t.admin_disabled,
+		(SELECT max(r.updated_at) FROM template_reviews r WHERE r.template_id = t.id::text AND r.status = 'completed') AS published_at
+		FROM lab_templates t
+		WHERE t.author_id::text = $1 AND t.generated_by = 'review' AND t.deleted_at IS NULL
+		ORDER BY published_at DESC NULLS LAST, t.name`, u.ID); err != nil {
+		return nil, err
+	}
+	for _, t := range tpls {
+		c := MyChallenge{ID: t.ID, Name: t.Name, Category: t.Category, Difficulty: t.Difficulty, Points: t.Points,
+			State: MinePublished, Counts: true, CanDelete: true, Progress: 100, PublishedAt: t.PublishedAt}
+		// Disabled means an admin decided it cannot be deployed (8C), nothing else: a template that is
+		// merely inactive (e.g. while nobody plays it) is still "publicado".
+		if t.AdminDisabled {
+			c.State = MineDisabled
+		}
+		out.Challenges = append(out.Challenges, c)
+	}
+	return out, nil
+}
+
+// DeleteOwn deletes one of the user's own community challenges (published or disabled by an admin),
+// whatever its age, with the same logical delete as the admin (labs.DeleteTemplate: instances stopped,
+// files removed, flags and user_flags kept, so whoever solved it keeps the points). Anything else (not
+// theirs, not a community challenge, already deleted, a malformed id) is 404, so the endpoint does not
+// confirm that an id exists. Reviews in progress cannot be cancelled. The action is written to
+// audit_logs as "community.delete".
+func (s *Service) DeleteOwn(ctx context.Context, u httpx.User, id string) (*labs.DeleteResult, error) {
+	var own bool
+	if err := s.db.GetContext(ctx, &own, `SELECT EXISTS (SELECT 1 FROM lab_templates WHERE id::text = $1
+		AND author_id::text = $2 AND generated_by = 'review' AND deleted_at IS NULL)`, id, u.ID); err != nil {
+		return nil, err
+	}
+	if !own {
+		return nil, httpx.NotFound("Reto no encontrado")
+	}
+	res, err := s.labs.DeleteTemplate(ctx, id)
+	meta := map[string]any{"template_id": id, "by": "author"}
+	if res != nil {
+		meta["name"], meta["already_deleted"] = res.Name, res.AlreadyDeleted
+		meta["stopped_instances"], meta["removed_files"], meta["kept_files"] = res.StoppedInstances, res.RemovedFiles, res.KeptFiles
+	}
+	if err != nil {
+		meta["error"] = err.Error()
+	}
+	if _, aerr := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, $2, $3)`,
+		u.ID, "community.delete", db.NewJSON(meta)); aerr != nil {
+		slog.Error("audit log failed", "action", "community.delete", "err", aerr)
+	}
+	return res, err
+}
+
 // ----- HTTP: /labs/community -----
 
 // CommunityHandler serves the community routes; every route needs a signed-in user.
@@ -170,6 +344,8 @@ func (h *CommunityHandler) Routes(r chi.Router) {
 	r.Post("/metadata", httpx.H(h.metadata))
 	r.Post("/review", httpx.H(h.submit))
 	r.Get("/review/{jobId}", httpx.H(h.status))
+	r.Get("/mine", httpx.H(h.mine))
+	r.Delete("/{id}", httpx.H(h.deleteOwn))
 }
 
 // list godoc
@@ -302,6 +478,53 @@ func (h *CommunityHandler) status(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	res, err := h.svc.JobFor(r.Context(), u, chi.URLParam(r, "jobId"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// mine godoc
+//
+//	@Summary		Mis retos de la comunidad: en revisión, publicados, deshabilitados por un admin, rechazados y fallidos
+//	@Description	uploaded/max_uploaded es el cupo (COMMUNITY_UPLOAD_MAX_UPLOADED): cuentan los retos en revisión,
+//	@Description	publicados y deshabilitados por un admin; los rechazados, fallidos y eliminados no cuentan.
+//	@Tags			Comunidad
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Success		200	{object}	review.MyChallenges
+//	@Router			/labs/community/mine [get]
+func (h *CommunityHandler) mine(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	res, err := h.svc.Mine(r.Context(), u)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// deleteOwn godoc
+//
+//	@Summary		Eliminar uno de mis retos de la comunidad (publicado o deshabilitado; borrado lógico)
+//	@Description	Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus
+//	@Description	ficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.
+//	@Description	Las revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.
+//	@Tags			Comunidad
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Success		200	{object}	labs.DeleteResult
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/labs/community/{id} [delete]
+func (h *CommunityHandler) deleteOwn(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteOwn(r.Context(), u, chi.URLParam(r, "id"))
 	if err != nil {
 		return err
 	}

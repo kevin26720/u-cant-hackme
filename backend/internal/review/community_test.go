@@ -19,7 +19,7 @@ import (
 func communitySvc(t *testing.T) *Service {
 	t.Helper()
 	cfg := &config.Config{CommunityMinPoints: 300, CommunityMinSolved: 3, CommunityMaxInProgress: 1,
-		CommunityMaxPerDay: 5, CommunityMaxPoints: 500}
+		CommunityMaxPerDay: 5, CommunityMaxPoints: 500, CommunityMaxUploaded: 5}
 	return &Service{db: testutil.DB(t), cfg: cfg, launch: func(string, Request, []File) {}}
 }
 

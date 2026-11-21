@@ -62,6 +62,9 @@ type Config struct {
 	CommunityMaxInProgress int
 	CommunityMaxPerDay     int
 	CommunityMaxPoints     int
+	// Phase 9A: at most CommunityMaxUploaded challenges per user, counting the ones in review, published
+	// and disabled by an admin (deleted, rejected and failed ones do not count). 0 or less: no limit.
+	CommunityMaxUploaded int
 }
 
 func get(key, def string) string {
@@ -172,6 +175,7 @@ func Load() *Config {
 		CommunityMaxInProgress: getInt("COMMUNITY_UPLOAD_MAX_IN_PROGRESS", 1),
 		CommunityMaxPerDay:     getInt("COMMUNITY_UPLOAD_MAX_PER_DAY", 5),
 		CommunityMaxPoints:     getInt("COMMUNITY_UPLOAD_MAX_POINTS", 500),
+		CommunityMaxUploaded:   getInt("COMMUNITY_UPLOAD_MAX_UPLOADED", 5),
 	}
 	// Logto stamps `iss` with its public ENDPOINT; the JWKS is fetched over
 	// the internal address (with the public Host header, see package oidc).

@@ -1189,6 +1189,56 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/me/settings": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Guardar los ajustes del usuario autenticado (\"menos animaciones\")",
+                "parameters": [
+                    {
+                        "description": "Ajustes (reduce_motion obligatorio)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.Profile"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/refresh": {
             "post": {
                 "consumes": [
@@ -2576,6 +2626,31 @@ const docTemplate = `{
                 }
             }
         },
+        "/labs/community/mine": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "uploaded/max_uploaded es el cupo (COMMUNITY_UPLOAD_MAX_UPLOADED): cuentan los retos en revisión,\npublicados y deshabilitados por un admin; los rechazados, fallidos y eliminados no cuentan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Mis retos de la comunidad: en revisión, publicados, deshabilitados por un admin, rechazados y fallidos",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/review.MyChallenges"
+                        }
+                    }
+                }
+            }
+        },
         "/labs/community/review": {
             "post": {
                 "security": [
@@ -2644,6 +2719,46 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/models.TemplateReview"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus\nficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.\nLas revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Eliminar uno de mis retos de la comunidad (publicado o deshabilitado; borrado lógico)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.DeleteResult"
                         }
                     },
                     "404": {
@@ -3654,6 +3769,10 @@ const docTemplate = `{
                 "nickname": {
                     "type": "string"
                 },
+                "reduce_motion": {
+                    "description": "Phase 9A: the \"menos animaciones\" setting.",
+                    "type": "boolean"
+                },
                 "role": {
                     "type": "string"
                 }
@@ -3710,6 +3829,14 @@ const docTemplate = `{
                 },
                 "user": {
                     "$ref": "#/definitions/auth.Profile"
+                }
+            }
+        },
+        "auth.SettingsRequest": {
+            "type": "object",
+            "properties": {
+                "reduce_motion": {
+                    "type": "boolean"
                 }
             }
         },
@@ -5877,6 +6004,9 @@ const docTemplate = `{
                 "max_points": {
                     "type": "integer"
                 },
+                "max_uploaded": {
+                    "type": "integer"
+                },
                 "min_points": {
                     "type": "integer"
                 },
@@ -5893,6 +6023,86 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "today": {
+                    "type": "integer"
+                },
+                "uploaded": {
+                    "description": "Phase 9A: challenges that count towards the per-user quota (see countUploaded) and the quota\n(0: no limit).",
+                    "type": "integer"
+                }
+            }
+        },
+        "review.MyChallenge": {
+            "type": "object",
+            "properties": {
+                "can_delete": {
+                    "type": "boolean"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "counts": {
+                    "type": "boolean"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the template id for publicado/deshabilitado (the id DELETE takes) and empty otherwise.",
+                    "type": "string"
+                },
+                "job_id": {
+                    "description": "JobID is the review job for en_revision/rechazado/fallido.",
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "progress": {
+                    "type": "integer"
+                },
+                "published_at": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string",
+                    "enum": [
+                        "en_revision",
+                        "publicado",
+                        "deshabilitado",
+                        "rechazado",
+                        "fallido"
+                    ]
+                },
+                "submitted_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "review.MyChallenges": {
+            "type": "object",
+            "properties": {
+                "allowed": {
+                    "type": "boolean"
+                },
+                "challenges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/review.MyChallenge"
+                    }
+                },
+                "max_uploaded": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "uploaded": {
                     "type": "integer"
                 }
             }

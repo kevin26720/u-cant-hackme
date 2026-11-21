@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   github_username varchar,
   role users_role_enum NOT NULL DEFAULT 'user',
   is_active boolean NOT NULL DEFAULT true,
-  box_credits integer NOT NULL DEFAULT 400,
+  box_credits integer NOT NULL DEFAULT 0,
   created_at timestamp NOT NULL DEFAULT now()
 );
 -- Databases created before Logto auth lack this column, and CREATE TABLE IF
@@ -325,3 +325,10 @@ CREATE TABLE IF NOT EXISTS user_hint_reveals (
   UNIQUE (user_id, template_id, hint_index)
 );
 ALTER TABLE user_flags ADD COLUMN IF NOT EXISTS points_awarded integer;
+
+-- Phase 9A.
+--   users.box_credits:   new accounts start with 0 bonus crate credits (finding F7; it was 400). Existing
+--                        accounts keep theirs.
+--   users.reduce_motion: the "menos animaciones" setting (PATCH /auth/me/settings), kept in the account.
+ALTER TABLE users ALTER COLUMN box_credits SET DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reduce_motion boolean NOT NULL DEFAULT false;

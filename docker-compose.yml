@@ -256,6 +256,7 @@ services:
       COMMUNITY_UPLOAD_MAX_IN_PROGRESS: ${COMMUNITY_UPLOAD_MAX_IN_PROGRESS:-1}
       COMMUNITY_UPLOAD_MAX_PER_DAY: ${COMMUNITY_UPLOAD_MAX_PER_DAY:-5}
       COMMUNITY_UPLOAD_MAX_POINTS: ${COMMUNITY_UPLOAD_MAX_POINTS:-500}
+      COMMUNITY_UPLOAD_MAX_UPLOADED: ${COMMUNITY_UPLOAD_MAX_UPLOADED:-5}
     ports:
       # Loopback only: browsers reach the API through the frontend's /api and
       # /socket.io proxy (next.config.mjs), so it never needs to be public.

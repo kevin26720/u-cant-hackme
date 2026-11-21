@@ -69,6 +69,7 @@ check "abiertos del árbol = las 3 raíces (fuente root)" test "$OPEN_TREE" = "b
 check "un reto fácil que no es raíz ($CHILD_KEY) ya no es de inicio: locked" test "$(src $CHILD_KEY)" = locked
 check "los retos de la comunidad siguen abiertos (community)" sh -c "awk '\$1 ~ /^reviewed-/ && \$2 != \"community\"' '$E2E_TMP/unlocks.txt' | grep -q . && exit 1 || exit 0"
 check "nada resuelto aún (solved=false, sin solved_at)" sh -c "! awk '\$3 == \"t\" || \$5 != \"-\"' '$E2E_TMP/unlocks.txt' | grep -q ."
+check "jugador nuevo: 0 cofres disponibles (F7, Fase 9A)" test "$(curl -s $API/labs/crates/status -H "$H1" | sed -nE 's/.*"availableBoxes":([0-9]+).*/\1/p')" = 0
 CHILD=$(tid $CHILD_KEY); ROOT=$(tid $ROOT_KEY); GRAND=$(tid $GRAND_KEY)
 
 echo "== 2. un reto bloqueado se niega"
@@ -94,6 +95,9 @@ check "las pistas del reto resuelto informan solved=true" sh -c "curl -s $API/la
 
 echo "== 4. un cofre abre un reto bloqueado"
 LOCKED_BEFORE=$(awk '$2 == "locked"' "$E2E_TMP/unlocks.txt" | wc -l)
+# Desde la Fase 9A un jugador nuevo no tiene cofres y la raíz da menos de 200 puntos: se le da un
+# crédito (un cofre bronze cuesta 1) para probar la apertura.
+$PG -c "update users set box_credits = 1 where email = '$M1'" >/dev/null
 AV0=$(curl -s $API/labs/crates/status -H "$H1" | sed -nE 's/.*"availableBoxes":([0-9]+).*/\1/p')
 check "el jugador tiene al menos un cofre (tiene $AV0)" test "${AV0:-0}" -ge 1
 R=$(curl -s -X POST $API/labs/crates/open -H "$H1" -H 'Content-Type: application/json' -d '{"type":"bronze"}')

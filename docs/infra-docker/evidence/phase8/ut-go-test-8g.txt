@@ -1,0 +1,507 @@
+?   	ctf-platform/backend/cmd/server	[no test files]
+?   	ctf-platform/backend/docs	[no test files]
+?   	ctf-platform/backend/internal/admin	[no test files]
+=== RUN   TestBearerToken
+--- PASS: TestBearerToken (0.00s)
+=== RUN   TestRequiredRejectsMissingOrInvalidTokenWithoutTouchingDB
+2026/11/20 23:40:55 WARN request without a usable bearer token method=GET path=/x has_authorization_header=false
+2026/11/20 23:40:55 WARN request without a usable bearer token method=GET path=/x has_authorization_header=true
+2026/11/20 23:40:55 WARN access token rejected err="invalid token"
+2026/11/20 23:40:55 WARN request without a usable bearer token method=GET path=/x has_authorization_header=true
+--- PASS: TestRequiredRejectsMissingOrInvalidTokenWithoutTouchingDB (0.00s)
+=== RUN   TestRequiredAndRoleGuards
+2026/11/20 23:40:55 WARN request without a usable bearer token method=GET path=/x has_authorization_header=false
+2026/11/20 23:40:55 WARN access token rejected err="invalid token"
+2026/11/20 23:40:55 WARN authentication refused: account is deactivated user=2b23d08f-e0f2-4b2f-ab8a-9be20147dd9d
+--- PASS: TestRequiredAndRoleGuards (0.03s)
+=== RUN   TestFirstSeenIdentityIsProvisioned
+--- PASS: TestFirstSeenIdentityIsProvisioned (0.03s)
+=== RUN   TestLegacyAccountIsLinkedByEmailOnce
+2026/11/20 23:40:55 WARN provisioning refused: e-mail already linked to another identity email=legacy-testlegacyaccountislinkedbyemailonce@test.io logto_id=logto-b
+--- PASS: TestLegacyAccountIsLinkedByEmailOnce (0.02s)
+=== RUN   TestUsernameOnlyIdentityGetsPlaceholderEmail
+2026/11/20 23:40:55 WARN Logto identity has no e-mail; using a placeholder (require e-mail in the Sign-in Experience) logto_id=logto-noemail email=kevinprueba.logto-noemail@logto.invalid
+--- PASS: TestUsernameOnlyIdentityGetsPlaceholderEmail (0.02s)
+=== RUN   TestAttemptLimiterBlocksAfterMax
+--- PASS: TestAttemptLimiterBlocksAfterMax (0.00s)
+=== RUN   TestAttemptLimiterResetAndWindow
+--- PASS: TestAttemptLimiterResetAndWindow (0.06s)
+PASS
+ok  	ctf-platform/backend/internal/auth	0.180s
+?   	ctf-platform/backend/internal/bitacora	[no test files]
+=== RUN   TestFeedShowsNicknameNeverEmail
+--- PASS: TestFeedShowsNicknameNeverEmail (0.04s)
+PASS
+ok  	ctf-platform/backend/internal/community	0.044s
+?   	ctf-platform/backend/internal/config	[no test files]
+=== RUN   TestHintListRoundTripKeepsCommas
+--- PASS: TestHintListRoundTripKeepsCommas (0.00s)
+=== RUN   TestHintListReadsLegacyAndEmpty
+--- PASS: TestHintListReadsLegacyAndEmpty (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/db	0.007s
+=== RUN   TestContextTagIsStableForIdenticalContent
+--- PASS: TestContextTagIsStableForIdenticalContent (0.00s)
+=== RUN   TestContextTagChangesWithContent
+--- PASS: TestContextTagChangesWithContent (0.00s)
+=== RUN   TestContextTagIgnoresGuideFiles
+--- PASS: TestContextTagIgnoresGuideFiles (0.00s)
+=== RUN   TestTarDirExcludesGuideFiles
+--- PASS: TestTarDirExcludesGuideFiles (0.00s)
+=== RUN   TestParseMemory
+--- PASS: TestParseMemory (0.00s)
+=== RUN   TestBuildSpecStandardProfile
+--- PASS: TestBuildSpecStandardProfile (0.00s)
+=== RUN   TestBuildSpecStrictProfile
+--- PASS: TestBuildSpecStrictProfile (0.00s)
+=== RUN   TestBuildSpecExceptions
+--- PASS: TestBuildSpecExceptions (0.00s)
+=== RUN   TestBuildSpecStrictKeepsDeclaredTmpfs
+--- PASS: TestBuildSpecStrictKeepsDeclaredTmpfs (0.00s)
+=== RUN   TestBuildSpecRejectsDangerousCapabilities
+--- PASS: TestBuildSpecRejectsDangerousCapabilities (0.00s)
+=== RUN   TestBuildSpecRejectsBadProfileAndTmpfs
+--- PASS: TestBuildSpecRejectsBadProfileAndTmpfs (0.00s)
+=== RUN   TestBuildSpecPorts
+--- PASS: TestBuildSpecPorts (0.00s)
+=== RUN   TestBuildSpecFlagTmpfsAndEnv
+--- PASS: TestBuildSpecFlagTmpfsAndEnv (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/docker	0.013s
+?   	ctf-platform/backend/internal/events	[no test files]
+=== RUN   TestGenerateAddsRandomSuffixInsideBraces
+--- PASS: TestGenerateAddsRandomSuffixInsideBraces (0.00s)
+=== RUN   TestGenerateIsUniqueOverManyRuns
+--- PASS: TestGenerateIsUniqueOverManyRuns (0.00s)
+=== RUN   TestDynamicSubmitAcceptsOnlyOwnContainerFlag
+--- PASS: TestDynamicSubmitAcceptsOnlyOwnContainerFlag (0.05s)
+=== RUN   TestDynamicSubmitUnknownTemplate
+--- PASS: TestDynamicSubmitUnknownTemplate (0.03s)
+=== RUN   TestStaticTemplateIgnoresInstanceFlags
+--- PASS: TestStaticTemplateIgnoresInstanceFlags (0.04s)
+=== RUN   TestHashTrimsWhitespace
+--- PASS: TestHashTrimsWhitespace (0.00s)
+=== RUN   TestSubmitFlow
+--- PASS: TestSubmitFlow (0.04s)
+=== RUN   TestCreateAllowsOneFlagPerTemplate
+--- PASS: TestCreateAllowsOneFlagPerTemplate (0.04s)
+=== RUN   TestPenalizedPoints
+--- PASS: TestPenalizedPoints (0.01s)
+=== RUN   TestSubmitAppliesHintPenalty
+--- PASS: TestSubmitAppliesHintPenalty (0.05s)
+PASS
+ok  	ctf-platform/backend/internal/flags	0.255s
+=== RUN   TestValidateChallenge
+2026/11/20 23:40:57 INFO validation passed slug=my-slug
+2026/11/20 23:40:57 INFO validation passed slug=bad-slug
+--- PASS: TestValidateChallenge (0.00s)
+=== RUN   TestBlueprintsAndPrompt
+--- PASS: TestBlueprintsAndPrompt (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/generator	0.009s
+=== RUN   TestDecodeRejectsUnknownFieldsAndInvalidValues
+--- PASS: TestDecodeRejectsUnknownFieldsAndInvalidValues (0.00s)
+=== RUN   TestErrorEnvelopeMatchesNestShape
+2026/11/20 23:40:57 ERROR unhandled error err="db exploded: secret detail"
+--- PASS: TestErrorEnvelopeMatchesNestShape (0.00s)
+=== RUN   TestNilBodyIsJSONNull
+--- PASS: TestNilBodyIsJSONNull (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/httpx	0.010s
+=== RUN   TestNoPointsUntilFlagVerified
+--- PASS: TestNoPointsUntilFlagVerified (0.03s)
+=== RUN   TestScoringByWholeIntervals
+--- PASS: TestScoringByWholeIntervals (0.04s)
+=== RUN   TestOnlyControllerCanHeartbeatOrRelease
+--- PASS: TestOnlyControllerCanHeartbeatOrRelease (0.03s)
+PASS
+ok  	ctf-platform/backend/internal/koth	0.109s
+=== RUN   TestBudgetsForProductionHost
+--- PASS: TestBudgetsForProductionHost (0.00s)
+=== RUN   TestAdmitMemoryIsAHardCeiling
+--- PASS: TestAdmitMemoryIsAHardCeiling (0.00s)
+=== RUN   TestAdmitCPUMayBeOvercommitted
+--- PASS: TestAdmitCPUMayBeOvercommitted (0.00s)
+=== RUN   TestPushSampleKeepsWindow
+--- PASS: TestPushSampleKeepsWindow (0.00s)
+=== RUN   TestHostUsageOver
+--- PASS: TestHostUsageOver (0.00s)
+=== RUN   TestBudgetsOnASmallHostStillLeaveRoomForLabs
+--- PASS: TestBudgetsOnASmallHostStillLeaveRoomForLabs (0.00s)
+=== RUN   TestBudgetsNeverNegative
+--- PASS: TestBudgetsNeverNegative (0.00s)
+=== RUN   TestCommunityTemplateShowsNicknameNeverEmail
+--- PASS: TestCommunityTemplateShowsNicknameNeverEmail (0.04s)
+=== RUN   TestCommunityTemplateUnlockedForEveryone
+--- PASS: TestCommunityTemplateUnlockedForEveryone (0.03s)
+=== RUN   TestAuthorCannotScoreOwnChallenge
+--- PASS: TestAuthorCannotScoreOwnChallenge (0.02s)
+=== RUN   TestUpdateTemplateDisableSetsAdminDisabled
+--- PASS: TestUpdateTemplateDisableSetsAdminDisabled (0.03s)
+=== RUN   TestDeleteTemplateStopsLeasesRemovesFilesKeepsPoints
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-415f6bf0:fake
+2026/11/20 23:40:58 INFO destroying instance id=d055d1d2-4fa1-4c76-9849-ebad75ee0004
+2026/11/20 23:40:58 INFO destroying instance id=b41e483b-5a47-44c7-b372-95cd357e4bbc
+--- PASS: TestDeleteTemplateStopsLeasesRemovesFilesKeepsPoints (0.07s)
+=== RUN   TestDeleteTemplateKeepsFilesUsedByAnotherTemplate
+--- PASS: TestDeleteTemplateKeepsFilesUsedByAnotherTemplate (0.02s)
+=== RUN   TestDeleteTemplateUnknownIs404AndStoreErrorIsReported
+--- PASS: TestDeleteTemplateUnknownIs404AndStoreErrorIsReported (0.02s)
+=== RUN   TestDynamicLabGetsItsOwnFlagPerStart
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-50c0ddda:fake
+2026/11/20 23:40:58 INFO destroying instance id=aa85f3f6-4693-48a1-8658-d12eb8d9a353
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-50c0ddda:fake
+--- PASS: TestDynamicLabGetsItsOwnFlagPerStart (0.03s)
+=== RUN   TestStaticLabGetsNoFlagEnv
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-8cc63386:fake
+--- PASS: TestStaticLabGetsNoFlagEnv (0.02s)
+=== RUN   TestDynamicLabWithoutBaseCreatesNothing
+2026/11/20 23:40:58 ERROR dynamic lab template has no flag base template=601ce243-9622-463e-a37b-97e86fb496b5
+--- PASS: TestDynamicLabWithoutBaseCreatesNothing (0.02s)
+=== RUN   TestSharedDynamicLabSharesOneFlagPerContainer
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-ae3dd6bf:fake
+2026/11/20 23:40:58 INFO destroying instance id=a7cf533b-a146-4d00-ae35-2844ee654af0
+2026/11/20 23:40:58 INFO destroying instance id=08beb5bc-b742-4619-baa1-2909be059636
+2026/11/20 23:40:58 WARN shared lab container is not running; recreating template=bdb57712-0dd6-45a0-b8cc-c3c2894801b5 container=ctr-1795218058957531291-2
+2026/11/20 23:40:58 INFO built lab image image=ctf-lab-img-ae3dd6bf:fake
+--- PASS: TestSharedDynamicLabSharesOneFlagPerContainer (0.04s)
+=== RUN   TestHintsAreRevealedInOrder
+--- PASS: TestHintsAreRevealedInOrder (0.03s)
+=== RUN   TestNextHintConcurrent
+--- PASS: TestNextHintConcurrent (0.05s)
+=== RUN   TestSolutionOnlyAfterSolvingAndNoPenaltyAfter
+--- PASS: TestSolutionOnlyAfterSolvingAndNoPenaltyAfter (0.05s)
+=== RUN   TestPublicViewsCarryNoHintsNorSolution
+--- PASS: TestPublicViewsCarryNoHintsNorSolution (0.05s)
+=== RUN   TestExpiryFor15Minutes
+--- PASS: TestExpiryFor15Minutes (0.00s)
+=== RUN   TestEarnedBoxes
+--- PASS: TestEarnedBoxes (0.00s)
+=== RUN   TestPickByWeightReturnsOneOfTheCandidates
+--- PASS: TestPickByWeightReturnsOneOfTheCandidates (0.00s)
+=== RUN   TestLabSubnetsLiveInVPNRange
+--- PASS: TestLabSubnetsLiveInVPNRange (0.00s)
+=== RUN   TestVPNConfigMatchesLabSubnets
+--- PASS: TestVPNConfigMatchesLabSubnets (0.01s)
+=== RUN   TestStartLabRequiresActiveVPN
+--- PASS: TestStartLabRequiresActiveVPN (0.03s)
+=== RUN   TestSyncACLGrantsOnlyRunningLabs
+--- PASS: TestSyncACLGrantsOnlyRunningLabs (0.02s)
+=== RUN   TestExpireOnceOnlyExpiresPastDeadline
+2026/11/20 23:40:59 INFO auto-expiring instance id=4b58cfdd-9475-4848-8f2b-9cf6e9864b06
+2026/11/20 23:40:59 INFO destroying instance id=4b58cfdd-9475-4848-8f2b-9cf6e9864b06
+2026/11/20 23:40:59 INFO auto-expiring instance id=92ddbd99-2671-46e0-be00-e12a1fba84b3
+2026/11/20 23:40:59 INFO destroying instance id=92ddbd99-2671-46e0-be00-e12a1fba84b3
+2026/11/20 23:40:59 INFO auto-expiring instance id=300f1fe0-6bf6-4c56-a1a0-a52c3ed507eb
+2026/11/20 23:40:59 INFO destroying instance id=300f1fe0-6bf6-4c56-a1a0-a52c3ed507eb
+2026/11/20 23:40:59 INFO auto-expiring instance id=725909ff-f9f1-4ea0-a3a9-07ddc9ba45af
+2026/11/20 23:40:59 INFO destroying instance id=725909ff-f9f1-4ea0-a3a9-07ddc9ba45af
+2026/11/20 23:40:59 INFO auto-expiring instance id=dc700315-6236-4ca2-9516-69927bb84f47
+2026/11/20 23:40:59 INFO destroying instance id=dc700315-6236-4ca2-9516-69927bb84f47
+2026/11/20 23:40:59 INFO auto-expiring instance id=1ffd3888-a786-422d-9028-8f0023ddedbe
+2026/11/20 23:40:59 INFO destroying instance id=1ffd3888-a786-422d-9028-8f0023ddedbe
+2026/11/20 23:40:59 INFO auto-expiring instance id=dfe0c83b-77c1-4981-a20c-584909390611
+2026/11/20 23:40:59 INFO destroying instance id=dfe0c83b-77c1-4981-a20c-584909390611
+2026/11/20 23:40:59 INFO auto-expiring instance id=5e312492-a7eb-4788-a257-43478330414a
+2026/11/20 23:40:59 INFO destroying instance id=5e312492-a7eb-4788-a257-43478330414a
+--- PASS: TestExpireOnceOnlyExpiresPastDeadline (0.03s)
+=== RUN   TestStartLabRejectsSecondRunningLab
+--- PASS: TestStartLabRejectsSecondRunningLab (0.02s)
+=== RUN   TestStartLabBlocksLockedTemplate
+--- PASS: TestStartLabBlocksLockedTemplate (0.03s)
+=== RUN   TestOpenCrateConsumesCreditsAndUnlocks
+--- PASS: TestOpenCrateConsumesCreditsAndUnlocks (0.05s)
+=== RUN   TestOpenCrateWithoutBalanceFails
+--- PASS: TestOpenCrateWithoutBalanceFails (0.02s)
+=== RUN   TestLogsOnlyForOwner
+--- PASS: TestLogsOnlyForOwner (0.02s)
+=== RUN   TestStopOnlyOwnRunningInstance
+2026/11/20 23:40:59 INFO destroying instance id=b4a002e7-7af2-4d8c-bb24-ae23892887d2
+--- PASS: TestStopOnlyOwnRunningInstance (0.03s)
+=== RUN   TestActiveReturnsNilWhenNothingRunning
+--- PASS: TestActiveReturnsNilWhenNothingRunning (0.01s)
+=== RUN   TestLabKeyIsStableAndHidesTheStoragePrefix
+--- PASS: TestLabKeyIsStableAndHidesTheStoragePrefix (0.00s)
+=== RUN   TestStartLabCreatesIsolatedDedicatedContainer
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-f4be62c1:fake
+--- PASS: TestStartLabCreatesIsolatedDedicatedContainer (0.02s)
+=== RUN   TestStartLabRollsBackWhenContainerCreationFails
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-f617789b:fake
+--- PASS: TestStartLabRollsBackWhenContainerCreationFails (0.02s)
+=== RUN   TestStartLabBuildFailureCreatesNothing
+2026/11/20 23:40:59 ERROR failed to build lab image template=33363bde-0491-43f8-b064-e248fe0c07b4 err="dockerfile parse error line 3: unknown instruction: FORM"
+--- PASS: TestStartLabBuildFailureCreatesNothing (0.02s)
+=== RUN   TestSharedLabRunsOnceAndIsHardened
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-8992db00:fake
+2026/11/20 23:40:59 INFO destroying instance id=a4d1aea6-296c-4d96-a964-7aad9a61ad1d
+2026/11/20 23:40:59 INFO destroying instance id=18e5ec54-b443-4e0c-917f-6c42cef5ebc5
+2026/11/20 23:40:59 INFO removing empty shared lab container=ctr-1795218059516812265-2
+--- PASS: TestSharedLabRunsOnceAndIsHardened (0.03s)
+=== RUN   TestSharedLabRejoinDuringGraceReusesContainer
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-bb84015c:fake
+2026/11/20 23:40:59 INFO destroying instance id=de81891a-e74f-4169-9449-58b995cb5848
+--- PASS: TestSharedLabRejoinDuringGraceReusesContainer (0.03s)
+=== RUN   TestSharedLabDeadContainerIsRecreated
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-56063429:fake
+2026/11/20 23:40:59 WARN shared lab container is not running; recreating template=c225c6d5-3b45-47c3-95ab-79f0884a60d9 container=ctr-1795218059582699510-2
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-56063429:fake
+--- PASS: TestSharedLabDeadContainerIsRecreated (0.03s)
+=== RUN   TestDestroyDedicatedRemovesContainerAndNetwork
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-ed8e9a1c:fake
+2026/11/20 23:40:59 INFO destroying instance id=a65a6bc3-fbdb-4e1c-870a-eda5a345d036
+--- PASS: TestDestroyDedicatedRemovesContainerAndNetwork (0.03s)
+=== RUN   TestExpireOnceRemovesTheExpiredContainer
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-cef66994:fake
+2026/11/20 23:40:59 INFO auto-expiring instance id=9b11e0f7-7852-4ab9-8ba8-e2eadb77a114
+2026/11/20 23:40:59 INFO destroying instance id=9b11e0f7-7852-4ab9-8ba8-e2eadb77a114
+--- PASS: TestExpireOnceRemovesTheExpiredContainer (0.03s)
+=== RUN   TestReconcileRemovesOnlyOrphans
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-6d02b8b7:fake
+2026/11/20 23:40:59 INFO reconcile: removing orphaned lab container container=ctr-17952180
+--- PASS: TestReconcileRemovesOnlyOrphans (0.03s)
+=== RUN   TestLogsOwnerReadsDedicatedButNotShared
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-5e726174:fake
+--- PASS: TestLogsOwnerReadsDedicatedButNotShared (0.03s)
+=== RUN   TestEffectiveProfile
+--- PASS: TestEffectiveProfile (0.00s)
+=== RUN   TestStartLabAppliesTemplateExceptions
+2026/11/20 23:40:59 INFO built lab image image=ctf-lab-img-f26c7125:fake
+--- PASS: TestStartLabAppliesTemplateExceptions (0.02s)
+=== RUN   TestStartLabRefusesForbiddenCapability
+2026/11/20 23:40:59 ERROR lab template has an invalid security profile template=8e58870e-f429-4c42-8dba-8450ec298df0 err="capability \"SYS_ADMIN\" is not allowed for lab containers (allowed: AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID, SYS_CHROOT)"
+--- PASS: TestStartLabRefusesForbiddenCapability (0.02s)
+=== RUN   TestUpdateTemplateHardening
+--- PASS: TestUpdateTemplateHardening (0.03s)
+PASS
+ok  	ctf-platform/backend/internal/labs	1.159s
+=== RUN   TestPublishDirMaterializeKeepsContextTag
+2026/11/20 23:40:59 INFO lab materialised lab=lab-one tag=db8a4d8b83df entries=11
+--- PASS: TestPublishDirMaterializeKeepsContextTag (0.00s)
+=== RUN   TestMaterializeReplacesChangedTreeAndRemovedFiles
+2026/11/20 23:40:59 INFO lab materialised lab=lab tag=db8a4d8b83df entries=11
+2026/11/20 23:40:59 INFO lab materialised lab=lab tag=59decf6e063f entries=8
+--- PASS: TestMaterializeReplacesChangedTreeAndRemovedFiles (0.01s)
+=== RUN   TestPublishUploadDefaultsAndRefusesOverwrite
+--- PASS: TestPublishUploadDefaultsAndRefusesOverwrite (0.00s)
+=== RUN   TestRejectsBadPaths
+--- PASS: TestRejectsBadPaths (0.00s)
+=== RUN   TestSyncAllRemovesExtrasKeepsInternal
+2026/11/20 23:41:00 INFO lab materialised lab=kept tag=db8a4d8b83df entries=11
+2026/11/20 23:41:00 INFO removing lab no longer in the object store lab=gone-lab
+--- PASS: TestSyncAllRemovesExtrasKeepsInternal (0.00s)
+=== RUN   TestSyncAllDeletesNothingWhenStoreEmptyOrDown
+2026/11/20 23:41:00 WARN lab files not readable from the object store; using the local copy lab=local-lab err="connection refused"
+--- PASS: TestSyncAllDeletesNothingWhenStoreEmptyOrDown (0.00s)
+=== RUN   TestRemove
+2026/11/20 23:41:00 INFO lab materialised lab=doomed tag=db8a4d8b83df entries=11
+--- PASS: TestRemove (0.00s)
+=== RUN   TestRemovePrefixOnlyTouchesThatChallenge
+--- PASS: TestRemovePrefixOnlyTouchesThatChallenge (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/labstore	0.032s
+?   	ctf-platform/backend/internal/llm	[no test files]
+?   	ctf-platform/backend/internal/logto	[no test files]
+?   	ctf-platform/backend/internal/models	[no test files]
+?   	ctf-platform/backend/internal/news	[no test files]
+=== RUN   TestVerifyAcceptsValidToken
+--- PASS: TestVerifyAcceptsValidToken (0.01s)
+=== RUN   TestVerifyRejects
+--- PASS: TestVerifyRejects (0.01s)
+=== RUN   TestVerifyRejectsNoneAndHMACConfusion
+--- PASS: TestVerifyRejectsNoneAndHMACConfusion (0.00s)
+=== RUN   TestVerifyFailsClosedWhenUnconfigured
+--- PASS: TestVerifyFailsClosedWhenUnconfigured (0.00s)
+=== RUN   TestJWKSIsCachedAndRefetchIsRateLimited
+--- PASS: TestJWKSIsCachedAndRefetchIsRateLimited (0.01s)
+=== RUN   TestParseJWKSSkipsBadKeys
+--- PASS: TestParseJWKSSkipsBadKeys (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/oidc	0.031s
+=== RUN   TestCheckoutAndIdempotentConfirm
+--- PASS: TestCheckoutAndIdempotentConfirm (0.02s)
+PASS
+ok  	ctf-platform/backend/internal/payments	0.029s
+=== RUN   TestLevelCompletionAwardsPointsOnce
+--- PASS: TestLevelCompletionAwardsPointsOnce (0.02s)
+PASS
+ok  	ctf-platform/backend/internal/promptinj	0.032s
+=== RUN   TestRankingUsesAwardedPoints
+--- PASS: TestRankingUsesAwardedPoints (0.02s)
+PASS
+ok  	ctf-platform/backend/internal/ranking	0.033s
+=== RUN   TestEligibilityPointsOrSolved
+--- PASS: TestEligibilityPointsOrSolved (0.06s)
+=== RUN   TestSubmitCommunityLimitsAndStoredRequest
+--- PASS: TestSubmitCommunityLimitsAndStoredRequest (0.05s)
+=== RUN   TestSubmitCommunityConcurrentRequestsPassTheLimitOnce
+--- PASS: TestSubmitCommunityConcurrentRequestsPassTheLimitOnce (0.06s)
+=== RUN   TestCapCommunity
+--- PASS: TestCapCommunity (0.02s)
+=== RUN   TestJobForOnlyOwnerOrAdmin
+--- PASS: TestJobForOnlyOwnerOrAdmin (0.03s)
+=== RUN   TestSubmitCommunityRequiresGuides
+--- PASS: TestSubmitCommunityRequiresGuides (0.03s)
+=== RUN   TestGuidesAreReadAndKeptOutOfDownloads
+--- PASS: TestGuidesAreReadAndKeptOutOfDownloads (0.00s)
+=== RUN   TestReadsCTFFlag
+--- PASS: TestReadsCTFFlag (0.00s)
+=== RUN   TestParseFormRejectsBeforeTheReview
+--- PASS: TestParseFormRejectsBeforeTheReview (0.00s)
+=== RUN   TestUnpublishRemovesTheFilesOfAFailedPublication
+--- PASS: TestUnpublishRemovesTheFilesOfAFailedPublication (0.00s)
+=== RUN   TestSafePath
+--- PASS: TestSafePath (0.00s)
+=== RUN   TestZipIsExpandedAndCommonRootStripped
+--- PASS: TestZipIsExpandedAndCommonRootStripped (0.00s)
+=== RUN   TestZipSlipRejected
+--- PASS: TestZipSlipRejected (0.00s)
+=== RUN   TestValidateFiles
+--- PASS: TestValidateFiles (0.00s)
+=== RUN   TestSlug
+--- PASS: TestSlug (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/review	0.257s
+=== RUN   TestParseDockerfileLabels
+--- PASS: TestParseDockerfileLabels (0.00s)
+=== RUN   TestParseDockerfileRequiresNameHashPoints
+--- PASS: TestParseDockerfileRequiresNameHashPoints (0.00s)
+=== RUN   TestParseDockerfileHardeningDefaults
+--- PASS: TestParseDockerfileHardeningDefaults (0.00s)
+=== RUN   TestParseDockerfileHardeningLabels
+2026/11/20 23:41:02 ERROR ignoring capability dir=d err="capability \"NET_RAW\" is not allowed for lab containers (allowed: AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID, SYS_CHROOT)"
+2026/11/20 23:41:02 ERROR ignoring capability dir=d err="capability \"SYS_ADMIN\" is not allowed for lab containers (allowed: AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID, SYS_CHROOT)"
+2026/11/20 23:41:02 ERROR ignoring tmpfs path dir=d err="tmpfs path \"/proc\" is not allowed"
+2026/11/20 23:41:02 ERROR ignoring tmpfs path dir=d err="tmpfs path \"relative\" must be a clean absolute path"
+2026/11/20 23:41:02 ERROR ignoring ctf.security_profile dir=d err="unknown security profile \"privileged\" (use \"standard\" or \"strict\")"
+--- PASS: TestParseDockerfileHardeningLabels (0.00s)
+=== RUN   TestSyncStoresHardeningAndKeepsShared
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scanh-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-f617789b
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-6d02b8b7
+2026/11/20 23:41:02 INFO deactivating removed lab image=blind-sqli-dark-side
+2026/11/20 23:41:02 INFO deactivating removed lab image=broken-aes
+2026/11/20 23:41:02 INFO deactivating removed lab image=test-dup-a
+2026/11/20 23:41:02 INFO deactivating removed lab image=crypto-starter
+2026/11/20 23:41:02 INFO deactivating removed lab image=digital-footprint
+2026/11/20 23:41:02 INFO deactivating removed lab image=endpoint-enumeration
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-3e5856c7
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-5e726174
+2026/11/20 23:41:02 INFO deactivating removed lab image=idor-user-vault
+2026/11/20 23:41:02 INFO deactivating removed lab image=insecure-deserialization
+2026/11/20 23:41:02 INFO deactivating removed lab image=jwt-bypass
+2026/11/20 23:41:02 INFO deactivating removed lab image=priv-escalation
+2026/11/20 23:41:02 INFO deactivating removed lab image=prompt-injection-01
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-8992db00
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-f26c7125
+2026/11/20 23:41:02 INFO deactivating removed lab image=security-headers-audit
+2026/11/20 23:41:02 INFO deactivating removed lab image=sql-injection
+2026/11/20 23:41:02 INFO deactivating removed lab image=ssrf-internal-probe
+2026/11/20 23:41:02 INFO deactivating removed lab image=ssti-template-vault
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-bb84015c
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-7de63f70
+2026/11/20 23:41:02 INFO deactivating removed lab image=blind-sqli-1
+2026/11/20 23:41:02 INFO deactivating removed lab image=caesars-cipher
+2026/11/20 23:41:02 INFO deactivating removed lab image=xss-attack
+2026/11/20 23:41:02 INFO deactivating removed lab image=xxe-file-disclosure
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-56063429
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-af4b2b87
+2026/11/20 23:41:02 INFO deactivating removed lab image=command-injection
+2026/11/20 23:41:02 INFO deactivating removed lab image=csrf-account-takeover
+2026/11/20 23:41:02 INFO deactivating removed lab image=file-upload
+2026/11/20 23:41:02 INFO deactivating removed lab image=forensic-file-analysis
+2026/11/20 23:41:02 INFO deactivating removed lab image=hackers-haven-sqli
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-ed8e9a1c
+2026/11/20 23:41:02 INFO deactivating removed lab image=rce-chain-final
+2026/11/20 23:41:02 INFO deactivating removed lab image=sqli-lab
+2026/11/20 23:41:02 INFO deactivating removed lab image=test-dup-b
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-f4be62c1
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-cef66994
+2026/11/20 23:41:02 INFO deactivating removed lab image=basic-web
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-8cc63386
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-3dbcf2d1
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-ae3dd6bf
+2026/11/20 23:41:02 INFO deactivating removed lab image=img-50c0ddda
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scanh-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+--- PASS: TestSyncStoresHardeningAndKeepsShared (0.07s)
+=== RUN   TestSyncUpsertsAndDeactivatesRemovedLabs
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scan-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO deactivating removed lab image=scanh-001
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO deactivating removed lab image=scan-001
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=0
+--- PASS: TestSyncUpsertsAndDeactivatesRemovedLabs (0.02s)
+=== RUN   TestParseDockerfileFlagBase
+--- PASS: TestParseDockerfileFlagBase (0.00s)
+=== RUN   TestSyncKeepsAdminDisabledLabOff
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scand-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scand-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scand-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+--- PASS: TestSyncKeepsAdminDisabledLabOff (0.04s)
+=== RUN   TestSyncLeavesDeletedLabAlone
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 WARN skipping deleted lab: an admin deleted its template (remove the folder from labs/) slug=scanx-001
+2026/11/20 23:41:02 INFO deactivating removed lab image=scand-001
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=0
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 WARN skipping deleted lab: an admin deleted its template (remove the folder from labs/) slug=scanx-001
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=0
+--- PASS: TestSyncLeavesDeletedLabAlone (0.02s)
+=== RUN   TestSyncLoadsHintsJSONAndSolution
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scang-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO loaded lab slug=scang-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 ERROR ignoring HINTS.json: it must be a JSON array of strings dir=scang-001 err="json: cannot unmarshal object into Go value of type []string"
+2026/11/20 23:41:02 INFO loaded lab slug=scang-001 difficulty=hard points=250
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=1
+--- PASS: TestSyncLoadsHintsJSONAndSolution (0.03s)
+=== RUN   TestSyncLoadsGuidesOfReviewedLabs
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO deactivating removed lab image=scang-001
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=0
+2026/11/20 23:41:02 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/20 23:41:02 INFO === Lab Scanner complete === challenges=0
+--- PASS: TestSyncLoadsGuidesOfReviewedLabs (0.02s)
+PASS
+ok  	ctf-platform/backend/internal/scanner	0.214s
+?   	ctf-platform/backend/internal/storage	[no test files]
+?   	ctf-platform/backend/internal/testutil	[no test files]
+=== RUN   TestOvpnConfigContent
+--- PASS: TestOvpnConfigContent (0.00s)
+=== RUN   TestOvpnConfigDefaultsAndMissingCert
+--- PASS: TestOvpnConfigDefaultsAndMissingCert (0.00s)
+=== RUN   TestGenerateCertIsIdempotentWhenCertExists
+2026/11/20 23:41:02 INFO generating VPN cert user=u1
+2026/11/20 23:41:02 INFO VPN cert already exists user=u1
+--- PASS: TestGenerateCertIsIdempotentWhenCertExists (0.00s)
+=== RUN   TestParseStatusMapsCNToTunnelIP
+--- PASS: TestParseStatusMapsCNToTunnelIP (0.00s)
+=== RUN   TestACLRulesOnlyGrantOwnersOnTheirNode
+--- PASS: TestACLRulesOnlyGrantOwnersOnTheirNode (0.00s)
+=== RUN   TestRestorePayloadReplacesOnlyLabACL
+--- PASS: TestRestorePayloadReplacesOnlyLabACL (0.00s)
+=== RUN   TestParseTrafficSumsBytesPerUser
+--- PASS: TestParseTrafficSumsBytesPerUser (0.00s)
+PASS
+ok  	ctf-platform/backend/internal/vpn	0.010s
+=== RUN   TestSecretLeakRules
+--- PASS: TestSecretLeakRules (0.00s)
+=== RUN   TestRateLimiterWindow
+--- PASS: TestRateLimiterWindow (0.15s)
+PASS
+ok  	ctf-platform/backend/internal/ws	0.162s

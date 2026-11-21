@@ -253,6 +253,12 @@ export function ChallengeUploadForm({
           <p className="text-xs lowercase" style={{ color: 'var(--st-text-primary)' }}>
             1. sube los archivos del reto (zip, o Dockerfile + código si es de contenedor) — la IA completa el resto de los campos.
           </p>
+          {community && (
+            <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+              obligatorio en la raíz: HINTS.json (array de pistas, de orientación a casi solución) y SOLUTION.md (la guía,
+              sin la flag). los jugadores ven las pistas a cambio de puntos y la guía al resolver.
+            </p>
+          )}
           <input
             type="file"
             multiple

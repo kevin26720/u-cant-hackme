@@ -172,7 +172,41 @@ function localChecks(artifact) {
   }
 
   findings.push(...baseImageFindings(artifact));
+  findings.push(...guideFindings(artifact));
   return findings;
+}
+
+// Hints and writeup (Phase 8G): a community upload (artifact.require_guides, set by the backend for
+// non-admin uploads) must bring HINTS.json (a JSON array with at least one non-empty string) and a
+// non-empty SOLUTION.md at its root. Missing or invalid guides are blocking: no AI review is spent.
+function guideFindings(artifact) {
+  if (!artifact.require_guides) return [];
+  const files = Array.isArray(artifact.files) ? artifact.files : [];
+  const at = (name) => files.find((f) => String(f.path || '').toLowerCase() === name.toLowerCase());
+  const problems = [];
+  const hints = at('HINTS.json');
+  if (!hints) {
+    problems.push('falta HINTS.json');
+  } else {
+    let list = null;
+    try {
+      list = JSON.parse(String(hints.content || ''));
+    } catch {
+      list = null;
+    }
+    const ok = Array.isArray(list) && list.every((h) => typeof h === 'string') && list.some((h) => h.trim() !== '');
+    if (!ok) problems.push('HINTS.json no es un array JSON de textos con al menos una pista');
+  }
+  const solution = at('SOLUTION.md');
+  if (!solution || String(solution.content || '').trim() === '') problems.push('falta SOLUTION.md o está vacío');
+  if (problems.length === 0) return [];
+  return [{
+    severity: 'high',
+    category: 'documentacion',
+    blocking: true,
+    message: `Pistas y guía obligatorias en retos de la comunidad: ${problems.join('; ')}.`,
+    recommendation: 'Incluye en la raíz HINTS.json (array de pistas, de orientación a casi solución) y SOLUTION.md (la guía de resolución, sin la flag literal).',
+  }];
 }
 
 // blockingVerdict returns the final verdict when a deterministic check alone decides the review
@@ -191,6 +225,7 @@ function blockingVerdict(findings) {
 module.exports = {
   localChecks,
   baseImageFindings,
+  guideFindings,
   blockingVerdict,
   checkDockerfile,
   fromInstructions,

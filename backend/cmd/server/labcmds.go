@@ -11,6 +11,7 @@ import (
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/storage"
 )
@@ -25,6 +26,8 @@ func subcommand(ctx context.Context, cfg *config.Config, args []string) (ok bool
 		return true, publishLabs(ctx, cfg, args[1:])
 	case "check-orphans":
 		return true, checkOrphans(ctx, cfg)
+	case "lab-images":
+		return true, labImages(ctx, cfg)
 	}
 	return false, nil
 }
@@ -233,6 +236,40 @@ func checkOrphans(ctx context.Context, cfg *config.Config) error {
 		len(tpls), deleted, len(names), len(keys), cacheDirs, len(problems))
 	if len(problems) > 0 {
 		return fmt.Errorf("%d orphans", len(problems))
+	}
+	return nil
+}
+
+// labImages: `server lab-images` prints, for every live container template whose files are in LABS_PATH,
+// the exact image a start would use now: ctf-lab-<docker_image>:<docker.ContextTag of its folder> (the
+// name built by labs.StartLab). Lets an operator inspect the images players run, e.g. to check that no
+// SOLUTION.md / HINTS.json is inside (scripts/infra-tests/check-guides-in-images.sh, Phase 8G).
+func labImages(ctx context.Context, cfg *config.Config) error {
+	database, err := db.Open(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer database.Close()
+	var tpls []struct {
+		Image   string `db:"docker_image"`
+		Context string `db:"docker_context"`
+	}
+	if err := database.SelectContext(ctx, &tpls, `SELECT docker_image, docker_context FROM lab_templates
+		WHERE deleted_at IS NULL AND delivery_mode = 'container' AND COALESCE(docker_context, '') <> ''
+		ORDER BY docker_image`); err != nil {
+		return err
+	}
+	for _, t := range tpls {
+		dir := filepath.Join(cfg.LabsPath, t.Context)
+		if _, err := os.Stat(filepath.Join(dir, "Dockerfile")); err != nil {
+			fmt.Printf("missing   %s (no files in %s)\n", t.Image, dir)
+			continue
+		}
+		tag, err := docker.ContextTag(dir)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("image     ctf-lab-%s:%s\n", t.Image, tag)
 	}
 	return nil
 }

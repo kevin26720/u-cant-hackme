@@ -1,0 +1,30 @@
+ok    basic-web                    dynamic-env
+ok    blind-sqli-1                 dynamic
+ok    blind-sqli-dark-side         dynamic
+ok    broken-aes                   dynamic
+ok    caesars-cipher               dynamic
+ok    command-injection            dynamic
+ok    crypto-starter               dynamic
+ok    csrf-account-takeover        dynamic
+ok    digital-footprint            dynamic
+ok    endpoint-enumeration         dynamic
+ok    file-upload                  dynamic
+ok    forensic-file-analysis       dynamic
+ok    hackers-haven-sqli           dynamic
+ok    idor-user-vault              dynamic
+ok    insecure-deserialization     dynamic
+ok    jwt-bypass                   dynamic-env
+ok    priv-escalation              dynamic
+ok    prompt-injection-01          dynamic-env
+ok    rce-chain-final              dynamic
+ok    security-headers-audit       dynamic
+ok    sql-injection                dynamic
+ok    sqli-lab                     dynamic
+ok    ssrf-internal-probe          dynamic
+ok    ssti-template-vault          dynamic
+ok    test-dup-a                   dynamic
+ok    test-dup-b                   dynamic
+ok    xss-attack                   dynamic-env
+ok    xxe-file-disclosure          dynamic
+
+28 ok, 0 failed

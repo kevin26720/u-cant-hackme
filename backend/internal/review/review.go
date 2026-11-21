@@ -29,6 +29,7 @@ import (
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
@@ -67,6 +68,8 @@ type Request struct {
 	Points         int     `json:"points"`
 	// SubmittedBy: the user who uploads it; becomes the template's author. Never serialised.
 	SubmittedBy *string `json:"-"`
+	// RequireGuides: the upload must bring HINTS.json and SOLUTION.md (community uploads, Phase 8G).
+	RequireGuides bool `json:"-"`
 }
 
 // public is the request as stored in template_reviews.request: everything but the flag.
@@ -110,6 +113,9 @@ func (s *Service) submit(ctx context.Context, req Request, files []File, gate fu
 		return nil, err
 	}
 	if err := validateFiles(files, req.DeliveryMode != "download"); err != nil {
+		return nil, err
+	}
+	if _, _, err := guides(files, req.RequireGuides); err != nil {
 		return nil, err
 	}
 	jobID := uuid.NewString()
@@ -219,10 +225,18 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 		CPULimit: req.CPULimit, MemoryLimit: req.MemoryLimit, Category: req.Category, Ports: req.Ports, GeneratedBy: "review",
 		AuthorID: req.SubmittedBy,
 	}
+	// Phase 8G: the hints and the writeup go to the template (served only through /hints and /solution).
+	hints, solution, err := guides(files, false)
+	if err != nil {
+		return err
+	}
+	in.Hints, in.SolutionMD = hints, solution
 	if req.DeliveryMode == "download" {
 		prefix := "challenges/" + contextName
-		stored := make([]storage.File, len(files))
-		for i, f := range files {
+		// Every stored file of a download challenge is a downloadable artifact: the guides stay out.
+		dl := withoutGuides(files)
+		stored := make([]storage.File, len(dl))
+		for i, f := range dl {
 			stored[i] = storage.File{Name: f.Name, ContentType: f.MimeType, Data: f.Data}
 		}
 		manifest, err := s.minio.PutChallenge(ctx, prefix, stored)
@@ -281,6 +295,50 @@ func (s *Service) unpublish(ctx context.Context, in labs.TemplateInput) {
 	}
 }
 
+// guides reads the HINTS.json (a JSON array of strings) and SOLUTION.md at the root of an upload.
+// A HINTS.json that is not such an array is refused; with require, both files must be present and
+// non-empty (community uploads). Blank hints are dropped.
+func guides(files []File, require bool) (db.HintList, *string, error) {
+	var hints db.HintList
+	var solution *string
+	for _, f := range files {
+		switch {
+		case strings.EqualFold(f.Name, "HINTS.json"):
+			var list []string
+			if err := json.Unmarshal(f.Data, &list); err != nil {
+				return nil, nil, httpx.BadRequest("HINTS.json debe ser un array JSON de textos (las pistas, en orden)")
+			}
+			hints = db.HintList{}
+			for _, h := range list {
+				if h = strings.TrimSpace(h); h != "" {
+					hints = append(hints, h)
+				}
+			}
+		case strings.EqualFold(f.Name, "SOLUTION.md"):
+			if strings.TrimSpace(string(f.Data)) != "" {
+				s := string(f.Data)
+				solution = &s
+			}
+		}
+	}
+	if require && (len(hints) == 0 || solution == nil) {
+		return nil, nil, httpx.BadRequest("Los retos de la comunidad deben incluir HINTS.json (array con al menos una pista) " +
+			"y SOLUTION.md (la guía de resolución) en la raíz del paquete")
+	}
+	return hints, solution, nil
+}
+
+// withoutGuides drops HINTS.json and SOLUTION.md (root only, like docker.IsGuideFile).
+func withoutGuides(files []File) []File {
+	out := make([]File, 0, len(files))
+	for _, f := range files {
+		if !docker.IsGuideFile(f.Name) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
 // readsCTFFlag reports whether any uploaded file mentions the CTF_FLAG variable (Dockerfile,
 // entrypoint or source), i.e. the challenge was written to receive a per-container flag.
 func readsCTFFlag(files []File) bool {
@@ -325,7 +383,7 @@ func (s *Service) artifact(req Request, files []File) map[string]any {
 	return map[string]any{
 		"domain": orDefault(req.Category, "web"), "delivery_mode": orDefault(req.DeliveryMode, "container"),
 		"name": req.Name, "description": desc, "port": port, "docker_image": req.DockerImage,
-		"difficulty": req.Difficulty, "max_time_minutes": req.MaxTimeMinutes, "files": fileArtifact(files),
+		"difficulty": req.Difficulty, "max_time_minutes": req.MaxTimeMinutes, "files": fileArtifact(files), "require_guides": req.RequireGuides,
 	}
 }
 

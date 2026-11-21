@@ -66,10 +66,12 @@ type LabTemplate struct {
 	DeliveryMode     string        `db:"delivery_mode" json:"delivery_mode"`
 	ArtifactPrefix   *string       `db:"artifact_prefix" json:"artifact_prefix,omitempty"`
 	ArtifactManifest db.JSONText   `db:"artifact_manifest" json:"artifact_manifest"`
-	SolutionMD       *string       `db:"solution_md" json:"solution_md"`
+	// SolutionMD and Hints are never serialised (Phase 8G): the writeup is served only to whoever solved
+	// the challenge (GET /labs/templates/{id}/solution) and hints one by one (/hints, /hints/next).
+	SolutionMD       *string       `db:"solution_md" json:"-"`
 	OSType           *string       `db:"os_type" json:"os_type"`
 	CVEReferences    db.StringList `db:"cve_references" json:"cve_references"`
-	Hints            db.StringList `db:"hints" json:"hints"`
+	Hints            db.HintList   `db:"hints" json:"-"`
 	// Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)
 	Shared bool `db:"shared" json:"shared"`
 	// Container hardening (see labs.effectiveProfile). Shared labs ignore these and run "strict".
@@ -119,6 +121,9 @@ type UserFlag struct {
 	UserID      string    `db:"user_id" json:"user_id"`
 	FlagID      string    `db:"flag_id" json:"flag_id"`
 	SubmittedAt time.Time `db:"submitted_at" json:"submitted_at"`
+	// PointsAwarded: the points credited after the hint penalty (Phase 8G). NULL for submissions made
+	// before 8G: every sum uses COALESCE(uf.points_awarded, f.points), so those keep their points.
+	PointsAwarded *int `db:"points_awarded" json:"points_awarded"`
 }
 
 type LabInstance struct {

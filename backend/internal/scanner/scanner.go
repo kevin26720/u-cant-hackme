@@ -4,6 +4,7 @@ package scanner
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"os"
@@ -28,6 +29,8 @@ type meta struct {
 	cpu                                                                               float64
 	memory, contextPath                                                               string
 	cveRefs, hints                                                                    []string
+	// solution: SOLUTION.md of the lab (nil without one); hints come from HINTS.json, else ctf.hints
+	solution *string
 	// hardening (ctf.security_profile, ctf.caps, ctf.no_new_privileges, ctf.tmpfs)
 	profile         string
 	caps, tmpfs     []string
@@ -100,6 +103,12 @@ func parseDockerfile(path, dir string) *meta {
 	if v := labels["ctf.hints"]; v != "" {
 		m.hints = strings.Split(v, "|")
 	}
+	// Phase 8G: HINTS.json (when present and valid) wins over the ctf.hints label.
+	hints, solution := readGuides(filepath.Dir(path))
+	if hints != nil {
+		m.hints = hints
+	}
+	m.solution = solution
 	parseHardening(m, labels, dir)
 	// ctf.flag_hash stays required (it creates the template's flags row: points, progress), but a
 	// lab with ctf.flag_base is "dynamic": its static flag is no longer accepted (flags.Submit).
@@ -108,6 +117,32 @@ func parseDockerfile(path, dir string) *meta {
 		m.flagMode, m.flagBase = "dynamic", &b
 	}
 	return m
+}
+
+// readGuides reads a lab's HINTS.json (a JSON array of strings, in reveal order) and SOLUTION.md.
+// hints is nil when HINTS.json is missing or invalid (the caller then keeps the ctf.hints label);
+// blank hints are dropped. solution is nil without a non-empty SOLUTION.md.
+func readGuides(dir string) (hints []string, solution *string) {
+	if raw, err := os.ReadFile(filepath.Join(dir, "HINTS.json")); err == nil {
+		var list []string
+		if err := json.Unmarshal(raw, &list); err != nil {
+			slog.Error("ignoring HINTS.json: it must be a JSON array of strings", "dir", filepath.Base(dir), "err", err)
+		} else {
+			hints = []string{}
+			for _, h := range list {
+				if h = strings.TrimSpace(h); h != "" {
+					hints = append(hints, h)
+				}
+			}
+		}
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "SOLUTION.md")); err == nil {
+		if s := strings.TrimSpace(string(raw)); s != "" {
+			s = string(raw)
+			solution = &s
+		}
+	}
+	return hints, solution
 }
 
 // parseHardening reads the security labels. Invalid values never reach Docker: an unknown
@@ -159,7 +194,14 @@ func (s *Service) Sync(ctx context.Context) error {
 	}
 	scanned := map[string]bool{}
 	for _, e := range entries {
-		if !e.IsDir() || strings.HasPrefix(e.Name(), "reviewed-") {
+		if e.IsDir() && strings.HasPrefix(e.Name(), "reviewed-") {
+			// Uploaded challenges are not scanner-managed, but their guides live with their files.
+			if err := s.syncReviewedGuides(ctx, e.Name()); err != nil {
+				slog.Error("guides of an uploaded lab not loaded", "dir", e.Name(), "err", err)
+			}
+			continue
+		}
+		if !e.IsDir() {
 			continue
 		}
 		df := filepath.Join(s.labsRoot, e.Name(), "Dockerfile")
@@ -208,6 +250,25 @@ func (s *Service) Sync(ctx context.Context) error {
 	return nil
 }
 
+// syncReviewedGuides loads HINTS.json / SOLUTION.md of an uploaded (reviewed-*) container lab into its
+// template. Only the guide columns are touched (the rest belongs to the review and the admin), and only
+// with what the folder has: a missing file leaves the column as the review stored it.
+func (s *Service) syncReviewedGuides(ctx context.Context, dir string) error {
+	hints, solution := readGuides(filepath.Join(s.labsRoot, dir))
+	if hints == nil && solution == nil {
+		return nil
+	}
+	var hl any // NULL keeps the column
+	if hints != nil {
+		hl = db.HintList(hints)
+	}
+	_, err := s.db.ExecContext(ctx, `UPDATE lab_templates SET
+		hints = CASE WHEN $2::text IS NULL THEN hints ELSE $2 END,
+		solution_md = COALESCE($3, solution_md)
+		WHERE docker_context = $1 AND generated_by = 'review' AND deleted_at IS NULL`, dir, hl, solution)
+	return err
+}
+
 // upsert creates or refreshes the template of a repo lab. A template an admin deleted is left exactly
 // as it is (deleted=true): no metadata and no points change, and no new row is created for its slug.
 // A template an admin disabled keeps is_active=false.
@@ -223,23 +284,23 @@ func (s *Service) upsert(ctx context.Context, m *meta) (deleted bool, err error)
 		return true, nil
 	}
 	id := cur.ID
-	cve, hints := db.StringList(m.cveRefs), db.StringList(m.hints)
+	cve, hints := db.StringList(m.cveRefs), db.HintList(m.hints)
 	if cve == nil {
 		cve = db.StringList{}
 	}
 	if hints == nil {
-		hints = db.StringList{}
+		hints = db.HintList{}
 	}
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		err = s.db.GetContext(ctx, &id, `INSERT INTO lab_templates
 			(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
 			 is_active, category, challenge_type, generated_by, os_type, cve_references, hints,
-			 security_profile, extra_caps, no_new_privileges, tmpfs_paths, flag_mode, flag_base)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
+			 security_profile, extra_caps, no_new_privileges, tmpfs_paths, flag_mode, flag_base, solution_md)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,
 			m.name, m.description, m.slug, m.contextPath, m.difficulty, m.timeLimit, m.cpu, m.memory, m.ports,
 			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
-			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase)
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase, m.solution)
 	case err == nil:
 		// The hardening columns are owned by the labels (labs.UpdateTemplate refuses to change them
 		// for repo labs). `shared` is not touched: it is an admin decision.
@@ -247,10 +308,10 @@ func (s *Service) upsert(ctx context.Context, m *meta) (deleted bool, err error)
 			cpu_limit=$6, memory_limit=$7, docker_context=$8, ports=$9, is_active=NOT admin_disabled, category=$10, challenge_type=$11,
 			generated_by=$12, os_type=$13, cve_references=$14, hints=$15,
 			security_profile=$16, extra_caps=$17, no_new_privileges=$18, tmpfs_paths=$19,
-			flag_mode=$20, flag_base=$21 WHERE id = $1`,
+			flag_mode=$20, flag_base=$21, solution_md=$22 WHERE id = $1`,
 			id, m.name, m.description, m.difficulty, m.timeLimit, m.cpu, m.memory, m.contextPath, m.ports,
 			m.category, m.challengeType, m.generatedBy, m.osType, cve, hints,
-			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase)
+			m.profile, db.StringList(m.caps), m.noNewPrivileges, db.StringList(m.tmpfs), m.flagMode, m.flagBase, m.solution)
 	}
 	if err != nil {
 		return false, err

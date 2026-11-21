@@ -150,6 +150,9 @@ type TemplateInput struct {
 	FlagBase *string
 	// AuthorID: the user who uploaded it (review uploads); nil for platform challenges.
 	AuthorID *string
+	// Hints and SolutionMD: the challenge's HINTS.json / SOLUTION.md (Phase 8G); nil without them.
+	Hints      db.HintList
+	SolutionMD *string
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models.LabTemplate, error) {
@@ -190,11 +193,12 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base, author_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
+		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base, author_id,
+		 hints, solution_md)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
 		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared,
-		in.FlagMode, in.FlagBase, in.AuthorID)
+		in.FlagMode, in.FlagBase, in.AuthorID, in.Hints, in.SolutionMD)
 	if err != nil {
 		return nil, err
 	}
@@ -575,7 +579,7 @@ func (s *Service) CrateStatus(ctx context.Context, userID string) (*CrateStatus,
 		Total  int `db:"total"`
 		Solved int `db:"solved"`
 	}
-	if err := s.db.GetContext(ctx, &prog, `SELECT COALESCE(SUM(f.points),0)::int AS total, COUNT(uf.id)::int AS solved
+	if err := s.db.GetContext(ctx, &prog, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int AS total, COUNT(uf.id)::int AS solved
 		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
 		return nil, err
 	}

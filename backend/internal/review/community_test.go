@@ -41,7 +41,8 @@ func validReq() Request {
 }
 
 func validFiles() []File {
-	return []File{{Name: "Dockerfile", Data: []byte("FROM alpine:3.22\n")}, {Name: "app.py", Data: []byte("print(1)\n")}}
+	return []File{{Name: "Dockerfile", Data: []byte("FROM alpine:3.22\n")}, {Name: "app.py", Data: []byte("print(1)\n")},
+		{Name: "HINTS.json", Data: []byte(`["Lee app.py, con calma"]`)}, {Name: "SOLUTION.md", Data: []byte("# Guía\n")}}
 }
 
 func httpStatus(err error) int {
@@ -224,5 +225,48 @@ func TestJobForOnlyOwnerOrAdmin(t *testing.T) {
 	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
 	if _, err := s.JobFor(ctx, admin, res.JobID); err != nil {
 		t.Errorf("admin: %v", err)
+	}
+}
+
+// Phase 8G: a community upload must bring its hints and writeup; an admin upload may come without them.
+func TestSubmitCommunityRequiresGuides(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+	u := testutil.User(t, s.db, "user", true, 0)
+	solve(t, s.db, u, 300)
+	user := httpx.User{ID: u, Role: models.RoleUser}
+	bare := validFiles()[:2]
+	if _, err := s.SubmitCommunity(ctx, user, validReq(), bare); httpStatus(err) != http.StatusBadRequest {
+		t.Errorf("community upload without HINTS.json/SOLUTION.md: want 400, got %v", err)
+	}
+	noSolution := append(append([]File{}, bare...), File{Name: "HINTS.json", Data: []byte(`["a"]`)})
+	if _, err := s.SubmitCommunity(ctx, user, validReq(), noSolution); httpStatus(err) != http.StatusBadRequest {
+		t.Errorf("without SOLUTION.md: want 400, got %v", err)
+	}
+	bad := append(append([]File{}, bare...), File{Name: "HINTS.json", Data: []byte(`"una, dos"`)}, File{Name: "SOLUTION.md", Data: []byte("x")})
+	if _, err := s.SubmitCommunity(ctx, user, validReq(), bad); httpStatus(err) != http.StatusBadRequest {
+		t.Errorf("HINTS.json that is not an array: want 400, got %v", err)
+	}
+	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
+	if _, err := s.SubmitCommunity(ctx, admin, validReq(), bare); err != nil {
+		t.Errorf("admin upload without guides: %v", err)
+	}
+}
+
+func TestGuidesAreReadAndKeptOutOfDownloads(t *testing.T) {
+	files := append(validFiles(), File{Name: "docs/SOLUTION.md", Data: []byte("not the writeup")})
+	hints, sol, err := guides(files, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hints) != 1 || hints[0] != "Lee app.py, con calma" || sol == nil || *sol != "# Guía\n" {
+		t.Fatalf("%q %v", hints, sol)
+	}
+	var names []string
+	for _, f := range withoutGuides(files) {
+		names = append(names, f.Name)
+	}
+	if len(names) != 3 || names[2] != "docs/SOLUTION.md" {
+		t.Fatalf("downloads must drop only the root HINTS.json/SOLUTION.md: %v", names)
 	}
 }

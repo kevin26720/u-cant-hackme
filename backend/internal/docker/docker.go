@@ -406,6 +406,9 @@ func tarDir(root string) (io.Reader, error) {
 		if err != nil || rel == "." {
 			return err
 		}
+		if IsGuideFile(rel) {
+			return nil // never inside the image (see IsGuideFile)
+		}
 		hdr, err := tar.FileInfoHeader(info, "")
 		if err != nil {
 			return err
@@ -505,9 +508,26 @@ func (s *Service) SetMaxBuilds(n int) {
 // ParseMemory converts a Docker-style limit ("256m", "1g") to bytes.
 func ParseMemory(limit string) int64 { return parseMemory(limit) }
 
-// ContextTag returns a short content hash of every file under contextPath. Two
-// builds with the same hash are byte-identical inputs, so the image can be reused.
-func ContextTag(contextPath string) (string, error) {
+// IsGuideFile reports whether rel (a path relative to a lab's root) is the lab's hints or writeup
+// (HINTS.json, SOLUTION.md at the root). They never enter the build context (Phase 8G): a Dockerfile
+// with "COPY . ." would otherwise put the solution inside the image the player attacks, where a path
+// traversal or an RCE could read it. They are not part of the image cache key either, so editing a
+// hint rebuilds nothing.
+func IsGuideFile(rel string) bool {
+	rel = filepath.ToSlash(rel)
+	return strings.EqualFold(rel, "SOLUTION.md") || strings.EqualFold(rel, "HINTS.json")
+}
+
+// ContextTag returns a short content hash of every file that goes into the build context (all files
+// under contextPath but the guide files, see IsGuideFile). Two builds with the same hash are
+// byte-identical inputs, so the image can be reused.
+func ContextTag(contextPath string) (string, error) { return hashTree(contextPath, true) }
+
+// TreeHash is ContextTag over every file, guide files included: the lab store uses it to tell
+// whether a local copy matches the published one (a hint edit must still be synced).
+func TreeHash(contextPath string) (string, error) { return hashTree(contextPath, false) }
+
+func hashTree(contextPath string, skipGuides bool) (string, error) {
 	h := sha256.New()
 	err := filepath.Walk(contextPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -516,6 +536,9 @@ func ContextTag(contextPath string) (string, error) {
 		rel, err := filepath.Rel(contextPath, path)
 		if err != nil || rel == "." {
 			return err
+		}
+		if skipGuides && IsGuideFile(rel) {
+			return nil
 		}
 		fmt.Fprintf(h, "%s\x00%d\x00", filepath.ToSlash(rel), info.Mode())
 		if info.Mode().IsRegular() {

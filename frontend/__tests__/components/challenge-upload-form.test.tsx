@@ -47,3 +47,14 @@ describe('ChallengeUploadForm (community)', () => {
     expect(screen.getByPlaceholderText('nombre del reto')).not.toBeDisabled();
   });
 });
+
+describe('ChallengeUploadForm — guides (Phase 8G)', () => {
+  it('tells community users that HINTS.json and SOLUTION.md are required; admins are not asked', async () => {
+    (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({ allowed: true, points: 320 }));
+    const { unmount } = render(<ChallengeUploadForm mode="community" />);
+    expect(await screen.findByText(/obligatorio en la raíz: HINTS\.json/)).toBeInTheDocument();
+    unmount();
+    render(<ChallengeUploadForm mode="admin" />);
+    expect(screen.queryByText(/obligatorio en la raíz: HINTS\.json/)).not.toBeInTheDocument();
+  });
+});

@@ -1,6 +1,6 @@
 import type {
-  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, LabTemplate, TemplateReview,
-  UploadEligibility,
+  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, HintState, LabTemplate,
+  SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
 // Empty string = relative path, proxied through Next.js to the backend.
@@ -127,6 +127,13 @@ export const api = {
     communityReview: (formData: FormData) =>
       formRequest<{ jobId: string; review: TemplateReview }>('/labs/community/review', formData, 'No se pudo enviar el reto'),
     communityReviewStatus: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`),
+    /** Hint progress on a challenge: total, the revealed texts and the points solving it would give (8G). */
+    hints: (templateId: string) => request<HintState>(`/labs/templates/${templateId}/hints`),
+    /** Reveals the next hint (in order); each one revealed before solving lowers the points. */
+    nextHint: (templateId: string) =>
+      request<HintState>(`/labs/templates/${templateId}/hints/next`, { method: 'POST' }),
+    /** The writeup: only after solving (or for an admin / the author); 403 otherwise. */
+    solution: (templateId: string) => request<SolutionResponse>(`/labs/templates/${templateId}/solution`),
     crateStatus: () => request<CrateStatus>('/labs/crates/status'),
     openCrate: (type: CrateType = 'bronze') =>
       request<CrateOpenResult>('/labs/crates/open', {

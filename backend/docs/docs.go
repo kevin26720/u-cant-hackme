@@ -2966,6 +2966,138 @@ const docTemplate = `{
                 }
             }
         },
+        "/labs/templates/{id}/hints": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cuántas pistas tiene, las ya reveladas (texto) y los puntos que daría resolverlo ahora y tras\nrevelar una más. Las pistas no reveladas nunca se envían (Fase 8G).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Estado de las pistas de un reto para el usuario",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.HintState"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/templates/{id}/hints/next": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta\npuntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic\nrevela una sola. Con todas reveladas no cambia nada.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Revelar la siguiente pista",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.HintState"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/templates/{id}/solution": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Solo para quien lo resolvió, su autor o un admin; a cualquier otro, 403.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Guía de resolución de un reto",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.SolutionResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/labs/{id}/logs": {
             "get": {
                 "security": [
@@ -4356,12 +4488,6 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "string"
                 },
@@ -4405,9 +4531,6 @@ const docTemplate = `{
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
-                },
-                "solution_md": {
-                    "type": "string"
                 },
                 "tmpfs_paths": {
                     "type": "array",
@@ -4479,6 +4602,42 @@ const docTemplate = `{
                 },
                 "template_id": {
                     "type": "string"
+                }
+            }
+        },
+        "labs.HintState": {
+            "type": "object",
+            "properties": {
+                "points": {
+                    "description": "Points: the challenge's full points.",
+                    "type": "integer",
+                    "example": 200
+                },
+                "points_next": {
+                    "description": "PointsNext: what solving it would give after revealing one more hint (= PointsNow when none is\nleft or the challenge is solved: hints opened after solving cost nothing).",
+                    "type": "integer",
+                    "example": 107
+                },
+                "points_now": {
+                    "description": "PointsNow: what solving it now would give (after solving: what it gave).",
+                    "type": "integer",
+                    "example": 153
+                },
+                "revealed": {
+                    "description": "Revealed: the hints this user has opened, in order (their texts).",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "solved": {
+                    "description": "Solved: the user already solved it (the writeup is then available).",
+                    "type": "boolean"
+                },
+                "total": {
+                    "description": "Total number of hints of the challenge.",
+                    "type": "integer",
+                    "example": 3
                 }
             }
         },
@@ -4621,6 +4780,14 @@ const docTemplate = `{
                 },
                 "unlocked": {
                     "$ref": "#/definitions/labs.UnlockedLab"
+                }
+            }
+        },
+        "labs.SolutionResponse": {
+            "type": "object",
+            "properties": {
+                "solution_md": {
+                    "type": "string"
                 }
             }
         },
@@ -4783,12 +4950,6 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "string"
                 },
@@ -4828,9 +4989,6 @@ const docTemplate = `{
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
-                },
-                "solution_md": {
-                    "type": "string"
                 },
                 "tmpfs_paths": {
                     "type": "array",
@@ -5227,12 +5385,6 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "string"
                 },
@@ -5272,9 +5424,6 @@ const docTemplate = `{
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
-                },
-                "solution_md": {
-                    "type": "string"
                 },
                 "tmpfs_paths": {
                     "type": "array",
@@ -5358,12 +5507,6 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "string"
                 },
@@ -5403,9 +5546,6 @@ const docTemplate = `{
                 "shared": {
                     "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
-                },
-                "solution_md": {
-                    "type": "string"
                 },
                 "tmpfs_paths": {
                     "type": "array",

@@ -137,3 +137,30 @@ describe('XSS — cookie / token exposure', () => {
     expect(div.textContent).toContain('<script>');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 8G — the writeup Markdown renderer builds React elements only
+// ─────────────────────────────────────────────────────────────────────────────
+describe('XSS — challenge writeup Markdown (MarkdownView)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { MarkdownView } = require('@/components/skill-tree/markdown-view');
+
+  it('shows HTML, scripts and links in a writeup as text, never as elements', () => {
+    const md = [
+      '# <img src=x onerror="window.__xss=1">',
+      '<script>window.__xss=2</script>',
+      '- [clic](javascript:window.__xss=3)',
+      '`<iframe src="javascript:alert(1)">`',
+      '```',
+      '<svg onload="window.__xss=4">',
+      '```',
+    ].join('\n');
+    const { container } = render(<MarkdownView source={md} />);
+    for (const tag of ['img', 'script', 'a', 'iframe', 'svg']) {
+      expect(container.querySelector(tag)).toBeNull();
+    }
+    expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+    expect(container.textContent).toContain('<script>window.__xss=2</script>');
+    expect(container.textContent).toContain('<img src=x onerror="window.__xss=1">');
+  });
+});

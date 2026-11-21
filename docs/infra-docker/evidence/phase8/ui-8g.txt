@@ -1,0 +1,37 @@
+     login 200
+     public-template-has-hints 0
+     hints-total 2
+     panel-reward 100 want 100
+     hints-heading 1
+     first-button 1
+     solution-locked 1
+     confirm-says-points 1
+     hints-heading-after 1
+     hint-visible 1
+     reward-card 65 want 65
+     overflow-after-hint {"view": true, "scroll": 1230, "client": 1230, "cut": []}
+     credited 65 want 65
+     solution-shown 1
+     solution-raw-html 0
+     overflow-after-solution {"view": true, "scroll": 1230, "client": 1230, "cut": []}
+     page-errors 0
+ok   login in the browser (player)
+ok   the public template carries no hints nor writeup
+ok   the challenge has hints
+ok   side panel shows the current points
+ok   "Pistas (0/N)" under the flag field
+ok   button with the cost of hint 1
+ok   writeup locked: "Resuelve el reto para ver la guía"
+ok   confirmation states the points that would be left
+ok   after confirming: "Pistas (1/N)"
+ok   the revealed hint is on screen
+ok   reward card shows the penalised points
+ok   no horizontal overflow, nothing cut off (hint)
+ok   the right flag credits the penalised points
+ok   writeup unlocked after solving, rendered as Markdown
+ok   writeup renders no raw HTML element
+ok   no horizontal overflow, nothing cut off (writeup)
+ok   no page error
+screenshots: docs/infra-docker/evidence/phase8/ui-8g
+
+17 ok, 0 fallaron

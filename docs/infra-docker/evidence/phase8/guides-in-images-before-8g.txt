@@ -1,0 +1,4 @@
+ctf-lab-ssti-template-vault:475146bf815b -> 
+ctf-lab-reviewed-web-server-side-template-injection-4f07742e:02a0dd81ba5d -> 
+ctf-lab-endpoint-enumeration:44a8ad228480 -> 
+docker CLI build (no exclusion) -> app/HINTS.json app/SOLUTION.md 

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/testutil"
 )
 
@@ -239,5 +240,82 @@ func TestSyncLeavesDeletedLabAlone(t *testing.T) {
 	}
 	if row.Rows != 1 || row.Flags != 1 || row.Active || row.Name != "kept name" || row.Points != 7 {
 		t.Fatalf("deleted lab was touched by the sync: %+v", row)
+	}
+}
+
+// Phase 8G: HINTS.json (with commas inside a hint) and SOLUTION.md reach the template, round trip.
+func TestSyncLoadsHintsJSONAndSolution(t *testing.T) {
+	conn := testutil.DB(t)
+	root := t.TempDir()
+	slug := "scang-" + filepath.Base(root)
+	dir := filepath.Join(root, slug)
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte(fmt.Sprintf(dockerfile, slug)), 0o644)
+	os.WriteFile(filepath.Join(dir, "HINTS.json"), []byte(`["Mira el formulario, sobre todo el campo id", "  ", "Prueba ' OR 1=1 --, y luego UNION"]`), 0o644)
+	os.WriteFile(filepath.Join(dir, "SOLUTION.md"), []byte("# Guía\n\n1. paso\n"), 0o644)
+	s := New(conn, root)
+	ctx := context.Background()
+	if err := s.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var tpl models.LabTemplate
+	if err := conn.Get(&tpl, `SELECT * FROM lab_templates WHERE docker_image = $1`, slug); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Mira el formulario, sobre todo el campo id", "Prueba ' OR 1=1 --, y luego UNION"}
+	if len(tpl.Hints) != 2 || tpl.Hints[0] != want[0] || tpl.Hints[1] != want[1] {
+		t.Fatalf("hints = %q, want %q", tpl.Hints, want)
+	}
+	if tpl.SolutionMD == nil || *tpl.SolutionMD != "# Guía\n\n1. paso\n" {
+		t.Fatalf("solution_md = %v", tpl.SolutionMD)
+	}
+	var raw string
+	conn.Get(&raw, `SELECT hints FROM lab_templates WHERE docker_image = $1`, slug)
+	if raw[0] != '[' {
+		t.Fatalf("hints must be stored as a JSON array, got %q", raw)
+	}
+	// Without HINTS.json the label is the fallback; an invalid HINTS.json is ignored the same way.
+	os.Remove(filepath.Join(dir, "HINTS.json"))
+	s.Sync(ctx)
+	conn.Get(&tpl, `SELECT * FROM lab_templates WHERE docker_image = $1`, slug)
+	if len(tpl.Hints) != 2 || tpl.Hints[0] != "one" || tpl.Hints[1] != "two" {
+		t.Fatalf("label fallback: %q", tpl.Hints)
+	}
+	os.WriteFile(filepath.Join(dir, "HINTS.json"), []byte(`{"not": "an array"}`), 0o644)
+	s.Sync(ctx)
+	conn.Get(&tpl, `SELECT * FROM lab_templates WHERE docker_image = $1`, slug)
+	if len(tpl.Hints) != 2 || tpl.Hints[0] != "one" {
+		t.Fatalf("invalid HINTS.json must fall back to the label: %q", tpl.Hints)
+	}
+}
+
+// An uploaded (reviewed-*) lab is not scanner-managed, but its guides are loaded into its template.
+func TestSyncLoadsGuidesOfReviewedLabs(t *testing.T) {
+	conn := testutil.DB(t)
+	root := t.TempDir()
+	dir := "reviewed-guides-" + filepath.Base(root)
+	os.MkdirAll(filepath.Join(root, dir), 0o755)
+	os.WriteFile(filepath.Join(root, dir, "Dockerfile"), []byte("FROM alpine\n"), 0o644)
+	var id string
+	if err := conn.Get(&id, `INSERT INTO lab_templates (name, docker_image, docker_context, generated_by, hints)
+		VALUES ('Subido', $1, $1, 'review', 'vieja') RETURNING id`, dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Exec(`DELETE FROM lab_templates WHERE id = $1`, id) })
+	s := New(conn, root)
+	ctx := context.Background()
+	// Without guide files nothing changes.
+	s.Sync(ctx)
+	var tpl models.LabTemplate
+	conn.Get(&tpl, `SELECT * FROM lab_templates WHERE id = $1`, id)
+	if len(tpl.Hints) != 1 || tpl.Hints[0] != "vieja" || tpl.SolutionMD != nil {
+		t.Fatalf("%q %v", tpl.Hints, tpl.SolutionMD)
+	}
+	os.WriteFile(filepath.Join(root, dir, "HINTS.json"), []byte(`["a, b", "c"]`), 0o644)
+	os.WriteFile(filepath.Join(root, dir, "SOLUTION.md"), []byte("sol"), 0o644)
+	s.Sync(ctx)
+	conn.Get(&tpl, `SELECT * FROM lab_templates WHERE id = $1`, id)
+	if len(tpl.Hints) != 2 || tpl.Hints[0] != "a, b" || tpl.SolutionMD == nil || *tpl.SolutionMD != "sol" || !tpl.IsActive {
+		t.Fatalf("%q %v active=%v", tpl.Hints, tpl.SolutionMD, tpl.IsActive)
 	}
 }

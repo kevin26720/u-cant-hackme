@@ -76,9 +76,34 @@ check "el contenedor no publica la flag en sus logs" sh -c "! docker logs '$C2' 
 echo "== envíos (POST /api/flags/submit, contrato {templateId, flag})"
 check "usuario 2 envía la flag del usuario 1 -> 400" test "$(submit "$H2" "$F1b")" = 400
 check "usuario 2 envía la flag estática pública -> 400" test "$(submit "$H2" "$BASE")" = 400
-check "usuario 2 envía su propia flag -> 201" test "$(submit "$H2" "$F2")" = 201
+
+# Fase 8G: pistas con penalización y guía solo tras resolver. El usuario 2 vuelve a ser jugador (el
+# rol se lee de la base de datos en cada petición; un admin vería la guía siempre).
+echo "== pistas y guía (Fase 8G)"
+$PG -c "update users set role='user' where email='$M2'" >/dev/null
+P=$($PG -c "select points from flags where template_id='$TID' order by id limit 1")
+N=$($PG -c "select json_array_length(hints::json) from lab_templates where id='$TID'")
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+num() { sed -nE "s/.*\"$1\":([0-9]+).*/\1/p"; }
+check "las pistas del reto se guardan como array JSON (N=$N)" test "${N:-0}" -ge 1
+check "guía antes de resolver -> 403" test "$(code $API/labs/templates/$TID/solution -H "$H2")" = 403
+check "guía sin sesión -> 401" test "$(code $API/labs/templates/$TID/solution)" = 401
+check "el listado público no lleva pistas ni guía" sh -c "! curl -s $API/labs/templates/$TID | grep -qE '\"(hints|solution_md)\"'"
+S0=$(curl -s $API/labs/templates/$TID/hints -H "$H2")
+check "estado inicial: 0 reveladas, puntos completos ($P)" test "$(echo "$S0" | num points_now)" = "$P" -a "$(echo "$S0" | grep -c '"revealed":\[\]')" = 1
+S1=$(curl -s -X POST $API/labs/templates/$TID/hints/next -H "$H2")
+WANT=$(( (2*P*(10*N-7) + 10*N) / (20*N) ))   # round(P × (1 − 0.7/N))
+check "tras 1 de $N pistas: se ganarían $WANT" test "$(echo "$S1" | num points_now)" = "$WANT"
+check "la pista revelada es la primera" test "$(echo "$S1" | grep -o '"revealed":\["[^"]' | wc -l)" = 1
+SUB=$(curl -s -X POST $API/flags/submit -H "$H2" -H 'Content-Type: application/json' -d "{\"templateId\":\"$TID\",\"flag\":\"$F2\"}")
+check "usuario 2 envía su propia flag -> acreditada con $WANT puntos" test "$(echo "$SUB" | num points)" = "$WANT"
+check "points_awarded guardado" test "$($PG -c "select uf.points_awarded from user_flags uf join flags f on f.id=uf.flag_id join users u on u.id=uf.user_id where f.template_id='$TID' and u.email='$M2'")" = "$WANT"
+check "guía tras resolver -> 200" test "$(code $API/labs/templates/$TID/solution -H "$H2")" = 200
+S2=$(curl -s -X POST $API/labs/templates/$TID/hints/next -H "$H2")
+check "pista tras resolver: sin penalización (sigue en $WANT)" test "$(echo "$S2" | num points_now)" = "$WANT" -a "$(echo "$S2" | grep -c '"solved":true')" = 1
 check "usuario 2 la reenvía -> 400 (ya enviada)" test "$(submit "$H2" "$F2")" = 400
 check "usuario 1 envía la flag de su arranque anterior -> 201 (era suya)" test "$(submit "$H1" "$F1")" = 201
+check "usuario 1, sin pistas: puntos completos ($P)" test "$($PG -c "select uf.points_awarded from user_flags uf join flags f on f.id=uf.flag_id join users u on u.id=uf.user_id where f.template_id='$TID' and u.email='$M1'")" = "$P"
 check "solo dos créditos para este reto" test "$($PG -c "select count(*) from user_flags uf join flags f on f.id=uf.flag_id join users u on u.id=uf.user_id where f.template_id='$TID' and u.email in ('$M1','$M2')")" = 2
 
 summary

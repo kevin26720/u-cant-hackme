@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const {
   checkDockerfile, fromInstructions, normaliseRef, isDockerfile,
-  baseImageFindings, localChecks, blockingVerdict, ALLOWLIST,
+  baseImageFindings, localChecks, blockingVerdict, guideFindings, ALLOWLIST,
 } = require('../src/checks');
 
 const ALLOWED = ALLOWLIST.images[0].image; // any allowlisted image:tag
@@ -142,4 +142,42 @@ test('every labs/*/Dockerfile of the repository uses allowlisted base images', (
     if (problems.length) failures.push(`${dir}: ${problems.join('; ')}`);
   }
   assert.deepEqual(failures, []);
+});
+
+// Phase 8G: community uploads must bring HINTS.json and SOLUTION.md; missing guides are blocking.
+test('community uploads need HINTS.json and SOLUTION.md (blocking)', () => {
+  const df = dockerfile(`FROM ${ALLOWED}\n`);
+  const text = (p, content) => ({ path: p, mime_type: 'text/plain', binary: false, content });
+  const good = [df, text('HINTS.json', '["Mira el formulario, con calma", "Prueba UNION"]'), text('SOLUTION.md', '# Guía\n')];
+  assert.deepEqual(guideFindings(artifact(good, { require_guides: true })), []);
+  // Admin uploads (require_guides false or absent) are not affected.
+  assert.deepEqual(guideFindings(artifact([df])), []);
+  for (const [files, why] of [
+    [[df], 'nothing'],
+    [[df, text('SOLUTION.md', '# Guía')], 'no HINTS.json'],
+    [[df, text('HINTS.json', '["a"]')], 'no SOLUTION.md'],
+    [[df, text('HINTS.json', '["a"]'), text('SOLUTION.md', '   \n')], 'empty SOLUTION.md'],
+    [[df, text('HINTS.json', 'a, b, c'), text('SOLUTION.md', 'x')], 'HINTS.json not JSON'],
+    [[df, text('HINTS.json', '{"a": 1}'), text('SOLUTION.md', 'x')], 'HINTS.json not an array'],
+    [[df, text('HINTS.json', '[""]'), text('SOLUTION.md', 'x')], 'no non-empty hint'],
+  ]) {
+    const a = artifact(files, { require_guides: true });
+    const f = guideFindings(a);
+    assert.equal(f.length, 1, why);
+    assert.equal(f[0].blocking, true, why);
+    assert.equal(blockingVerdict(localChecks(a)).verdict, 'invalid', why);
+  }
+});
+
+test('every repository lab ships a valid HINTS.json and a SOLUTION.md', () => {
+  const labs = path.join(__dirname, '..', '..', 'labs');
+  let n = 0;
+  for (const dir of fs.readdirSync(labs)) {
+    if (dir === '_template' || !fs.existsSync(path.join(labs, dir, 'Dockerfile'))) continue;
+    const hints = JSON.parse(fs.readFileSync(path.join(labs, dir, 'HINTS.json'), 'utf8'));
+    assert.ok(Array.isArray(hints) && hints.length > 0 && hints.every((h) => typeof h === 'string' && h.trim()), dir);
+    assert.ok(fs.readFileSync(path.join(labs, dir, 'SOLUTION.md'), 'utf8').trim().length > 0, dir);
+    n += 1;
+  }
+  assert.ok(n >= 28, `only ${n} labs checked`);
 });

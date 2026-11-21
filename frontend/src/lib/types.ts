@@ -28,10 +28,6 @@ export interface LabTemplate {
   os_type?: string;
   /** CVE references related to this challenge */
   cve_references?: string[];
-  /** Progressive hints for the player */
-  hints?: string[];
-  /** Solution/writeup markdown (admin only) */
-  solution_md?: string;
   max_time_minutes: number;
   cpu_limit: number;
   memory_limit: string;
@@ -388,4 +384,27 @@ export interface KothMyArenaStatus {
   canScore: boolean;
   verifiedAt?: string;
   currentControllerUserId?: string;
+}
+
+/**
+ * GET /labs/templates/{id}/hints (Phase 8G). Hints and the writeup are never part of a template:
+ * hints are revealed one by one, the writeup is served only after solving.
+ */
+export interface HintState {
+  /** Number of hints the challenge has. */
+  total: number;
+  /** Texts of the hints this user has revealed, in order. */
+  revealed: string[];
+  /** Full points of the challenge. */
+  points: number;
+  /** Points solving it now would give (after solving: the points it gave). */
+  points_now: number;
+  /** Points after revealing one more hint (= points_now when none is left or already solved). */
+  points_next: number;
+  solved: boolean;
+}
+
+/** GET /labs/templates/{id}/solution. */
+export interface SolutionResponse {
+  solution_md: string;
 }

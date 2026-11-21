@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import type { useChallengeSession } from './use-challenge-session';
 import type { VpnConnection } from './use-vpn-connection';
 import { VpnStatusIndicator } from './vpn-status-indicator';
+import { HintsBlock, SolutionBlock } from './challenge-guides';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -62,7 +63,7 @@ export function ChallengeBriefingCard({
 }) {
   const {
     flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level,
-    instance, stopping, handleStart, handleStop, handleSubmitFlag,
+    instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
   } = session;
   // Container labs live on an isolated network reachable only through the
   // user's own VPN tunnel; file challenges don't need it.
@@ -74,7 +75,9 @@ export function ChallengeBriefingCard({
   const noticeColor = notice?.kind === 'ok' ? 'var(--st-accent)' : notice?.kind === 'error' ? 'var(--st-color-critical)' : 'var(--st-color-warning)';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    // pr-2: room for the briefing's corner glyphs (┐ ┘ sit 8px outside its box); without it the view
+    // scrolled 7px sideways (found by ui-8g.sh, older than Phase 8G).
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-2">
       <button
         type="button"
         onClick={onBack}
@@ -278,6 +281,15 @@ export function ChallengeBriefingCard({
         <p className="mt-3 text-xs lowercase" style={{ color: noticeColor }}>
           {notice.text}
         </p>
+      )}
+
+      {/* Hints and writeup (Phase 8G), under the flag field. Only for signed-in users on a real,
+          unlocked challenge: the hint state comes from the backend, which applies the penalty. */}
+      {connected && !locked && hints.state && (
+        <div className="mt-5 flex min-w-0 flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--st-border)' }}>
+          <HintsBlock state={hints.state} revealing={hints.revealing} error={hints.error} onReveal={hints.reveal} color={node.color} />
+          <SolutionBlock templateId={node.templateId!} unlocked={hints.state.solved || isAdmin} color={node.color} />
+        </div>
       )}
 
       {!connected && !locked && (

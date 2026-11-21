@@ -57,7 +57,7 @@ func (s *Service) eligibility(ctx context.Context, q sqlx.QueryerContext, userID
 	e := &Eligibility{Admin: role == models.RoleAdmin, MinPoints: s.cfg.CommunityMinPoints, MinSolved: s.cfg.CommunityMinSolved,
 		MaxInProgress: s.cfg.CommunityMaxInProgress, MaxPerDay: s.cfg.CommunityMaxPerDay, MaxPoints: s.cfg.CommunityMaxPoints}
 	// Same sums as the ranking (ranking.go).
-	if err := sqlx.GetContext(ctx, q, e, `SELECT COALESCE(SUM(f.points),0)::int AS points, COUNT(uf.id)::int AS solved
+	if err := sqlx.GetContext(ctx, q, e, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int AS points, COUNT(uf.id)::int AS solved
 		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
 		return nil, err
 	}
@@ -120,6 +120,7 @@ func (s *Service) capCommunity(req *Request) error {
 func (s *Service) SubmitCommunity(ctx context.Context, u httpx.User, req Request, files []File) (*SubmitResponse, error) {
 	req.SubmittedBy = &u.ID
 	if u.Role != models.RoleAdmin {
+		req.RequireGuides = true // Phase 8G: hints and a writeup are mandatory for community challenges
 		if err := s.capCommunity(&req); err != nil {
 			return nil, err
 		}

@@ -59,7 +59,7 @@ function RegisterForm() {
   }
 
   return (
-    <div className="w-full flex flex-col items-center font-terminal">
+    <div className="auth-form-zoom w-full flex flex-col items-center font-terminal">
       <h1 className="mb-4 text-[40px] font-bold text-black text-center">
         Crear cuenta
       </h1>

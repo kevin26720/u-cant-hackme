@@ -69,16 +69,21 @@ export function MatrixBg() {
       for (let i = 0; i < drops.length; i++) {
         const text = chars[Math.floor(Math.random() * chars.length)];
 
-        // 5% chance for a character to be bright white (head of the drop)
-        if (Math.random() > 0.95) {
-          ctx.fillStyle = '#eaffea';
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = '#00ff78';
-        } else {
-          // Normal matrix-green trail
-          ctx.fillStyle = 'rgba(0, 255, 120, 0.4)';
-          ctx.shadowBlur = 0;
-        }
+        // Efecto de destellos descartados del diseño final
+        // (5% chance for a character to be bright white with a green glow — head of the drop)
+        // if (Math.random() > 0.95) {
+        //   ctx.fillStyle = '#eaffea';
+        //   ctx.shadowBlur = 8;
+        //   ctx.shadowColor = '#00ff78';
+        // } else {
+        //   // Normal matrix-green trail
+        //   ctx.fillStyle = 'rgba(0, 255, 120, 0.4)';
+        //   ctx.shadowBlur = 0;
+        // }
+
+        // Normal matrix-green trail (the only branch left now that the flashes are off)
+        ctx.fillStyle = 'rgba(0, 255, 120, 0.4)';
+        ctx.shadowBlur = 0;
 
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
 

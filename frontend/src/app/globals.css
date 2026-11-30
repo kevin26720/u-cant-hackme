@@ -620,3 +620,17 @@
 @media (min-width: 2880px) { :root { --ui-scale: 0.75; --ui-scale-fixed: 0.75; } }
 @media (min-width: 3200px) { :root { --ui-scale: 0.8333; --ui-scale-fixed: 0.8333; } }
 @media (min-width: 3840px) { :root { --ui-scale: 1; --ui-scale-fixed: 1; } }
+
+/* ═══════════════════════════════════════════════════
+   LOGIN FORM SCALE — the white panel of /login sat inside the 9C ui-scale (0.3–0.5 on desktop), so the
+   form read small next to the panther panel (Figma's form module fills almost the whole height; here it
+   filled about half). `.auth-form-zoom` scales the form (type, fields, buttons, spacing) as one unit on top
+   of that. Desktop only: below 1200 px the 9C factor is 1 and the form is left as it was. The layout's
+   `max-w` for this form is multiplied by the same factor (see app/(auth)/layout.tsx), so the form keeps its
+   own 758 px width in its own units.
+═══════════════════════════════════════════════════ */
+:root { --auth-form-zoom: 1; }
+@media (min-width: 1200px) {
+  :root { --auth-form-zoom: 1.6; }
+}
+.auth-form-zoom { zoom: var(--auth-form-zoom); }

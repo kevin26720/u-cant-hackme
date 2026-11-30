@@ -42,7 +42,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full flex flex-col items-center font-terminal">
+    <div className="auth-form-zoom w-full flex flex-col items-center font-terminal">
       <h1 className="mb-14 text-[40px] font-bold text-black text-center">
         Iniciar Sesión
       </h1>

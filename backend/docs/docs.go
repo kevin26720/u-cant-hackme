@@ -4688,6 +4688,10 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5138,6 +5142,10 @@ const docTemplate = `{
                     }
                 },
                 "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
                     "type": "string"
                 },
                 "id": {
@@ -5591,6 +5599,10 @@ const docTemplate = `{
                 "generated_by": {
                     "type": "string"
                 },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5711,6 +5723,10 @@ const docTemplate = `{
                     }
                 },
                 "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
                     "type": "string"
                 },
                 "id": {

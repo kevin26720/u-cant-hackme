@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/labs"
 )
 
 // Form parsing shared by the admin upload (POST /admin/templates/review) and the community upload
@@ -26,6 +27,10 @@ func ParseForm(r *http.Request) (Request, []File, error) {
 		Name: formStr(r, "name"), DockerImage: formStr(r, "docker_image"), Difficulty: formStr(r, "difficulty"),
 		MemoryLimit: formStr(r, "memory_limit"), Category: formStr(r, "category"),
 		DeliveryMode: formStr(r, "delivery_mode"), Ports: formStr(r, "ports"), Flag: formStr(r, "flag"),
+		Icon: formStr(r, "icon"),
+	}
+	if !labs.ValidIcon(req.Icon) {
+		msgs = append(msgs, "icon must be one of the following values: "+strings.Join(labs.ChallengeIcons, ", "))
 	}
 	if v := formStr(r, "description"); v != "" {
 		req.Description = &v

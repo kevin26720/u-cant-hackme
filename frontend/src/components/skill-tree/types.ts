@@ -24,6 +24,12 @@ export interface SkillNode {
   status: NodeStatus;
   isRoot?: boolean;
   isFinal?: boolean;
+  /** A secret "reto extra" (data.ts EXTRA_NODE_IDS): hidden from the tree until a chest gives it to the
+   *  player. `prerequisiteIds` still names the challenge it used to follow, now only a recommendation. */
+  isExtra?: boolean;
+  /** Extras only: the player owns it (from a chest, or solved it before it became an extra). Set per user
+   *  by resolve-templates.ts; an extra that is not owned is not drawn. */
+  extraOwned?: boolean;
   prerequisiteIds: string[];
   /** Real backend lab template id (see backend GET /labs/templates) — only
    *  set for the handful of nodes that actually have a matching real

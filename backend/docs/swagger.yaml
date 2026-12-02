@@ -740,6 +740,9 @@ definitions:
         type: array
       generated_by:
         type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
       id:
         type: string
       is_active:
@@ -1071,6 +1074,9 @@ definitions:
         type: array
       generated_by:
         type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
       id:
         type: string
       is_active:
@@ -1393,6 +1399,9 @@ definitions:
         type: string
       generated_by:
         type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
       id:
         type: string
       is_active:
@@ -1484,6 +1493,9 @@ definitions:
           $ref: '#/definitions/models.PublicFlag'
         type: array
       generated_by:
+        type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
         type: string
       id:
         type: string

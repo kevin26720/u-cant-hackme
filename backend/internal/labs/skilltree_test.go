@@ -33,6 +33,24 @@ func TestEmbeddedSkillTree(t *testing.T) {
 	if count["web"] != 20 || count["forense"] != 17 || count["cripto"] != 15 {
 		t.Errorf("nodes per branch %v, want web 20, forense 17, cripto 15", count)
 	}
+	// The 8 "retos extras": leaves of their branch (no other node requires them), so hiding them cuts nothing.
+	wantExtras := []string{"test-dup-a", "test-dup-b", "tree-ecc-mal-implementada", "hackers-haven-sqli", "sqli-lab",
+		"blind-sqli-dark-side", "prompt-injection-01", "ssti-template-vault"}
+	if len(tr.extra) != len(wantExtras) {
+		t.Errorf("%d extras, want %d", len(tr.extra), len(wantExtras))
+	}
+	for _, k := range wantExtras {
+		if !tr.isExtra(k) {
+			t.Errorf("%s is not marked extra", k)
+		}
+		for node, reqs := range tr.requires {
+			for _, r := range reqs {
+				if r == k {
+					t.Errorf("%s requires the extra %s: an extra must be a leaf", node, k)
+				}
+			}
+		}
+	}
 	for _, root := range []string{"basic-web", "tree-cadena-de-custodia", "tree-fundamentos-de-cifrado"} {
 		if r, ok := tr.requires[root]; !ok || len(r) != 0 {
 			t.Errorf("%s should be a root, requires=%v ok=%v", root, r, ok)
@@ -338,4 +356,83 @@ func TestArtifactOfLockedDownloadIs403(t *testing.T) {
 	wantStatus(t, err, http.StatusForbidden, "artifact of a locked download")
 	_, err = e.s.Artifact(ctx, u, models.RoleUser, e.leaf, 5)
 	wantStatus(t, err, http.StatusForbidden, "any index of a locked download")
+}
+
+// "Retos extras": the tree never opens them (not by their prerequisites, not as a root); only a crate or
+// a manual grant does, and from then on they stay open whatever the player solves.
+func TestExtraChallengesOpenOnlyWithACrate(t *testing.T) {
+	e := newTreeEnv(t)
+	k := e.keys
+	// root → mid → leaf, with leaf an extra.
+	tr, err := parseSkillTree([]byte(`{"branches":{"w":[
+		{"key":"` + k[e.root] + `","requires":[]},
+		{"key":"` + k[e.mid] + `","requires":["` + k[e.root] + `"]},
+		{"key":"` + k[e.leaf] + `","requires":["` + k[e.mid] + `"],"extra":true}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s.tree = tr
+
+	// Solving its prerequisite does NOT open it: it is secret until a crate gives it.
+	u := testutil.User(t, e.s.db, "user", true, 0)
+	e.solve(t, u, e.root)
+	e.solve(t, u, e.mid)
+	wantSources(t, e, e.sources(t, u, models.RoleUser), map[string]string{e.leaf: UnlockLocked})
+	locked, err := e.s.Locked(context.Background(), u, models.RoleUser, e.leaf)
+	if err != nil || !locked {
+		t.Errorf("an extra not given by a crate is locked: locked=%v err=%v", locked, err)
+	}
+
+	// A crate opens it with its prerequisite UNSOLVED, and it stays "box" after that prerequisite is solved.
+	v := testutil.User(t, e.s.db, "user", true, 0)
+	if _, err := e.s.db.Exec(`INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box','common')`, v, e.leaf); err != nil {
+		t.Fatal(err)
+	}
+	wantSources(t, e, e.sources(t, v, models.RoleUser), map[string]string{e.leaf: UnlockBox})
+	e.solve(t, v, e.mid)
+	wantSources(t, e, e.sources(t, v, models.RoleUser), map[string]string{e.leaf: UnlockBox})
+	if locked, err := e.s.Locked(context.Background(), v, models.RoleUser, e.leaf); err != nil || locked {
+		t.Errorf("an extra from a crate is playable: locked=%v err=%v", locked, err)
+	}
+
+	// Solved before it became an extra: stays open as "solved"; admins still see everything.
+	w := testutil.User(t, e.s.db, "user", true, 0)
+	e.solve(t, w, e.leaf)
+	wantSources(t, e, e.sources(t, w, models.RoleUser), map[string]string{e.leaf: UnlockSolved})
+	admin := testutil.User(t, e.s.db, "admin", true, 0)
+	wantSources(t, e, e.sources(t, admin, models.RoleAdmin), map[string]string{e.leaf: UnlockAdmin})
+}
+
+// A crate gives a locked "reto extra" first; only without any left does it open another locked lab.
+func TestOpenCratePrefersExtraChallenges(t *testing.T) {
+	e := newTreeEnv(t)
+	k := e.keys
+	tr, err := parseSkillTree([]byte(`{"branches":{"w":[
+		{"key":"` + k[e.root] + `","requires":[]},
+		{"key":"` + k[e.mid] + `","requires":["` + k[e.root] + `"]},
+		{"key":"` + k[e.leaf] + `","requires":["` + k[e.mid] + `"],"extra":true}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s.tree = tr
+	ctx := context.Background()
+	u := testutil.User(t, e.s.db, "user", true, 0)
+	grantChestTo(t, e.s, u, flags.ChestCommon)
+	grantChestTo(t, e.s, u, flags.ChestCommon)
+
+	// Other locked labs exist (mid, hardLoose and whatever the shared test DB holds), yet the extra comes first.
+	res, err := e.s.OpenCrate(ctx, u, flags.ChestCommon)
+	if err != nil || res.Unlocked == nil || res.Unlocked.ID != e.leaf {
+		t.Fatalf("first crate: %+v %v, want the extra %s", res.Unlocked, err, e.leaf)
+	}
+	wantSources(t, e, e.sources(t, u, models.RoleUser), map[string]string{e.leaf: UnlockBox})
+
+	// With no extra left the second crate opens another locked lab instead of being wasted.
+	res, err = e.s.OpenCrate(ctx, u, flags.ChestCommon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Unlocked != nil && res.Unlocked.ID == e.leaf {
+		t.Error("the same extra was given twice")
+	}
 }

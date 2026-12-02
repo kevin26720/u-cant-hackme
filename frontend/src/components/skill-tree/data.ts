@@ -30,12 +30,36 @@ export type { ChallengeLevel };
 // template at runtime (resolve-templates.ts). priv-escalation (linux) fits
 // no branch and stays off the map.
 
-export const CANVAS_WIDTH = 1750;
-export const CANVAS_HEIGHT = 1550;
+/** The traced layout is spread uniformly by this factor (nodes, connectors, trunk and canvas alike), so
+ *  labels and discs that sat nearly touching get a little more air without changing the composition.
+ *  Node sizes are NOT scaled: only the gaps between them grow. */
+export const MAP_SPREAD = 1.07;
+const spread = (v: number) => Math.round(v * MAP_SPREAD);
+
+export const CANVAS_WIDTH = spread(1750);
+export const CANVAS_HEIGHT = spread(1550);
 // Average of the three trunk stubs' endpoints where they exit arbol3.png's
 // bottom edge — the mask is cropped before they actually converge to one
 // pixel, so this is the closest real point to that (not a designed value).
-export const TRUNK_POINT = { x: 881, y: 989 };
+export const TRUNK_POINT = { x: spread(881), y: spread(989) };
+
+/** "Retos extras": secret challenges of the official tree that a chest unlocks. Hidden from the tree
+ *  until the player owns them (see isExtraOwned in resolve-templates.ts); once owned they are playable
+ *  without solving their old prerequisite (which stays as a recommendation, not a lock). All of them are
+ *  leaves of their branch, so hiding them leaves no gap or orphan connector. */
+export const EXTRA_NODE_IDS: ReadonlySet<string> = new Set([
+  'forense-46', // Logs del servidor web
+  'forense-45', // Mensaje oculto en un log
+  'cripto-1', // ECC mal implementada
+  'web-47', // SQLi en un foro
+  'web-48', // Extracción con SQLi
+  'web-49', // Blind SQLi avanzada
+  'web-51', // Prompt injection
+  'web-50', // SSTI
+]);
+
+/** Neon orange of the extra challenges: the connectors leading to them and their badge. */
+export const EXTRA_COLOR = '#F14E23';
 
 // Hex values mirror --forense-base / --web-base / --cripto-base in
 // globals.css — those exist for anything styled via className, these are
@@ -269,10 +293,19 @@ const WEB_NODES: SkillNode[] = [
     [18], { isFinal: true, templateSlug: 'rce-chain-final' }),
 ];
 
+/** Applies MAP_SPREAD to the traced coordinates and tags the extra challenges. */
+const arrange = (nodes: SkillNode[]): SkillNode[] =>
+  nodes.map((n) => ({
+    ...n,
+    x: spread(n.x),
+    y: spread(n.y),
+    ...(EXTRA_NODE_IDS.has(n.id) ? { isExtra: true } : {}),
+  }));
+
 const FANNED_NODES: Record<Branch, SkillNode[]> = {
-  forense: FORENSE_NODES,
-  cripto: CRIPTO_NODES,
-  web: WEB_NODES,
+  forense: arrange(FORENSE_NODES),
+  cripto: arrange(CRIPTO_NODES),
+  web: arrange(WEB_NODES),
 };
 
 /** The connectors from the shared trunk point up to each branch's root —

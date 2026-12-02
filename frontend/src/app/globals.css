@@ -634,3 +634,14 @@
   :root { --auth-form-zoom: 1.6; }
 }
 .auth-form-zoom { zoom: var(--auth-form-zoom); }
+
+/* Community map (selected node): dots orbit it slowly — one turn every 14 s, linear, so it reads as calm.
+   Reduced motion (the account setting or the OS) leaves the dots still around the node. */
+@keyframes st-orbit-turn {
+  to { transform: rotate(360deg); }
+}
+.st-orbit { animation: st-orbit-turn 14s linear infinite; }
+:root[data-reduce-motion] .st-orbit { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .st-orbit { animation: none !important; }
+}

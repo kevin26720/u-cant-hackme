@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useExtraChallenges } from '@/components/skill-tree/use-extra-challenges';
+import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
 import type { CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { LootboxCard } from './lootbox-card';
@@ -12,13 +14,13 @@ import {
   AVATARS,
   BADGES,
   BANNERS,
-  EXTRA_CHALLENGES,
   LOOTBOXES,
   MONO_BOLD,
   NICKNAMES,
   SLOT_COUNTS,
   TEXT_24,
   TEXT_64,
+  type ExtraChallengeReward,
   type LootboxKind,
 } from './rewards-data';
 
@@ -38,6 +40,16 @@ export function RewardsScreen() {
   const [status, setStatus] = useState<CrateStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  // RETOS EXTRAS: the secret challenges a chest unlocked for this player (the same unlock list the
+  // /mapa tree reads, so a challenge shows up here and on the map together).
+  const extras = useExtraChallenges(!!user);
+  const extraChallenges: ExtraChallengeReward[] = extras.items.map((n) => ({
+    id: n.id,
+    title: n.title,
+    category: n.branch,
+    image: n.image ?? ICON_IMAGES[n.icon] ?? '/nodo.png',
+    color: n.color,
+  }));
   const refresh = useCallback(() => {
     api.labs.crateStatus().then(setStatus).catch(() => {});
   }, []);
@@ -77,6 +89,8 @@ export function RewardsScreen() {
       fail(err);
     } finally {
       setBusy(false);
+      // Whatever the chests unlocked now belongs in the inventory below.
+      extras.reload();
     }
   };
   const redeem = async (kind: LootboxKind) => {
@@ -147,11 +161,11 @@ export function RewardsScreen() {
 
           <div className="mt-[clamp(8px,1vw,20px)] flex flex-col gap-[clamp(14px,2vw,38px)]">
             <InventorySection title="RETOS EXTRAS">
-              <div className="grid grid-cols-5 gap-[clamp(8px,1.5vw,28px)]">
-                {EXTRA_CHALLENGES.map((item) => (
+              <div className="grid grid-cols-2 gap-[clamp(8px,1.5vw,28px)] sm:grid-cols-4">
+                {extraChallenges.map((item) => (
                   <ExtraChallengeItem key={item.id} item={item} />
                 ))}
-                {emptySlots(SLOT_COUNTS.extraChallenges, EXTRA_CHALLENGES.length).map((i) => (
+                {emptySlots(SLOT_COUNTS.extraChallenges, extraChallenges.length).map((i) => (
                   <InventorySlot key={i} label="Reto extra" className="aspect-[233/202]" />
                 ))}
               </div>

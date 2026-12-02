@@ -14,6 +14,21 @@ export interface TemplateRef {
   unlocked?: boolean;
   solved?: boolean;
   points_awarded?: number | null;
+  /** From /labs/templates/unlocks only: why it is open ('box' = a chest gave it, 'starter' = manual grant). */
+  unlock_source?: string;
+}
+
+/**
+ * Does the player OWN this extra challenge (it must show in the tree and in the inventory)? Reads the
+ * unlock state the backend already gives for the signed-in user: a chest (`box`) or a manual grant
+ * (`starter`) opened it, or they solved it before it became an extra. Anything else — locked, or open
+ * only by the tree rule / as an admin — does not count as owning it. This is the single place to change
+ * if the backend later exposes an explicit "owned" flag.
+ */
+export function isExtraOwned(t: TemplateRef | undefined): boolean {
+  if (!t) return false;
+  if (t.solved) return true;
+  return t.unlocked === true && (t.unlock_source === 'box' || t.unlock_source === 'starter');
 }
 
 /**
@@ -21,8 +36,11 @@ export interface TemplateRef {
  * unlock rule opens it, locked otherwise. Without unlock data (the public list, before it loads) only
  * the branch roots read as available — the backend opens nothing else to a new player.
  */
-export function nodeStatus(node: Pick<SkillNode, 'isRoot'>, t: TemplateRef | undefined): NodeStatus {
+export function nodeStatus(node: Pick<SkillNode, 'isRoot' | 'isExtra'>, t: TemplateRef | undefined): NodeStatus {
   if (!t) return 'locked';
+  // An owned extra is open whatever its old prerequisite: it never waits for the tree, it is only
+  // recommended to solve that one first (detail panel). Not owned → locked (and not drawn).
+  if (node.isExtra) return t.solved ? 'completed' : isExtraOwned(t) ? 'available' : 'locked';
   if (t.unlocked === undefined) return node.isRoot ? 'available' : 'locked';
   if (t.solved) return 'completed';
   return t.unlocked ? 'available' : 'locked';
@@ -49,6 +67,7 @@ export function resolveTemplateIds(nodes: SkillNode[], templates: TemplateRef[])
       points: t?.flags?.[0]?.points,
       durationMinutes: t?.max_time_minutes,
       status: nodeStatus(n, t),
+      extraOwned: n.isExtra ? isExtraOwned(t) : undefined,
       pointsAwarded: t?.solved ? (t.points_awarded ?? undefined) : undefined,
     };
   });

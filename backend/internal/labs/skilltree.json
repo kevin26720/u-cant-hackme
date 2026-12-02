@@ -27,13 +27,15 @@
         "key": "test-dup-a",
         "requires": [
           "forensic-file-analysis"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "test-dup-b",
         "requires": [
           "digital-footprint"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "tree-imagen-bit-a-bit",
@@ -196,7 +198,8 @@
           "tree-curvas-elipticas-fundamentos",
           "tree-ruptura-de-rsa-real",
           "tree-longitud-de-clave-insuficiente"
-        ]
+        ],
+        "extra": true
       }
     ],
     "web": [
@@ -239,13 +242,15 @@
         "key": "hackers-haven-sqli",
         "requires": [
           "endpoint-enumeration"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "sqli-lab",
         "requires": [
           "endpoint-enumeration"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "blind-sqli-1",
@@ -258,7 +263,8 @@
         "key": "prompt-injection-01",
         "requires": [
           "xss-attack"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "command-injection",
@@ -270,13 +276,15 @@
         "key": "ssti-template-vault",
         "requires": [
           "command-injection"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "blind-sqli-dark-side",
         "requires": [
           "blind-sqli-1"
-        ]
+        ],
+        "extra": true
       },
       {
         "key": "jwt-bypass",

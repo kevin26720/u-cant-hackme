@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, Check, Lock, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Lock, Plus, type LucideIcon } from 'lucide-react';
 import type { SkillNode as SkillNodeType } from './types';
 import { skillTreeTheme, withAlpha, dim, lockedTint } from '@/lib/skill-tree-theme';
+import { EXTRA_COLOR } from './data';
 
 // 'start' has no artwork counterpart — it's a functional "you are here"
 // marker, not a concept icon, so it keeps the plain Lucide arrow.
@@ -43,6 +44,7 @@ export function SkillNodeView({
   selected,
   nearlyUnlocked = false,
   dimmed = false,
+  orbit = false,
   onClick,
 }: {
   node: SkillNodeType;
@@ -53,6 +55,9 @@ export function SkillNodeView({
   /** Doesn't match the active search/filter — faded instead of hidden, so
    *  the map's overall shape (and the edges leading to it) stay legible. */
   dimmed?: boolean;
+  /** Community map only: while selected, slow dots orbit the node (there are no branches for light to
+   *  travel along there). The official map never sets it. */
+  orbit?: boolean;
   onClick: (node: SkillNodeType) => void;
 }) {
   const [shaking, setShaking] = useState(false);
@@ -167,6 +172,21 @@ export function SkillNodeView({
           <Icon size={iconSize} strokeWidth={1.75} color={iconColor} />
         )}
 
+        {/* Selected community node: three dots (white core + coloured halo, like the fiber pulses of the
+            official map) orbiting slowly. The ring turns as one piece; reduced motion leaves it still. */}
+        {orbit && selected && (
+          <span aria-hidden="true" className="st-orbit pointer-events-none absolute -inset-5">
+            {[0, 120, 240].map((deg) => (
+              <span key={deg} className="absolute inset-0" style={{ transform: `rotate(${deg}deg)` }}>
+                <span
+                  className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+                  style={{ boxShadow: `0 0 5px 2px ${withAlpha(color, 0.9)}, 0 0 12px 4px ${withAlpha(color, 0.45)}` }}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+
         {/* Root marker — small arrow badge, bottom-left of the disc. */}
         {node.isRoot && (
           <span
@@ -178,6 +198,23 @@ export function SkillNodeView({
             aria-hidden="true"
           >
             <ArrowRight size={13} strokeWidth={2.5} color={skillTreeTheme.bgBase} />
+          </span>
+        )}
+
+        {/* Extra challenge (secret, won from a chest): a small neon-orange "+" on the top-left of the
+            disc, the same colour as the connectors that lead to it. */}
+        {node.isExtra && (
+          <span
+            className="absolute grid place-items-center rounded-full"
+            style={{
+              left: -4, top: -4, width: 18, height: 18,
+              background: EXTRA_COLOR, border: `1px solid ${skillTreeTheme.bgBase}`,
+              boxShadow: `0 0 8px ${withAlpha(EXTRA_COLOR, 0.6)}`,
+            }}
+            title="reto extra"
+            aria-label="reto extra"
+          >
+            <Plus size={12} strokeWidth={3} color={skillTreeTheme.bgBase} />
           </span>
         )}
 

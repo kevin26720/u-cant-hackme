@@ -1,4 +1,5 @@
-import { categoryBranch, filterCommunity, templateToNode, COMMUNITY_NODE_PREFIX } from '@/components/skill-tree/community';
+import { categoryBranch, filterCommunity, templateToNode, communityIcon, CHALLENGE_ICON_KEYS, COMMUNITY_NODE_PREFIX } from '@/components/skill-tree/community';
+import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
 import { BRANCH_INFO } from '@/components/skill-tree/data';
 import { deleteConfirmText, needsFlag } from '@/components/skill-tree/admin/admin-templates-tab';
 import type { CommunityLab } from '@/lib/types';
@@ -39,6 +40,17 @@ describe('templateToNode', () => {
     expect(n.level).toBe('avanzado');
     expect(n.points).toBe(350);
     expect(n.author).toBe('ana');
+  });
+
+  it('shows the icon its author picked, and the per-category default when none (or an unknown one) is stored', () => {
+    expect(templateToNode(lab({ icon: 'skull' })).icon).toBe('skull');
+    expect(templateToNode(lab({ category: 'crypto' })).icon).toBe('key');
+    expect(templateToNode(lab({ category: 'forensics', icon: '' })).icon).toBe('eye');
+    expect(communityIcon('dragon', 'web')).toBe('node');
+  });
+
+  it('offers exactly the artwork the map has (same list as the backend labs.ChallengeIcons)', () => {
+    expect([...CHALLENGE_ICON_KEYS].sort()).toEqual(Object.keys(ICON_IMAGES).sort());
   });
 
   it('uses the branch of its category for color and label', () => {

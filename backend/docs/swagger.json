@@ -4681,6 +4681,10 @@
                 "generated_by": {
                     "type": "string"
                 },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5131,6 +5135,10 @@
                     }
                 },
                 "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
                     "type": "string"
                 },
                 "id": {
@@ -5584,6 +5592,10 @@
                 "generated_by": {
                     "type": "string"
                 },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5704,6 +5716,10 @@
                     }
                 },
                 "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
                     "type": "string"
                 },
                 "id": {

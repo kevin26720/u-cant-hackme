@@ -21,12 +21,16 @@ type skillTree struct {
 	requires map[string][]string
 	// branch maps every node's key to its branch.
 	branch map[string]string
+	// extra holds the keys of the "retos extras": secret challenges that a chest gives (or a manual
+	// grant); the tree never opens them, whatever their prerequisites (which stay as a recommendation).
+	extra map[string]bool
 }
 
 type skillTreeFile struct {
 	Branches map[string][]struct {
 		Key      string   `json:"key"`
 		Requires []string `json:"requires"`
+		Extra    bool     `json:"extra,omitempty"`
 	} `json:"branches"`
 }
 
@@ -40,7 +44,7 @@ func parseSkillTree(b []byte) (*skillTree, error) {
 	if len(f.Branches) == 0 {
 		return nil, fmt.Errorf("skilltree.json: no branches")
 	}
-	t := &skillTree{requires: map[string][]string{}, branch: map[string]string{}}
+	t := &skillTree{requires: map[string][]string{}, branch: map[string]string{}, extra: map[string]bool{}}
 	for br, nodes := range f.Branches {
 		roots := 0
 		for _, n := range nodes {
@@ -52,6 +56,9 @@ func parseSkillTree(b []byte) (*skillTree, error) {
 			}
 			t.branch[n.Key] = br
 			t.requires[n.Key] = append([]string{}, n.Requires...)
+			if n.Extra {
+				t.extra[n.Key] = true
+			}
 			if len(n.Requires) == 0 {
 				roots++
 			}
@@ -114,6 +121,11 @@ func (t *skillTree) cycle() string {
 func (t *skillTree) has(key string) bool {
 	_, ok := t.branch[key]
 	return ok
+}
+
+// isExtra reports whether key is a "reto extra" (see skillTree.extra).
+func (t *skillTree) isExtra(key string) bool {
+	return t.extra[key]
 }
 
 // defaultSkillTree is the embedded tree. A broken skilltree.json stops the backend at start (and fails

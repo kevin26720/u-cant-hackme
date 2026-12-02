@@ -45,6 +45,7 @@ func TestParseFormRejectsBeforeTheReview(t *testing.T) {
 		"name in Latin-1":                func(f map[string]string) { f["name"] = "Se\xf1al" },
 		"bad delivery mode":              func(f map[string]string) { f["delivery_mode"] = "ftp" },
 		"no delivery mode":               func(f map[string]string) { delete(f, "delivery_mode") },
+		"unknown icon":                   func(f map[string]string) { f["icon"] = "dragon" },
 	}
 	for name, mut := range cases {
 		f := validFields()
@@ -52,6 +53,15 @@ func TestParseFormRejectsBeforeTheReview(t *testing.T) {
 		if _, _, err := ParseForm(formRequest(t, f)); httpStatus(err) != http.StatusBadRequest {
 			t.Errorf("%s: want 400, got %v", name, err)
 		}
+	}
+	// The icon is optional; a known one is kept in the request.
+	f0 := validFields()
+	f0["icon"] = "skull"
+	if req, _, err := ParseForm(formRequest(t, f0)); err != nil || req.Icon != "skull" {
+		t.Errorf("icon skull: %q %v", req.Icon, err)
+	}
+	if req, _, err := ParseForm(formRequest(t, validFields())); err != nil || req.Icon != "" {
+		t.Errorf("no icon: %q %v", req.Icon, err)
 	}
 	// A download challenge needs no docker_image.
 	f := validFields()

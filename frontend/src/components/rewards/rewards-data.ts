@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { BRANCH_INFO } from '@/components/skill-tree/data';
 
 /** Figma "JetBrains Mono Bold" — every text node in the Recompensas frame. */
 export const MONO_BOLD: CSSProperties = {
@@ -35,14 +34,19 @@ export const LOOTBOXES: LootboxDef[] = [
   { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 5000 },
 ];
 
-// ── Inventory mock data: ONE example per category, the rest are empty slots. ──
+// ── Inventory. RETOS EXTRAS is real (use-extra-challenges.ts); the other sections still run on the mock
+// data below: ONE example per category, the rest are empty slots. ──
 
+/** One extra challenge the player owns, built from its map node (see extra-challenge-reward in
+ *  rewards-screen.tsx). */
 export interface ExtraChallengeReward {
   id: string;
   title: string;
+  /** Branch of the challenge (forense / cripto / web). */
   category: string;
   /** Same node portrait the /mapa skill tree uses for this challenge. */
   image: string;
+  /** Branch colour. */
   color: string;
 }
 
@@ -63,9 +67,6 @@ export interface NicknameReward {
   label: string;
 }
 
-export const EXTRA_CHALLENGES: ExtraChallengeReward[] = [
-  { id: 'xc-1', title: 'Reconocimiento', category: 'web', image: '/web.png', color: BRANCH_INFO.web.color },
-];
 export const BANNERS: BannerReward[] = [{ id: 'bn-1', imageUrl: '/recompensas/estandarte.png' }];
 export const BADGES: RoundReward[] = [
   { id: 'bd-1', imageUrl: '/recompensas/insignia-top1.png', label: 'TOP 1', sublabel: 'ENERO 2026' },
@@ -75,7 +76,8 @@ export const NICKNAMES: NicknameReward[] = [{ id: 'nk-1', label: 'PANTERA' }];
 
 /** How many slots each inventory section lays out (filled + empty). */
 export const SLOT_COUNTS = {
-  extraChallenges: 10,
+  /** The tree has 8 extra challenges: two full rows of four. */
+  extraChallenges: 8,
   banners: 3,
   badges: 5,
   avatars: 5,

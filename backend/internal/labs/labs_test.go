@@ -365,3 +365,40 @@ func TestRedeemCrateSpendsPoints(t *testing.T) {
 		t.Fatalf("earned points changed to %d", earned)
 	}
 }
+
+// The icon a community author picks is stored with the template and comes back in the listings; none
+// chosen stays "" (the map then uses its per-category default). Only known artwork keys are valid.
+func TestTemplateIconIsPersisted(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	with, err := s.CreateTemplate(ctx, TemplateInput{Name: "con ícono", DockerImage: "icon-a-" + t.Name(), Icon: "skull"})
+	if err != nil || with.Icon != "skull" {
+		t.Fatalf("create with icon: %+v %v", with, err)
+	}
+	without, err := s.CreateTemplate(ctx, TemplateInput{Name: "sin ícono", DockerImage: "icon-b-" + t.Name()})
+	if err != nil || without.Icon != "" {
+		t.Fatalf("create without icon: %+v %v", without, err)
+	}
+	list, err := s.Templates(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, tpl := range list {
+		got[tpl.ID] = tpl.Icon
+	}
+	if got[with.ID] != "skull" || got[without.ID] != "" {
+		t.Errorf("listed icons: %q / %q, want skull / empty", got[with.ID], got[without.ID])
+	}
+
+	for _, ok := range append([]string{""}, ChallengeIcons...) {
+		if !ValidIcon(ok) {
+			t.Errorf("%q should be valid", ok)
+		}
+	}
+	for _, bad := range []string{"dragon", "start", "Skull", "../x"} {
+		if ValidIcon(bad) {
+			t.Errorf("%q should be invalid", bad)
+		}
+	}
+}

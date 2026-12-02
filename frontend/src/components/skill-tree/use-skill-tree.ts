@@ -13,7 +13,7 @@ import { resolveTemplateIds, type TemplateRef } from './resolve-templates';
  */
 export function useSkillTree(signedIn: boolean) {
   const fixture = useMemo(() => getAllNodes(), []);
-  const edges = useMemo(() => getAllEdges(), []);
+  const allEdges = useMemo(() => getAllEdges(), []);
   const [templates, setTemplates] = useState<TemplateRef[]>([]);
   const [version, setVersion] = useState(0);
 
@@ -31,7 +31,14 @@ export function useSkillTree(signedIn: boolean) {
   }, [signedIn, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  const nodes = useMemo(() => resolveTemplateIds(fixture, templates), [fixture, templates]);
+  const resolved = useMemo(() => resolveTemplateIds(fixture, templates), [fixture, templates]);
+  // The extra challenges the player does not own are not on the map at all: no node, no connector. They
+  // are all leaves of their branch, so nothing is left hanging.
+  const nodes = useMemo(() => resolved.filter((n) => !n.isExtra || n.extraOwned), [resolved]);
+  const edges = useMemo(() => {
+    const visible = new Set(nodes.map((n) => n.id));
+    return allEdges.filter((e) => visible.has(e.from) && visible.has(e.to));
+  }, [allEdges, nodes]);
   const byTemplateId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
   return { nodes, edges, reload, byTemplateId };
 }

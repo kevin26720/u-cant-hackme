@@ -8,6 +8,7 @@ import { Typewriter } from './typewriter';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 import { api } from '@/lib/api';
 import type { useChallengeSession } from './use-challenge-session';
+import { ChallengeCompleteOverlay } from './challenge-complete-overlay';
 import type { VpnConnection } from './use-vpn-connection';
 import { VpnStatusIndicator } from './vpn-status-indicator';
 import { HintsBlock, SolutionBlock } from './challenge-guides';
@@ -64,7 +65,7 @@ export function ChallengeBriefingCard({
   onBack: () => void;
 }) {
   const {
-    flag, setFlag, notice, starting, submitting, realTemplate, connected, locked, level,
+    flag, setFlag, notice, celebration, dismissCelebration, starting, submitting, realTemplate, connected, locked, level,
     instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
   } = session;
   // Container labs live on an isolated network reachable only through the
@@ -271,6 +272,8 @@ export function ChallengeBriefingCard({
           </form>
         </div>
       )}
+
+      {celebration && <ChallengeCompleteOverlay celebration={celebration} onClose={dismissCelebration} />}
 
       {notice && (
         <p className="mt-3 text-xs lowercase" style={{ color: noticeColor }}>

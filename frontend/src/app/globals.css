@@ -645,3 +645,74 @@
 @media (prefers-reduced-motion: reduce) {
   .st-orbit { animation: none !important; }
 }
+
+/* ── Flag solved: "reto completado" terminal and the chest reveal (challenge-complete-overlay.tsx) ──
+   Every animated element is visible by default and only its keyframes start hidden, so with reduced
+   motion (account setting or OS) removing the animation leaves the final, static state. */
+@keyframes cc-backdrop-in { from { opacity: 0; } }
+@keyframes cc-window-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes cc-line-in { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes cc-title-in {
+  0% { opacity: 0; transform: scale(1.15); letter-spacing: 0.35em; filter: blur(4px); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { transform: scale(1); }
+}
+@keyframes cc-glitch {
+  0%, 100% { transform: translateX(0); }
+  20% { text-shadow: -3px 0 #00ABDD, 3px 0 #FF5F57; transform: translateX(1px); }
+  40% { text-shadow: 3px 0 #00ABDD, -3px 0 #FF5F57; transform: translateX(-1px); }
+  60% { transform: translateX(0); }
+}
+@keyframes cc-points-pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes cc-scan { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
+@keyframes cc-chest-drop {
+  0% { opacity: 0; transform: translateY(-70px) scale(0.7); }
+  55% { opacity: 1; transform: translateY(8px) scale(1.04); }
+  75% { transform: translateY(-6px) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes cc-chest-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-3deg) scale(1.03); }
+  75% { transform: rotate(3deg) scale(1.03); }
+}
+@keyframes cc-glow-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.12); } }
+@keyframes cc-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.4); }
+}
+@keyframes cc-fade-up { from { opacity: 0; transform: translateY(10px); } }
+
+.cc-backdrop { animation: cc-backdrop-in 250ms ease-out both; }
+.cc-window { animation: cc-window-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cc-line { animation: cc-line-in 320ms ease-out both; }
+.cc-title { animation: cc-title-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both, cc-glitch 420ms steps(2, end) 2100ms 1 both; }
+.cc-points { animation: cc-points-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cc-scan { animation: cc-scan 1.4s linear 1 both; }
+.cc-chest { animation: cc-chest-drop 800ms cubic-bezier(0.22, 1, 0.36, 1) both, cc-chest-shake 520ms ease-in-out 900ms 2 both; }
+.cc-chest-glow { animation: cc-glow-pulse 2.4s ease-in-out infinite; }
+.cc-burst { animation: cc-burst 900ms cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.cc-fade-up { animation: cc-fade-up 400ms ease-out both; }
+
+:root[data-reduce-motion] .cc-backdrop,
+:root[data-reduce-motion] .cc-window,
+:root[data-reduce-motion] .cc-line,
+:root[data-reduce-motion] .cc-title,
+:root[data-reduce-motion] .cc-points,
+:root[data-reduce-motion] .cc-chest,
+:root[data-reduce-motion] .cc-chest-glow,
+:root[data-reduce-motion] .cc-fade-up { animation: none !important; }
+:root[data-reduce-motion] .cc-burst,
+:root[data-reduce-motion] .cc-scan { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cc-backdrop,
+  .cc-window,
+  .cc-line,
+  .cc-title,
+  .cc-points,
+  .cc-chest,
+  .cc-chest-glow,
+  .cc-fade-up { animation: none !important; }
+  .cc-burst,
+  .cc-scan { display: none; }
+}

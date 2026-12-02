@@ -8,6 +8,7 @@ import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
 import { useHintState } from './use-hint-state';
 import { labAddress } from './lab-address';
+import type { Celebration } from './challenge-complete-overlay';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -24,6 +25,8 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   const { user } = useAuth();
   const [flag, setFlag] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
+  // A correct flag shows the "reto completado" animation (and the chest reveal) instead of a text line.
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [realTemplate, setRealTemplate] = useState<LabTemplate | null>(null);
@@ -39,6 +42,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   useEffect(() => {
     setRealTemplate(null);
     setNotice(null);
+    setCelebration(null);
     setFlag('');
     setInstance(null);
     if (!node?.templateId) {
@@ -146,8 +150,9 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
     setNotice(null);
     try {
       const res = await api.flags.submit(node.templateId!, flag.trim());
-      const chest = res.chest ? ` · ¡ganaste un cofre misterioso ${res.chest === 'special' ? 'especial' : 'común'}!` : '';
-      setNotice({ kind: 'ok', text: `${res.message} (+${res.points} pts)${chest}` });
+      // res.points is what THIS submission credited (the full award, or only the improvement on a replay);
+      // res.chest only comes with the full points (no hints used).
+      setCelebration({ title: node.title, points: res.points, chest: res.chest });
       setFlag('');
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
       onSolved?.();
@@ -175,7 +180,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   }
 
   return {
-    flag, setFlag, notice, starting, submitting, realTemplate, loadingReal,
+    flag, setFlag, notice, celebration, dismissCelebration: () => setCelebration(null), starting, submitting, realTemplate, loadingReal,
     connected, locked, level, duration, points, instance, stopping, hints, isAdmin,
     handleStart, handleStop, handleSubmitFlag,
   };

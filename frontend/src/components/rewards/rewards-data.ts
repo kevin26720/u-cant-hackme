@@ -35,11 +35,6 @@ export const LOOTBOXES: LootboxDef[] = [
   { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 5000 },
 ];
 
-// Initial mock state for the screen.
-export const INITIAL_POINTS = 2450;
-export const INITIAL_COMMON_BOXES = 3;
-export const INITIAL_SPECIAL_BOXES = 1;
-
 // ── Inventory mock data: ONE example per category, the rest are empty slots. ──
 
 export interface ExtraChallengeReward {

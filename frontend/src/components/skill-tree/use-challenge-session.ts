@@ -146,7 +146,8 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
     setNotice(null);
     try {
       const res = await api.flags.submit(node.templateId!, flag.trim());
-      setNotice({ kind: 'ok', text: `${res.message} (+${res.points} pts)` });
+      const chest = res.chest ? ` · ¡ganaste un cofre misterioso ${res.chest === 'special' ? 'especial' : 'común'}!` : '';
+      setNotice({ kind: 'ok', text: `${res.message} (+${res.points} pts)${chest}` });
       setFlag('');
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
       onSolved?.();

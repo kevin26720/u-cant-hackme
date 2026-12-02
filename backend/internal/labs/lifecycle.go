@@ -68,6 +68,12 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 	if err := s.checkUnlocked(ctx, userID, role, tpl.ID); err != nil {
 		return nil, err
 	}
+	// "Volver a jugar" a solved challenge that is not yet at its full points starts a new attempt: the
+	// hints opened before are cleared so the next solve can improve the score (flags.Submit pays only
+	// the improvement). At full points there is nothing left to earn, so nothing is cleared.
+	if err := s.resetHintsForReplay(ctx, userID, tpl.ID); err != nil {
+		return nil, err
+	}
 	// Container labs are only reachable through the user's own VPN tunnel,
 	// so there's no point building one for a user who isn't connected.
 	if s.vpn == nil {

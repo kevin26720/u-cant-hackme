@@ -447,10 +447,20 @@ definitions:
     type: object
   flags.SubmitResponse:
     properties:
+      chest:
+        description: |-
+          Chest is the mystery chest earned ("common" or "special") when this submission reached the full
+          points of the challenge; absent otherwise.
+        enum:
+        - common
+        - special
+        example: common
+        type: string
       message:
         example: Correct flag!
         type: string
       points:
+        description: 'Points credited by THIS submission: the full award the first time, only the improvement later.'
         example: 100
         type: integer
     type: object
@@ -773,25 +783,19 @@ definitions:
     type: object
   labs.CrateStatus:
     properties:
-      availableBoxes:
+      common:
         type: integer
-      bonusCredits:
-        type: integer
-      crateCosts:
+      costs:
         additionalProperties:
           type: integer
         type: object
-      earnedBoxes:
-        type: integer
       lockedLabs:
         type: integer
-      openedBoxes:
+      opened:
         type: integer
-      solvedCount:
+      points:
         type: integer
-      spentBoxes:
-        type: integer
-      totalPoints:
+      special:
         type: integer
     type: object
   labs.DeleteResult:
@@ -933,10 +937,9 @@ definitions:
     properties:
       type:
         enum:
-        - bronze
-        - silver
-        - elite
-        example: bronze
+        - common
+        - special
+        example: common
         type: string
     type: object
   labs.OpenCrateResponse:
@@ -3614,7 +3617,34 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Abrir un cofre (bronze por defecto) para desbloquear un laboratorio
+      summary: Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
+      tags:
+      - Labs
+  /labs/crates/redeem:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tipo de cofre
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/labs.OpenCrateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/labs.CrateStatus'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)
       tags:
       - Labs
   /labs/crates/status:

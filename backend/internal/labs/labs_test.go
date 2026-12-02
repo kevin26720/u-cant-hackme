@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/testutil"
@@ -24,27 +25,18 @@ func TestExpiryFor15Minutes(t *testing.T) {
 	}
 }
 
-func TestEarnedBoxes(t *testing.T) {
-	cases := map[int]int{0: 0, 199: 0, 200: 1, 499: 1, 500: 2, 899: 2, 900: 3, 1399: 3, 1400: 4, 1999: 4, 2000: 5}
-	for pts, want := range cases {
-		if got := earnedBoxes(pts); got != want {
-			t.Errorf("earnedBoxes(%d)=%d want %d", pts, got, want)
-		}
-	}
-}
-
 func TestPickByWeightReturnsOneOfTheCandidates(t *testing.T) {
 	locked := []TemplateUnlock{{}, {}, {}}
 	locked[0].ID, locked[0].Difficulty = "a", "easy"
 	locked[1].ID, locked[1].Difficulty = "b", "hard"
 	locked[2].ID, locked[2].Difficulty = "c", "insane"
 	for i := 0; i < 200; i++ {
-		got := pickByWeight("elite", locked)
+		got := pickByWeight(flags.ChestSpecial, locked)
 		if got == nil || (got.ID != "a" && got.ID != "b" && got.ID != "c") {
 			t.Fatalf("bad pick %+v", got)
 		}
 	}
-	if pickByWeight("bronze", nil) != nil {
+	if pickByWeight(flags.ChestCommon, nil) != nil {
 		t.Fatal("empty list must return nil")
 	}
 }
@@ -226,44 +218,45 @@ func TestStartLabBlocksLockedTemplate(t *testing.T) {
 	}
 }
 
-func TestOpenCrateConsumesCreditsAndUnlocks(t *testing.T) {
-	s := newSvc(t)
-	ctx := context.Background()
-	user := testutil.User(t, s.db, "user", true, 5)
-	testutil.Template(t, s.db, "easy", 30)
-	testutil.Template(t, s.db, "hard", 30)
-
-	before, err := s.CrateStatus(ctx, user)
-	if err != nil {
+// grantChestTo gives the user an unopened chest of a kind (as a full-points solve would).
+func grantChestTo(t *testing.T, s *Service, user, kind string) {
+	t.Helper()
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	if _, err := s.db.Exec(`INSERT INTO user_chests (user_id, template_id, kind) VALUES ($1,$2,$3)`, user, tpl, kind); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.OpenCrate(ctx, user, "bronze")
+}
+
+func TestOpenCrateSpendsTheChestAndUnlocks(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	testutil.Template(t, s.db, "easy", 30)
+	testutil.Template(t, s.db, "hard", 30)
+	grantChestTo(t, s, user, flags.ChestCommon)
+	grantChestTo(t, s, user, flags.ChestSpecial)
+
+	res, err := s.OpenCrate(ctx, user, flags.ChestCommon)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.Unlocked == nil {
 		t.Skip("no locked templates left in the shared test DB")
 	}
-	if res.Status.AvailableBoxes != before.AvailableBoxes-1 {
-		t.Errorf("available %d -> %d, want -1", before.AvailableBoxes, res.Status.AvailableBoxes)
+	if res.Status.Common != 0 || res.Status.Special != 1 || res.Status.Opened != 1 {
+		t.Errorf("status after opening a common chest: %+v, want common 0 / special 1 / opened 1", res.Status)
 	}
-	if res.Status.SpentBoxes != 1 || res.Status.OpenedBoxes != 1 {
-		t.Errorf("spent=%d opened=%d want 1/1", res.Status.SpentBoxes, res.Status.OpenedBoxes)
-	}
-	var credits int
-	if err := s.db.Get(&credits, `SELECT box_credits FROM users WHERE id = $1`, user); err != nil || credits != 5 {
-		t.Errorf("box_credits=%d err=%v want 5 (cost is tracked via spentBoxes, not charged twice)", credits, err)
-	}
+	// The same chest cannot be opened twice.
+	_, err = s.OpenCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "second common chest")
 }
 
-func TestOpenCrateWithoutBalanceFails(t *testing.T) {
+func TestOpenCrateRejectsOtherKinds(t *testing.T) {
 	s := newSvc(t)
 	user := testutil.User(t, s.db, "user", true, 0)
-	// No points and no credits: 0 crates, so an "elite" crate (cost 3) cannot be paid.
-	_, err := s.OpenCrate(context.Background(), user, "elite")
-	var he *httpx.Error
-	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
-		t.Fatalf("want 400 insufficient balance, got %v", err)
+	for _, kind := range []string{"bronze", "silver", "elite"} {
+		_, err := s.OpenCrate(context.Background(), user, kind)
+		wantStatus(t, err, http.StatusBadRequest, kind+" chest")
 	}
 }
 
@@ -322,8 +315,8 @@ func TestLabKeyIsStableAndHidesTheStoragePrefix(t *testing.T) {
 	}
 }
 
-// Phase 9A (F7): a new player (0 points, 0 credits) has no crate, so not even a bronze one opens.
-func TestNewPlayerHasNoCrates(t *testing.T) {
+// A new player has no chest, so not even a common one opens.
+func TestNewPlayerHasNoChests(t *testing.T) {
 	s := newSvc(t)
 	ctx := context.Background()
 	user := testutil.User(t, s.db, "user", true, 0)
@@ -331,12 +324,44 @@ func TestNewPlayerHasNoCrates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.EarnedBoxes != 0 || st.AvailableBoxes != 0 {
-		t.Fatalf("new player: earned=%d available=%d, want 0/0", st.EarnedBoxes, st.AvailableBoxes)
+	if st.Common != 0 || st.Special != 0 || st.Opened != 0 {
+		t.Fatalf("new player: %+v, want no chests", st)
 	}
-	_, err = s.OpenCrate(ctx, user, "bronze")
-	var he *httpx.Error
-	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
-		t.Fatalf("bronze crate with 0 crates: want 400, got %v", err)
+	_, err = s.OpenCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "common chest with no chest")
+}
+
+// Redeeming: points buy chests (common 1000, special 5000); the points spent leave the redeemable
+// balance, and a chest cannot be bought without enough of them.
+func TestRedeemCrateSpendsPoints(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+
+	_, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "common chest with 0 points")
+
+	// 1500 earned points: one common chest (1000), then not enough for a second.
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	var flagID string
+	if err := s.db.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'h', 1500) RETURNING id`, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, 1500)`, user, flagID); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
+	if err != nil || st.Common != 1 || st.Points != 500 || st.Costs[flags.ChestCommon] != 1000 {
+		t.Fatalf("after redeeming a common chest: %+v %v", st, err)
+	}
+	_, err = s.RedeemCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "second common chest with 500 points")
+	_, err = s.RedeemCrate(ctx, user, "elite")
+	wantStatus(t, err, http.StatusBadRequest, "unknown kind")
+	// The ranking keeps every earned point: the spent ones are not removed from user_flags.
+	var earned int
+	s.db.Get(&earned, `SELECT COALESCE(SUM(points_awarded),0) FROM user_flags WHERE user_id = $1`, user)
+	if earned != 1500 {
+		t.Fatalf("earned points changed to %d", earned)
 	}
 }

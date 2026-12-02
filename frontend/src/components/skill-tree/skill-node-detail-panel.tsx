@@ -5,7 +5,7 @@ import { Typewriter } from './typewriter';
 import { useAuth } from '@/lib/auth';
 import { useHintState } from './use-hint-state';
 import { unlockHint } from './unlock-hint';
-import { CrateProgress } from './crate-progress';
+import { ChestReward } from './chest-reward';
 
 export function SkillNodeDetailPanel({
   node,
@@ -109,15 +109,13 @@ export function SkillNodeDetailPanel({
         <li className="flex items-center gap-3 text-sm" style={{ color: '#7B8194' }}>
           <Gift size={26} className="shrink-0" style={{ color: '#9BE801' }} aria-hidden="true" />
           <span>
-            Recompensa: <span className="font-semibold text-white">{reward} ptos</span> · cuenta para tu próximo cofre
+            Recompensa: <span className="font-semibold text-white">{reward} ptos</span>
           </span>
         </li>
-        {/* Phase 9B: points towards the next crate of each quality (signed-in players only). */}
-        {user && (
-          <li className="pl-[38px]">
-            <CrateProgress reward={reward} solved={node.status === 'completed'} />
-          </li>
-        )}
+        {/* Points earned out of the full points; full score earns a mystery chest (see lib/chest-odds.ts). */}
+        <li className="pl-[38px]">
+          <ChestReward earned={reward} max={hints.state?.points ?? challengePoints(node)} />
+        </li>
       </ul>
 
       {node.status === 'completed' && (

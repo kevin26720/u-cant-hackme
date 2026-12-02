@@ -143,7 +143,10 @@ export const api = {
     /** The writeup: only after solving (or for an admin / the author); 403 otherwise. */
     solution: (templateId: string) => request<SolutionResponse>(`/labs/templates/${templateId}/solution`),
     crateStatus: () => request<CrateStatus>('/labs/crates/status'),
-    openCrate: (type: CrateType = 'bronze') =>
+    /** Buys one chest with points (common 1000, special 5000); answers with the new status. */
+    redeemCrate: (type: CrateType) =>
+      request<CrateStatus>('/labs/crates/redeem', { method: 'POST', body: JSON.stringify({ type }) }),
+    openCrate: (type: CrateType = 'common') =>
       request<CrateOpenResult>('/labs/crates/open', {
         method: 'POST',
         body: JSON.stringify({ type }),
@@ -152,7 +155,7 @@ export const api = {
 
   flags: {
     submit: (templateId: string, flag: string) =>
-      request<{ message: string; points: number }>('/flags/submit', {
+      request<{ message: string; points: number; chest?: CrateType }>('/flags/submit', {
         method: 'POST',
         body: JSON.stringify({ templateId, flag }),
       }),

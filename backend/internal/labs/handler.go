@@ -24,7 +24,7 @@ type StartRequest struct {
 }
 
 type OpenCrateRequest struct {
-	Type string `json:"type" validate:"omitempty,oneof=bronze silver elite" enums:"bronze,silver,elite" example:"bronze"`
+	Type string `json:"type" validate:"omitempty,oneof=common special" enums:"common,special" example:"common"`
 }
 
 type Handler struct {
@@ -46,6 +46,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.auth).Get("/templates/{id}/solution", httpx.H(h.solution))
 	r.With(h.auth).Get("/crates/status", httpx.H(h.crateStatus))
 	r.With(h.auth).Post("/crates/open", httpx.H(h.openCrate))
+	r.With(h.auth).Post("/crates/redeem", httpx.H(h.redeemCrate))
 	r.With(h.auth).Post("/start", httpx.H(h.start))
 	r.With(h.auth).Get("/active", httpx.H(h.active))
 	r.With(h.auth).Post("/stop/{id}", httpx.H(h.stop))
@@ -171,7 +172,7 @@ func (h *Handler) crateStatus(w http.ResponseWriter, r *http.Request) error {
 
 // openCrate godoc
 //
-//	@Summary	Abrir un cofre (bronze por defecto) para desbloquear un laboratorio
+//	@Summary	Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
 //	@Tags		Labs
 //	@Security	BearerAuth
 //	@Accept		json
@@ -196,6 +197,33 @@ func (h *Handler) openCrate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.Created(w, res)
+}
+
+// redeemCrate godoc
+//
+//	@Summary	Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		OpenCrateRequest	true	"Tipo de cofre"
+//	@Success	201		{object}	CrateStatus
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Router		/labs/crates/redeem [post]
+func (h *Handler) redeemCrate(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var req OpenCrateRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	st, err := h.svc.RedeemCrate(r.Context(), u.ID, req.Type)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, st)
 }
 
 // start godoc

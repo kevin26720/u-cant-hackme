@@ -148,3 +148,14 @@ func (s *Service) Solution(ctx context.Context, userID, role, templateID string)
 	}
 	return &SolutionResponse{SolutionMD: *g.SolutionMD}, nil
 }
+
+// resetHintsForReplay clears the user's opened hints on a template they already solved below its full
+// points, so a new attempt starts without penalty and can only add the improvement. No-op when the
+// template is unsolved (hints stay: the first attempt is still going) or already at full points.
+func (s *Service) resetHintsForReplay(ctx context.Context, userID, templateID string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM user_hint_reveals h WHERE h.user_id::text = $1 AND h.template_id::text = $2
+		AND EXISTS (SELECT 1 FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
+			WHERE uf.user_id::text = $1 AND f.template_id::text = $2 AND COALESCE(uf.points_awarded, f.points) < f.points)`,
+		userID, templateID)
+	return err
+}

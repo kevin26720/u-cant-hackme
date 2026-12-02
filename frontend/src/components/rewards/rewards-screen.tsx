@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import type { CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { LootboxCard } from './lootbox-card';
 import { InventorySection, InventorySlot } from './inventory-section';
@@ -10,9 +13,6 @@ import {
   BADGES,
   BANNERS,
   EXTRA_CHALLENGES,
-  INITIAL_COMMON_BOXES,
-  INITIAL_POINTS,
-  INITIAL_SPECIAL_BOXES,
   LOOTBOXES,
   MONO_BOLD,
   NICKNAMES,
@@ -27,31 +27,69 @@ const emptySlots = (total: number, filled: number) => Array.from({ length: Math.
 const PAGE_TITLE_STYLE = { ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' } as const;
 
 /** /recompensas — "Recompensas" frame of PROTOTIPOS DE BAJA FIDELIDAD.
- *  Standalone like /mapa; runs on the mock data in rewards-data.ts. */
+ *  Standalone like /mapa. Chests and points are real (labs.crateStatus / redeemCrate / openCrate); the
+ *  inventory below still runs on the mock data in rewards-data.ts. */
 export function RewardsScreen() {
   const { isAdmin, userInitial } = useShellUser();
 
-  const [points, setPoints] = useState(INITIAL_POINTS);
-  const [accumulatedCommonBoxes, setAccumulatedCommonBoxes] = useState(INITIAL_COMMON_BOXES);
-  const [accumulatedSpecialBoxes, setAccumulatedSpecialBoxes] = useState(INITIAL_SPECIAL_BOXES);
+  // Chests and points come from the backend: chests are earned by solving challenges with their full
+  // points, or redeemed here with points (the only thing points can be spent on).
+  const user = useAuth((st) => st.user);
+  const [status, setStatus] = useState<CrateStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const refresh = useCallback(() => {
+    api.labs.crateStatus().then(setStatus).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (user) refresh();
+  }, [user, refresh]);
 
   // Currently equipped cosmetic of each kind.
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(BADGES[0]?.id ?? null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(AVATARS[0]?.id ?? null);
   const [selectedNicknameId, setSelectedNicknameId] = useState<string | null>(NICKNAMES[0]?.id ?? null);
 
-  const counts: Record<LootboxKind, number> = { common: accumulatedCommonBoxes, special: accumulatedSpecialBoxes };
-  const setCount = (kind: LootboxKind, fn: (n: number) => number) =>
-    (kind === 'common' ? setAccumulatedCommonBoxes : setAccumulatedSpecialBoxes)(fn);
+  const points = status?.points ?? 0;
+  const counts: Record<LootboxKind, number> = { common: status?.common ?? 0, special: status?.special ?? 0 };
 
-  // Mock economy: opening just consumes boxes (no loot table yet); redeeming
-  // spends points for one more box.
-  const open = (kind: LootboxKind) => setCount(kind, (n) => Math.max(0, n - 1));
-  const openAll = (kind: LootboxKind) => setCount(kind, () => 0);
-  const redeem = (kind: LootboxKind, cost: number) => {
-    if (points < cost) return;
-    setPoints((p) => p - cost);
-    setCount(kind, (n) => n + 1);
+  const fail = (err: unknown) =>
+    setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'no se pudo completar la acción.' });
+
+  // Opening a chest unlocks a lab ("retos extras"); "abrir todos" opens every chest of that kind.
+  const open = async (kind: LootboxKind, times = 1) => {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const names: string[] = [];
+      for (let i = 0; i < times; i++) {
+        const res = await api.labs.openCrate(kind);
+        setStatus(res.status);
+        if (res.unlocked) names.push(res.unlocked.name);
+        else {
+          setNotice({ ok: true, text: res.message });
+          return;
+        }
+      }
+      setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const redeem = async (kind: LootboxKind) => {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      setStatus(await api.labs.redeemCrate(kind));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const navigate = useShellNavigate('recompensas');
@@ -79,6 +117,12 @@ export function RewardsScreen() {
             </p>
           </div>
 
+          {notice && (
+            <p role="status" aria-live="polite" className="text-sm" style={{ color: notice.ok ? FIGMA.accent : '#ff6b6b' }}>
+              {notice.text}
+            </p>
+          )}
+
           {/* ── Lootboxes ── */}
           <div className="mt-[clamp(8px,1.5vw,28px)] flex flex-wrap justify-center gap-x-[clamp(16px,2.5vw,48px)] gap-y-8">
             {LOOTBOXES.map((box) => (
@@ -87,9 +131,11 @@ export function RewardsScreen() {
                 box={box}
                 count={counts[box.kind]}
                 points={points}
+                cost={status?.costs?.[box.kind] ?? box.redeemCost}
+                disabled={busy || !user}
                 onOpen={() => open(box.kind)}
-                onOpenAll={() => openAll(box.kind)}
-                onRedeem={() => redeem(box.kind, box.redeemCost)}
+                onOpenAll={() => open(box.kind, counts[box.kind])}
+                onRedeem={() => redeem(box.kind)}
               />
             ))}
           </div>

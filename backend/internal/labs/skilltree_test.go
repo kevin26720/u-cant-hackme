@@ -193,7 +193,7 @@ func TestUnlockRuleFollowsTheTree(t *testing.T) {
 	}
 
 	// A crate opens the grandchild; a manual grant (source 'starter') reads "starter".
-	if _, err := e.s.db.Exec(`INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box','bronze')`, u, e.leaf); err != nil {
+	if _, err := e.s.db.Exec(`INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box','common')`, u, e.leaf); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.s.db.Exec(`INSERT INTO user_lab_unlocks (user_id, template_id, source) VALUES ($1,$2,'starter')`, u, e.hardLoose); err != nil {

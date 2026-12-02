@@ -143,18 +143,19 @@ export interface DeleteTemplateResult {
   kept_files?: string[];
 }
 
-export type CrateType = 'bronze' | 'silver' | 'elite';
+/** The two mystery chests that exist (same kinds as the Recompensas screen). */
+export type CrateType = 'common' | 'special';
 
+/** Chests the player holds (earned with a full-points solve) and not opened yet, by kind. */
 export interface CrateStatus {
-  totalPoints: number;
-  solvedCount: number;
-  earnedBoxes: number;
-  bonusCredits: number;
-  openedBoxes: number;
-  spentBoxes: number;
-  availableBoxes: number;
+  common: number;
+  special: number;
+  opened: number;
   lockedLabs: number;
-  crateCosts: Record<CrateType, number>;
+  /** Points the player can still spend redeeming chests (earned minus spent; the ranking is unaffected). */
+  points: number;
+  /** Points each kind of chest costs. */
+  costs: Record<CrateType, number>;
 }
 
 export interface CrateOpenResult {

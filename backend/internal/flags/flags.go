@@ -69,7 +69,11 @@ type SubmitRequest struct {
 
 type SubmitResponse struct {
 	Message string `json:"message" example:"Correct flag!"`
-	Points  int    `json:"points" example:"100"`
+	// Points credited by THIS submission: the full award the first time, only the improvement later.
+	Points int `json:"points" example:"100"`
+	// Chest is the mystery chest earned ("common" or "special") when this submission reached the full
+	// points of the challenge; absent otherwise.
+	Chest string `json:"chest,omitempty" enums:"common,special" example:"common"`
 }
 
 // LockCheck reports whether the skill tree's unlock rule keeps a template closed for a user (Phase 8H;
@@ -113,26 +117,54 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	if err != nil {
 		return nil, err
 	}
-	var exists bool
-	if err := s.db.GetContext(ctx, &exists,
-		`SELECT EXISTS(SELECT 1 FROM user_flags WHERE user_id::text = $1 AND flag_id = $2)`, userID, flag.ID); err != nil {
+	// A challenge never pays twice: points are not added up across attempts. A later attempt (after
+	// "volver a jugar" cleared the hints) pays only the improvement over what is already credited, and
+	// once the challenge is at its full points nothing more is paid.
+	var prev int
+	hadPrev := true
+	if err := s.db.GetContext(ctx, &prev, `SELECT COALESCE(points_awarded, $3) FROM user_flags WHERE user_id::text = $1 AND flag_id = $2`,
+		userID, flag.ID, flag.Points); errors.Is(err, sql.ErrNoRows) {
+		hadPrev = false
+	} else if err != nil {
 		return nil, err
-	}
-	if exists {
-		return nil, httpx.BadRequest("Flag already submitted")
 	}
 	awarded, err := s.awardedPoints(ctx, userID, req.TemplateID, flag.Points)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, $3)`,
+	credited, message := awarded, "Correct flag!"
+	if hadPrev {
+		if awarded <= prev {
+			return nil, httpx.BadRequest("Flag already submitted")
+		}
+		// The guard on points_awarded makes two concurrent improvements credit the difference once.
+		res, err := s.db.ExecContext(ctx, `UPDATE user_flags SET points_awarded = $3 WHERE user_id::text = $1 AND flag_id = $2
+			AND COALESCE(points_awarded, $4) < $3`, userID, flag.ID, awarded, flag.Points)
+		if err != nil {
+			return nil, err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil, httpx.BadRequest("Flag already submitted")
+		}
+		credited, message = awarded-prev, "Score improved!"
+	} else if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, $3)`,
 		userID, flag.ID, awarded); err != nil {
 		return nil, err
 	}
-	if err := s.bitacora.AutoLogFlagCapture(ctx, userID, req.TemplateID, "", req.Flag, awarded); err != nil {
+	if err := s.bitacora.AutoLogFlagCapture(ctx, userID, req.TemplateID, "", req.Flag, credited); err != nil {
 		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
 	}
-	return &SubmitResponse{Message: "Correct flag!", Points: awarded}, nil
+	resp := &SubmitResponse{Message: message, Points: credited}
+	// Full points (no hint taken) earn a mystery chest, once per challenge.
+	if flag.Points > 0 && awarded >= flag.Points && prev < flag.Points {
+		kind, err := s.grantChest(ctx, userID, req.TemplateID)
+		if err != nil {
+			slog.Warn("failed to grant the mystery chest", "err", err)
+		} else if kind != "" {
+			resp.Chest = kind
+		}
+	}
+	return resp, nil
 }
 
 // HintPenalty is the share of the points the hints can take away: with every hint revealed a challenge

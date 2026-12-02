@@ -223,6 +223,10 @@ export function SkillTreeSvgLayer({
         // "Lit": the path has actually been travelled — the source is
         // solved and the target isn't locked behind it.
         const lit = from.status === 'completed' && to.status !== 'locked';
+        // "Flowing": light also leaves every open node (available or solved) along its branch, so a new
+        // player with nothing solved yet still sees the tree alive. Since Phase 8H `lit` alone needs a
+        // solved source, and with no progress that left the whole tree without any pulse.
+        const flowing = from.status !== 'locked';
         const path = tracedPath(edge.from, edge.to) ?? curvedPath(from.x, from.y, to.x, to.y);
         const approxLength = Math.hypot(to.x - from.x, to.y - from.y) * 1.2 + 40;
         const pathId = `st-edge-path-${edge.from}-${edge.to}`;
@@ -258,9 +262,9 @@ export function SkillTreeSvgLayer({
                 core dot, both riding the exact same traced path via
                 animateMotion, so it reads as light actually travelling
                 the fiber rather than a generic loading spinner. Only on
-                lit edges — a locked/dashed connector has nothing flowing
-                through it yet. Not rendered at all with "menos animaciones". */}
-            {lit && !reduced && (
+                edges that leave an open node — a connector out of a locked
+                node has nothing flowing through it yet. Not rendered at all with "menos animaciones". */}
+            {flowing && !reduced && (
               <>
                 <circle r={5} fill={from.color} filter="url(#st-fiber-glow)" opacity={0.8}>
                   <animateMotion dur={`${dur}s`} begin={`${beginOffset}s`} repeatCount="indefinite">

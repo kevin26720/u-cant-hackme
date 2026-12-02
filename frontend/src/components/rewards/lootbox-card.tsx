@@ -10,6 +10,8 @@ export function LootboxCard({
   box,
   count,
   points,
+  cost,
+  disabled = false,
   onOpen,
   onOpenAll,
   onRedeem,
@@ -17,12 +19,16 @@ export function LootboxCard({
   box: LootboxDef;
   count: number;
   points: number;
+  /** Points one redemption costs (the server's price). */
+  cost: number;
+  /** An action is in flight, or nobody is signed in. */
+  disabled?: boolean;
   onOpen: () => void;
   onOpenAll: () => void;
   onRedeem: () => void;
 }) {
   const hasBoxes = count > 0;
-  const canRedeem = points >= box.redeemCost;
+  const canRedeem = points >= cost;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center">
@@ -38,14 +44,14 @@ export function LootboxCard({
       </div>
 
       <div className="mt-[clamp(8px,1.4vw,26px)] flex w-[61%] min-w-[150px] flex-col gap-[clamp(8px,1.4vw,26px)]">
-        <button type="button" onClick={onOpen} disabled={!hasBoxes} className={ACTION_BUTTON} style={MONO_BOLD}>
+        <button type="button" onClick={onOpen} disabled={disabled || !hasBoxes} className={ACTION_BUTTON} style={MONO_BOLD}>
           ABRIR
         </button>
-        <button type="button" onClick={onOpenAll} disabled={!hasBoxes} className={ACTION_BUTTON} style={MONO_BOLD}>
+        <button type="button" onClick={onOpenAll} disabled={disabled || !hasBoxes} className={ACTION_BUTTON} style={MONO_BOLD}>
           ABRIR TODOS
         </button>
-        <button type="button" onClick={onRedeem} disabled={!canRedeem} className={ACTION_BUTTON} style={MONO_BOLD}>
-          CANJEAR: {box.redeemCost} PTS
+        <button type="button" onClick={onRedeem} disabled={disabled || !canRedeem} className={ACTION_BUTTON} style={MONO_BOLD}>
+          CANJEAR: {cost} PTS
         </button>
       </div>
     </div>

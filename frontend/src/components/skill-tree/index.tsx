@@ -228,7 +228,7 @@ export function SkillTreeScreen() {
               grid cell, the inactive one invisible), so the selector and the search bar stay in the
               same place when switching between "oficiales" and "comunidad"; the controls that differ
               go last. */}
-          <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex shrink-0 flex-col gap-3">
             <h1
               className="grid text-2xl font-bold uppercase leading-none tracking-[0.04em] sm:text-3xl"
               style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}
@@ -236,8 +236,12 @@ export function SkillTreeScreen() {
               <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
               <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
             </h1>
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Controls row, always below the title: three zones — source toggle (left), search + filter
+                (centre), view switch / community actions (right). On wide screens the outer zones share the
+                free space equally so the middle one is truly centred; on narrow ones everything wraps. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               {/* Oficiales ⇄ Comunidad — the skill tree, or the challenges users uploaded. */}
+              <div className="flex shrink-0 lg:flex-1">
               <div
                 role="tablist"
                 aria-label="origen de los retos"
@@ -262,9 +266,11 @@ export function SkillTreeScreen() {
                   </button>
                 ))}
               </div>
+              </div>
               {/* Same search + filter bar on both tabs (same design, same place); the community one
                   filters the grid by category and difficulty and also searches by author. Keyed by
                   tab so switching clears the other tab's filters. */}
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-3">
               {source === 'comunidad' ? (
                 <SearchFilterBar
                   key="comunidad"
@@ -277,6 +283,9 @@ export function SkillTreeScreen() {
               ) : (
                 <SearchFilterBar key="oficiales" nodes={nodes} onPickNode={handleSelect} onMatchChange={setHighlightedIds} />
               )}
+              </div>
+              {/* Right zone: community actions, or the map ⇄ grid switch. */}
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 lg:flex-1">
               {source === 'comunidad' ? (
                 user && (
                   <>
@@ -346,6 +355,7 @@ export function SkillTreeScreen() {
               </div>
               </>
               )}
+              </div>
             </div>
           </div>
 

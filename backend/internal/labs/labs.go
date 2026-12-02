@@ -28,8 +28,6 @@ import (
 	"ctf-platform/backend/internal/vpn"
 )
 
-var crateCosts = map[string]int{"bronze": 1, "silver": 2, "elite": 3}
-
 // vpnGate is the part of vpn.Service the lab lifecycle needs; an interface so
 // tests can stand in for the VPN cluster.
 type vpnGate interface {
@@ -690,83 +688,103 @@ func (s *Service) checkUnlocked(ctx context.Context, userID, role, templateID st
 	return nil
 }
 
+// Points a chest costs when redeemed (Recompensas screen). The only use of points besides the ranking.
+var chestCosts = map[string]int{flags.ChestCommon: 1000, flags.ChestSpecial: 5000}
+
+// CrateStatus is what a player holds: the mystery chests not opened yet, by kind (only "common" and
+// "special" exist; earned by solving challenges with their full points or redeemed with points), the
+// points they can still redeem and what a chest costs.
 type CrateStatus struct {
-	TotalPoints    int            `json:"totalPoints"`
-	SolvedCount    int            `json:"solvedCount"`
-	EarnedBoxes    int            `json:"earnedBoxes"`
-	BonusCredits   int            `json:"bonusCredits"`
-	OpenedBoxes    int            `json:"openedBoxes"`
-	SpentBoxes     int            `json:"spentBoxes"`
-	AvailableBoxes int            `json:"availableBoxes"`
-	LockedLabs     int            `json:"lockedLabs"`
-	CrateCosts     map[string]int `json:"crateCosts"`
+	Common     int            `json:"common"`
+	Special    int            `json:"special"`
+	Opened     int            `json:"opened"`
+	LockedLabs int            `json:"lockedLabs"`
+	Points     int            `json:"points"`
+	Costs      map[string]int `json:"costs"`
 }
 
-// earnedBoxes is the number of crates a user has earned with their points. Phase 9A (finding F7): the
-// first crate comes at 200 points (it used to be given at 0), so a new player has none.
-func earnedBoxes(points int) int {
-	switch {
-	case points < 200:
-		return 0
-	case points < 500:
-		return 1
-	case points < 900:
-		return 2
-	case points < 1400:
-		return 3
+// redeemablePoints is what the user earned minus what they spent on redeemed chests.
+func redeemablePoints(ctx context.Context, q sqlx.QueryerContext, userID string) (int, error) {
+	var earned, spent int
+	if err := sqlx.GetContext(ctx, q, &earned, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int
+		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
+		return 0, err
 	}
-	return 4 + (points-1400)/600
+	if err := sqlx.GetContext(ctx, q, &spent, `SELECT COALESCE(SUM(cost),0)::int FROM user_chests WHERE user_id::text = $1`, userID); err != nil {
+		return 0, err
+	}
+	if earned < spent {
+		return 0, nil
+	}
+	return earned - spent, nil
 }
 
 func (s *Service) CrateStatus(ctx context.Context, userID string) (*CrateStatus, error) {
-	var prog struct {
-		Total  int `db:"total"`
-		Solved int `db:"solved"`
+	var rows []struct {
+		Kind   string `db:"kind"`
+		Opened bool   `db:"opened"`
 	}
-	if err := s.db.GetContext(ctx, &prog, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int AS total, COUNT(uf.id)::int AS solved
-		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
+	if err := s.db.SelectContext(ctx, &rows, `SELECT kind::text AS kind, opened_at IS NOT NULL AS opened FROM user_chests WHERE user_id::text = $1`, userID); err != nil {
 		return nil, err
 	}
-	var credits int
-	if err := s.db.GetContext(ctx, &credits, `SELECT box_credits FROM users WHERE id::text = $1`, userID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	if credits < 0 {
-		credits = 0
-	}
-	var boxTypes []sql.NullString
-	if err := s.db.SelectContext(ctx, &boxTypes, `SELECT box_type FROM user_lab_unlocks WHERE user_id::text = $1 AND source = 'box'`, userID); err != nil {
-		return nil, err
-	}
-	spent := 0
-	for _, bt := range boxTypes {
-		t := "bronze"
-		if bt.Valid && bt.String != "" {
-			t = bt.String
+	st := &CrateStatus{Costs: chestCosts}
+	for _, r := range rows {
+		switch {
+		case r.Opened:
+			st.Opened++
+		case r.Kind == flags.ChestSpecial:
+			st.Special++
+		default:
+			st.Common++
 		}
-		c, ok := crateCosts[t]
-		if !ok {
-			c = crateCosts["bronze"]
-		}
-		spent += c
 	}
-	earned := earnedBoxes(prog.Total)
-	avail := earned + credits - spent
-	if avail < 0 {
-		avail = 0
+	var err error
+	if st.Points, err = redeemablePoints(ctx, s.db, userID); err != nil {
+		return nil, err
 	}
 	unl, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
 		return nil, err
 	}
-	locked := 0
 	for _, t := range unl {
 		if !t.Unlocked {
-			locked++
+			st.LockedLabs++
 		}
 	}
-	return &CrateStatus{TotalPoints: prog.Total, SolvedCount: prog.Solved, EarnedBoxes: earned, BonusCredits: credits,
-		OpenedBoxes: len(boxTypes), SpentBoxes: spent, AvailableBoxes: avail, LockedLabs: locked, CrateCosts: crateCosts}, nil
+	return st, nil
+}
+
+// RedeemCrate buys one chest of the given kind with points. The user's row is locked for the check and
+// the insert, so two concurrent redemptions cannot spend the same points twice.
+func (s *Service) RedeemCrate(ctx context.Context, userID, kind string) (*CrateStatus, error) {
+	cost, ok := chestCosts[kind]
+	if !ok {
+		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
+	}
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var locked string
+	if err := tx.GetContext(ctx, &locked, `SELECT id::text FROM users WHERE id::text = $1 FOR UPDATE`, userID); err != nil {
+		return nil, err
+	}
+	have, err := redeemablePoints(ctx, tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if have < cost {
+		return nil, httpx.BadRequest(fmt.Sprintf("Puntos insuficientes: el cofre %s cuesta %d y tienes %d.", kind, cost, have))
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO user_chests (user_id, template_id, kind, source, cost) VALUES ($1, NULL, $2, 'redeem', $3)`,
+		userID, kind, cost); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.CrateStatus(ctx, userID)
 }
 
 type UnlockedLab struct {
@@ -782,17 +800,18 @@ type OpenCrateResponse struct {
 	Status   *CrateStatus `json:"status"`
 }
 
-var difficultyWeights = map[string]map[string]int{
-	"bronze": {"easy": 60, "medium": 30, "hard": 9, "insane": 1},
-	"silver": {"easy": 20, "medium": 50, "hard": 25, "insane": 5},
-	"elite":  {"easy": 5, "medium": 20, "hard": 40, "insane": 35},
+// chestWeights: how likely each lab difficulty is to be the one a chest unlocks. A special chest leans
+// to the hard labs.
+var chestWeights = map[string]map[string]int{
+	flags.ChestCommon:  {"easy": 60, "medium": 30, "hard": 9, "insane": 1},
+	flags.ChestSpecial: {"easy": 5, "medium": 20, "hard": 40, "insane": 35},
 }
 
-func pickByWeight(typ string, locked []TemplateUnlock) *TemplateUnlock {
+func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	total := 0
 	weights := make([]int, len(locked))
 	for i, t := range locked {
-		w, ok := difficultyWeights[typ][t.Difficulty]
+		w, ok := chestWeights[kind][t.Difficulty]
 		if !ok {
 			w = 10
 		}
@@ -812,17 +831,15 @@ func pickByWeight(typ string, locked []TemplateUnlock) *TemplateUnlock {
 	return &locked[len(locked)-1]
 }
 
-func (s *Service) OpenCrate(ctx context.Context, userID, typ string) (*OpenCrateResponse, error) {
-	if typ == "" {
-		typ = "bronze"
+// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default) and
+// unlocks a random locked lab. Without such a chest it is a 400; with nothing left to unlock the chest
+// is kept.
+func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrateResponse, error) {
+	if kind == "" {
+		kind = flags.ChestCommon
 	}
-	status, err := s.CrateStatus(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	cost := crateCosts[typ]
-	if status.AvailableBoxes < cost {
-		return nil, httpx.BadRequest(fmt.Sprintf("No tienes saldo suficiente para caja %s. Requiere %d cajas base.", strings.ToUpper(typ), cost))
+	if kind != flags.ChestCommon && kind != flags.ChestSpecial {
+		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
 	}
 	all, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
@@ -835,25 +852,44 @@ func (s *Service) OpenCrate(ctx context.Context, userID, typ string) (*OpenCrate
 		}
 	}
 	if len(locked) == 0 {
+		status, err := s.CrateStatus(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
 		return &OpenCrateResponse{Message: "Ya tienes todos los laboratorios desbloqueados.", Status: status}, nil
 	}
-	sel := pickByWeight(typ, locked)
+	sel := pickByWeight(kind, locked)
 	if sel == nil {
 		return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
-		userID, sel.ID, typ); err != nil {
+	// The chest is spent and the lab unlocked together, or neither.
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
 		return nil, err
 	}
-	// The crate cost is already accounted for through spentBoxes (derived from
-	// user_lab_unlocks); also deducting box_credits would charge every crate twice,
-	// which the original NestJS implementation did.
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE user_chests SET opened_at = now() WHERE id = (
+		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
+		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED)`, userID, kind)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
+		userID, sel.ID, kind); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
 	next, err := s.CrateStatus(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	return &OpenCrateResponse{
-		Message:  fmt.Sprintf("Caja %s abierta (%d): %s desbloqueado.", strings.ToUpper(typ), cost, sel.Name),
+		Message:  fmt.Sprintf("Cofre %s abierto: %s desbloqueado.", kind, sel.Name),
 		Unlocked: &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category},
 		Status:   next,
 	}, nil

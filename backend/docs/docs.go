@@ -2786,7 +2786,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Abrir un cofre (bronze por defecto) para desbloquear un laboratorio",
+                "summary": "Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio",
                 "parameters": [
                     {
                         "description": "Tipo de caja",
@@ -2802,6 +2802,50 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/labs.OpenCrateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/crates/redeem": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)",
+                "parameters": [
+                    {
+                        "description": "Tipo de cofre",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/labs.OpenCrateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/labs.CrateStatus"
                         }
                     },
                     "400": {
@@ -4234,7 +4278,17 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Correct flag!"
                 },
+                "chest": {
+                    "description": "Chest is the mystery chest earned (\"common\" or \"special\") when this submission reached the full\npoints of the challenge; absent otherwise.",
+                    "type": "string",
+                    "enum": [
+                        "common",
+                        "special"
+                    ],
+                    "example": "common"
+                },
                 "points": {
+                    "description": "Points credited by THIS submission: the full award the first time, only the improvement later.",
                     "type": "integer",
                     "example": 100
                 }
@@ -4689,34 +4743,25 @@ const docTemplate = `{
         "labs.CrateStatus": {
             "type": "object",
             "properties": {
-                "availableBoxes": {
-                    "type": "integer"
-                },
-                "bonusCredits": {
-                    "type": "integer"
-                },
-                "crateCosts": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "integer"
-                    }
-                },
-                "earnedBoxes": {
+                "common": {
                     "type": "integer"
                 },
                 "lockedLabs": {
                     "type": "integer"
                 },
-                "openedBoxes": {
+                "costs": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "opened": {
                     "type": "integer"
                 },
-                "solvedCount": {
+                "points": {
                     "type": "integer"
                 },
-                "spentBoxes": {
-                    "type": "integer"
-                },
-                "totalPoints": {
+                "special": {
                     "type": "integer"
                 }
             }
@@ -4907,11 +4952,10 @@ const docTemplate = `{
                 "type": {
                     "type": "string",
                     "enum": [
-                        "bronze",
-                        "silver",
-                        "elite"
+                        "common",
+                        "special"
                     ],
-                    "example": "bronze"
+                    "example": "common"
                 }
             }
         },

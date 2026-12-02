@@ -139,9 +139,9 @@ func TestSolutionOnlyAfterSolvingAndNoPenaltyAfter(t *testing.T) {
 	if awarded != 77 {
 		t.Fatalf("points changed after solving: %d", awarded)
 	}
-	// The crate status (points that earn boxes) uses the penalised points too.
-	if cs, err := s.CrateStatus(ctx, u); err != nil || cs.TotalPoints != 77 {
-		t.Fatalf("crate status: %+v %v", cs, err)
+	// A solve below the full points earns no chest.
+	if cs, err := s.CrateStatus(ctx, u); err != nil || cs.Common+cs.Special != 0 {
+		t.Fatalf("crate status after a 77/100 solve: %+v %v", cs, err)
 	}
 	// An admin and the author read it without solving; a template without a writeup is 404.
 	admin := testutil.User(t, s.db, "admin", true, 0)
@@ -197,5 +197,77 @@ func TestPublicViewsCarryNoHintsNorSolution(t *testing.T) {
 				t.Errorf("%s leaks %s", name, leak)
 			}
 		}
+	}
+}
+
+// Points never add up across attempts: a replay pays only the improvement, a full-points solve earns
+// exactly one chest, and nothing more is paid once the challenge is at its full points.
+func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s)
+	fs := flags.NewService(s.db, bitacora.NewService(s.db))
+	u := testutil.User(t, s.db, "user", true, 0)
+	submit := func() (*flags.SubmitResponse, error) {
+		return fs.Submit(ctx, u, "user", flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"})
+	}
+	total := func() int {
+		var n int
+		s.db.Get(&n, `SELECT COALESCE(SUM(uf.points_awarded),0) FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
+			WHERE uf.user_id = $1 AND f.template_id = $2`, u, tpl)
+		return n
+	}
+
+	// First attempt with two hints: 53 of 100, no chest.
+	for i := 0; i < 2; i++ {
+		if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if res, err := submit(); err != nil || res.Points != 53 || res.Chest != "" {
+		t.Fatalf("first attempt: %+v %v", res, err)
+	}
+	// Submitting again without a new attempt pays nothing.
+	_, err := submit()
+	wantStatus(t, err, http.StatusBadRequest, "same score again")
+
+	// New attempt with one hint: 77, so only +24 is credited (never 53 + 77).
+	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := submit(); err != nil || res.Points != 24 || res.Chest != "" || total() != 77 {
+		t.Fatalf("second attempt: %+v %v total=%d", res, err, total())
+	}
+	// A worse attempt (two hints again) pays nothing and does not lower the score.
+	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		s.RevealNextHint(ctx, u, models.RoleUser, tpl)
+	}
+	_, err = submit()
+	wantStatus(t, err, http.StatusBadRequest, "worse attempt")
+	if total() != 77 {
+		t.Fatalf("a worse attempt changed the score: %d", total())
+	}
+
+	// Full points without hints: +23, and exactly one chest.
+	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
+		t.Fatal(err)
+	}
+	res, err := submit()
+	if err != nil || res.Points != 23 || total() != 100 || (res.Chest != flags.ChestCommon && res.Chest != flags.ChestSpecial) {
+		t.Fatalf("full-points attempt: %+v %v total=%d", res, err, total())
+	}
+	// At the maximum nothing more is paid, nothing is cleared and no second chest appears.
+	_, err = submit()
+	wantStatus(t, err, http.StatusBadRequest, "attempt at the maximum")
+	var chests int
+	s.db.Get(&chests, `SELECT count(*) FROM user_chests WHERE user_id = $1 AND template_id = $2`, u, tpl)
+	if chests != 1 {
+		t.Fatalf("chests for the challenge: %d, want 1", chests)
 	}
 }

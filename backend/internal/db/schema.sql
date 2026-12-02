@@ -332,3 +332,28 @@ ALTER TABLE user_flags ADD COLUMN IF NOT EXISTS points_awarded integer;
 --   users.reduce_motion: the "menos animaciones" setting (PATCH /auth/me/settings), kept in the account.
 ALTER TABLE users ALTER COLUMN box_credits SET DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS reduce_motion boolean NOT NULL DEFAULT false;
+
+-- Phase 9D: the mystery chests. Only two kinds exist, "common" and "special". A chest is earned by
+-- solving a challenge with its FULL points (never with a hint penalty); one per user and challenge, so
+-- a replay cannot earn a second one. Opening one (POST /labs/crates/open) unlocks a lab.
+DO $$ BEGIN CREATE TYPE chest_kind_enum AS ENUM ('common','special'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE TABLE IF NOT EXISTS user_chests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  kind chest_kind_enum NOT NULL,
+  earned_at timestamptz NOT NULL DEFAULT now(),
+  opened_at timestamptz,
+  UNIQUE (user_id, template_id)
+);
+-- user_lab_unlocks.box_type used to hold bronze / silver / elite crates; map them onto the two kinds.
+UPDATE user_lab_unlocks SET box_type = CASE box_type WHEN 'bronze' THEN 'common' ELSE 'special' END
+  WHERE box_type IN ('bronze','silver','elite');
+
+-- Phase 9D (redeeming): a chest has two sources. "challenge": earned by solving a challenge with its
+-- full points (template_id set, one per user and challenge). "redeem": bought with points
+-- (template_id NULL, cost = the points it took). Spent points leave the redeemable balance only; the
+-- ranking keeps counting every point earned.
+ALTER TABLE user_chests ALTER COLUMN template_id DROP NOT NULL;
+ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS source varchar NOT NULL DEFAULT 'challenge';
+ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS cost integer NOT NULL DEFAULT 0;

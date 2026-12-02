@@ -66,6 +66,8 @@ type Request struct {
 	Ports          string  `json:"ports"`
 	Flag           string  `json:"flag"`
 	Points         int     `json:"points"`
+	// Icon: the map artwork the author picked (labs.ChallengeIcons); optional.
+	Icon string `json:"icon"`
 	// SubmittedBy: the user who uploads it; becomes the template's author. Never serialised.
 	SubmittedBy *string `json:"-"`
 	// RequireGuides: the upload must bring HINTS.json and SOLUTION.md (community uploads, Phase 8G).
@@ -223,7 +225,7 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 	in := labs.TemplateInput{
 		Name: req.Name, Description: req.Description, Difficulty: req.Difficulty, MaxTimeMinutes: req.MaxTimeMinutes,
 		CPULimit: req.CPULimit, MemoryLimit: req.MemoryLimit, Category: req.Category, Ports: req.Ports, GeneratedBy: "review",
-		AuthorID: req.SubmittedBy,
+		AuthorID: req.SubmittedBy, Icon: req.Icon,
 	}
 	// Phase 8G: the hints and the writeup go to the template (served only through /hints and /solution).
 	hints, solution, err := guides(files, false)

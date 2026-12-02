@@ -20,6 +20,15 @@ export function categoryBranch(category?: string): Branch {
 
 const ICON_BY_BRANCH: Record<Branch, string> = { web: 'node', cripto: 'key', forense: 'eye' };
 
+/** The artwork keys an author can pick (same list as the backend's labs.ChallengeIcons). */
+export const CHALLENGE_ICON_KEYS = ['shield', 'eye', 'heart', 'lock', 'flag', 'skull', 'key', 'gem', 'chain', 'node', 'bulb', 'question'];
+
+/** The icon a community node shows: the one its author picked, or the per-category default when none
+ *  was chosen (older challenges) or the stored key is not a known artwork. */
+export function communityIcon(icon: string | undefined, branch: Branch): string {
+  return icon && CHALLENGE_ICON_KEYS.includes(icon) ? icon : ICON_BY_BRANCH[branch];
+}
+
 /** Id prefix of the nodes built from community challenges (never clashes with the map's own ids). */
 export const COMMUNITY_NODE_PREFIX = 'community-';
 
@@ -36,7 +45,7 @@ export function templateToNode(t: CommunityLab): SkillNode {
     color: BRANCH_INFO[branch].color,
     x: 0,
     y: 0,
-    icon: ICON_BY_BRANCH[branch],
+    icon: communityIcon(t.icon, branch),
     title: t.name,
     description: t.description?.trim() || 'Reto subido por la comunidad.',
     status: 'available',

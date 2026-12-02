@@ -44,6 +44,8 @@ export interface LabTemplate {
   points_awarded?: number | null;
   /** Stable public name of the lab (docker image, or the folder of a download). */
   key?: string;
+  /** Community challenges: key of the map artwork its author picked ("" = none; see icon-picker.tsx). */
+  icon?: string;
   /** Nickname of whoever uploaded it ("anónimo" without one); absent for platform challenges. */
   author?: string;
   /** An admin switched it off (only in GET /admin/templates). */

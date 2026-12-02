@@ -5,6 +5,7 @@ import { UploadCloud, Loader2, CheckCircle2, XCircle, AlertTriangle, Lock } from
 import { api, ApiError } from '@/lib/api';
 import type { ReviewVerdict, TemplateReview, UploadEligibility } from '@/lib/types';
 import { withAlpha } from '@/lib/skill-tree-theme';
+import { IconPicker, DEFAULT_CHALLENGE_ICON } from './icon-picker';
 
 const reviewPhases = [
   { key: 'queued', label: 'en cola', threshold: 5 },
@@ -71,6 +72,7 @@ export function ChallengeUploadForm({
   const [memoryLimit, setMemoryLimit] = useState('256m');
   const [flag, setFlag] = useState('');
   const [points, setPoints] = useState('100');
+  const [icon, setIcon] = useState(DEFAULT_CHALLENGE_ICON);
   const [challengeFiles, setChallengeFiles] = useState<File[]>([]);
   const [detectingMetadata, setDetectingMetadata] = useState(false);
   const [metadataReady, setMetadataReady] = useState(false);
@@ -120,6 +122,7 @@ export function ChallengeUploadForm({
     setMemoryLimit('256m');
     setFlag('');
     setPoints('100');
+    setIcon(DEFAULT_CHALLENGE_ICON);
     setMetadataReady(false);
     setMetadataWarnings([]);
     loadEligibility();
@@ -189,6 +192,8 @@ export function ChallengeUploadForm({
         docker_image: deliveryMode === 'container' ? dockerImage : 'static-artifact',
         ports: deliveryMode === 'container' ? ports : '', difficulty,
         max_time_minutes: maxTime, cpu_limit: cpuLimit, memory_limit: memoryLimit, flag, points,
+        // The icon the author picked (key of the official icon set, see icon-picker.tsx).
+        icon,
       };
       Object.entries(fields).forEach(([key, value]) => formData.append(key, value));
 
@@ -307,6 +312,8 @@ export function ChallengeUploadForm({
           className="w-full px-3 py-2 text-sm outline-none" style={inputStyle} />
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="descripción del reto"
           required className="min-h-20 w-full px-3 py-2 text-sm outline-none" style={inputStyle} />
+
+        <IconPicker value={icon} onChange={setIcon} />
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1 text-xs lowercase" style={labelStyle}>

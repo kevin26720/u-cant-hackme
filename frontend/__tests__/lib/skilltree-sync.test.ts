@@ -16,7 +16,7 @@ import type { Branch, SkillNode } from '@/components/skill-tree/types';
 const FILE = path.resolve(__dirname, '../../../backend/internal/labs/skilltree.json');
 
 interface TreeFile {
-  branches: Record<Branch, { key: string; requires: string[] }[]>;
+  branches: Record<Branch, { key: string; requires: string[]; extra?: boolean }[]>;
 }
 
 /** The tree as the backend needs it: branch → [{key, requires}], in data.ts order. */
@@ -27,6 +27,8 @@ function treeFromNodes(nodes: SkillNode[]): TreeFile {
     (branches[n.branch] ??= []).push({
       key: n.templateSlug ?? '',
       requires: n.prerequisiteIds.map((id) => slugById.get(id) ?? `?${id}`),
+      // The "retos extras": the backend never opens them by the tree, only by a crate or a grant.
+      ...(n.isExtra ? { extra: true } : {}),
     });
   }
   return { branches };

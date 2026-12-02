@@ -1,5 +1,4 @@
 /* eslint-disable @next/next/no-img-element */
-import { ArrowRight } from 'lucide-react';
 import { withAlpha } from '@/lib/skill-tree-theme';
 import {
   MONO_BOLD,
@@ -17,34 +16,26 @@ function ActiveCheck({ className, src = '/recompensas/check-activo.svg' }: { cla
   return <img src={src} alt="Seleccionado" className={className} />;
 }
 
-/** RETOS EXTRAS item: the challenge's node portrait from /mapa (not a flat
- *  square image) with its title and, below, the category in the branch colour. */
+/** RETOS EXTRAS item: the challenge's node portrait from /mapa (not a flat square image) with its
+ *  title and, below, the category in the branch colour. The portrait takes all the height the title and
+ *  category leave, so the item fills its cell instead of sitting small in the middle. */
 export function ExtraChallengeItem({ item }: { item: ExtraChallengeReward }) {
   return (
     <article
-      className="flex aspect-[233/202] flex-col items-center justify-center gap-1 px-2 text-center"
+      className="flex aspect-[233/202] flex-col items-center gap-[3%] px-[5%] py-[6%] text-center"
       style={{ background: REWARD_COLORS.base }}
     >
-      <div className="relative">
-        <img
-          src={item.image}
-          alt=""
-          aria-hidden="true"
-          className="h-[clamp(36px,3.4vw,66px)] w-[clamp(36px,3.4vw,66px)] object-contain"
-          style={{ filter: `drop-shadow(0 0 6px ${withAlpha(item.color, 0.7)})` }}
-        />
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-1 -left-[70%] flex h-[clamp(14px,1.3vw,24px)] w-[clamp(14px,1.3vw,24px)] items-center justify-center rounded-full"
-          style={{ background: item.color, color: REWARD_COLORS.base, boxShadow: `0 0 8px ${withAlpha(item.color, 0.7)}` }}
-        >
-          <ArrowRight size={12} strokeWidth={3} />
-        </span>
-      </div>
-      <p className={`${TEXT_24} mt-1 text-white`} style={MONO_BOLD}>
+      <img
+        src={item.image}
+        alt=""
+        aria-hidden="true"
+        className="min-h-0 w-full flex-1 object-contain"
+        style={{ filter: `drop-shadow(0 0 8px ${withAlpha(item.color, 0.7)})` }}
+      />
+      <p className={`${TEXT_24} w-full truncate text-white`} style={MONO_BOLD} title={item.title}>
         {item.title}
       </p>
-      <p className="text-[clamp(10px,0.83vw,16px)] lowercase" style={{ ...MONO_BOLD, color: item.color }}>
+      <p className="text-[clamp(11px,1vw,19px)] leading-none lowercase" style={{ ...MONO_BOLD, color: item.color }}>
         {item.category}
       </p>
     </article>

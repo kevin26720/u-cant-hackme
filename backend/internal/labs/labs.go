@@ -130,6 +130,23 @@ func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio
 	return s
 }
 
+// ChallengeIcons are the artwork keys an author can pick for a community challenge's node (the frontend's
+// ICON_IMAGES, minus the branch-entry arrow). An empty icon means none was chosen.
+var ChallengeIcons = []string{"shield", "eye", "heart", "lock", "flag", "skull", "key", "gem", "chain", "node", "bulb", "question"}
+
+// ValidIcon reports whether icon is empty (none chosen) or one of ChallengeIcons.
+func ValidIcon(icon string) bool {
+	if icon == "" {
+		return true
+	}
+	for _, k := range ChallengeIcons {
+		if k == icon {
+			return true
+		}
+	}
+	return false
+}
+
 // TemplateInput is the full set of columns accepted when creating a template.
 type TemplateInput struct {
 	Name             string
@@ -152,6 +169,8 @@ type TemplateInput struct {
 	FlagBase *string
 	// AuthorID: the user who uploaded it (review uploads); nil for platform challenges.
 	AuthorID *string
+	// Icon: the map artwork the author picked (one of ChallengeIcons); "" for none.
+	Icon string
 	// Hints and SolutionMD: the challenge's HINTS.json / SOLUTION.md (Phase 8G); nil without them.
 	Hints      db.HintList
 	SolutionMD *string
@@ -196,11 +215,11 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
 		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base, author_id,
-		 hints, solution_md)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+		 hints, solution_md, icon)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
 		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared,
-		in.FlagMode, in.FlagBase, in.AuthorID, in.Hints, in.SolutionMD)
+		in.FlagMode, in.FlagBase, in.AuthorID, in.Hints, in.SolutionMD, in.Icon)
 	if err != nil {
 		return nil, err
 	}
@@ -562,6 +581,9 @@ func (s *Service) solvedBy(ctx context.Context, userID string) (map[string]solve
 //  2. root: the root of a tree branch, or a tree node none of whose prerequisites is an active
 //     template (an admin disabled or deleted them all: the branch must not be cut);
 //  3. tree: the user solved any of its prerequisites;
+//     (a "reto extra" skips 2 and 3: the tree never opens it, only a crate or a manual grant does, and
+//     then whatever its prerequisites; so a crate's extra stays "box" after its old prerequisite is
+//     solved and the player keeps owning it)
 //  4. box: opened with a crate (user_lab_unlocks; a row with source 'starter' is a manual grant and
 //     reads "starter");
 //  5. community: an uploaded challenge, open to everyone (Phase 8D);
@@ -612,9 +634,9 @@ func (s *Service) TemplatesWithUnlocks(ctx context.Context, userID, role string)
 		switch {
 		case role == models.RoleAdmin:
 			src = UnlockAdmin
-		case onTree && noneLive(tree.requires[key], live):
+		case onTree && !tree.isExtra(key) && noneLive(tree.requires[key], live):
 			src = UnlockRoot
-		case onTree && anyOf(tree.requires[key], solvedKeys):
+		case onTree && !tree.isExtra(key) && anyOf(tree.requires[key], solvedKeys):
 			src = UnlockTree
 		case granted[t.ID] != "":
 			src = granted[t.ID]
@@ -832,7 +854,7 @@ func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 }
 
 // OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default) and
-// unlocks a random locked lab. Without such a chest it is a 400; with nothing left to unlock the chest
+// unlocks a random locked lab (a "reto extra" first, see skillTree.extra). Without such a chest it is a 400; with nothing left to unlock the chest
 // is kept.
 func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrateResponse, error) {
 	if kind == "" {
@@ -845,11 +867,23 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 	if err != nil {
 		return nil, err
 	}
-	var locked []TemplateUnlock
+	tree := s.tree
+	if tree == nil {
+		tree = defaultSkillTree
+	}
+	// A crate gives a "reto extra" while any is left; only then does it open another locked lab.
+	var locked, lockedExtras []TemplateUnlock
 	for _, t := range all {
-		if !t.Unlocked {
-			locked = append(locked, t)
+		if t.Unlocked {
+			continue
 		}
+		locked = append(locked, t)
+		if tree.isExtra(t.Key) {
+			lockedExtras = append(lockedExtras, t)
+		}
+	}
+	if len(lockedExtras) > 0 {
+		locked = lockedExtras
 	}
 	if len(locked) == 0 {
 		status, err := s.CrateStatus(ctx, userID)

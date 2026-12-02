@@ -1,6 +1,6 @@
 import { X, Lock, Play, Smile, Timer, Gift } from 'lucide-react';
 import type { SkillNode } from './types';
-import { toFlagToken, challengeLevel, challengePoints, challengeDuration } from './data';
+import { toFlagToken, challengeLevel, challengePoints, challengeDuration, EXTRA_COLOR } from './data';
 import { Typewriter } from './typewriter';
 import { useAuth } from '@/lib/auth';
 import { useHintState } from './use-hint-state';
@@ -26,6 +26,17 @@ export function SkillNodeDetailPanel({
   const { user } = useAuth();
   const hints = useHintState(node.templateId, !!user && node.status !== 'locked');
   const reward = hints.state?.points_now ?? challengePoints(node);
+  // Points credited so far on this challenge: 0 until solved, then what it gave (later attempts only add
+  // the improvement, so it never passes the challenge's full points).
+  const earnedPoints = hints.state?.solved ? hints.state.points_now : node.status === 'completed' ? node.pointsAwarded ?? 0 : 0;
+
+  // Extras are never locked by their old prerequisite: it is only a suggestion, shown while that
+  // challenge is still unsolved, and it does not stop the player from trying the extra.
+  // Like the tree's own rule, solving ANY of them is enough.
+  const prereqs = node.isExtra
+    ? node.prerequisiteIds.map((id) => allNodes.find((n) => n.id === id)).filter((n): n is SkillNode => n != null)
+    : [];
+  const suggested = prereqs.some((n) => n.status === 'completed') ? [] : prereqs;
 
   return (
     <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">
@@ -57,6 +68,11 @@ export function SkillNodeDetailPanel({
           <p className="mt-3 text-[11px] leading-relaxed text-white">
             <Typewriter text={node.description} speedMs={15} />
           </p>
+          {node.isExtra && (
+            <p className="mt-3 text-[10px] tracking-wide" style={{ color: EXTRA_COLOR }}>
+              reto extra · desbloqueado con un cofre
+            </p>
+          )}
           {node.author && (
             <p className="mt-3 text-[10px] tracking-wide" style={{ color: '#9CA3AF' }}>
               reto de la comunidad · por {node.author}
@@ -112,15 +128,27 @@ export function SkillNodeDetailPanel({
             Recompensa: <span className="font-semibold text-white">{reward} ptos</span>
           </span>
         </li>
-        {/* Points earned out of the full points; full score earns a mystery chest (see lib/chest-odds.ts). */}
+        {/* Points credited out of the full points; full score earns a mystery chest (see lib/chest-odds.ts). */}
         <li className="pl-[38px]">
-          <ChestReward earned={reward} max={hints.state?.points ?? challengePoints(node)} />
+          <ChestReward earned={earnedPoints} max={hints.state?.points ?? challengePoints(node)} />
         </li>
       </ul>
 
       {node.status === 'completed' && (
         <p className="mt-4 font-mono text-xs" style={{ color: node.color }}>
           $ {toFlagToken(node.title)} --resuelto{node.pointsAwarded != null ? ` (+${node.pointsAwarded} ptos)` : ''}
+        </p>
+      )}
+
+      {suggested.length > 0 && node.status !== 'locked' && (
+        <p
+          className="mt-4 border-l-2 pl-2 text-[11px] leading-snug"
+          style={{ borderColor: EXTRA_COLOR, color: '#7B8194' }}
+          data-testid="extra-suggestion"
+        >
+          Sugerencia: te conviene resolver antes{' '}
+          <span className="font-semibold text-white">{suggested.map((n) => n.title).join(' o ')}</span> para
+          entender mejor el contexto. No es obligatorio.
         </p>
       )}
 

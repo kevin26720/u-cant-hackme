@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, FolderOpen, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, FolderOpen, Plus, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useReducedMotionPref } from '@/lib/reduced-motion';
 import { AdminView } from './admin/admin-view';
@@ -12,6 +12,7 @@ import { DotMatrixTexture } from '@/components/ui/dot-matrix-texture';
 import { usePreloadImages } from '@/hooks/use-preload-images';
 import { SkillMapCanvas } from './skill-map-canvas';
 import { SkillGridView } from './skill-grid-view';
+import { CommunityMapCanvas } from './community-map-canvas';
 import { SkillNodeDetailPanel } from './skill-node-detail-panel';
 import { SearchFilterBar } from './search-filter-bar';
 import { ChallengeBriefingCard, ChallengeStatCards } from './challenge-detail-view';
@@ -24,7 +25,7 @@ import { useCommunityLabs } from './use-community-labs';
 import { ChallengeUploadForm } from './challenge-upload-form';
 import { MyChallenges } from './my-challenges';
 import { ICON_IMAGES } from './skill-node';
-import { BRANCH_INFO, TRUNK_LINES } from './data';
+import { BRANCH_INFO, EXTRA_COLOR, TRUNK_LINES } from './data';
 import { AppHeader, AppSidebar, FIGMA, userShellInfo } from './app-shell';
 import type { SkillNode, Branch } from './types';
 
@@ -49,7 +50,7 @@ export function SkillTreeScreen() {
   const [ selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<'map' | 'admin'>('map');
   const [layoutMode, setLayoutMode] = useState<'map' | 'grid'>('map');
-  const [spotlightBranch, setSpotlightBranch] = useState<Branch | null>(null);
+  const [spotlightBranch, setSpotlightBranch] = useState<Branch | 'extras' | null>(null);
   const { user, loadUser } = useAuth();
   const { isAdmin, userInitial } = userShellInfo(user);
   const router = useRouter();
@@ -104,15 +105,23 @@ export function SkillTreeScreen() {
 
   const handleSelect = (node: SkillNode) => setSelectedId(node.id);
 
-  const toggleBranchSpotlight = (id: Branch) => {
+  const toggleBranchSpotlight = (id: Branch | 'extras') => {
     if (spotlightBranch === id) {
       setSpotlightBranch(null);
       setHighlightedIds(null);
     } else {
       setSpotlightBranch(id);
-      setHighlightedIds(new Set(nodes.filter((n) => n.branch === id).map((n) => n.id)));
+      // A branch lights its regular nodes; "extras" lights the owned extra challenges (any branch).
+      setHighlightedIds(new Set(nodes.filter((n) => (id === 'extras' ? n.isExtra : n.branch === id && !n.isExtra)).map((n) => n.id)));
     }
   };
+
+  // "Extras" summary: the extra challenges the player owns (a chest gave them) and how many of those are
+  // solved. Hidden extras do not count, so it reads 0/0 until the first one is won.
+  const ownedExtras = nodes.filter((n) => n.isExtra);
+  const extrasDone = ownedExtras.filter((n) => n.status === 'completed');
+  const extrasEarned = extrasDone.reduce((sum, n) => sum + (n.pointsAwarded ?? n.points ?? 0), 0);
+  const extrasPct = ownedExtras.length > 0 ? Math.round((extrasDone.length / ownedExtras.length) * 100) : 0;
 
   // Every image the map could possibly show — root portraits, every node's
   // concept icon, the header isotype — fetched up front and gated behind a
@@ -395,10 +404,10 @@ export function SkillTreeScreen() {
                 style={{ background: 'var(--st-bg-base)', border: '1px solid var(--st-border)' }}
               >
                 {source === 'comunidad' ? (
-                  <SkillGridView
-                    nodes={communityShown}
+                  <CommunityMapCanvas
+                    nodes={communityNodes}
                     selectedId={selectedId}
-                    highlightedIds={null}
+                    highlightedIds={communityMatch ? new Set(communityShown.map((n) => n.id)) : null}
                     onSelect={handleSelect}
                     emptyText={
                       !user
@@ -407,10 +416,9 @@ export function SkillTreeScreen() {
                           ? community.error
                           : community.loading
                             ? 'cargando retos de la comunidad…'
-                            : communityMatch && communityNodes.length > 0
-                              ? 'ningún reto coincide con los filtros.'
-                              : 'todavía no hay retos de la comunidad: ¡sube el primero!'
+                            : 'todavía no hay retos de la comunidad: ¡sube el primero!'
                     }
+                    noMatchText="ningún reto coincide con los filtros."
                   />
                 ) : layoutMode === 'map' ? (
                   <SkillMapCanvas
@@ -482,7 +490,7 @@ export function SkillTreeScreen() {
               active, this same 3-card row shows that reto's own stats. ──
               Each category card doubles as the branch spotlight toggle that
               the old pill row used to be. */}
-          <div className={`grid shrink-0 gap-3 ${activeChallenge ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-3'}`}>
+          <div className={`grid shrink-0 gap-3 ${activeChallenge ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {activeChallenge ? (
               <ChallengeStatCards node={activeChallenge} session={challengeSession} />
             ) : (
@@ -490,7 +498,7 @@ export function SkillTreeScreen() {
                 {branches.map((b) => {
                   // Phase 8H: the user's real progress in the branch — solved nodes over all its nodes,
                   // and the points those solves gave (after the hint penalty).
-                  const branchNodes = nodes.filter((n) => n.branch === b.id);
+                  const branchNodes = nodes.filter((n) => n.branch === b.id && !n.isExtra);
                   const solvedNodes = branchNodes.filter((n) => n.status === 'completed');
                   const done = solvedNodes.length;
                   const earned = solvedNodes.reduce((sum, n) => sum + (n.pointsAwarded ?? n.points ?? 0), 0);
@@ -550,6 +558,48 @@ export function SkillTreeScreen() {
                     </button>
                   );
                 })}
+                {/* Extras: the secret challenges won from chests, in neon orange. Starts at 0/0. */}
+                <button
+                  type="button"
+                  aria-pressed={spotlightBranch === 'extras'}
+                  disabled={ownedExtras.length === 0}
+                  onClick={() => toggleBranchSpotlight('extras')}
+                  className="flex flex-col items-stretch gap-2 border p-2.5 text-left font-terminal transition-shadow disabled:cursor-default"
+                  style={{
+                    background: FIGMA.base,
+                    borderColor: spotlightBranch === 'extras' ? EXTRA_COLOR : FIGMA.edge,
+                    boxShadow: spotlightBranch === 'extras' ? `0 0 14px ${withAlpha(EXTRA_COLOR, 0.4)}` : undefined,
+                  }}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide" style={{ color: EXTRA_COLOR }}>
+                      <Plus size={16} aria-hidden="true" />
+                      <Typewriter text="Extras" speedMs={42} />
+                    </p>
+                    <p className="text-xs font-semibold" style={{ color: '#fff' }} title="puntos ganados en retos extra">
+                      {extrasEarned} pts
+                    </p>
+                  </div>
+                  <p className="mt-3 flex items-center gap-1 text-xs" style={{ color: '#fff' }}>
+                    <Typewriter text={`${extrasDone.length}/${ownedExtras.length} retos`} speedMs={42} showCursor={false} />
+                    {extrasPct === 100 && ownedExtras.length > 0 && <CheckCircle2 size={12} style={{ color: EXTRA_COLOR }} />}
+                  </p>
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full"
+                    style={{ background: '#E5E7EB' }}
+                    role="progressbar"
+                    aria-label="progreso en extras"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={extrasPct}
+                  >
+                    <div
+                      key={extrasPct}
+                      className="st-progress-fill h-full rounded-full"
+                      style={{ background: EXTRA_COLOR, width: `${extrasPct}%`, ['--st-progress-target' as string]: `${extrasPct}%` }}
+                    />
+                  </div>
+                </button>
               </>
             )}
           </div>

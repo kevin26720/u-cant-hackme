@@ -98,6 +98,9 @@ ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS shared boolean NOT NULL DEFAU
 --   tmpfs_paths:       extra writable tmpfs mounts (comma separated absolute paths).
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS security_profile varchar NOT NULL DEFAULT 'standard';
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS extra_caps text;
+-- icon: the artwork the author picked for a community challenge's node on the map (one of labs.ChallengeIcons);
+-- empty = none chosen (the map then uses its per-category default).
+ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS icon varchar NOT NULL DEFAULT '';
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS no_new_privileges boolean NOT NULL DEFAULT true;
 ALTER TABLE lab_templates ADD COLUMN IF NOT EXISTS tmpfs_paths text;
 -- Per-instance flags (see flags.Generate / labs.StartLab / flags.Submit).

@@ -64,6 +64,8 @@ type LabTemplate struct {
 	ChallengeType    string        `db:"challenge_type" json:"challenge_type"`
 	Category         string        `db:"category" json:"category"`
 	GeneratedBy      string        `db:"generated_by" json:"generated_by"`
+	// Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.
+	Icon             string        `db:"icon" json:"icon"`
 	DeliveryMode     string        `db:"delivery_mode" json:"delivery_mode"`
 	ArtifactPrefix   *string       `db:"artifact_prefix" json:"artifact_prefix,omitempty"`
 	ArtifactManifest db.JSONText   `db:"artifact_manifest" json:"artifact_manifest"`

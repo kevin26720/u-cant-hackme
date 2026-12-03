@@ -13,10 +13,11 @@
 #   - exposed to the LAN remain only the frontend (3000) and the VPN load balancer (1194).
 #     The backend (4000) and Logto's API (3001) stay bound to 127.0.0.1 on the server itself.
 #
-# Optional host settings (not applied by Compose): docker/daemon.json (daemon defaults such as
-# no-new-privileges, log rotation, live-restore). userns-remap is NOT recommended here: it conflicts
-# with the backend's access to the Docker socket proxy (the ./labs bind mount it also conflicted with
-# was replaced by the labs_data volume in Phase 8B).
+# Host daemon settings (not applied by Compose, server only): copy docker/daemon.json to
+# /etc/docker/daemon.json before starting (log rotation, live-restore, userland-proxy off, overlay2,
+# BuildKit); see docs/infra-docker/SERVER_DEPLOYMENT.md, section 1. Container hardening is not set
+# there: the backend (labs) and docker-compose.yml (services) apply it. userns-remap must NOT be
+# enabled: it conflicts with the backend's access to the Docker socket proxy.
 
 services:
   postgres:

@@ -1,39 +1,12 @@
 {
-  "_comment": "Docker daemon hardening configuration (Actividad B-4)",
-
-  "userns-remap": "default",
-
   "log-driver": "json-file",
   "log-opts": {
     "max-size": "10m",
     "max-file": "3"
   },
-
-  "default-ulimits": {
-    "nofile": {
-      "Name": "nofile",
-      "Hard": 64000,
-      "Soft": 64000
-    },
-    "nproc": {
-      "Name": "nproc",
-      "Hard": 512,
-      "Soft": 512
-    }
-  },
-
-  "no-new-privileges": true,
-
-  "icc": false,
-
   "live-restore": true,
-
   "userland-proxy": false,
-
-  "seccomp-profile": "/etc/docker/seccomp/default.json",
-
   "storage-driver": "overlay2",
-
   "features": {
     "buildkit": true
   }

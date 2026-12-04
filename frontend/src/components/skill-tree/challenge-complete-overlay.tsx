@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotionPref } from '@/lib/reduced-motion';
+import { useCelebrationSlot } from '@/lib/celebration-gate';
 import { LOOTBOXES } from '@/components/rewards/rewards-data';
 import type { CrateType } from '@/lib/types';
 import { toFlagToken } from './data';
@@ -62,6 +63,8 @@ function useCountUp(target: number, delayMs: number, durationMs: number, instant
  */
 export function ChallengeCompleteOverlay({ celebration, onClose }: { celebration: Celebration; onClose: () => void }) {
   const reduced = useReducedMotionPref();
+  // Other celebrations (the creator unlock) wait until this whole sequence is closed.
+  useCelebrationSlot();
   const [stage, setStage] = useState<'complete' | 'chest'>('complete');
   const { chest } = celebration;
   const buttonRef = useRef<HTMLButtonElement>(null);

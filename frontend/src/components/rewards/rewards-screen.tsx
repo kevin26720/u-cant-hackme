@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useExtraChallenges } from '@/components/skill-tree/use-extra-challenges';
+import { CreatorBadgeArt } from '@/components/creator-unlock/creator-badge';
+import { useCreatorStatus } from '@/components/creator-unlock/use-creator-status';
 import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
 import type { CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
@@ -50,6 +52,9 @@ export function RewardsScreen() {
     image: n.image ?? ICON_IMAGES[n.icon] ?? '/nodo.png',
     color: n.color,
   }));
+  // INSIGNIAS: the Creador badge shows once the player has the status (300 points or 3 solved challenges).
+  const isCreator = useCreatorStatus(!!user);
+  const CREATOR_BADGE_ID = 'bd-creador';
   const refresh = useCallback(() => {
     api.labs.crateStatus().then(setStatus).catch(() => {});
   }, []);
@@ -192,7 +197,15 @@ export function RewardsScreen() {
                     onSelect={() => setSelectedBadgeId(item.id)}
                   />
                 ))}
-                {emptySlots(SLOT_COUNTS.badges, BADGES.length).map((i) => (
+                {isCreator && (
+                  <RoundRewardItem
+                    item={{ id: CREATOR_BADGE_ID, imageUrl: '', label: 'CREADOR', sublabel: 'RETOS PROPIOS' }}
+                    art={<CreatorBadgeArt className="h-full w-full" />}
+                    isSelected={selectedBadgeId === CREATOR_BADGE_ID}
+                    onSelect={() => setSelectedBadgeId(CREATOR_BADGE_ID)}
+                  />
+                )}
+                {emptySlots(SLOT_COUNTS.badges, BADGES.length + (isCreator ? 1 : 0)).map((i) => (
                   <InventorySlot key={i} label="Insignia" className="aspect-square rounded-full" />
                 ))}
               </div>

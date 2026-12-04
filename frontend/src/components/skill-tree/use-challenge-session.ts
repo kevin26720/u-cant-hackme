@@ -9,6 +9,7 @@ import type { SkillNode } from './types';
 import { useHintState } from './use-hint-state';
 import { labAddress } from './lab-address';
 import type { Celebration } from './challenge-complete-overlay';
+import { notifyProgress } from '@/lib/progress-events';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -156,6 +157,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
       setFlag('');
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
       onSolved?.();
+      notifyProgress(); // points changed: milestones (e.g. the creator unlock) look again
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'no se pudo verificar la flag.';
       setNotice({ kind: 'error', text: message });

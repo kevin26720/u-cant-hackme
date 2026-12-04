@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { ReactNode } from 'react';
 import { withAlpha } from '@/lib/skill-tree-theme';
 import {
   MONO_BOLD,
@@ -60,10 +61,13 @@ export function RoundRewardItem({
   item,
   isSelected,
   framed = false,
+  art,
   onSelect,
 }: {
   item: RoundReward;
   isSelected: boolean;
+  /** Vector artwork shown instead of `item.imageUrl` (the Creador badge). */
+  art?: ReactNode;
   /** Avatars carry the 4px yellow ring; badges are bare artwork. */
   framed?: boolean;
   onSelect: () => void;
@@ -76,11 +80,17 @@ export function RoundRewardItem({
       className="group flex w-full flex-col items-center focus-visible:outline-none"
     >
       <span className="relative block aspect-square w-full">
-        <img
-          src={item.imageUrl}
-          alt={item.label}
-          className={`h-full w-full rounded-full object-cover transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801] ${framed ? 'border-[4px] border-[#FDB813]' : ''}`}
-        />
+        {art ? (
+          <span className="block h-full w-full rounded-full transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801]">
+            {art}
+          </span>
+        ) : (
+          <img
+            src={item.imageUrl}
+            alt={item.label}
+            className={`h-full w-full rounded-full object-cover transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801] ${framed ? 'border-[4px] border-[#FDB813]' : ''}`}
+          />
+        )}
         {isSelected && (
           <ActiveCheck className="absolute -right-[2%] -top-[7%] h-[36%] w-[36%]" />
         )}

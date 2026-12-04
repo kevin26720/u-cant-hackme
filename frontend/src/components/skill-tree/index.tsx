@@ -56,6 +56,11 @@ export function SkillTreeScreen() {
   const router = useRouter();
   useEffect(() => {
     loadUser();
+    // "subir mi primer reto" (creator unlock celebration) lands straight on the upload form.
+    if (new URLSearchParams(window.location.search).get('subir') === '1') {
+      setSource('comunidad');
+      setCommunityPanel('upload');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [highlightedIds, setHighlightedIds] = useState<Set<string> | null>(null);

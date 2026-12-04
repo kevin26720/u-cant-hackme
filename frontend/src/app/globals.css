@@ -716,3 +716,50 @@
   .cc-burst,
   .cc-scan { display: none; }
 }
+
+/* ── Creator unlock celebration (creator-unlock-overlay.tsx): the hexagonal badge is drawn, fills with
+   light and gets one shine. Reuses the cc-* classes for the backdrop and text. Visible by default;
+   only the keyframes hide, so reduced motion leaves the finished badge. */
+@keyframes cu-hex-draw { from { stroke-dashoffset: var(--cu-len); } to { stroke-dashoffset: 0; } }
+@keyframes cu-hex-fill { from { opacity: 0; } }
+@keyframes cu-mark-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
+@keyframes cu-badge-pop { 0% { transform: scale(0.85); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes cu-ring { 0% { opacity: 0.8; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes cu-glow { from { opacity: 0; transform: scale(0.6); } }
+@keyframes cu-shine { from { transform: translateX(0) skewX(-18deg); } to { transform: translateX(260px) skewX(-18deg); } }
+
+.cu-hex-draw { animation: cu-hex-draw 1100ms cubic-bezier(0.4, 0, 0.2, 1) 300ms both; }
+.cu-hex-fill { animation: cu-hex-fill 600ms ease-out 1100ms both; }
+.cu-mark { animation: cu-mark-in 500ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both; }
+.cu-badge { animation: cu-badge-pop 600ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both; }
+.cu-ring { animation: cu-ring 1200ms ease-out 1 both; }
+.cu-glow { animation: cu-glow 900ms ease-out 1200ms both; }
+.cu-shine { animation: cu-shine 900ms ease-in-out 2200ms 1 both; }
+
+:root[data-reduce-motion] .cu-hex-draw,
+:root[data-reduce-motion] .cu-hex-fill,
+:root[data-reduce-motion] .cu-mark,
+:root[data-reduce-motion] .cu-badge,
+:root[data-reduce-motion] .cu-glow { animation: none !important; }
+:root[data-reduce-motion] .cu-ring,
+:root[data-reduce-motion] .cu-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cu-hex-draw,
+  .cu-hex-fill,
+  .cu-mark,
+  .cu-badge,
+  .cu-glow { animation: none !important; }
+  .cu-ring,
+  .cu-shine { display: none; }
+}
+
+/* Creador badge (creator-badge.tsx): one slow shine sweeps across the coin. Off with "menos animaciones". */
+@keyframes cb-shine {
+  0%, 62% { transform: translateX(0) skewX(-18deg); }
+  100% { transform: translateX(300px) skewX(-18deg); }
+}
+.cb-shine { animation: cb-shine 7s ease-in-out infinite; }
+:root[data-reduce-motion] .cb-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-shine { display: none; }
+}

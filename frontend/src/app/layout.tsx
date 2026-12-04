@@ -5,6 +5,7 @@ import {
 } from 'next/font/google';
 import { Toaster } from 'sonner';
 import { MotionProvider } from '@/components/motion-provider';
+import { CreatorUnlockHost } from '@/components/creator-unlock/creator-unlock-host';
 import './globals.css';
 
 const inter = Inter({
@@ -78,7 +79,10 @@ export default function RootLayout({
       className={`dark ${inter.variable} ${firaCode.variable} ${doto.variable} ${barlowCondensed.variable} ${chakraPetch.variable} ${shareTechMono.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          {children}
+          <CreatorUnlockHost />
+        </MotionProvider>
         <Toaster
           theme="dark"
           position="bottom-right"

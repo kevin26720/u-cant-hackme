@@ -100,6 +100,14 @@ export DOCKER_CONFIG="$(cygpath -m "$(pwd)/docker_config_headless" 2>/dev/null |
 export DOCKER_BUILDKIT=0
 export COMPOSE_DOCKER_CLI_BUILD=0
 
+# Always deploy with the server override: data services publish no ports and
+# data_network is internal, so postgres/rabbitmq/minio are not reachable from
+# app_network (nmap-verified). Without it the dev compose is used as-is.
+export COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml
+
+# Warn (not block) about default secrets / NODE_ENV before bringing the stack up.
+bash "$(dirname "$0")/check-prod-secrets.sh" .env || echo "[WARN] Hay secretos por defecto o NODE_ENV no es production: revisa antes de exponer el servidor."
+
 # Clean up on exit
 trap 'rm -rf docker_config_headless' EXIT
 

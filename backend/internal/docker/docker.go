@@ -299,8 +299,25 @@ func (s *Service) RemoveNetwork(ctx context.Context, id string) {
 	}
 }
 
+const (
+	maxLogTail  = 1000
+	maxLogBytes = 4 << 20 // 4 MiB
+)
+
+// ClampLogTail keeps a user-chosen tail inside 1..maxLogTail.
+func ClampLogTail(n int) int {
+	if n < 1 {
+		return 200
+	}
+	if n > maxLogTail {
+		return maxLogTail
+	}
+	return n
+}
+
 // GetLogs returns the last `tail` lines of stdout+stderr.
 func (s *Service) GetLogs(ctx context.Context, id string, tail int) []string {
+	tail = ClampLogTail(tail)
 	rc, err := s.cli.ContainerLogs(ctx, id, container.LogsOptions{
 		ShowStdout: true, ShowStderr: true, Tail: strconv.Itoa(tail), Timestamps: true,
 	})
@@ -312,7 +329,8 @@ func (s *Service) GetLogs(ctx context.Context, id string, tail int) []string {
 		return []string{}
 	}
 	defer rc.Close()
-	raw, _ := io.ReadAll(rc)
+	// Bounded read: a chatty container must not be able to fill backend memory.
+	raw, _ := io.ReadAll(io.LimitReader(rc, maxLogBytes))
 	return demuxLogs(raw)
 }
 
@@ -445,6 +463,10 @@ func parseMemory(limit string) int64 {
 		return 256 * 1024 * 1024
 	}
 	v, _ := strconv.ParseInt(m[1], 10, 64)
+	if v <= 0 {
+		// Docker reads Memory=0 as "no limit"; never let a 0 reach the daemon.
+		return 256 * 1024 * 1024
+	}
 	switch strings.ToLower(m[2]) {
 	case "k":
 		return v * 1024

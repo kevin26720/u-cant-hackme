@@ -118,9 +118,12 @@ func (s *Service) provision(ctx context.Context, logtoID string) (*models.User, 
 		email = strings.ToLower(strings.TrimSpace(*ident.PrimaryEmail))
 	}
 	if email != "" {
-		// Only a real e-mail may adopt a pre-existing row.
+		// Only a real e-mail may adopt a pre-existing row, and only a plain
+		// 'user' row: Logto sign-up does not prove e-mail ownership, so an
+		// elevated legacy account must be linked by the operator, never by
+		// whoever registers its address first.
 		err = s.db.GetContext(ctx, &u,
-			`UPDATE users SET logto_id = $2 WHERE lower(email) = $1 AND logto_id IS NULL RETURNING *`, email, logtoID)
+			`UPDATE users SET logto_id = $2 WHERE lower(email) = $1 AND logto_id IS NULL AND role = 'user' RETURNING *`, email, logtoID)
 		if err == nil {
 			return &u, nil
 		}

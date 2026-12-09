@@ -176,19 +176,22 @@ func run() error {
 			AllowCredentials: true,
 			MaxAge:           300,
 		}))
-		r.Get("/docs-json", func(w http.ResponseWriter, req *http.Request) {
-			doc, err := swag.ReadDoc()
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(doc))
-		})
-		r.Get("/docs", func(w http.ResponseWriter, req *http.Request) {
-			http.Redirect(w, req, "/api/docs/index.html", http.StatusFound)
-		})
-		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
+		// API docs expose every route and schema: development only.
+		if cfg.Env != "production" {
+			r.Get("/docs-json", func(w http.ResponseWriter, req *http.Request) {
+				doc, err := swag.ReadDoc()
+				if err != nil {
+					http.Error(w, err.Error(), http.StatusInternalServerError)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(doc))
+			})
+			r.Get("/docs", func(w http.ResponseWriter, req *http.Request) {
+				http.Redirect(w, req, "/api/docs/index.html", http.StatusFound)
+			})
+			r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
+		}
 
 		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).Routes)
 		r.Route("/labs", func(lr chi.Router) {

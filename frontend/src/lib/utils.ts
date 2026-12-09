@@ -23,8 +23,11 @@ export function sanitizeRedirect(url: string | null | undefined): string {
   // Block protocol-relative URLs (//evil.com)
   if (trimmed.startsWith('//')) return DEFAULT;
 
-  // Block backslash-based bypasses
-  if (trimmed.startsWith('\\')) return DEFAULT;
+  // Browsers treat '\' as '/' and strip tabs/newlines, so '/\host' and
+  // '/<TAB>/host' would become '//host'. Reject both anywhere in the path.
+  if (trimmed.includes('\\')) return DEFAULT;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\s]/.test(trimmed)) return DEFAULT;
 
   // Block javascript:, data:, vbscript: encoded after the first slash
   const lower = trimmed.toLowerCase();

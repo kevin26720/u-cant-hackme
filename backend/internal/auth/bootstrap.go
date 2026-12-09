@@ -42,6 +42,15 @@ func BootstrapAdmin(ctx context.Context, db *sqlx.DB, cfg *config.Config, l *log
 		return err
 	}
 
+	// A row that already has a Logto identity but is not an admin was created
+	// by someone else (e.g. public registration with this address before the
+	// bootstrap ran). Never promote it: that would hand admin to whoever
+	// registered ADMIN_EMAIL first. The operator must promote it by hand.
+	if existing.LogtoID != nil && *existing.LogtoID != "" && existing.Role != "admin" {
+		slog.Error("Admin bootstrap refused: ADMIN_EMAIL already belongs to a non-admin account with a Logto identity; promote it manually if it is yours", "email", email)
+		return nil
+	}
+
 	// Existing row: make sure it is an active admin, and give it a Logto identity if it has none.
 	if existing.LogtoID == nil || *existing.LogtoID == "" {
 		logtoID, lerr := l.CreateUser(ctx, email, password)

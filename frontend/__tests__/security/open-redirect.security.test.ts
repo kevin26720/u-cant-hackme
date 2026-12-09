@@ -140,3 +140,21 @@ describe('Open Redirect — end-to-end login redirect', () => {
     expect(destination).toBe('/profile');
   });
 });
+
+describe('Open Redirect — backslash and control-character bypasses', () => {
+  const cases = [
+    '/\\evil.com',
+    '/\\/evil.com',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/\r/evil.com',
+    '/ /evil.com',
+    '/ok\\path',
+  ];
+  it.each(cases)('rejects %j', (input) => {
+    expect(sanitizeRedirect(input)).toBe('/mapa');
+  });
+  it('still allows a normal path with a query string', () => {
+    expect(sanitizeRedirect('/retos/abc?x=1')).toBe('/retos/abc?x=1');
+  });
+});

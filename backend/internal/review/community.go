@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -129,6 +130,8 @@ func (s *Service) capCommunity(req *Request) error {
 		msgs = append(msgs, "memory_limit debe ser un número con unidad k, m o g (p. ej. 128m)")
 	} else if docker.ParseMemory(req.MemoryLimit) > communityMaxMemory {
 		msgs = append(msgs, "memory_limit no puede superar 256m")
+	} else if m := memoryLimitRe.FindString(req.MemoryLimit); strings.TrimLeft(strings.TrimRight(m, "kKmMgG"), "0") == "" {
+		msgs = append(msgs, "memory_limit debe ser mayor que 0")
 	}
 	if req.MaxTimeMinutes > communityMaxMinutes {
 		msgs = append(msgs, fmt.Sprintf("max_time_minutes no puede superar %d", communityMaxMinutes))

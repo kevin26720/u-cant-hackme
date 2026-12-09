@@ -146,7 +146,7 @@ func TestLegacyAccountIsLinkedByEmailOnce(t *testing.T) {
 	conn := testutil.DB(t)
 	var id string
 	email := "legacy-" + strings.ReplaceAll(t.Name(), "/", "_") + "@test.io"
-	if err := conn.Get(&id, `INSERT INTO users (email, role) VALUES ($1,'admin') RETURNING id`, email); err != nil {
+	if err := conn.Get(&id, `INSERT INTO users (email, role) VALUES ($1,'user') RETURNING id`, email); err != nil {
 		t.Fatal(err)
 	}
 	conn.Exec(`DELETE FROM users WHERE logto_id IN ('logto-a','logto-b')`)
@@ -154,12 +154,34 @@ func TestLegacyAccountIsLinkedByEmailOnce(t *testing.T) {
 
 	s := NewService(conn, nil, fakeVerifier{"a": "logto-a", "b": "logto-b"}, fakeDir{"logto-a": email, "logto-b": email})
 	u, err := s.Authenticate(context.Background(), "a")
-	if err != nil || u.ID != id || u.Role != "admin" {
-		t.Fatalf("legacy row must be linked, keeping its role: %+v %v", u, err)
+	if err != nil || u.ID != id || u.Role != "user" {
+		t.Fatalf("legacy row must be linked: %+v %v", u, err)
 	}
 	// A second, different Logto identity with the same e-mail must NOT take over the row.
 	if _, err := s.Authenticate(context.Background(), "b"); err == nil {
 		t.Fatal("a different identity with the same e-mail must be refused")
+	}
+}
+
+// Hardening: an unlinked row with an elevated role must never be inherited by
+// whoever signs up with its e-mail (Logto sign-up does not prove ownership).
+func TestElevatedLegacyAccountIsNotAutoLinked(t *testing.T) {
+	conn := testutil.DB(t)
+	var id string
+	email := "elevated-" + strings.ReplaceAll(t.Name(), "/", "_") + "@test.io"
+	if err := conn.Get(&id, `INSERT INTO users (email, role) VALUES ($1,'admin') RETURNING id`, email); err != nil {
+		t.Fatal(err)
+	}
+	conn.Exec(`DELETE FROM users WHERE logto_id = 'logto-evil'`)
+	t.Cleanup(func() { conn.Exec(`DELETE FROM users WHERE id = $1 OR logto_id = 'logto-evil'`, id) })
+
+	s := NewService(conn, nil, fakeVerifier{"e": "logto-evil"}, fakeDir{"logto-evil": email})
+	if u, err := s.Authenticate(context.Background(), "e"); err == nil {
+		t.Fatalf("admin legacy row was adopted by e-mail: %+v", u)
+	}
+	var linked *string
+	if err := conn.Get(&linked, `SELECT logto_id FROM users WHERE id = $1`, id); err != nil || linked != nil {
+		t.Fatalf("legacy admin row must stay unlinked: %v %v", linked, err)
 	}
 }
 

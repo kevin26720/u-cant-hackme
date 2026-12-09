@@ -17,7 +17,7 @@ RUN apk update && apk upgrade --no-cache && apk add --no-cache \
 
 # Create directory structure for OpenVPN configurations, PKI keys, and CRLs
 RUN mkdir -p /etc/openvpn /etc/openvpn/crl /run /var/log/openvpn \
-    && chmod 750 /etc/openvpn \
+    && chmod 751 /etc/openvpn \
     && chmod 700 /etc/openvpn/crl
 
 # Copy entrypoint script

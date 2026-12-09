@@ -263,8 +263,8 @@ func (s *Service) Users(ctx context.Context) ([]models.UserSummary, error) {
 }
 
 type ToggleResponse struct {
-	ID       string `json:"id"`
-	IsActive bool   `json:"is_active"`
+	ID       string `db:"id" json:"id"`
+	IsActive bool   `db:"is_active" json:"is_active"`
 }
 
 func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, error) {

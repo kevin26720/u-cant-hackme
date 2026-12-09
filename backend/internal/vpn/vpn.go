@@ -164,7 +164,43 @@ func (s *Service) RevokeCert(ctx context.Context, userID string) {
 	if err := s.easyrsa(ctx, "gen-crl"); err != nil {
 		slog.Warn("failed to regenerate CRL", "err", err)
 	}
+	// The CRL only stops new handshakes; drop any tunnel the user already has.
+	s.KillSessions(ctx, userID)
 }
+
+// KillSessions disconnects every live tunnel of userID (client cert CN) through
+// each node's loopback-only management interface. Best effort: a node that is
+// down simply has no session to kill.
+func (s *Service) KillSessions(ctx context.Context, userID string) {
+	if !validCN(userID) {
+		return
+	}
+	for _, n := range s.vpnNodes {
+		out, err := docker.Exec(ctx, s.cli, n, []string{"nc", "-w", "2", "127.0.0.1", "7505"}, "kill "+userID+"\nquit\n")
+		if err != nil {
+			slog.Debug("VPN kill failed", "node", n, "err", err)
+			continue
+		}
+		if strings.Contains(out, "SUCCESS") {
+			slog.Info("killed VPN session", "user", userID, "node", n)
+		}
+	}
+}
+
+// validCN accepts only the characters of a user ID (UUID), so the value can
+// never inject extra management commands.
+func validCN(cn string) bool {
+	if cn == "" || len(cn) > 64 {
+		return false
+	}
+	for _, r := range cn {
+		if !(r == '-' || r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
 
 // ConnectNetwork attaches every VPN node to a lab network (best effort).
 func (s *Service) ConnectNetwork(ctx context.Context, networkID string) {

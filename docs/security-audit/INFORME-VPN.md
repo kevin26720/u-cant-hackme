@@ -22,7 +22,7 @@
 | Estado | Cantidad |
 |---|---|
 | Corregidos y verificados | 7 cambios (V1, V2, V3, V7, V8, V9 + la propia causa de V4) |
-| Pendientes de bajo riesgo | V5 (límite de conexiones), V6 (imagen del nodo) |
+| Pendientes de bajo riesgo | **V5** (límite de conexiones en HAProxy, a la espera de comprobar el origen real en el servidor) y **V6** (imagen del nodo por digest). También queda la parada de los labs al desactivar un usuario (parte de V9 no cubierta). |
 | Requieren al dueño del servidor | regla `INPUT` del host Linux, comprobación del origen de HAProxy |
 
 ---
@@ -113,8 +113,9 @@ Medición de V4 (permisos de `crl.pem`): tras `revoke` + `gen-crl` el archivo qu
 
 | Pendiente | Detalle | Quién |
 |---|---|---|
-| **V5, límite de conexiones en HAProxy** | En Docker Desktop todos los clientes aparecen con el mismo origen (`172.30.0.1`); un límite por IP bloquearía a todos. En un servidor Linux el origen real suele conservarse. **No aplicar sin comprobarlo.** | Kevin + dueño del servidor |
-| **V6, imagen del nodo** | Fijar `alpine:3.20` por digest y quitar `EXPOSE 1194/udp`. | Kevin |
+| **V5, límite de conexiones por origen en HAProxy (PENDIENTE, no aplicado)** | Propuesta: `stick-table type ip size 20k expire 30m store conn_rate(10s),conn_cur` y `tcp-request connection reject if { src_conn_cur gt 20 }`, para que una sola IP no monopolice las 100 plazas de cada nodo. **Por qué no se aplicó:** en Docker Desktop todos los clientes llegan a HAProxy con el mismo origen (`172.30.0.1`); un límite por IP trataría a todos los usuarios como uno y los bloquearía al pasar de 20 (y `stick on src` fijaría a todos al mismo nodo). **Para desbloquearlo:** en el servidor Linux, conectar un cliente desde otra máquina y comprobar en `docker logs cibersistema-haproxy-lb` que `Connect from` muestra la IP real. Si es así, aplicar con umbral generoso; si no, usar `proxy_protocol`. **Mitigación actual:** `maxconn 100` por servidor (V1) impide saturar los nodos sin límite, pero no impide que una IP ocupe todas las plazas. | Kevin + dueño del servidor |
+| **V6, imagen del nodo (PENDIENTE, no aplicado)** | Fijar `alpine:3.20` por digest en `openvpn-cluster/Dockerfile` para que la imagen sea reproducible y no cambie sin aviso, y quitar `EXPOSE 1194/udp` (los nodos solo usan `tcp-server`). Riesgo bajo; es informativo, sin explotación asociada. | Kevin |
+| **V9, parte no cubierta (los labs del usuario desactivado)** | V9 **está aplicado**: la revocación corta el túnel activo. Queda pendiente solo que `ToggleUser` también pare los contenedores de lab del usuario; hoy siguen en marcha hasta caducar (sin túnel ni `LAB_ACL` no son alcanzables, solo consumen recursos). | Kevin / backend |
 | **Regla `INPUT` del host Linux** (`172.20.0.0/16 -j DROP`) | Es lo único que impide que un lab llegue a servicios del host por `172.20.N.1`. Medido en Docker Desktop, no en el servidor. Debe quedar persistida y comprobarse con `iptables -S INPUT`. | Dueño del servidor |
 | **Labs de un usuario desactivado** | El túnel y la ACL se cortan, pero los contenedores del lab siguen en marcha hasta su caducidad. Sin acceso, solo consumen recursos. | Kevin / backend |
 | **Consola de Logto (N2)** | Alcanzable desde los nodos VPN. Fuera del módulo, pero amplía lo que ganaría quien comprometa un nodo. | Equipo |

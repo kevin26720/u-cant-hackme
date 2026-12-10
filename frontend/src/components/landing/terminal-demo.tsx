@@ -83,7 +83,7 @@ export function TerminalDemo({ t }: { t: LandingCopy }) {
             <span className="h-2.5 w-2.5 rounded-full bg-destructive/80" />
             <span className="h-2.5 w-2.5 rounded-full bg-warning/80" />
             <span className="h-2.5 w-2.5 rounded-full bg-primary/80" />
-            <span className="ml-3 font-terminal text-xs text-muted-foreground">kali@cibersistema:~</span>
+            <span className="ml-3 font-terminal text-xs text-muted-foreground">kali@uchm:~</span>
           </div>
           <div className="min-h-[300px] space-y-1.5 p-5 font-terminal text-[13px] leading-relaxed" aria-hidden="true">
             {done.map((l, i) => (

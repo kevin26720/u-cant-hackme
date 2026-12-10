@@ -123,7 +123,7 @@ export function VpnModal({
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-white/80">
             <li>Descarga tu certificado (archivo <code className="text-white">.ovpn</code>).</li>
             <li>
-              Linux/macOS: <code className="text-white">sudo openvpn --config cibersistema.ovpn</code>
+              Linux/macOS: <code className="text-white">sudo openvpn --config uchm.ovpn</code>
             </li>
             <li>Windows: importa el archivo en OpenVPN Connect o OpenVPN GUI y conéctate.</li>
             <li>Con la VPN conectada, inicia el reto: su laboratorio queda accesible por el túnel.</li>

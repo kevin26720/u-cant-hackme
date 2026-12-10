@@ -120,10 +120,10 @@ export function TerminalTicker({ className }: { className?: string }) {
         />
 
         <div className="border-b border-primary/25 px-4 py-1.5 text-[10px] uppercase tracking-widest text-primary/70">
-          bash — root@cibersistema: ~
+          bash — root@uchm: ~
         </div>
         <p className="px-4 py-3 text-left">
-          <span aria-hidden="true" className="text-primary">root@cibersistema:~#</span>{' '}
+          <span aria-hidden="true" className="text-primary">root@uchm:~#</span>{' '}
           <span className="tabular-nums">{typed}</span>{' '}
           <span aria-hidden="true" className="term-cursor" />
         </p>

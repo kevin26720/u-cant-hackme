@@ -4,7 +4,7 @@ export function LandingFooter({ t }: { t: LandingCopy }) {
   return (
     <footer className="border-t border-border py-6">
       <p className="mx-auto max-w-6xl px-6 text-center font-terminal text-xs text-muted-foreground">
-        © {new Date().getFullYear()} CiberSistema · {t.footer}
+        © {new Date().getFullYear()} U can&apos;t hackme · {t.footer}
       </p>
     </footer>
   );

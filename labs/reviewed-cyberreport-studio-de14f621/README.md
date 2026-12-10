@@ -1,6 +1,6 @@
 # Web: Server-Side Template Injection (SSTI) — CyberReport Studio
 
-Reto web para la plataforma de ciberseguridad OPS:RANGE / CiberSistema CTF.
+Reto web para la plataforma de ciberseguridad U can't hackme.
 
 ## Resumen del Reto
 - **Nombre:** Web: Server-Side Template Injection (SSTI)

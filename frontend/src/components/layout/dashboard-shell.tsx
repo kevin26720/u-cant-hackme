@@ -89,7 +89,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   transition={{ duration: 0.15 }}
                   className="text-sm font-semibold text-foreground whitespace-nowrap"
                 >
-                  CiberSistema
+                  U can&apos;t hackme
                 </motion.span>
               )}
             </AnimatePresence>
@@ -187,7 +187,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* Mobile brand */}
           <div className="lg:hidden flex items-center gap-2">
             <Shield className="h-5 w-5 text-primary" />
-            <span className="text-sm font-semibold">CiberSistema</span>
+            <span className="text-sm font-semibold">U can&apos;t hackme</span>
           </div>
 
           <div className="hidden lg:block" />

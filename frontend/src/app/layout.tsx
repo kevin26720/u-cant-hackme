@@ -64,7 +64,7 @@ const doto = Doto({
 });
 
 export const metadata: Metadata = {
-  title: 'CiberSistema',
+  title: "U can't hackme",
   description: 'Plataforma de entrenamiento ofensivo con retos aislados en contenedores.',
 };
 

@@ -61,7 +61,7 @@ export function useVpnConnection() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'cibersistema.ovpn';
+      a.download = 'uchm.ovpn';
       document.body.appendChild(a);
       a.click();
       a.remove();

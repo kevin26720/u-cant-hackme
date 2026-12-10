@@ -1,4 +1,4 @@
-# Despliegue de OPS:RANGE con DeepSeek
+# Despliegue de U can't hackme con DeepSeek
 
 ## Arquitectura
 

@@ -21,5 +21,9 @@ NET=${NET:-$(docker inspect "$(docker compose ps -q postgres)" -f '{{range $k,$v
   echo "ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ops.range}"; echo "PGHOST=postgres"; } > $E
 export MSYS_NO_PATHCONV=1
 docker run --rm -v "$T:/w" -w /w python:3.11-slim python build.py
-docker run --rm --network "$NET" --env-file $E -v "$T:/w" -w /w python:3.11-slim \
-  sh -c "pip install -q minio psycopg2-binary 2>&1 | grep -i error; python seed.py | tail -1; python verify.py | grep -v '^ok'"
+# La red de datos es interna (sin internet) en el servidor: las dependencias se instalan antes, en una
+# imagen construida con la red por defecto, y el sembrado corre con esa imagen.
+SEED_IMG=ucanthackme-tree-seed
+printf 'FROM python:3.11-slim\nRUN pip install --no-cache-dir minio psycopg2-binary\n' | docker build -q -t "$SEED_IMG" - >/dev/null
+docker run --rm --network "$NET" --env-file $E -v "$T:/w" -w /w "$SEED_IMG" \
+  sh -c "python seed.py | tail -1; python verify.py | grep -v '^ok'"

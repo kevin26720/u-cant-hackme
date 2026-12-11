@@ -33,6 +33,12 @@ echo "[INFO] Publicando retos en MinIO"
 COMPOSE="docker compose" bash scripts/publish-labs.sh
 docker compose restart backend
 
+echo "[INFO] Publicando retos de descarga del árbol (idempotente)"
+sleep 15   # el backend acaba de reiniciar
+bash challenges/tree/publish.sh
+docker compose restart backend
+sleep 15
+
 echo "[INFO] Esperando a que los servicios estén sanos"
 for _ in $(seq 1 60); do
   bad=$(docker compose ps --format '{{.Name}} {{.State}} {{.Health}}' | grep -Ev ' running (healthy)?$| exited 0' || true)

@@ -25,3 +25,6 @@ challenges/gen/
 
 # Ajustes locales de Docker Compose (p. ej. renombrar la red para tener dos copias a la vez)
 docker-compose.override.yml
+
+# Configuración local de Claude Code (cada persona tiene la suya)
+.claude/

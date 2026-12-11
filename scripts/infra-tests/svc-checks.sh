@@ -25,4 +25,11 @@ DL=$($PG -c "select id from lab_templates where delivery_mode='download' and is_
 check "artifact download (backend -> minio)" test "$(code $API/labs/templates/$DL/artifacts/0 -H "$H")" = 200
 check "review queue reachable (rabbitmq consumers >= 1)" sh -c "docker compose exec -T rabbitmq rabbitmqctl -q list_queues name consumers | awk '\$1==\"review_requests\" && \$2>=1' | grep -q ."
 check "backend -> docker API (lists lab images through the proxy)" docker compose exec -T backend sh -c 'wget -qO- http://dockerproxy:2375/v1.41/images/json >/dev/null'
+# A forgotten OpenVPN *client* on the server host keeps a user's tunnel "active" for the backend (it
+# reads the nodes' status files by certificate CN), so labs start with the VPN off in the user's PC.
+# The cluster nodes show up in the host's process list as "openvpn --config /etc/openvpn/openvpn.conf";
+# any other "openvpn --config" is a stray client. Skipped where pgrep does not exist (Git Bash).
+if command -v pgrep >/dev/null 2>&1; then
+  check "no stray OpenVPN client running on the host" sh -c "! pgrep -af 'openvpn .*--config' | grep -v '/etc/openvpn/openvpn.conf'"
+fi
 echo; echo "$pass ok, $fail failed"; [ "$fail" -eq 0 ]

@@ -8,7 +8,7 @@ Checklist de la Fase 0 del plan de hardening. Son pasos de despliegue, no de có
 docker compose -f docker-compose.yml -f docker-compose.server.yml up -d
 ```
 
-`scripts/deploy-target.sh` ya lo hace (`COMPOSE_FILE`). Con el override, `data_network` es interna y Postgres, RabbitMQ y MinIO no publican puertos: no se alcanzan desde `app_network` (comprobado con nmap). Sin él, en Docker Desktop/WSL2 sí se alcanzaban.
+`scripts/deploy-server.sh` ya lo hace (`COMPOSE_FILE`). Con el override, `data_network` es interna y Postgres, RabbitMQ y MinIO no publican puertos: no se alcanzan desde `app_network` (comprobado con nmap). Sin él, en Docker Desktop/WSL2 sí se alcanzaban.
 
 ## 2. Regla del host contra los labs (solo servidor Linux)
 
@@ -28,7 +28,7 @@ Prueba: desde un lab, `172.20.N.1` debe dar *timeout*, no *connection refused*.
 scripts/check-prod-secrets.sh .env
 ```
 
-Falla si `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD` o `MINIO_ROOT_PASSWORD` están vacíos, iguales al valor por defecto del compose o con menos de 12 caracteres, o si `NODE_ENV` no es `production`. `deploy-target.sh` lo ejecuta y avisa.
+Falla si `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD` o `MINIO_ROOT_PASSWORD` están vacíos, iguales al valor por defecto del compose o con menos de 12 caracteres, o si `NODE_ENV` no es `production`. `deploy-server.sh` lo ejecuta y avisa.
 En el `.env` de desarrollo de esta máquina fallan Postgres y RabbitMQ (usan el valor por defecto) y `NODE_ENV=development`. En el servidor deben ser distintos.
 
 RabbitMQ no usa `guest/guest`: el usuario por defecto del compose es `ctf_review`. Su consola de gestión (15672) solo es alcanzable desde `data_network`.

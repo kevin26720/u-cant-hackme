@@ -1,0 +1,36 @@
+# Pipeline de U can't hackme: pruebas + despliegue en el servidor.
+# Corre en un runner self-hosted instalado en el servidor (etiquetas: self-hosted, ucanthackme).
+# Solo despliega al hacer push a hardening/vpn-openvpn-haproxy (o a mano con "Run workflow").
+name: ci-deploy
+
+on:
+  push:
+    branches: [hardening/vpn-openvpn-haproxy]
+  workflow_dispatch:
+
+concurrency:
+  group: ucanthackme-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: [self-hosted, ucanthackme]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Etiquetas de los retos (flags, CRLF)
+        run: bash scripts/infra-tests/check-flag-labels.sh
+      - name: Backend (go test)
+        run: bash scripts/infra-tests/go-test.sh
+      - name: Frontend (jest)
+        run: bash scripts/infra-tests/frontend-test.sh
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/hardening/vpn-openvpn-haproxy'
+    runs-on: [self-hosted, ucanthackme]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Desplegar
+        run: bash scripts/deploy-server.sh

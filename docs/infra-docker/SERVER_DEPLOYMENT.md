@@ -1,5 +1,7 @@
 # Checklist: desplegar la plataforma en el servidor
 
+> El despliegue automático (runner, workflow, problemas resueltos) está en `PIPELINE_DESPLIEGUE.md`.
+
 Lista viva de lo que hay que hacer (o comprobar) al levantar la plataforma en el servidor físico
 de la red interna. Se va ampliando en cada fase del trabajo de infraestructura Docker. Cada punto
 indica de dónde sale, para poder revisar el motivo.

@@ -1,0 +1,91 @@
+# Pipeline de despliegue de U can't hackme
+
+Estado: funcionando (run verde con 20/20 comprobaciones, 2026-12-11).
+Complementa a `SERVER_DEPLOYMENT.md` (lista de cosas a comprobar en el servidor).
+
+## 1. Cómo funciona
+
+```
+git push → rama hardening/vpn-openvpn-haproxy
+   └─ GitHub Actions (.github/workflows/deploy.yml), runner self-hosted en el servidor
+        ├─ job test:   check-flag-labels.sh, go-test.sh, frontend-test.sh
+        └─ job deploy: scripts/deploy-server.sh
+```
+
+- **Runner self-hosted** `ucanthackme-server`, etiqueta `ucanthackme`, instalado como servicio systemd en
+  el servidor (`/home/ctf_server/actions-runner`). Se eligió así porque el servidor tiene IP de LAN
+  (172.28.32.26) y GitHub no llega a él, y para no guardar ninguna clave SSH en GitHub.
+- Dispara con `push` a `hardening/vpn-openvpn-haproxy` y con "Run workflow". **No** dispara con
+  `pull_request`: el repositorio es público y un fork no debe poder ejecutar código en el servidor.
+  En Settings → Actions → General está activado "Require approval for all external contributors".
+- `concurrency` evita dos despliegues a la vez.
+
+### Qué hace `scripts/deploy-server.sh`
+1. Copia el código a `~/u-cant-hackme` (sin `.git`, `.env`, `node_modules`, PKI).
+2. `check-prod-secrets.sh .env`: **bloquea** el despliegue con secretos por defecto o `NODE_ENV` distinto de `production`.
+3. `docker compose up -d --build --remove-orphans` con `docker-compose.server.yml` (proyecto `ucanthackme`).
+4. `publish-labs.sh` (retos del repositorio → MinIO) y reinicio del backend.
+5. `challenges/tree/publish.sh` (25 retos de descarga del árbol → MinIO/Postgres) y reinicio del backend.
+6. Espera a que los servicios estén sanos y ejecuta `scripts/infra-tests/svc-checks.sh` (debe dar 20/20).
+
+El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los toca.
+
+## 2. Preparación única del servidor (ya hecha)
+
+1. `scripts/setup-server.sh` (con sudo y el token de registro del runner): instala Docker Engine +
+   Compose, añade la regla persistente `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (labs → host) e
+   instala y arranca el runner como servicio.
+   `sudo RUNNER_TOKEN=<token> bash scripts/setup-server.sh`
+   El token sale de GitHub → Settings → Actions → Runners → New self-hosted runner (valor tras `--token`;
+   caduca en una hora). Los comandos de esa página no se ejecutan: el script ya instala el runner.
+2. `~/u-cant-hackme/.env` creado desde `.env.example` con secretos aleatorios de 24 caracteres,
+   `NODE_ENV=production`, `VPN_SERVER_URL`, `CORS_ORIGINS` y `FRONTEND_URL` con `172.28.32.26`, y la
+   clave `DEEPSEEK_API_KEY` real. Permisos 600. La contraseña del admin de la plataforma está en
+   `ADMIN_PASSWORD` de ese archivo.
+3. **Logto** (equivale al paso 4 de `SETUP.md`, hecho sin la consola web porque no se publica en el
+   servidor): en la base de datos `logto` se creó la app M2M con el rol "Logto Management API access"
+   (rol del tenant `default`, id `afivnd9be5a8qn1zgqxt2`) y el API resource
+   `https://api.ucanthackme.local`; los tres valores están en `LOGTO_M2M_APP_ID`, `LOGTO_M2M_APP_SECRET`
+   y `LOGTO_API_RESOURCE`. Después `docker compose up -d backend` y
+   `scripts/logto-enable-email-signin.sh`. Si hubiera que repetirlo en otro servidor:
+   - `insert into applications (tenant_id,id,name,secret,type,oidc_client_metadata,custom_client_metadata)`
+     con tenant `default`, tipo `MachineToMachine`, `{"redirectUris":[],"postLogoutRedirectUris":[]}` y `{}`;
+   - `insert into applications_roles` con ese rol;
+   - `insert into resources` con el indicador elegido;
+   - comprobar el token: `curl -u ID:SECRET -d 'grant_type=client_credentials&resource=https://default.logto.app/api&scope=all' http://127.0.0.1:3001/oidc/token` → 200.
+   Opcional: la cuenta de la consola de Logto (puerto 3002, no publicado) se crea con un túnel
+   `ssh -L 3002:127.0.0.1:3002 servidor`.
+
+## 3. Problemas encontrados y cómo se resolvieron
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| El runner se registraba pero caía a los 2 s: *"runner registration has been deleted"* | El reloj del servidor iba **~1 h atrasado**; GitHub rechaza el token OAuth ("token expired … current server time…"). `chrony` no llegaba a los NTP de Canonical (NTS) | Añadida la fuente `pool pool.ntp.org iburst` en `/etc/chrony/sources.d/ucanthackme.sources` y puesta en hora a mano con la fecha HTTP de GitHub |
+| `svc-checks.sh`: login, perfil VPN y descarga de artefactos fallaban (17/20) | Logto sin configurar (`LOGTO_*` vacío): sin login no hay token para las otras dos | Paso 3 de la sección 2 |
+| La descarga de artefactos seguía fallando (19/20) | Faltaba publicar los retos de descarga del árbol; y `challenges/tree/publish.sh` hacía `pip install` dentro de la red de datos, que es **interna** (sin internet) y fallaba en silencio | `publish.sh` construye antes una imagen `ucanthackme-tree-seed` con las dependencias; el despliegue lo ejecuta (20/20) |
+| `scripts/deploy-target.sh` | Pensado para Docker Desktop en Windows (wsl.exe, wincred) | Sustituido por `deploy-server.sh` (Linux) |
+
+## 4. Pendientes y avisos
+
+- **Reloj:** `timedatectl` sigue mostrando `System clock synchronized: no` (chrony ve las fuentes pero
+  no selecciona ninguna; hay ~3,6 s de desvío, tolerable). Si el reloj se vuelve a desviar, el runner
+  vuelve a caer con el error de la tabla. Revisar con `timedatectl` y `chronyc sources`; arreglo
+  inmediato: `sudo date -u -s "$(curl -sI https://github.com | grep -i '^date' | cut -c7-)"` y reiniciar
+  el servicio del runner (`sudo systemctl restart actions.runner.*`).
+- **Reiniciar el servidor:** Ubuntu avisa `System restart required`. El runner y los contenedores
+  (`restart: unless-stopped`) arrancan solos; reiniciar en una ventana tranquila y comprobar el reloj.
+- **Credenciales:** durante la puesta en marcha se compartió la contraseña de `ctf_server`. Cambiarla con
+  `passwd`. El token de registro del runner ya está consumido.
+- **Contenedores con nombre heredado:** `haproxy` y `openvpn-node*` se llaman `cibersistema-*`
+  (`container_name` fijo en `docker-compose.yml`). Funciona; renombrarlo es opcional.
+- **Pre-construir las imágenes de los retos** antes de abrir la plataforma
+  (`scripts/infra-tests/triage-labs.sh`) y el resto de puntos de `SERVER_DEPLOYMENT.md` (firewall hacia la
+  LAN solo 3000 y 1194, capacidad, borrar el reto de prueba "Backup olvidado").
+- Verificado desde la LAN: frontend `:3000` responde 200, VPN `:1194` abierto, backend `:4000` no alcanzable.
+
+## 5. Operación
+
+- Desplegar: push a la rama, o Actions → ci-deploy → Run workflow.
+- Ver el estado: `gh run list --branch hardening/vpn-openvpn-haproxy`; runner: `gh api repos/kevin26720/u-cant-hackme/actions/runners`.
+- En el servidor: `cd ~/u-cant-hackme && COMPOSE_PROJECT_NAME=ucanthackme COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml docker compose ps`.
+- Rollback: volver a la versión anterior en la rama (revert + push) y dejar que el pipeline reconstruya.

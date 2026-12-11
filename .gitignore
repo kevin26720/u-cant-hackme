@@ -25,3 +25,12 @@ challenges/gen/
 
 # Ajustes locales de Docker Compose (p. ej. renombrar la red para tener dos copias a la vez)
 docker-compose.override.yml
+
+# Archify output
+.archify/
+
+# Configuración local de Claude Code (cada persona tiene la suya)
+.claude/
+
+# Auditoría de seguridad: documentos de trabajo, no se publican en el repo
+docs/security-audit/

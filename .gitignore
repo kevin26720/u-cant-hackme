@@ -22,3 +22,6 @@ challenges/tree/.*.env
 # Generación de retos con DeepSeek (no versionar: prompts y scripts internos)
 challenges/PROMPTS_RETOS_WEB.md
 challenges/gen/
+
+# Configuración local de Claude Code (cada persona tiene la suya)
+.claude/

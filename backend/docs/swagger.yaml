@@ -4195,7 +4195,7 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)
+      summary: Canjear puntos por un cofre (común 300 pts, especial 500 pts)
       tags:
       - Labs
   /labs/crates/status:

@@ -331,7 +331,7 @@ func TestNewPlayerHasNoChests(t *testing.T) {
 	wantStatus(t, err, http.StatusBadRequest, "common chest with no chest")
 }
 
-// Redeeming: points buy chests (common 1000, special 5000); the points spent leave the redeemable
+// Redeeming: points buy chests (common 300, special 500); the points spent leave the redeemable
 // balance, and a chest cannot be bought without enough of them.
 func TestRedeemCrateSpendsPoints(t *testing.T) {
 	s := newSvc(t)
@@ -341,27 +341,27 @@ func TestRedeemCrateSpendsPoints(t *testing.T) {
 	_, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
 	wantStatus(t, err, http.StatusBadRequest, "common chest with 0 points")
 
-	// 1500 earned points: one common chest (1000), then not enough for a second.
+	// 500 earned points: one common chest (300), then not enough for a second.
 	tpl := testutil.Template(t, s.db, "easy", 15)
 	var flagID string
-	if err := s.db.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'h', 1500) RETURNING id`, tpl); err != nil {
+	if err := s.db.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'h', 500) RETURNING id`, tpl); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, 1500)`, user, flagID); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, 500)`, user, flagID); err != nil {
 		t.Fatal(err)
 	}
 	st, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
-	if err != nil || st.Common != 1 || st.Points != 500 || st.Costs[flags.ChestCommon] != 1000 {
+	if err != nil || st.Common != 1 || st.Points != 200 || st.Costs[flags.ChestCommon] != 300 {
 		t.Fatalf("after redeeming a common chest: %+v %v", st, err)
 	}
 	_, err = s.RedeemCrate(ctx, user, flags.ChestCommon)
-	wantStatus(t, err, http.StatusBadRequest, "second common chest with 500 points")
+	wantStatus(t, err, http.StatusBadRequest, "second common chest with 200 points")
 	_, err = s.RedeemCrate(ctx, user, "elite")
 	wantStatus(t, err, http.StatusBadRequest, "unknown kind")
 	// The ranking keeps every earned point: the spent ones are not removed from user_flags.
 	var earned int
 	s.db.Get(&earned, `SELECT COALESCE(SUM(points_awarded),0) FROM user_flags WHERE user_id = $1`, user)
-	if earned != 1500 {
+	if earned != 500 {
 		t.Fatalf("earned points changed to %d", earned)
 	}
 }

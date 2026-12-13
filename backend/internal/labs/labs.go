@@ -711,7 +711,7 @@ func (s *Service) checkUnlocked(ctx context.Context, userID, role, templateID st
 }
 
 // Points a chest costs when redeemed (Recompensas screen). The only use of points besides the ranking.
-var chestCosts = map[string]int{flags.ChestCommon: 1000, flags.ChestSpecial: 5000}
+var chestCosts = map[string]int{flags.ChestCommon: 300, flags.ChestSpecial: 500}
 
 // CrateStatus is what a player holds: the mystery chests not opened yet, by kind (only "common" and
 // "special" exist; earned by solving challenges with their full points or redeemed with points), the

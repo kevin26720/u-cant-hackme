@@ -201,7 +201,7 @@ func (h *Handler) openCrate(w http.ResponseWriter, r *http.Request) error {
 
 // redeemCrate godoc
 //
-//	@Summary	Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)
+//	@Summary	Canjear puntos por un cofre (común 300 pts, especial 500 pts)
 //	@Tags		Labs
 //	@Security	BearerAuth
 //	@Accept		json

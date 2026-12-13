@@ -30,8 +30,8 @@ export interface LootboxDef {
 }
 
 export const LOOTBOXES: LootboxDef[] = [
-  { kind: 'common', label: 'Caja misteriosa común', imageUrl: '/recompensas/lootbox-comun.png', redeemCost: 1000 },
-  { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 5000 },
+  { kind: 'common', label: 'Caja misteriosa común', imageUrl: '/recompensas/lootbox-comun.png', redeemCost: 300 },
+  { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 500 },
 ];
 
 // ── Inventory. RETOS EXTRAS is real (use-extra-challenges.ts). The cosmetics (estandartes, insignias,

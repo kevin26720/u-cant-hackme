@@ -120,7 +120,7 @@ describe('chest opening animation', () => {
 });
 
 describe('rewardFromOpenResult', () => {
-  const status = { points: 0, common: 0, special: 0, costs: { common: 1000, special: 5000 } } as unknown as CrateOpenResult['status'];
+  const status = { points: 0, common: 0, special: 0, costs: { common: 300, special: 500 } } as unknown as CrateOpenResult['status'];
 
   it('maps an unlocked lab to an extra-challenge reward', () => {
     const r = rewardFromOpenResult({

@@ -3255,7 +3255,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)",
+                "summary": "Canjear puntos por un cofre (común 300 pts, especial 500 pts)",
                 "parameters": [
                     {
                         "description": "Tipo de cofre",

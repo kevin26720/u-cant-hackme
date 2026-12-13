@@ -29,7 +29,7 @@ jest.mock('@/lib/api', () => {
 });
 
 const status = (over: Partial<CrateStatus>): CrateStatus =>
-  ({ points: 0, common: 0, special: 0, opened: 0, lockedLabs: 3, costs: { common: 1000, special: 5000 }, ...over }) as CrateStatus;
+  ({ points: 0, common: 0, special: 0, opened: 0, lockedLabs: 3, costs: { common: 300, special: 500 }, ...over }) as CrateStatus;
 
 beforeEach(() => {
   jest.clearAllMocks();

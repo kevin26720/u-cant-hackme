@@ -34,7 +34,7 @@ beforeEach(() => {
   useCosmetics.getState().reset();
   useAuth.setState({ user: { id: 'u1', email: 'a@b.c', nickname: 'Kreighner', role: 'user' } as never });
   (api.auth.me as jest.Mock).mockResolvedValue({ id: 'u1', nickname: 'Kreighner', role: 'user' });
-  (api.labs.crateStatus as jest.Mock).mockResolvedValue({ points: 0, common: 0, special: 0, costs: { common: 1000, special: 5000 } });
+  (api.labs.crateStatus as jest.Mock).mockResolvedValue({ points: 0, common: 0, special: 0, costs: { common: 300, special: 500 } });
   (api.labs.templatesWithUnlocks as jest.Mock).mockResolvedValue([]);
   (api.labs.communityEligibility as jest.Mock).mockResolvedValue({ admin: false, points: 0, solved: 0, min_points: 300, min_solved: 3 });
   (api.cosmetics.get as jest.Mock).mockResolvedValue(state());

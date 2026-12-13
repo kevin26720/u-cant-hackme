@@ -1,5 +1,5 @@
 import type {
-  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
@@ -173,6 +173,14 @@ export const api = {
 
   ranking: {
     get: (limit = 50) => request<any[]>(`/ranking?limit=${limit}`),
+  },
+
+  // What the player owns and wears of the cosmetic catalog (estandarte, insignia, avatar, apodo).
+  cosmetics: {
+    get: () => request<CosmeticsState>('/cosmetics/me'),
+    /** Wears `id` in `category`; id null takes the category off. Answers the new state. */
+    equip: (category: CosmeticCategory, id: string | null) =>
+      request<CosmeticsState>('/cosmetics/me/equipped', { method: 'PUT', body: JSON.stringify({ category, id }) }),
   },
 
   community: {

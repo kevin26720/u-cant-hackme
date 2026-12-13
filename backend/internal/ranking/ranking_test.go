@@ -86,3 +86,35 @@ func TestRankingCountsEventTaskPoints(t *testing.T) {
 	}
 	t.Fatal("user missing from the ranking")
 }
+
+// Phase 11C: the ranking carries what each player wears (ids of the cosmetic catalog), null when nothing.
+func TestRankingExposesEquippedCosmetics(t *testing.T) {
+	conn := testutil.DB(t)
+	user := testutil.User(t, conn, "user", true, 0)
+	var flagID string
+	tpl := testutil.Template(t, conn, "easy", 15)
+	if err := conn.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'x', 40000000) RETURNING id`, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO user_flags (user_id, flag_id) VALUES ($1, $2)`, user, flagID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO user_equipped_cosmetics (user_id, category, cosmetic_id) VALUES ($1, 'avatar', 'av-1'), ($1, 'nickname', 'nk-pantera')`, user); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	httpx.H(NewHandler(conn).get).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ranking?limit=500", nil))
+	var rows []Entry
+	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
+		if r.UserID == user {
+			if r.Avatar == nil || *r.Avatar != "av-1" || r.Apodo == nil || *r.Apodo != "nk-pantera" || r.Banner != nil || r.Badge != nil {
+				t.Fatalf("want avatar av-1 + apodo nk-pantera and nothing else, got %+v", r)
+			}
+			return
+		}
+	}
+	t.Fatal("user not in the ranking")
+}

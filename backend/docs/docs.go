@@ -2018,6 +2018,92 @@ const docTemplate = `{
                 }
             }
         },
+        "/cosmetics/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Cosméticos del usuario: lo que tiene y lo que lleva puesto",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/cosmetics/me/equipped": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Equipar o desequipar un cosmético (id null = quitar el de esa categoría)",
+                "parameters": [
+                    {
+                        "description": "Categoría y cosmético",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.EquipRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/events": {
             "get": {
                 "produces": [
@@ -4280,6 +4366,47 @@ const docTemplate = `{
                 }
             }
         },
+        "cosmetics.EquipRequest": {
+            "type": "object",
+            "required": [
+                "category"
+            ],
+            "properties": {
+                "category": {
+                    "description": "One of banner, badge, avatar, nickname.",
+                    "type": "string",
+                    "enum": [
+                        "banner",
+                        "badge",
+                        "avatar",
+                        "nickname"
+                    ]
+                },
+                "id": {
+                    "description": "The cosmetic to wear; null (or absent) takes the category off.",
+                    "type": "string"
+                }
+            }
+        },
+        "cosmetics.State": {
+            "type": "object",
+            "properties": {
+                "equipped": {
+                    "description": "Equipped maps a category to the id worn in it (a category with nothing worn is absent).",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "owned": {
+                    "description": "Owned are the ids the player has: the defaults, the Creador badge while they have the status,\nand what they obtained.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "db.JSONText": {
             "type": "object",
             "properties": {
@@ -6359,6 +6486,19 @@ const docTemplate = `{
         "ranking.Entry": {
             "type": "object",
             "properties": {
+                "apodo": {
+                    "type": "string"
+                },
+                "avatar": {
+                    "description": "What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that\ncategory. The screens map an id to its artwork; without an avatar they draw the default circle.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "banner": {
+                    "type": "string"
+                },
                 "nickname": {
                     "description": "Nickname is the public name (\"anónimo\" without one). The email is never sent: this endpoint is\npublic (finding F5, fixed in Phase 8D).",
                     "type": "string"

@@ -782,6 +782,21 @@
   .co-shine { display: none; }
 }
 
+/* ── Equipped cosmetic (rewards/inventory-items.tsx): neon-green outline + glow around the asset's own
+   contour, pulsing slowly. Static (same outline, no pulse) with "menos animaciones". ── */
+@keyframes inv-equipped-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px #9BE801, 0 0 14px 3px rgba(155, 232, 1, 0.55); }
+  50% { box-shadow: 0 0 0 3px #9BE801, 0 0 26px 8px rgba(155, 232, 1, 0.8); }
+}
+.inv-equipped {
+  box-shadow: 0 0 0 3px #9BE801, 0 0 20px 5px rgba(155, 232, 1, 0.65);
+  animation: inv-equipped-pulse 2.6s ease-in-out infinite;
+}
+:root[data-reduce-motion] .inv-equipped { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .inv-equipped { animation: none !important; }
+}
+
 /* ── Creator unlock celebration (creator-unlock-overlay.tsx): the hexagonal badge is drawn, fills with
    light and gets one shine. Reuses the cc-* classes for the backdrop and text. Visible by default;
    only the keyframes hide, so reduced motion leaves the finished badge. */

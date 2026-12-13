@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import { ProfileAvatar } from '@/components/profile-avatar';
 import {
-  COMMUNITY_ASSETS,
   COMMUNITY_COLORS,
   MONO_BOLD,
   cq,
@@ -23,11 +23,10 @@ function UserRow({
 }) {
   return (
     <li className="flex items-center" style={{ columnGap: cq(13), minHeight: sz(44, 28) }}>
-      <img
-        src={user.avatarUrl ?? COMMUNITY_ASSETS.miniAvatar}
-        alt=""
-        aria-hidden="true"
-        className="shrink-0 rounded-full border-[4px] object-cover"
+      <ProfileAvatar
+        name={user.name}
+        src={user.avatarUrl}
+        className="shrink-0 border-[4px]"
         style={{ width: sz(48, 30), height: sz(44, 28), borderColor: ringColor }}
       />
       <span className="min-w-0 flex-1 truncate leading-normal" style={{ ...MONO_BOLD, fontSize: fs(24, 13), color: nameColor }}>

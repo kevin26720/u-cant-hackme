@@ -160,6 +160,17 @@ export interface CrateStatus {
   costs: Record<CrateType, number>;
 }
 
+/** Cosmetic categories as the backend names them (GET /cosmetics/me). */
+export type CosmeticCategory = 'banner' | 'badge' | 'avatar' | 'nickname';
+
+/** What a player owns and wears of the cosmetic catalog. */
+export interface CosmeticsState {
+  /** Ids of the cosmetics the player owns (the defaults, the Creador badge while it applies, what chests gave). */
+  owned: string[];
+  /** Id worn per category; a category with nothing worn is absent. */
+  equipped: Partial<Record<CosmeticCategory, string>>;
+}
+
 export interface CrateOpenResult {
   message: string;
   unlocked: null | {

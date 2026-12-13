@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ProfileAvatar } from '@/components/profile-avatar';
 import {
   COMMUNITY_ASSETS,
   COMMUNITY_COLORS,
@@ -69,9 +70,7 @@ function ReactionBar({ reactions }: { reactions: PostReactions }) {
 
 /** One feed post: avatar with the optional medal on its bottom-right corner,
  *  author, title, body, reactions and (when present) the indented replies. */
-export function PostFeedCard({ post, index }: { post: CommunityPost; index: number }) {
-  const avatar = post.avatarUrl ?? COMMUNITY_ASSETS.postAvatars[index % COMMUNITY_ASSETS.postAvatars.length];
-
+export function PostFeedCard({ post }: { post: CommunityPost }) {
   return (
     <article
       className="grid items-start"
@@ -83,10 +82,10 @@ export function PostFeedCard({ post, index }: { post: CommunityPost; index: numb
       }}
     >
       <div className="relative" style={{ width: sz(231, 72), height: sz(218, 68) }}>
-        <img
-          src={avatar}
-          alt={`Avatar de ${post.author}`}
-          className="h-full w-full rounded-full border-[4px] object-cover"
+        <ProfileAvatar
+          name={post.author}
+          src={post.avatarUrl}
+          className="h-full w-full border-[4px]"
           style={{ borderColor: COMMUNITY_COLORS.gold }}
         />
         {post.medalUrl && (
@@ -122,10 +121,10 @@ export function PostFeedCard({ post, index }: { post: CommunityPost; index: numb
 
         {post.comments?.map((comment) => (
           <div key={comment.id} className="flex items-start" style={{ marginTop: cq(30), marginLeft: cq(17), columnGap: cq(14) }}>
-            <img
-              src={comment.avatarUrl ?? COMMUNITY_ASSETS.miniAvatar}
-              alt={`Avatar de ${comment.author}`}
-              className="shrink-0 rounded-full border-[4px] object-cover"
+            <ProfileAvatar
+              name={comment.author}
+              src={comment.avatarUrl}
+              className="shrink-0 border-[4px]"
               style={{ width: sz(48, 28), height: sz(44, 26), borderColor: COMMUNITY_COLORS.gold }}
             />
             <div className="min-w-0">

@@ -12,10 +12,10 @@ import {
   type RoundReward,
 } from './rewards-data';
 
-/** Green circular check — marks the badge / avatar / nickname currently in use. */
-function ActiveCheck({ className, src = '/recompensas/check-activo.svg' }: { className: string; src?: string }) {
-  return <img src={src} alt="Seleccionado" className={className} />;
-}
+/** Neon-green outline that marks the cosmetic currently equipped (estandarte, insignia, avatar or apodo):
+ *  a solid ring plus a soft glow around the asset's own contour, with a slow pulse (off with "menos
+ *  animaciones"). Apply it to the element whose shape is the asset's (round, pill, card). */
+const EQUIPPED_CLASS = 'inv-equipped';
 
 /** RETOS EXTRAS item: the challenge's node portrait from /mapa (not a flat square image) with its
  *  title and, below, the category in the branch colour. The portrait takes all the height the title and
@@ -43,20 +43,25 @@ export function ExtraChallengeItem({ item }: { item: ExtraChallengeReward }) {
   );
 }
 
-/** ESTANDARTES item: wide banner inside the yellow-orange rounded frame. */
-export function BannerItem({ item }: { item: BannerReward }) {
+/** ESTANDARTES item: wide banner inside the yellow-orange rounded frame. Click equips it; click again
+ *  on the equipped one unequips it. The equipped banner gets the neon-green outline. */
+export function BannerItem({ item, isSelected, onSelect }: { item: BannerReward; isSelected: boolean; onSelect: () => void }) {
   return (
-    <div
-      className="aspect-[1562/251] w-full overflow-hidden rounded-[clamp(28px,4.7vw,90px)] border-[4px] border-[#FDB813]"
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      aria-label={isSelected ? 'Estandarte equipado (clic para desequipar)' : 'Estandarte (clic para equipar)'}
+      className={`block aspect-[1562/251] w-full overflow-hidden rounded-[clamp(28px,4.7vw,90px)] border-[4px] border-[#FDB813] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801] ${isSelected ? EQUIPPED_CLASS : ''}`}
       style={{ background: REWARD_COLORS.base }}
     >
-      <img src={item.imageUrl} alt="Estandarte" className="h-full w-full object-cover" />
-    </div>
+      <img src={item.imageUrl} alt="" aria-hidden="true" className="h-full w-full object-cover" />
+    </button>
   );
 }
 
-/** INSIGNIAS / AVATAR item: round artwork, optional caption, and the green
- *  check on its top-right corner while `isSelected`. */
+/** INSIGNIAS / AVATAR item: round artwork and optional caption. Click equips it, click again on the
+ *  equipped one unequips it; while `isSelected` the artwork carries the neon-green outline. */
 export function RoundRewardItem({
   item,
   isSelected,
@@ -81,18 +86,15 @@ export function RoundRewardItem({
     >
       <span className="relative block aspect-square w-full">
         {art ? (
-          <span className="block h-full w-full rounded-full transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801]">
+          <span className={`block h-full w-full rounded-full transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801] ${isSelected ? EQUIPPED_CLASS : ''}`}>
             {art}
           </span>
         ) : (
           <img
             src={item.imageUrl}
             alt={item.label}
-            className={`h-full w-full rounded-full object-cover transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801] ${framed ? 'border-[4px] border-[#FDB813]' : ''}`}
+            className={`h-full w-full rounded-full object-cover transition-transform group-hover:scale-[1.02] group-focus-visible:ring-2 group-focus-visible:ring-[#9BE801] ${framed ? 'border-[4px] border-[#FDB813]' : ''} ${isSelected ? EQUIPPED_CLASS : ''}`}
           />
-        )}
-        {isSelected && (
-          <ActiveCheck className="absolute -right-[2%] -top-[7%] h-[36%] w-[36%]" />
         )}
       </span>
       {item.sublabel && (
@@ -106,7 +108,7 @@ export function RoundRewardItem({
   );
 }
 
-/** APODOS item: glowing white label on a 1px neon-green underline. */
+/** APODOS item: glowing white label on a 1px neon-green underline; equipped = neon-green outline too. */
 export function NicknameItem({
   item,
   isSelected,
@@ -121,17 +123,11 @@ export function NicknameItem({
       type="button"
       onClick={onSelect}
       aria-pressed={isSelected}
-      className="relative flex h-full w-full items-center justify-center border-b border-[#9BE801] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+      className={`relative flex h-full w-full items-center justify-center border-b border-[#9BE801] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801] ${isSelected ? EQUIPPED_CLASS : ''}`}
     >
       <span className={`${TEXT_36} text-white`} style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}>
         {item.label}
       </span>
-      {isSelected && (
-        <ActiveCheck
-          src="/recompensas/apodo-check.svg"
-          className="absolute -top-[28%] right-[3%] h-[clamp(24px,2.6vw,50px)] w-[clamp(24px,2.6vw,50px)]"
-        />
-      )}
     </button>
   );
 }

@@ -261,3 +261,23 @@ No logic changed. Files: `task-card.tsx`, `event-tasks-panel.tsx`, `event-consol
 `rewards-screen.tsx` keeps its logic (status/points, counters, redeem, notice text, inventory reload); it only collects the results of the opened chests and shows the overlay. No backend change.
 
 Tests: `__tests__/components/crate-opening.test.tsx` (11). Browser: `scripts/infra-tests/ui-11a.sh` (+ `ui/ui_11a.py`, 13 ok). Evidence: `evidence/jest-11a.txt` (322/322), `frontend-build-11a.txt`, `ui-11a.txt`, `ui-11a/`.
+
+## Phase 11B — inventory without burned-in cosmetics, unequip, neon outline, default avatar
+
+- **Inventory** (`rewards/cosmetics-catalog.ts`, `rewards/inventory.ts`): the estandarte, the TOP 1 insignia and the Hacker avatar that were hardcoded for everyone are now `COSMETIC_POOL`, the pool of possible chest rewards (the opening animation already accepts any reward type). `buildInventory({ isCreator, ownedIds })` is what a player has: a new account has nothing but the default "Pantera" apodo (`DEFAULT_NICKNAMES`, not in the pool, never lost). The Creador badge (`CREATOR_BADGE`) is not in the pool either: it shows only while the player has the Creador status (300 points or 3 solved challenges), so whoever already earned it keeps it. `ownedIds` is empty until the chests/backend give cosmetics. RETOS EXTRAS is untouched.
+- **Unequip**: nothing is equipped at the start; clicking the equipped item again unequips it (`toggleEquipped`), in the four categories. Estandartes are now buttons (`aria-pressed`).
+- **Equipped indicator**: the green check (and its two svgs) is gone; the equipped asset gets a neon-green outline + glow around its own contour (`.inv-equipped`, slow pulse, static with "menos animaciones"), also on estandartes.
+- **Default avatar** (`components/profile-avatar.tsx`): without an equipped avatar, Comunidad (posts, comments, featured users, moderators) and Ranking (podium, rows) show a neon-green circle with the initial of the name, like the header button; with `avatarUrl` they show that artwork. The old placeholder avatar images were removed. The podium lost its -11 px negative margin because the solid circle was clipped by the scroll wrapper.
+- Tests: `inventory-cosmetics.test.tsx` (13), `creator-badge.test.tsx` updated; jest 335/335; browser `ui-11b.sh` 10 ok. Evidence: `jest-11b.txt`, `frontend-build-11b.txt`, `ui-11b.txt`, `ui-11b/`.
+
+## Phase 11C — equipped cosmetics are saved by the backend
+
+The equipped cosmetic lived in the component state and was lost on every reload. It is now stored per player.
+
+- **Database** (`schema.sql`, idempotent): `user_cosmetics` (cosmetics obtained, filled by the chests later) and `user_equipped_cosmetics` (one row per player and category: banner, badge, avatar, nickname; unequipping deletes the row). Both `ON DELETE CASCADE` on the user.
+- **Package `internal/cosmetics`**: the catalog is in code (ids shared with `frontend/.../cosmetics-catalog.ts`). `GET /api/cosmetics/me` → `{owned, equipped}`; `PUT /api/cosmetics/me/equipped {category, id|null}` equips or unequips (400 unknown id / wrong category, 403 not owned). Ownership = the default apodo (`nk-pantera`, always) + the Creador badge while the player has the status (injected from the same eligibility the upload form uses; admins have none) + the rows of `user_cosmetics`. A worn cosmetic that is no longer owned is not reported. `Service.Grant` is what a chest will call to give a cosmetic (idempotent; the Creador badge and Pantera cannot be granted).
+- **Ranking**: `GET /api/ranking` rows now carry `avatar`, `banner`, `badge` and `apodo` (catalog ids, null when nothing is worn) so Ranking and Comunidad can draw the worn avatar (`avatarUrlFor(id)`) or the default green circle with the initial.
+- **Frontend**: `api.cosmetics.get/equip`; `/recompensas` loads what the player owns and wears, equips at once, saves with the PUT and goes back (with the server's message) if it is refused; the inventory is built from the server's `owned` list.
+- Swagger: the new paths/definitions and the new `ranking.Entry` fields were merged into `backend/docs` as pure additions (a full `swag init` still churns unrelated definitions).
+- Tests: Go `cosmetics_test.go` (7) + `TestRankingExposesEquippedCosmetics`; jest `rewards-equipped.test.tsx` (6); jest 341/341; browser `ui-11c.sh` 11 ok (equip 3, reload, a new session, unequip, refusals). Evidence: `jest-11c.txt`, `go-test-11c.txt`, `frontend-build-11c.txt`, `ui-11c.txt`, `ui-11c/`.
+- Not done yet: Comunidad's posts API does not return the author's avatar (its screen is still mock data), and the Ranking screen still draws `mockRanking`; both only need to map the ids above when they go live.

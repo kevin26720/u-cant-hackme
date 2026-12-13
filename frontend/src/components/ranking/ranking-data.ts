@@ -10,7 +10,7 @@ export interface RankingPlayer {
   points: number;
   /** 1-based position. */
   rank: number;
-  /** Optional per-player artwork; falls back to the default avatar. */
+  /** Equipped avatar artwork; without one the green circle with the initial is shown. */
   avatarUrl?: string;
 }
 
@@ -26,9 +26,6 @@ export const mockRanking: RankingPlayer[] = [
 
 export const RANKING_ASSETS = {
   rowBackground: '/ranking/fondo-fila.png',
-  avatarPodium: '/ranking/avatar-podio.png',
-  avatarFeatured: '/ranking/avatar-fila-grande.png',
-  avatarRow: '/ranking/avatar-fila.png',
   medals: {
     1: '/ranking/medalla-oro.png',
     2: '/ranking/medalla-plata.png',

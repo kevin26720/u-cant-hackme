@@ -398,3 +398,23 @@ UPDATE user_lab_unlocks SET box_type = CASE box_type WHEN 'bronze' THEN 'common'
 ALTER TABLE user_chests ALTER COLUMN template_id DROP NOT NULL;
 ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS source varchar NOT NULL DEFAULT 'challenge';
 ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS cost integer NOT NULL DEFAULT 0;
+
+-- Phase 11C: cosmetics (estandarte, insignia, avatar, apodo). The catalog lives in code
+-- (internal/cosmetics); these tables only hold what a player has and what they wear.
+-- user_cosmetics: cosmetics OBTAINED (from chests, later). The defaults ("Pantera" apodo) and the
+-- Creador badge are not stored: they are derived (always / while the player has the status).
+CREATE TABLE IF NOT EXISTS user_cosmetics (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cosmetic_id varchar(40) NOT NULL,
+  source varchar(20) NOT NULL DEFAULT 'chest',
+  obtained_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, cosmetic_id)
+);
+-- user_equipped_cosmetics: at most one worn cosmetic per category; unequipping deletes the row.
+CREATE TABLE IF NOT EXISTS user_equipped_cosmetics (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category varchar(10) NOT NULL CHECK (category IN ('banner','badge','avatar','nickname')),
+  cosmetic_id varchar(40) NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, category)
+);

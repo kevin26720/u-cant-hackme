@@ -37,8 +37,8 @@ export function CommunityScreen() {
             >
               <div className="flex min-w-0 flex-col" style={{ rowGap: cq(15) }}>
                 <CreatePostBox />
-                {mockPosts.map((post, i) => (
-                  <PostFeedCard key={post.id} post={post} index={i} />
+                {mockPosts.map((post) => (
+                  <PostFeedCard key={post.id} post={post} />
                 ))}
               </div>
 

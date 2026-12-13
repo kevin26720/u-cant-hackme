@@ -18,6 +18,12 @@ type Entry struct {
 	Nickname    string `db:"nickname" json:"nickname"`
 	TotalPoints int    `db:"total_points" json:"totalPoints"`
 	SolvedCount int    `db:"solved_count" json:"solvedCount"`
+	// What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that
+	// category. The screens map an id to its artwork; without an avatar they draw the default circle.
+	Avatar *string `db:"avatar" json:"avatar"`
+	Banner *string `db:"banner" json:"banner"`
+	Badge  *string `db:"badge" json:"badge"`
+	Apodo  *string `db:"apodo" json:"apodo"`
 }
 
 type Handler struct{ db *sqlx.DB }
@@ -45,7 +51,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
 	err := h.db.SelectContext(r.Context(), &rows, `
 		SELECT u.id AS user_id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname,
 			(COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)
-				+ COALESCE((SELECT SUM(c.points) FROM event_task_claims c WHERE c.user_id = u.id),0))::int AS total_points, COUNT(uf.id)::int AS solved_count
+				+ COALESCE((SELECT SUM(c.points) FROM event_task_claims c WHERE c.user_id = u.id),0))::int AS total_points, COUNT(uf.id)::int AS solved_count,
+			(SELECT cosmetic_id FROM user_equipped_cosmetics e WHERE e.user_id = u.id AND e.category = 'avatar') AS avatar,
+			(SELECT cosmetic_id FROM user_equipped_cosmetics e WHERE e.user_id = u.id AND e.category = 'banner') AS banner,
+			(SELECT cosmetic_id FROM user_equipped_cosmetics e WHERE e.user_id = u.id AND e.category = 'badge') AS badge,
+			(SELECT cosmetic_id FROM user_equipped_cosmetics e WHERE e.user_id = u.id AND e.category = 'nickname') AS apodo
 		FROM user_flags uf
 		JOIN users u ON u.id = uf.user_id
 		JOIN flags f ON f.id = uf.flag_id

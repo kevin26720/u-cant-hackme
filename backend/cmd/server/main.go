@@ -32,6 +32,7 @@ import (
 	"ctf-platform/backend/internal/bitacora"
 	"ctf-platform/backend/internal/community"
 	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/events"
@@ -121,6 +122,15 @@ func run() error {
 	eventsSvc := events.NewService(database)
 	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
+	// Cosmetics: the Creador badge is worn only while the player has the status (the milestone that opens
+	// challenge uploads), read from the same eligibility the upload form uses.
+	cosmeticsSvc := cosmetics.NewService(database, func(ctx context.Context, userID, role string) (bool, error) {
+		e, err := reviewSvc.Eligibility(ctx, userID, role)
+		if err != nil || e.Admin {
+			return false, err
+		}
+		return e.Points >= e.MinPoints || e.Solved >= e.MinSolved, nil
+	})
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
@@ -203,6 +213,7 @@ func run() error {
 		})
 		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
 		r.Route("/ranking", ranking.NewHandler(database).Routes)
+		r.Route("/cosmetics", cosmetics.NewHandler(cosmeticsSvc, required).Routes)
 		r.Route("/bitacora", func(br chi.Router) {
 			br.Use(required)
 			bitacora.NewHandler(bitacoraSvc).Routes(br)

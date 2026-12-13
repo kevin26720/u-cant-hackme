@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { ProfileAvatar } from '@/components/profile-avatar';
 import {
   INTER_BLACK,
   RANKING_ASSETS,
@@ -26,10 +27,10 @@ function PodiumColumn({ player, place }: { player: RankingPlayer | null; place: 
     <li className="relative flex flex-1 flex-col items-center">
       {/* Avatar sits just above the white block (empty ring while the place is vacant). */}
       {player ? (
-        <img
-          src={player.avatarUrl ?? RANKING_ASSETS.avatarPodium}
-          alt={`Avatar de ${player.name}`}
-          className="block rounded-full border-[4px] object-cover"
+        <ProfileAvatar
+          name={player.name}
+          src={player.avatarUrl}
+          className="block border-[4px]"
           style={{
             width: cq(271),
             height: cq(260),
@@ -82,7 +83,7 @@ export function RankingPodium({ top3 }: { top3: (RankingPlayer | null)[] }) {
     <ol
       aria-label="Podio"
       className="relative z-10 flex items-end"
-      style={{ marginLeft: cq(135), width: cq(1482), marginTop: cq(-11), marginBottom: cq(33) }}
+      style={{ marginLeft: cq(135), width: cq(1482), marginTop: 0, marginBottom: cq(33) }}
     >
       <PodiumColumn player={second} place={2} />
       <PodiumColumn player={first} place={1} />

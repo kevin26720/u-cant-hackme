@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { ProfileAvatar } from '@/components/profile-avatar';
 import {
   INTER_BLACK,
   INTER_ITALIC,
@@ -113,10 +114,10 @@ export function RankingRow({ rank, player }: { rank: number; player: RankingPlay
           style={{ left: cq(135), width: cq(g.avatarW), height: cq(g.height) }}
         />
       ) : (
-        <img
-          src={player.avatarUrl ?? (featured ? RANKING_ASSETS.avatarFeatured : RANKING_ASSETS.avatarRow)}
-          alt={`Avatar de ${player.name}`}
-          className="absolute top-0 z-10 rounded-full border-[4px] object-cover"
+        <ProfileAvatar
+          name={player.name}
+          src={player.avatarUrl}
+          className="absolute top-0 z-10 border-[4px]"
           style={{ left: cq(135), width: cq(g.avatarW), height: cq(g.height), borderColor: color }}
         />
       )}

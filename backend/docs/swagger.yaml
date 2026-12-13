@@ -1,13 +1,40 @@
 basePath: /api
 definitions:
+  admin.AdminUser:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      nickname:
+        type: string
+      role:
+        type: string
+    type: object
   admin.AuditEntry:
     properties:
       action:
+        type: string
+      actor_role:
+        description: |-
+          ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+          area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
         type: string
       id:
         type: string
       metadata:
         $ref: '#/definitions/db.JSONText'
+      module:
+        type: string
+      nickname:
+        description: Nickname is the user's public name ("" when they have none).
+        type: string
+      status:
+        type: integer
       timestamp:
         type: string
       user:
@@ -2095,6 +2122,30 @@ info:
 paths:
   /admin/audit:
     get:
+      parameters:
+      - description: Módulo
+        enum:
+        - retos
+        - eventos
+        - comunidad
+        - recompensas
+        - ajustes
+        - admin
+        in: query
+        name: module
+        type: string
+      - description: Solo acciones de este rol
+        enum:
+        - user
+        - admin
+        in: query
+        name: role
+        type: string
+      - default: 100
+        description: Máximo de filas (1-500)
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -2106,7 +2157,7 @@ paths:
             type: array
       security:
       - BearerAuth: []
-      summary: Consultar los registros de auditoría (últimos 100)
+      summary: Consultar los registros de auditoría (últimos 100 por defecto)
       tags:
       - Admin
   /admin/flags:
@@ -2738,7 +2789,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/models.UserSummary'
+              $ref: '#/definitions/admin.AdminUser'
             type: array
       security:
       - BearerAuth: []
@@ -2760,6 +2811,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/admin.ToggleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
         "404":
           description: Not Found
           schema:

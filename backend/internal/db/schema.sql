@@ -137,6 +137,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   timestamp timestamp NOT NULL DEFAULT now()
 );
 
+-- Audit trail extras (Phase 12C): the actor's role when it happened, the module (retos, eventos, comunidad,
+-- recompensas, ajustes, admin) and the HTTP status of the request.
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS actor_role varchar;
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS module varchar;
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS status integer;
+CREATE INDEX IF NOT EXISTS audit_logs_ts_idx ON audit_logs (timestamp DESC);
+
 CREATE TABLE IF NOT EXISTS mock_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -261,6 +268,8 @@ CREATE TABLE IF NOT EXISTS event_task_progress (
   PRIMARY KEY (event_id, user_id, template_id)
 );
 CREATE INDEX IF NOT EXISTS event_task_progress_user_idx ON event_task_progress (event_id, user_id);
+-- The chest kind type is created here (before its first use); the later declaration is a harmless no-op.
+DO $$ BEGIN CREATE TYPE chest_kind_enum AS ENUM ('common','special'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 -- event_task_claims: PERMANENT. The reward a player collected for a task: the UNIQUE makes a double claim
 -- impossible. Its points count for the ranking and for the redeemable balance (they are never taken
 -- back when chests are redeemed); the chest it granted is a row of user_chests (source 'event').

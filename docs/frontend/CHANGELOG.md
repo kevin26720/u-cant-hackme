@@ -313,3 +313,32 @@ Audit of the two kinds of points; result and fixes:
 - Swagger: new paths and the changed `community.*` / `models.AuthorRef` definitions merged into `backend/docs` as additions.
 - Tests: Go `TestTopAuthorsActiveAdminsAndImages`, `TestExtraReactionsAreCountedPerUser` (all suites pass, `go-test-12a.txt`); jest `community.test.tsx` (12), 364/364 (`jest-12a.txt`); build OK (`frontend-build-12a.txt`); browser `ui-12a.sh` 14 ok (`ui-12a.txt`, `ui-12a/`).
 - Known limits: pages outside the shell hook (e.g. the skill map) do not send the heartbeat; images live in Postgres (`bytea`, ≤ 2 MB) — move to MinIO if the volume grows; the feed loads the latest 50 posts (no pagination in the UI yet).
+
+## Phase 12B — admin panel: instancias and auditoría tabs; legacy admin pages removed
+
+- **Check before removing**: nothing referenced the legacy pages (`/users`, `/instances`, `/audit`) except their own `DashboardShell`; no link, test, middleware rule or doc depended on them. `DashboardShell` and its exclusive helpers (`labs-loading-overlay`, `labs-top-progress`, `lib/wheel-ui.store`) had no other importer.
+- **Added to the panel** (`skill-tree/admin/`): `admin-instances-tab.tsx` (running labs from `GET /admin/instances`: lab, player, IP, expiry; "destruir" with confirmation → `DELETE /admin/instances/{id}`; refresh button + every 15 s; error and empty states) and `admin-audit-tab.tsx` (`GET /admin/audit`, latest 100: action, user, date, details; refresh; error and empty states). Tab order: instancias, auditoría, usuarios, eventos, retos, subir reto; the panel opens on instancias. Same look as the other tabs (`--st-*`).
+- **Removed**: `app/(admin)/{users,instances,audit}/page.tsx`, `app/(admin)/layout.tsx`, `components/layout/*`, `lib/wheel-ui.store.ts`. The three URLs now answer 404. The generic shadcn primitives (`ui/table`, `badge`, `button`, `skeleton`) are no longer imported anywhere; left in place.
+- Tests: `admin-ops-tabs.test.tsx` (9); jest 373/373 (`jest-12b.txt`); build OK (`frontend-build-12b.txt`); browser `ui-12b.sh` 7 ok (`ui-12b.txt`, `ui-12b/`).
+- Still pending (not touched): the audit log only records template actions; the users tab has no error state; no role model beyond `user`/`admin`.
+
+## Phase 12C — audit trail of everything users and admins do
+
+- **Central recording** (`backend/internal/audit`): a middleware on the `/api` router writes one `audit_logs` row for every write request (POST / PUT / PATCH / DELETE) of a signed-in user, whatever the module, with `module` (retos, eventos, comunidad, recompensas, ajustes, admin), `actor_role` (the role at that moment, so admin actions can be told apart), the HTTP `status` and metadata (route, route ids and a short allow-list of harmless body fields such as `templateId`, `type`, `category`/`id`, `reduce_motion`, event `title`). Request bodies are never stored: a submitted flag, a password or a token cannot end up in the log. Unauthenticated requests (login) are not attributed. Refused attempts (403, e.g. a normal user on an admin route) are recorded too. Keep-alives (lab/KotH heartbeat, presence, token refresh, logout) are skipped.
+- **How it learns the user**: `httpx.ActorSlot` (context) is filled by `auth.Required` through `httpx.ReportActor`; an unlisted route is still recorded under the module of its first path segment, so a new route is never silently missing.
+- **Existing explicit entries** (`template.enable/disable/update/delete`, `community.delete`) keep their richer data (names) and now also carry role/module/status; the middleware skips those routes to avoid duplicates. `PATCH /admin/templates/{id}` is now logged for every change (previously only enable/disable).
+- **API**: `GET /admin/audit?module=&role=&limit=` (limit 1–500, default 100); rows now include `nickname`, `actor_role`, `module`, `status`.
+- **Panel** (`admin-audit-tab.tsx`, `audit-labels.ts`): module filter (todo / retos / eventos / comunidad / recompensas / ajustes / admin), "solo admins" toggle, plain-Spanish action labels, nickname, **admin actions with an amber side bar, tinted background and an ADMIN chip**, and a red "denegado" / "falló" chip for refused or failed requests.
+- **Also fixed**: `schema.sql` used `chest_kind_enum` (Phase 10C) before creating it, so a brand-new database failed to apply the schema; the type is now created before its first use (idempotent).
+- Tests: Go `audit_test.go` (3: module/role/status, secrets never stored, admin role + denied attempts, no attribution without login); jest `admin-ops-tabs.test.tsx` (12); full Go suite green (`go-test-12c.txt`), jest 375/375, build OK; browser `ui-12c.sh` 8 ok (`ui-12c.txt`, `ui-12c/`).
+- Known limits: only writes are recorded (reads such as opening a page are not); WebSocket actions are not covered; the table grows without retention (a purge policy is still to be decided); the panel shows the latest 200 rows without pagination.
+
+## Phase 12D — admin "usuarios" tab: error handling, no self switch-off, nickname
+
+- **Errors** (`admin-users-tab.tsx`): a failed load shows the server's message with an "actualizar" button (it used to stay on the loading placeholders forever); a refused switch shows why and leaves the list unchanged; an empty list says "no hay usuarios.".
+- **Own account**: the own row is marked "(tú)" and has no switch. The server refuses it too: `ToggleUser(actor, id)` answers 400 "No puedes desactivar tu propia cuenta" when they match (an admin who did would lock themselves out); the list the interface hides is not the only protection.
+- **Admins**: switching another admin off asks for confirmation (`deactivateAdminText`); switching a normal user off or anyone on does not.
+- **Nickname**: `GET /admin/users` now returns `nickname` (`admin.AdminUser`); the row shows it with the email below, or the email alone when there is none.
+- Swagger: `/admin/users`, `/admin/users/{id}/toggle-active` and the audit changes of Phase 12C (`/admin/audit` parameters, `admin.AuditEntry`, `admin.AdminUser`) merged into `backend/docs`.
+- Tests: Go `admin/users_test.go` (2); jest `admin-ops-tabs.test.tsx` (19 in total), jest 382/382 (`jest-12d.txt`); build OK; full Go suite green (`go-test-12d.txt`); browser `ui-12d.sh` 8 ok (`ui-12d.txt`, `ui-12d/`).
+- Not covered: the last-admin case (another admin can still switch the only other admin off); roles beyond `user`/`admin` are the next step.

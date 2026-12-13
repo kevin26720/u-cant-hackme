@@ -165,6 +165,11 @@ type AuditLog struct {
 	Action    string      `db:"action" json:"action"`
 	Metadata  db.JSONText `db:"metadata" json:"metadata"`
 	Timestamp time.Time   `db:"timestamp" json:"timestamp"`
+	// ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+	// area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
+	ActorRole *string `db:"actor_role" json:"actor_role"`
+	Module    *string `db:"module" json:"module"`
+	Status    *int    `db:"status" json:"status"`
 }
 
 type MockPayment struct {

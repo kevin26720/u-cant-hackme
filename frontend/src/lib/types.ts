@@ -5,6 +5,8 @@ export interface User {
   is_active: boolean;
   box_credits?: number;
   created_at: string;
+  /** Public name ("" when none); only GET /admin/users sends it. */
+  nickname?: string;
 }
 
 export interface LabTemplate {

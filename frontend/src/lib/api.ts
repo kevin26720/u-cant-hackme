@@ -371,7 +371,14 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ templateId, flag, points }),
       }),
-    auditLogs: () => request<any[]>('/admin/audit'),
+    /** The audit trail, newest first; `module` narrows it to one area, `role: 'admin'` to what admins did. */
+    auditLogs: (params?: { module?: string; role?: string; limit?: number }) => {
+      const qs = new URLSearchParams();
+      if (params?.module) qs.set('module', params.module);
+      if (params?.role) qs.set('role', params.role);
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<any[]>(`/admin/audit${qs.toString() ? `?${qs}` : ''}`);
+    },
   },
 
   events: {

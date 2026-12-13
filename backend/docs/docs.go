@@ -28,7 +28,40 @@ const docTemplate = `{
                 "tags": [
                     "Admin"
                 ],
-                "summary": "Consultar los registros de auditoría (últimos 100)",
+                "summary": "Consultar los registros de auditoría (últimos 100 por defecto)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "retos",
+                            "eventos",
+                            "comunidad",
+                            "recompensas",
+                            "ajustes",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Módulo",
+                        "name": "module",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "user",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Solo acciones de este rol",
+                        "name": "role",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Máximo de filas (1-500)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1034,7 +1067,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/models.UserSummary"
+                                "$ref": "#/definitions/admin.AdminUser"
                             }
                         }
                     }
@@ -1069,6 +1102,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/admin.ToggleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "404": {
@@ -4070,10 +4109,37 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "admin.AdminUser": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
         "admin.AuditEntry": {
             "type": "object",
             "properties": {
                 "action": {
+                    "type": "string"
+                },
+                "actor_role": {
+                    "description": "ActorRole is the role the user had when it happened (\"admin\" marks an admin action); Module is the\narea (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.",
                     "type": "string"
                 },
                 "id": {
@@ -4081,6 +4147,16 @@ const docTemplate = `{
                 },
                 "metadata": {
                     "$ref": "#/definitions/db.JSONText"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "description": "Nickname is the user's public name (\"\" when they have none).",
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
                 },
                 "timestamp": {
                     "type": "string"

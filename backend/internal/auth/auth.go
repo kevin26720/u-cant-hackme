@@ -262,6 +262,7 @@ func (s *Service) Required(next http.Handler) http.Handler {
 			return
 		}
 		ctx := httpx.WithUser(r.Context(), httpx.User{ID: u.ID, Email: u.Email, Role: u.Role})
+		httpx.ReportActor(ctx, httpx.User{ID: u.ID, Email: u.Email, Role: u.Role})
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

@@ -28,6 +28,7 @@ import (
 	"github.com/swaggo/swag"
 
 	"ctf-platform/backend/internal/admin"
+	"ctf-platform/backend/internal/audit"
 	"ctf-platform/backend/internal/auth"
 	"ctf-platform/backend/internal/bitacora"
 	"ctf-platform/backend/internal/community"
@@ -171,6 +172,7 @@ func run() error {
 	root.Handle("/socket.io", wsServer.Handler())
 
 	root.Route("/api", func(r chi.Router) {
+		r.Use(audit.Middleware(database))
 		r.Use(cors.Handler(cors.Options{
 			AllowOriginFunc: func(_ *http.Request, origin string) bool {
 				if len(cfg.CORSOrigins) == 0 {

@@ -5,6 +5,7 @@ import { RankingPodium } from './ranking-podium';
 import { RankingRow } from './ranking-row';
 import { MONO_BOLD, RANKING_SIZE, cq } from './ranking-data';
 import { useRanking } from './use-ranking';
+import { ReportButton } from '@/components/support/report-button';
 
 /** /ranking — "Ranking" frame of PROTOTIPOS DE BAJA FIDELIDAD. Standalone like
  *  /mapa. The board is the real one of the month (GET /ranking, useRanking), ordered by the points earned
@@ -26,12 +27,15 @@ export function RankingScreen() {
         <AppSidebar active="ranking" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
-          <h1
-            className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-          >
-            TOP GLOBALES
-          </h1>
+          <div className="flex items-end justify-between gap-4">
+            <h1
+              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
+              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
+            >
+              TOP GLOBALES
+            </h1>
+            <ReportButton scaled className="mb-2 shrink-0" context={{ module: 'ranking', moduleLabel: 'Ranking' }} />
+          </div>
 
           {error && (
             <p role="alert" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#ff6b6b' }}>

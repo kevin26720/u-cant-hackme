@@ -198,3 +198,12 @@ describe('/eventos — real data, Quito time', () => {
     for (const text of MOCK_TEXTS) expect(screen.queryByText(text)).not.toBeInTheDocument();
   });
 });
+
+describe('/eventos — report point', () => {
+  it('has one general report link for the whole module', async () => {
+    (api.events.list as jest.Mock).mockResolvedValue([]);
+    render(<EventsScreen />);
+    await screen.findByText('no hay eventos por ahora');
+    expect(screen.getAllByRole('button', { name: /reportar/i })).toHaveLength(1);
+  });
+});

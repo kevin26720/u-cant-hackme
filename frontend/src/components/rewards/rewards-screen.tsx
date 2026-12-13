@@ -11,6 +11,7 @@ import { useCreatorStatus } from '@/components/creator-unlock/use-creator-status
 import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
 import type { CrateOpenResult, CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
+import { useNotices } from '@/lib/notices.store';
 import { LootboxCard } from './lootbox-card';
 import { CrateOpeningOverlay } from './opening/crate-opening-overlay';
 import { loadExtraNodeLookup, rewardFromOpenResult } from './opening/opening-rewards';
@@ -18,6 +19,7 @@ import type { OpeningReward } from './opening/opening-types';
 import { InventorySection, InventorySlot } from './inventory-section';
 import { BannerItem, ExtraChallengeItem, NicknameItem, RoundRewardItem } from './inventory-items';
 import { buildInventory, CATEGORY_OF, equippedFromServer, toggleEquipped, type Equipped } from './inventory';
+import { ReportButton } from '@/components/support/report-button';
 import {
   LOOTBOXES,
   MONO_BOLD,
@@ -78,6 +80,11 @@ export function RewardsScreen() {
   const toggle = (kind: keyof Equipped, id: string) => {
     useCosmetics.getState().equip(CATEGORY_OF[kind], toggleEquipped(equipped[kind], id)).catch(fail);
   };
+
+  // The sidebar's red "!" counts only chests still to open: tell it the moment the status changes (load, redeem, open).
+  useEffect(() => {
+    if (status) useNotices.getState().setChests(status.common + status.special);
+  }, [status]);
 
   const points = status?.points ?? 0;
   const counts: Record<LootboxKind, number> = { common: status?.common ?? 0, special: status?.special ?? 0 };
@@ -149,14 +156,16 @@ export function RewardsScreen() {
             <h1 className={TEXT_64} style={PAGE_TITLE_STYLE}>
               RECOMPENSAS
             </h1>
-            <p
-              role="status"
-              aria-live="polite"
-              className={`${TEXT_24} pb-1 text-white`}
-              style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
-            >
-              {points} pts disponibles
-            </p>
+            <div className="flex flex-wrap items-end gap-x-[clamp(12px,1.6vw,32px)]">
+              <p
+                role="status"
+                aria-live="polite"
+                className={`${TEXT_24} pb-1 text-white`}
+                style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
+              >
+                {points} pts disponibles
+              </p>
+            </div>
           </div>
 
           {notice && (
@@ -183,9 +192,13 @@ export function RewardsScreen() {
           </div>
 
           {/* ── Inventory ── */}
-          <h2 className={`${TEXT_64} mt-[clamp(16px,2.6vw,50px)]`} style={PAGE_TITLE_STYLE}>
-            INVENTARIO
-          </h2>
+          {/* One general point for lootboxes and inventory, on the INVENTARIO title row (right). */}
+          <div className="mt-[clamp(16px,2.6vw,50px)] flex items-end justify-between gap-4">
+            <h2 className={TEXT_64} style={PAGE_TITLE_STYLE}>
+              INVENTARIO
+            </h2>
+            <ReportButton scaled className="mb-1.5" context={{ module: 'recompensas', moduleLabel: 'Recompensas' }} />
+          </div>
 
           <div className="mt-[clamp(8px,1vw,20px)] flex flex-col gap-[clamp(14px,2vw,38px)]">
             <InventorySection title="RETOS EXTRAS">

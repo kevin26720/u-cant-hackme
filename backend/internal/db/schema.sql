@@ -450,3 +450,50 @@ CREATE TABLE IF NOT EXISTS user_equipped_cosmetics (
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, category)
 );
+
+-- Phase 12F: support tickets. A player files one from a "reportar" point (module + optional challenge/event);
+-- admins triage them (priority, assignee, open/closed), answer them and keep internal notes that the player
+-- never sees. `number` is the short code shown in lists ("Ticket 12").
+CREATE TABLE IF NOT EXISTS tickets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  number serial NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  module varchar(20) NOT NULL,
+  ref_id varchar(100),
+  ref_label varchar(200),
+  category varchar(30) NOT NULL,
+  subject varchar(100) NOT NULL,
+  description text NOT NULL,
+  path varchar(200) NOT NULL DEFAULT '',
+  status varchar(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+  priority varchar(10) NOT NULL DEFAULT 'media' CHECK (priority IN ('alta','media','baja')),
+  assigned_to uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS tickets_user_idx ON tickets (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS tickets_updated_idx ON tickets (updated_at DESC);
+-- Admin answers (the conversation under the player's description). An answer may carry one picture.
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL REFERENCES users(id),
+  body text NOT NULL,
+  image_mime varchar,
+  image_data bytea,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ticket_messages_ticket_idx ON ticket_messages (ticket_id, created_at);
+-- Internal notes between admins; no endpoint outside /admin ever returns them.
+CREATE TABLE IF NOT EXISTS ticket_notes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL REFERENCES users(id),
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ticket_notes_ticket_idx ON ticket_notes (ticket_id, created_at);
+-- Phase 12G: when the player last read the answers of their ticket. An answer newer than this is "unread"
+-- (the red "!" on AJUSTES); NULL = never read.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS user_seen_at timestamptz;

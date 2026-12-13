@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/testutil"
 )
@@ -28,8 +30,9 @@ func TestSwitchingAnotherAccountOnWorksAndUsersListShowsTheNickname(t *testing.T
 	conn := testutil.DB(t)
 	s := &Service{db: conn}
 	admin := testutil.User(t, conn, "admin", true, 0)
+	nick := "ana_" + uuid.NewString()[:8]             // unique: the test database keeps its rows between runs
 	other := testutil.User(t, conn, "user", false, 0) // inactive: switching it on needs no VPN revocation
-	if _, err := conn.Exec(`UPDATE users SET nickname = 'ana_test' WHERE id = $1`, other); err != nil {
+	if _, err := conn.Exec(`UPDATE users SET nickname = $2 WHERE id = $1`, other, nick); err != nil {
 		t.Fatal(err)
 	}
 	res, err := s.ToggleUser(context.Background(), admin, other)
@@ -43,7 +46,7 @@ func TestSwitchingAnotherAccountOnWorksAndUsersListShowsTheNickname(t *testing.T
 	found := false
 	for _, u := range users {
 		if u.ID == other {
-			found = u.Nickname == "ana_test" && u.IsActive
+			found = u.Nickname == nick && u.IsActive
 		}
 	}
 	if !found {

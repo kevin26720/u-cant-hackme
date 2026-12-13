@@ -342,3 +342,147 @@ Audit of the two kinds of points; result and fixes:
 - Swagger: `/admin/users`, `/admin/users/{id}/toggle-active` and the audit changes of Phase 12C (`/admin/audit` parameters, `admin.AuditEntry`, `admin.AdminUser`) merged into `backend/docs`.
 - Tests: Go `admin/users_test.go` (2); jest `admin-ops-tabs.test.tsx` (19 in total), jest 382/382 (`jest-12d.txt`); build OK; full Go suite green (`go-test-12d.txt`); browser `ui-12d.sh` 8 ok (`ui-12d.txt`, `ui-12d/`).
 - Not covered: the last-admin case (another admin can still switch the only other admin off); roles beyond `user`/`admin` are the next step.
+
+## Phase 12E — support reports: contextual entry points and the ticket modal
+
+Only the **creation** side of the tickets. How they are managed and shown in the admin panel is the
+next step and is not touched here.
+
+### Entry points (discreet, away from the main actions)
+
+- **Retos**: a muted "reportar" link at the bottom right corner of the challenge card (moved there after 12E,
+  away from the top row). One per challenge; the context carries the template id and the title.
+- **Eventos**: one general link to the right of the title. The context carries the selected event.
+- **Ranking**: to the right of "TOP GLOBALES".
+- **Recompensas**: on the "INVENTARIO" title row, right-aligned (moved there after 12E; covers the module,
+  lootboxes and inventory).
+- **Ajustes**: a new "soporte" section with an outlined "reportar un problema" button.
+- Comunidad is not changed. "Intentar", "Prender VPN", "RECOGER TODO" and "ABRIR" keep their place.
+
+### Modal and validation (`frontend/src/components/support/`)
+
+- `report-modal.tsx`: portal to `document.body`, dark panel with the neon green accent, `role=dialog`,
+  closes with Esc, a click outside or "Cancelar". The origin is shown read-only ("Origen: module · ref").
+  Category select, subject (5-100), description (20-1000, with a counter), an error per field, a failure
+  box and a success state with the ticket code (`#TCK-XXXXXX`).
+- `report-button.tsx`: the link/solid trigger (`scaled` for the zoomed screens).
+- `ticket-model.ts`: `TicketContext`, `TicketInput`, `Ticket` (id, origin context, category, subject,
+  description, status `open`, `createdAt`, `path`, `userId`), categories per module and `validateTicket`.
+- `ticket-service.ts`: `submitTicket` validates, limits to 3 reports per 10 minutes per user and stores
+  them in localStorage (`ucht.tickets.v1`, last 50). **Replaced in 12F** by `api.tickets.create`.
+
+### Checks
+
+- Tests: `support-tickets.test.tsx` plus report-point tests in `events-screen.test.tsx` and
+  `ranking.test.tsx`; jest 394/394 (`jest-12e.txt`); build OK (`frontend-build-12e.txt`).
+- Browser: `scripts/infra-tests/ui-12e.sh` 8 ok, 0 failed (`ui-12e.txt`, screenshots in `ui-12e/`).
+- Not covered: tickets live only in the browser (no endpoint yet), so the anti-spam limit must also be
+  enforced on the server when the endpoint is added.
+
+## Phase 12F — support desk in the admin panel (and tickets on the server)
+
+The "reportar" form of 12E now reaches the server, and admins get a new **soporte** tab (between "usuarios" and
+"eventos") to triage and answer the tickets. Design source: Figma page "PROTOTIPOS DE BAJA FIDELIDAD", frames
+"Gestión de Tickets", "Gestión de Tickets - Modal" and "Gestión de Tickets (ver anotaciones)" (the screenshots the
+owner attached; `get_design_context` timed out, so spacing/colours come from them and from the frame metadata).
+The prototype's page titles ("SOPORTE (GESTIÓN DE TICKETS)", "LISTA DE TICKETS") are not copied: the tab uses the
+same icon + small uppercase heading as the other tabs.
+
+### Backend (`backend/internal/tickets/`)
+
+- Tables `tickets` (number, requester, origin module/ref, category, subject, description, status `open|closed`,
+  priority `alta|media|baja`, assignee, timestamps), `ticket_messages` (admin answers, optional picture) and
+  `ticket_notes` (internal notes), all idempotent in `schema.sql`.
+- Player routes: `POST /tickets` (trims and re-validates; **3 per 10 min per player → 429**), `GET /tickets/mine`,
+  `GET /tickets/mine/{id}` (with the answers, never the notes).
+- Admin routes under `/admin/tickets` (inside the admin-only group): list, detail (messages, notes, how many
+  tickets the requester has), `PATCH priority|status|assign`, `POST messages` (multipart; one PNG/JPG/WEBP ≤ 2 MB
+  checked by content), `GET messages/{mid}/image`, `POST notes`.
+- Rules: only active admins can be assigned; a closed ticket cannot be answered until reopened; **every new ticket is
+  assigned to a random active admin (never the requester)** until a real assignment method exists, and an answer
+  takes a still-unassigned ticket for its author. Assignment does not limit who can see a ticket: every admin sees all.
+- Audit: new module **soporte** (`soporte.ticket_create|priority|status|assign|reply|note`), shown in the audit tab.
+- Swagger: 11 paths and 10 definitions merged as pure additions.
+
+### Frontend
+
+- `components/support/`: `ticket-model.ts` (types for both sides: `MyTicket`, `TicketSummary`, `TicketDetail`,
+  `TicketMessage`, `TicketNote`, priorities and colours), `ticket-service.ts` (`submitTicket` → API,
+  `fetchMyTickets`, `fetchMyTicket`), `use-my-tickets.ts`.
+- `skill-tree/admin/`: `admin-tickets-tab.tsx` (table: #Cód., Demandante, Asunto, fechas, A cargo, Estado, Prioridad
+  selector, "Gestionar"; search + pendientes/cerrados filter; optimistic priority change with rollback),
+  `ticket-manage-modal.tsx` (header, "Asignar a" / "Ver notas" / "Cerrar|Reabrir ticket", state cards, chat,
+  composer with admin-only image), `ticket-notes-modal.tsx`, `ticket-parts.tsx` (chips, priority select, Quito-time
+  formatting). Priority colours: Alta red, Media yellow (same as the notes), Baja neon green (same as "Pendiente").
+- `lib/api.ts`: `api.tickets.*` and `api.admin.tickets.*`.
+
+### User ticket history (audit, nothing visible yet)
+
+- Before 12E there was no way for a player to see their tickets; before 12F no answers existed. Now the **server
+  side exists** (`/tickets/mine`) and so does the frontend base (types, service, `useMyTickets`), but **no screen,
+  link or component shows it**: where it goes is still to be decided.
+- Done in 12G (below): the history modal, the notification of new answers and the player's image route. Still not done: player replies.
+
+### Checks
+
+- Go: `tickets_test.go` (2) and the whole suite, 23 packages ok (`go-test-12f.txt`). `admin/users_test.go` now uses a
+  unique nickname (the test database keeps rows between runs).
+- jest: `admin-tickets.test.tsx` (new), `support-tickets.test.tsx` (now mocks the API), tab order; 406/406
+  (`jest-12f.txt`); build OK (`frontend-build-12f.txt`).
+- Browser: `scripts/infra-tests/ui-12f.sh` 11 ok, 0 failed (`ui-12f.txt`, screenshots in `ui-12f/`). `ui-12e.sh` now
+  reads the ticket from the API and cleans it up.
+- Not covered: pagination (the desk lists the latest 300), the last-admin protection, notifications.
+
+## Phase 12G — the player's ticket history and the red "!" badges
+
+### Historial de Tickets (`/ajustes`)
+
+- A **"historial de tickets"** button sits at the bottom-right corner of the "soporte" card (the report button
+  stays top-right). It carries a small red dot while some answer is unread.
+- `support/ticket-history-modal.tsx`: two levels in one dark/neon modal. The list shows the number, subject, state
+  chip (Pendiente / Cerrado), date and time (Quito), how many answers and a red "nueva" marker. Opening a ticket
+  shows the player's own description and the admins' public answers (name in green, date/time, text and the
+  picture they attached). Internal notes are never sent to the player by the server. Empty state, error with
+  retry, Esc goes back / closes.
+- `support/history-button.tsx`, `support/ticket-format.ts` (date/state helpers moved out of the admin folder).
+
+### Read state (backend)
+
+- `tickets.user_seen_at`; an answer newer than it is "unread". `GET /tickets/mine` and `/mine/{id}` now carry
+  `replyCount` and `unread`; new `GET /tickets/mine/unread` (count), `POST /tickets/mine/{id}/seen` and
+  `GET /tickets/mine/{id}/messages/{mid}/image` (only the ticket's owner). The "seen" call is not written to the
+  audit trail. Swagger: 3 paths added, `tickets.Mine` updated.
+
+### Red "!" badges (`lib/notices.store.ts`, `skill-tree/app-shell.tsx`)
+
+- One small zustand store holds the two counters; the sidebar refreshes them when it appears for a signed-in
+  user and every minute, and screens update them at once.
+- **RECOMPENSAS**: before, the "!" was a hard-coded `true`. Now it shows only while the player has chests (common
+  or special) still to open (`crateStatus.common + special > 0`). Points never light it; the rewards screen
+  updates the store whenever the chest status changes (load, redeem, open).
+- **AJUSTES**: shows the same red "!" while some ticket has an unread answer. Opening that ticket in the history
+  marks it as read and the count is asked again, so the badge goes away when nothing is left unread.
+- Limit: a chest earned in another screen shows up at the next refresh (up to a minute), not instantly.
+
+### Checks
+
+- Go: `tickets_test.go` +1 (read state, newer answer unread again, image only for the owner); whole suite, 23
+  packages ok (`go-test-12g.txt`).
+- jest: `ticket-history.test.tsx` (new, 10); 416/416 (`jest-12g.txt`); build OK (`frontend-build-12g.txt`).
+- Browser: `scripts/infra-tests/ui-12g.sh` 9 ok, 0 failed (`ui-12g.txt`, screenshots in `ui-12g/`); `ui-12e` (8 ok)
+  and `ui-12f` (11 ok) still pass.
+
+## Phase 12H — one typography for the sidebar on every route
+
+- **Cause:** the left rail (`AppSidebar`) did not set a font; it inherited it. `/mapa` (and the admin views, which
+  live inside it) put `font-terminal` (JetBrains Mono) on their root, while eventos, ranking, comunidad,
+  recompensas and ajustes do not, so there the rail fell back to the app's body font (Inter). Same size, weight,
+  tracking and case everywhere; only the family changed.
+- **Fix:** `font-terminal` on the `<aside>` itself (`skill-tree/app-shell.tsx`, one class). Icons, colours,
+  badges and navigation are untouched.
+- **Measured** (`ui-12h.sh`, computed styles on 13 screens: 5 routes, /mapa and the 7 admin tabs):
+  before, the 7 labels had 2 variants (Inter on 5 routes, JetBrains Mono on the rest); after, 0 variants, all
+  `JetBrains Mono · 12px · 600 · 0.3px · uppercase` (`ui-12h-before.txt`, `ui-12h.txt`).
+- jest +1 (the rail carries `font-terminal`), 417/417 (`jest-12h.txt`).
+- The content audit is in the answer to the owner; nothing inside the modules was changed.
+

@@ -2102,6 +2102,207 @@ definitions:
       review:
         $ref: '#/definitions/models.TemplateReview'
     type: object
+  tickets.CreateInput:
+    properties:
+      category:
+        maxLength: 30
+        type: string
+      description:
+        maxLength: 4000
+        type: string
+      module:
+        maxLength: 20
+        type: string
+      path:
+        maxLength: 200
+        type: string
+      refId:
+        maxLength: 100
+        type: string
+      refLabel:
+        maxLength: 200
+        type: string
+      subject:
+        maxLength: 400
+        type: string
+    required:
+    - category
+    - description
+    - module
+    - subject
+    type: object
+  tickets.Detail:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      messages:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      module:
+        type: string
+      notes:
+        items:
+          $ref: '#/definitions/tickets.Note'
+        type: array
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      path:
+        type: string
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      requesterTickets:
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.Message:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      hasImage:
+        type: boolean
+      id:
+        type: string
+    type: object
+  tickets.Mine:
+    properties:
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      number:
+        type: integer
+      refLabel:
+        type: string
+      replies:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      replyCount:
+        description: ReplyCount is how many admin answers there are; Unread says some
+          of them were never opened by the player.
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      unread:
+        type: boolean
+      updatedAt:
+        type: string
+    type: object
+  tickets.Note:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+    type: object
+  tickets.Summary:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.assignInput:
+    properties:
+      adminId:
+        type: string
+    type: object
+  tickets.priorityInput:
+    properties:
+      priority:
+        type: string
+    required:
+    - priority
+    type: object
+  tickets.statusInput:
+    properties:
+      status:
+        type: string
+    required:
+    - status
+    type: object
+  tickets.textInput:
+    properties:
+      body:
+        maxLength: 10000
+        type: string
+    required:
+    - body
+    type: object
   vpn.StatusResponse:
     properties:
       available:
@@ -2778,6 +2979,227 @@ paths:
       security:
       - BearerAuth: []
       summary: Subir una plantilla de máquina (Dockerfile + archivos)
+      tags:
+      - Admin
+  /admin/tickets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Summary'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Tickets de soporte (administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Detail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Detalle de un ticket con respuestas y notas internas
+      tags:
+      - Admin
+  /admin/tickets/{id}/assign:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Administrador
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.assignInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Asignar un ticket a otro administrador (adminId vacío = sin asignar)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Texto de la respuesta
+        in: formData
+        name: body
+        required: true
+        type: string
+      - description: Imagen de apoyo
+        in: formData
+        name: image
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Message'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Responder un ticket (texto y, opcionalmente, una imagen PNG/JPG/WEBP
+        de máx. 2 MB)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta
+      tags:
+      - Admin
+  /admin/tickets/{id}/notes:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Nota
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.textInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Note'
+      security:
+      - BearerAuth: []
+      summary: Añadir una nota interna (solo la ven los administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}/priority:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Prioridad
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.priorityInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cambiar la prioridad de un ticket (alta, media o baja)
+      tags:
+      - Admin
+  /admin/tickets/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Estado
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.statusInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cerrar o reabrir un ticket (open | closed)
       tags:
       - Admin
   /admin/users:
@@ -4670,6 +5092,151 @@ paths:
       summary: 'Obtener el ranking global (público): por defecto el del mes en curso'
       tags:
       - Ranking
+  /tickets:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ticket
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.CreateInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Abrir un ticket de soporte (máx. 3 cada 10 minutos)
+      tags:
+      - Tickets
+  /tickets/mine:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Mine'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Mis tickets
+      tags:
+      - Tickets
+  /tickets/mine/unread:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cuántos de mis tickets tienen una respuesta sin abrir
+      tags:
+      - Tickets
+  /tickets/mine/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Un ticket propio con las respuestas de los administradores (sin notas
+        internas)
+      tags:
+      - Tickets
+  /tickets/mine/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta de un ticket propio
+      tags:
+      - Tickets
+  /tickets/mine/{id}/seen:
+    post:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Marcar como leídas las respuestas de un ticket propio
+      tags:
+      - Tickets
   /vpn/config:
     get:
       description: Perfil OpenVPN con CA, certificado y llave del usuario. Al conectarte

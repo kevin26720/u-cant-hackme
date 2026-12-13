@@ -53,6 +53,7 @@ import (
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/scanner"
 	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/tickets"
 	"ctf-platform/backend/internal/vpn"
 	"ctf-platform/backend/internal/ws"
 
@@ -224,11 +225,14 @@ func run() error {
 		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
 		r.Route("/news", news.NewHandler(newsSvc, required, adminOnly).Routes)
 		r.Route("/events", events.NewHandler(database, required, adminOnly).Routes)
+		ticketsH := tickets.NewHandler(tickets.NewService(database), required)
+		r.Route("/tickets", ticketsH.Routes)
 		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
 		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
 		r.Route("/admin", func(ar chi.Router) {
 			ar.Use(required, adminOnly)
 			admin.NewHandler(adminSvc, labsSvc, reviewSvc).Routes(ar)
+			ar.Route("/tickets", ticketsH.AdminRoutes)
 			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
 		})
 	})

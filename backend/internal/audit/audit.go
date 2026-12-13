@@ -29,6 +29,7 @@ const (
 	ModRecompensas = "recompensas"
 	ModAjustes     = "ajustes"
 	ModAdmin       = "admin"
+	ModSoporte     = "soporte"
 )
 
 type rule struct {
@@ -62,6 +63,13 @@ var rules = map[string]rule{
 	"PATCH /api/events/{id}":                  {ModAdmin, "admin.event_update", nil},
 	"DELETE /api/events/{id}":                 {ModAdmin, "admin.event_delete", nil},
 	// Comunidad
+	// Soporte (tickets)
+	"POST /api/tickets":                                 {ModSoporte, "soporte.ticket_create", []string{"module", "category"}},
+	"PATCH /api/admin/tickets/{id}/priority":            {ModSoporte, "soporte.priority", []string{"priority"}},
+	"PATCH /api/admin/tickets/{id}/status":              {ModSoporte, "soporte.status", []string{"status"}},
+	"PATCH /api/admin/tickets/{id}/assign":              {ModSoporte, "soporte.assign", []string{"adminId"}},
+	"POST /api/admin/tickets/{id}/messages":             {ModSoporte, "soporte.reply", nil},
+	"POST /api/admin/tickets/{id}/notes":                {ModSoporte, "soporte.note", nil},
 	"POST /api/community/posts":                         {ModComunidad, "comunidad.post_create", nil},
 	"POST /api/community/posts/{id}/comments":           {ModComunidad, "comunidad.comment", nil},
 	"POST /api/community/posts/{id}/like":               {ModComunidad, "comunidad.like", nil},
@@ -101,6 +109,7 @@ var skipped = map[string]bool{
 	"POST /api/labs/heartbeat":             true,
 	"POST /api/koth/arenas/{id}/heartbeat": true,
 	"POST /api/community/presence":         true,
+	"POST /api/tickets/mine/{id}/seen":     true, // reading, not an action worth a row
 	"POST /api/auth/refresh":               true,
 	"POST /api/auth/logout":                true,
 }
@@ -108,7 +117,7 @@ var skipped = map[string]bool{
 var fallbackModule = map[string]string{
 	"labs": ModRetos, "flags": ModRetos, "koth": ModRetos, "bitacora": ModRetos, "vpn": ModRetos,
 	"events": ModEventos, "community": ModComunidad, "cosmetics": ModRecompensas, "payments": ModRecompensas,
-	"auth": ModAjustes, "admin": ModAdmin, "news": ModAdmin, "ranking": ModRetos,
+	"auth": ModAjustes, "admin": ModAdmin, "tickets": ModSoporte, "news": ModAdmin, "ranking": ModRetos,
 }
 
 const maxBody = 64 << 10

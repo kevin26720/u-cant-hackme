@@ -34,10 +34,10 @@ beforeEach(() => {
 });
 
 describe('AdminView tabs', () => {
-  it('puts instancias and auditoría before usuarios', () => {
+  it('puts instancias, auditoría, usuarios and soporte before eventos', () => {
     render(<AdminView />);
     const names = screen.getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(names.slice(0, 5)).toEqual(['instancias', 'auditoría', 'usuarios', 'eventos', 'retos']);
+    expect(names.slice(0, 6)).toEqual(['instancias', 'auditoría', 'usuarios', 'soporte', 'eventos', 'retos']);
   });
   it('opens on instancias and switches to auditoría', async () => {
     render(<AdminView />);

@@ -5,6 +5,7 @@ export const AUDIT_MODULES = [
   { id: 'comunidad', label: 'comunidad' },
   { id: 'recompensas', label: 'recompensas' },
   { id: 'ajustes', label: 'ajustes' },
+  { id: 'soporte', label: 'soporte' },
   { id: 'admin', label: 'admin' },
 ] as const;
 
@@ -39,6 +40,12 @@ const ACTION_LABELS: Record<string, string> = {
   'recompensas.checkout': 'inició una compra',
   'recompensas.checkout_confirm': 'confirmó una compra',
   'ajustes.update': 'cambió sus ajustes',
+  'soporte.ticket_create': 'abrió un ticket de soporte',
+  'soporte.priority': 'cambió la prioridad de un ticket',
+  'soporte.status': 'cerró o reabrió un ticket',
+  'soporte.assign': 'asignó un ticket',
+  'soporte.reply': 'respondió un ticket',
+  'soporte.note': 'añadió una nota interna a un ticket',
   'admin.event_create': 'creó un evento',
   'admin.event_update': 'editó un evento',
   'admin.event_delete': 'eliminó un evento',

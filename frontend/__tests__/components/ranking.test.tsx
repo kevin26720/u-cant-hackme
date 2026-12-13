@@ -137,3 +137,11 @@ describe('/ranking screen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no se pudo cargar el ranking');
   });
 });
+
+describe('/ranking — report point', () => {
+  it('has a report link for points and positions', async () => {
+    render(<RankingScreen />);
+    await act(async () => {});
+    expect(screen.getAllByRole('button', { name: /reportar/i })).toHaveLength(1);
+  });
+});

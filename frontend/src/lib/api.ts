@@ -2,6 +2,7 @@ import type {
   CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
+import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
 // Empty string = relative path, proxied through Next.js to the backend.
 // Works on localhost, ngrok, any origin — no CORS issues.
@@ -232,6 +233,34 @@ export const api = {
     presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
   },
 
+  /** Support tickets from the player's side (the desk itself is under `admin.tickets`). */
+  tickets: {
+    /** Files a ticket. The server trims, validates and limits it to 3 per 10 minutes per player. */
+    create: (input: TicketInput & { path: string }) =>
+      request<MyTicket>('/tickets', {
+        method: 'POST',
+        body: JSON.stringify({
+          module: input.context.module,
+          refId: input.context.refId ?? '',
+          refLabel: input.context.refLabel ?? '',
+          category: input.category,
+          subject: input.subject,
+          description: input.description,
+          path: input.path,
+        }),
+      }),
+    /** The player's own tickets, newest first (ready for the history screen; not shown anywhere yet). */
+    mine: () => request<MyTicket[]>('/tickets/mine'),
+    /** One own ticket with the admins' answers (never the internal notes). */
+    get: (id: string) => request<MyTicket>(`/tickets/mine/${id}`),
+    /** How many own tickets have an answer the player has not opened (the red "!" on AJUSTES). */
+    unread: () => request<{ count: number }>('/tickets/mine/unread'),
+    /** The player has read the answers of one own ticket. */
+    markSeen: (id: string) => request<{ ok: boolean }>(`/tickets/mine/${id}/seen`, { method: 'POST' }),
+    /** Picture an admin attached to an answer of an own ticket. */
+    imageUrl: (id: string, messageId: string) => `/api/tickets/mine/${id}/messages/${messageId}/image`,
+  },
+
   payments: {
     plans: () =>
       request<Array<{ id: string; credits: number; amountUsd: number }>>('/payments/mock/plans'),
@@ -320,6 +349,27 @@ export const api = {
   },
 
   admin: {
+    tickets: {
+      list: () => request<TicketSummary[]>('/admin/tickets'),
+      get: (id: string) => request<TicketDetail>(`/admin/tickets/${id}`),
+      setPriority: (id: string, priority: TicketPriority) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/priority`, { method: 'PATCH', body: JSON.stringify({ priority }) }),
+      setStatus: (id: string, status: TicketStatus) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+      /** adminId '' leaves the ticket unassigned. */
+      assign: (id: string, adminId: string) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/assign`, { method: 'PATCH', body: JSON.stringify({ adminId }) }),
+      /** Answers a ticket; the picture is optional (PNG/JPG/WEBP, max 2 MB) and only admins can attach one. */
+      reply: (id: string, body: string, image?: File | null) => {
+        const form = new FormData();
+        form.append('body', body);
+        if (image) form.append('image', image);
+        return formRequest<TicketMessage>(`/admin/tickets/${id}/messages`, form, 'No se pudo enviar la respuesta');
+      },
+      addNote: (id: string, body: string) =>
+        request<TicketNote>(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
+      imageUrl: (id: string, messageId: string) => `/api/admin/tickets/${id}/messages/${messageId}/image`,
+    },
     inferTemplateMetadata: (formData: FormData) =>
       formRequest<Record<string, any>>('/admin/templates/review/metadata', formData, 'No se pudieron detectar los datos del reto'),
     reviewTemplate: (formData: FormData) =>

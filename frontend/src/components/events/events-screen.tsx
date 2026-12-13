@@ -10,6 +10,7 @@ import { EventDetailView } from './event-detail-view';
 import { EventListPanel } from './event-list-panel';
 import { placeInWeek, toCalendarEvents } from './events-calendar';
 import { EVENT_COLORS, MONO_BOLD } from './events-data';
+import { ReportButton } from '@/components/support/report-button';
 
 /** How often the screen asks the platform for the events again (new ones appear without a reload). */
 const REFRESH_MS = 60_000;
@@ -73,12 +74,20 @@ export function EventsScreen() {
         <AppSidebar active="eventos" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
-          <h1
-            className="shrink-0 text-[clamp(26px,3.33vw,64px)] leading-tight"
-            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${EVENT_COLORS.shadow}` }}
-          >
-            {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
-          </h1>
+          <div className="flex shrink-0 items-end justify-between gap-4">
+            <h1
+              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
+              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${EVENT_COLORS.shadow}` }}
+            >
+              {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
+            </h1>
+            {/* One general point for the whole module (the open event, if any, travels as context). */}
+            <ReportButton
+              scaled
+              className="mb-2 shrink-0"
+              context={{ module: 'eventos', moduleLabel: 'Eventos', refId: selected?.id, refLabel: selected?.title }}
+            />
+          </div>
 
           <div className="flex min-h-0 flex-1 gap-[1.2vw]">
             <EventListPanel events={events} selectedId={selected?.id ?? null} onSelect={setSelectedId} emptyNote={listNote} />

@@ -7,6 +7,7 @@ import { Award, Calendar, LogOut, Map, Settings, ShieldCheck, Trophy, Users } fr
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { nicknameInitial } from '@/lib/nickname';
+import { NOTICES_POLL_MS, useNotices } from '@/lib/notices.store';
 import { withAlpha } from '@/lib/skill-tree-theme';
 
 // Palette from the "PROTOTIPOS DE BAJA FIDELIDAD" frames: `accent`, `base`,
@@ -47,11 +48,31 @@ export function useShellNavigate(current: NavKey) {
   };
 }
 
-/** Mock "you have unclaimed rewards" flag behind the red "!" on the sidebar's
- *  recompensas icon. Frontend-only until there's a rewards endpoint to ask. */
-export function useHasNewRewards() {
-  const [hasNewRewards] = useState(true);
-  return hasNewRewards;
+/** Keeps the sidebar's red "!" badges up to date: asks the server once when the shell appears for a signed-in
+ *  user and then every minute. Screens that change a counter (opening a chest, reading an answer) tell the
+ *  `useNotices` store themselves so the badge does not wait for the next poll. */
+function useNoticesPolling() {
+  const signedIn = useAuth((s) => !!s.user);
+  useEffect(() => {
+    if (!signedIn) return;
+    void useNotices.getState().refresh();
+    const id = window.setInterval(() => void useNotices.getState().refresh(), NOTICES_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [signedIn]);
+}
+
+/** Figma's red "!" over a sidebar icon. Rendered only while there is something to attend to. */
+function AlertBadge({ label }: { label: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      className="absolute -right-2 -top-2 text-xl font-bold leading-none"
+      style={{ color: 'red', fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace' }}
+    >
+      !
+    </span>
+  );
 }
 
 /** Session bits the shell needs. The avatar shows the first letter of the
@@ -197,11 +218,16 @@ export function AppSidebar({
   isAdmin: boolean;
   onNavigate: (key: NavKey) => void;
 }) {
-  const hasNewRewards = useHasNewRewards();
+  useNoticesPolling();
+  // RECOMPENSAS: only chests waiting to be opened (points never light it). AJUSTES: an unread ticket answer.
+  const chests = useNotices((s) => s.chests);
+  const ticketReplies = useNotices((s) => s.ticketReplies);
   const color = (key: NavKey) => (active === key ? FIGMA.accent : FIGMA.muted);
   return (
+    // font-terminal (JetBrains Mono) is set here, not inherited: /mapa sets it on its root, the other screens do
+    // not, and the rail used to fall back to Inter there.
     <aside
-      className="relative z-20 flex w-[120px] shrink-0 flex-col items-center gap-3 py-4"
+      className="relative z-20 flex w-[120px] shrink-0 flex-col items-center gap-3 py-4 font-terminal"
       style={{ background: FIGMA.panel }}
     >
       <button type="button" onClick={() => onNavigate('retos')} className={SIDEBAR_ITEM} style={{ color: color('retos') }}>
@@ -223,17 +249,7 @@ export function AppSidebar({
       <button type="button" onClick={() => onNavigate('recompensas')} className={SIDEBAR_ITEM} style={{ color: color('recompensas') }}>
         <span className="relative">
           <Trophy size={30} />
-          {/* Unclaimed-rewards badge: Figma's red "!" over the trophy. */}
-          {hasNewRewards && (
-            <span
-              role="img"
-              aria-label="Tienes recompensas nuevas"
-              className="absolute -right-2 -top-2 text-xl font-bold leading-none"
-              style={{ color: 'red', fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace' }}
-            >
-              !
-            </span>
-          )}
+          {chests > 0 && <AlertBadge label="Tienes cofres por abrir" />}
         </span>
         recompensas
       </button>
@@ -243,7 +259,10 @@ export function AppSidebar({
         className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'}`}
         style={{ color: color('ajustes') }}
       >
-        <Settings size={30} />
+        <span className="relative">
+          <Settings size={30} />
+          {ticketReplies > 0 && <AlertBadge label="Tienes respuestas nuevas en tus tickets" />}
+        </span>
         ajustes
       </button>
 

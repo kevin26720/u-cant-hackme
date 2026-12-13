@@ -518,3 +518,20 @@ export interface HintState {
 export interface SolutionResponse {
   solution_md: string;
 }
+
+/** A row of "USUARIOS DESTACADOS" (GET /community/top-authors). */
+export interface CommunityAuthorStat {
+  id: string;
+  nickname: string;
+  postsCount: number;
+  avatar: string | null;
+  badge: string | null;
+}
+
+/** A row of "MODERADORES ACTIVOS" (GET /community/active-admins). */
+export interface CommunityAdminStat {
+  id: string;
+  nickname: string;
+  avatar: string | null;
+  badge: string | null;
+}

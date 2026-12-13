@@ -175,6 +175,20 @@ CREATE TABLE IF NOT EXISTS community_posts (
   updated_at timestamp NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS community_posts_author_idx ON community_posts (author_id);
+-- Optional picture of a post (PNG/JPEG/WEBP, validated by content and size in the API).
+CREATE TABLE IF NOT EXISTS community_post_images (
+  post_id uuid PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
+  mime varchar NOT NULL,
+  data bytea NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+-- Presence signal: refreshed by POST /community/presence; "active" admins are those seen in the last minutes.
+CREATE TABLE IF NOT EXISTS user_presence (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_seen_at timestamp NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS community_tags (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name varchar NOT NULL UNIQUE,
@@ -203,6 +217,15 @@ CREATE TABLE IF NOT EXISTS community_likes (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at timestamp NOT NULL DEFAULT now(),
   UNIQUE (post_id, user_id)
+);
+
+-- Extra reactions of a post besides the like ("me gusta"): kind is 'meh' or 'laugh' (checked by the API).
+CREATE TABLE IF NOT EXISTS community_reactions (
+  post_id uuid NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind varchar(16) NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, user_id, kind)
 );
 
 CREATE TABLE IF NOT EXISTS events (

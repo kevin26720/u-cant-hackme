@@ -1,5 +1,5 @@
 import type {
-  CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
@@ -195,8 +195,12 @@ export const api = {
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       return request<any>(`/community/posts${suffix}`);
     },
+    /** The feed with the caller's own reactions marked (needs a session). */
+    feed: (limit = 50) => request<any>(`/community/posts/me?limit=${limit}&sort=recent`),
+    /** One post with its comments, the caller's reactions marked. */
+    postForMe: (id: string) => request<any>(`/community/posts/${id}/me`),
     post: (id: string) => request<any>(`/community/posts/${id}`),
-    createPost: (data: { title: string; content: string; tags?: string[] }) =>
+    createPost: (data: { title?: string; content: string; tags?: string[] }) =>
       request<any>('/community/posts', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -211,6 +215,21 @@ export const api = {
     unlikePost: (postId: string) =>
       request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
     tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+    /** Adds or removes the caller's "meh" / "laugh" reaction (the like has its own calls above). */
+    react: (postId: string, kind: 'meh' | 'laugh', on: boolean) =>
+      request<{ ok: boolean }>(`/community/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
+    /** Attaches a picture (PNG/JPG/WEBP, max 2 MB; the server checks both again) to the caller's own post. */
+    uploadImage: (postId: string, file: File) => {
+      const form = new FormData();
+      form.append('image', file);
+      return formRequest<{ ok: boolean }>(`/community/posts/${postId}/image`, form, 'No se pudo subir la imagen');
+    },
+    /** The 10 players with the most posts, most first. */
+    topAuthors: () => request<CommunityAuthorStat[]>('/community/top-authors'),
+    /** Admins seen in the last minutes. */
+    activeAdmins: () => request<CommunityAdminStat[]>('/community/active-admins'),
+    /** Presence heartbeat of the signed-in user. */
+    presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
   },
 
   payments: {

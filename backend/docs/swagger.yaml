@@ -253,6 +253,17 @@ definitions:
       total_entries:
         type: integer
     type: object
+  community.ActiveAdmin:
+    properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+    type: object
   community.CreateCommentRequest:
     properties:
       content:
@@ -267,7 +278,7 @@ definitions:
     properties:
       content:
         example: Comparto hallazgos sobre validación insegura en JWT...
-        maxLength: 8000
+        maxLength: 1000
         minLength: 10
         type: string
       tags:
@@ -279,13 +290,14 @@ definitions:
           type: string
         type: array
       title:
+        description: 'Title is optional: without one it is taken from the first line
+          of the content.'
         example: Nueva técnica de bypass JWT en laboratorios CTF
         maxLength: 140
         minLength: 5
         type: string
     required:
     - content
-    - title
     type: object
   community.PostDetail:
     properties:
@@ -303,6 +315,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -311,6 +327,16 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
           $ref: '#/definitions/models.TagRef'
@@ -334,6 +360,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -342,6 +372,16 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
           $ref: '#/definitions/models.TagRef'
@@ -366,6 +406,19 @@ definitions:
       pages:
         type: integer
       total:
+        type: integer
+    type: object
+  community.TopAuthor:
+    properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+      postsCount:
         type: integer
     type: object
   cosmetics.EquipRequest:
@@ -1313,6 +1366,13 @@ definitions:
     type: object
   models.AuthorRef:
     properties:
+      avatar:
+        description: |-
+          Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+          its artwork and draw the default circle / no badge otherwise.
+        type: string
+      badge:
+        type: string
       id:
         type: string
       nickname:
@@ -3001,6 +3061,20 @@ paths:
       summary: Exportar la bitácora completa (JSON + Markdown)
       tags:
       - Bitácora
+  /community/active-admins:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.ActiveAdmin'
+            type: array
+      summary: Administradores activos ahora mismo (visto en los últimos 5 minutos)
+      tags:
+      - Community
   /community/posts:
     get:
       parameters:
@@ -3153,6 +3227,67 @@ paths:
       summary: Comentar una publicación
       tags:
       - Community
+  /community/posts/{id}/image:
+    get:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Imagen de una publicación (público)
+      tags:
+      - Community
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Imagen
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2
+        MB)
+      tags:
+      - Community
   /community/posts/{id}/like:
     delete:
       parameters:
@@ -3296,6 +3431,57 @@ paths:
       tags:
       - Community
       - Community
+  /community/posts/{id}/reactions/{kind}:
+    post:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reacción
+        enum:
+        - meh
+        - laugh
+        in: path
+        name: kind
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una
+        publicación
+      tags:
+      - Community
+  /community/presence:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Latido de presencia del usuario autenticado
+      tags:
+      - Community
   /community/tags:
     get:
       produces:
@@ -3308,6 +3494,20 @@ paths:
               $ref: '#/definitions/models.CommunityTag'
             type: array
       summary: Listar etiquetas disponibles (público)
+      tags:
+      - Community
+  /community/top-authors:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.TopAuthor'
+            type: array
+      summary: Top 10 de usuarios con más publicaciones (público)
       tags:
       - Community
   /cosmetics/me:

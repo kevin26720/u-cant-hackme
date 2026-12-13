@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Award, Calendar, LogOut, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { nicknameInitial } from '@/lib/nickname';
 import { withAlpha } from '@/lib/skill-tree-theme';
@@ -63,6 +64,21 @@ export function userShellInfo(user: { role?: string; nickname?: string | null } 
   };
 }
 
+/** Tells the server every minute that the signed-in user is on the platform (feeds "MODERADORES ACTIVOS").
+ *  Best effort: a failed beat is ignored. */
+function usePresenceHeartbeat(signedIn: boolean) {
+  useEffect(() => {
+    if (!signedIn) return;
+    const beat = () => {
+      if (document.visibilityState === 'hidden') return;
+      Promise.resolve(api.community?.presence?.()).catch(() => {});
+    };
+    beat();
+    const timer = setInterval(beat, 60_000);
+    return () => clearInterval(timer);
+  }, [signedIn]);
+}
+
 /** For screens that don't already own the auth lifecycle (e.g. /eventos). */
 export function useShellUser() {
   const { user, loadUser } = useAuth();
@@ -70,6 +86,7 @@ export function useShellUser() {
     loadUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  usePresenceHeartbeat(!!user);
   return userShellInfo(user);
 }
 

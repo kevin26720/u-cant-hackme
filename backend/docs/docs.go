@@ -1542,6 +1542,28 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/active-admins": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Administradores activos ahora mismo (visto en los últimos 5 minutos)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.ActiveAdmin"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/community/posts": {
             "get": {
                 "security": [
@@ -1878,6 +1900,98 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/posts/{id}/image": {
+            "get": {
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Imagen de una publicación (público)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Imagen",
+                        "name": "image",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/community/posts/{id}/like": {
             "post": {
                 "security": [
@@ -1996,6 +2110,86 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/posts/{id}/reactions/{kind}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una publicación",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "meh",
+                            "laugh"
+                        ],
+                        "type": "string",
+                        "description": "Reacción",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/community/presence": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Latido de presencia del usuario autenticado",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/community/tags": {
             "get": {
                 "produces": [
@@ -2012,6 +2206,28 @@ const docTemplate = `{
                             "type": "array",
                             "items": {
                                 "$ref": "#/definitions/models.CommunityTag"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/community/top-authors": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Top 10 de usuarios con más publicaciones (público)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.TopAuthor"
                             }
                         }
                     }
@@ -4213,6 +4429,23 @@ const docTemplate = `{
                 }
             }
         },
+        "community.ActiveAdmin": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                }
+            }
+        },
         "community.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -4230,13 +4463,12 @@ const docTemplate = `{
         "community.CreatePostRequest": {
             "type": "object",
             "required": [
-                "content",
-                "title"
+                "content"
             ],
             "properties": {
                 "content": {
                     "type": "string",
-                    "maxLength": 8000,
+                    "maxLength": 1000,
                     "minLength": 10,
                     "example": "Comparto hallazgos sobre validación insegura en JWT..."
                 },
@@ -4252,6 +4484,7 @@ const docTemplate = `{
                     ]
                 },
                 "title": {
+                    "description": "Title is optional: without one it is taken from the first line of the content.",
                     "type": "string",
                     "maxLength": 140,
                     "minLength": 5,
@@ -4283,6 +4516,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -4294,6 +4531,19 @@ const docTemplate = `{
                 },
                 "likesCount": {
                     "type": "integer"
+                },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
                 },
                 "tags": {
                     "type": "array",
@@ -4330,6 +4580,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -4341,6 +4595,19 @@ const docTemplate = `{
                 },
                 "likesCount": {
                     "type": "integer"
+                },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
                 },
                 "tags": {
                     "type": "array",
@@ -4378,6 +4645,26 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "community.TopAuthor": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "postsCount": {
                     "type": "integer"
                 }
             }
@@ -5675,6 +5962,13 @@ const docTemplate = `{
         "models.AuthorRef": {
             "type": "object",
             "properties": {
+                "avatar": {
+                    "description": "Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to\nits artwork and draw the default circle / no badge otherwise.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },

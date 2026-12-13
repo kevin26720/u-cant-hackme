@@ -213,6 +213,10 @@ type TagRef struct {
 type AuthorRef struct {
 	ID       string `json:"id"`
 	Nickname string `json:"nickname"`
+	// Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+	// its artwork and draw the default circle / no badge otherwise.
+	Avatar *string `json:"avatar"`
+	Badge  *string `json:"badge"`
 }
 
 type CommunityPost struct {
@@ -226,6 +230,8 @@ type CommunityPost struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 	Author     AuthorRef `json:"author"`
 	Tags       []TagRef  `json:"tags"`
+	// HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.
+	HasImage bool `json:"hasImage"`
 }
 
 type CommunityComment struct {

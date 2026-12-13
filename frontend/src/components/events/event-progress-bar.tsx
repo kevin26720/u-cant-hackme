@@ -9,13 +9,13 @@ export function ProgressBar({ value }: { value: number }) {
     <div className="shrink-0">
       <div className="flex items-end justify-between">
         <span
-          className="text-[clamp(18px,2.08vw,40px)] leading-none text-white"
+          className="text-[clamp(24px,2.7vw,52px)] leading-none text-white"
           style={{ ...MONO_BOLD, textShadow: '0 2px 10px #0147AD' }}
         >
           PROGRESO
         </span>
         <span
-          className="text-[clamp(12px,1.25vw,24px)] leading-none text-white"
+          className="text-[clamp(18px,2.1vw,40px)] leading-none text-white"
           style={{ ...MONO_BOLD, textShadow: '0 2px 4px rgba(0,171,221,0.5)' }}
         >
           {pct}%
@@ -26,7 +26,8 @@ export function ProgressBar({ value }: { value: number }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="mt-[clamp(4px,0.6vh,8px)] h-[clamp(10px,1.7vh,19px)] w-full overflow-hidden rounded-full"
+        aria-label="Progreso del evento"
+        className="mt-[clamp(6px,0.9vh,12px)] h-[clamp(13px,2.1vh,24px)] w-full overflow-hidden rounded-full"
         style={{ background: '#F1F5F9' }}
       >
         <div

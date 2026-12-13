@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3530 300" width="3530" height="300" role="img" aria-label="Radar de amenazas">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#03112A"/>
+      <stop offset="0.5" stop-color="#071B38"/>
+      <stop offset="1" stop-color="#050D1D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="250" cy="150" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00ABDD" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#00ABDD" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sweep" cx="250" cy="150" r="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9BE801" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#9BE801" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#00ABDD" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="fadeRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.55"/>
+    </linearGradient>
+    <mask id="fade"><rect width="3530" height="300" fill="url(#fadeRight)"/></mask>
+  </defs>
+
+  <rect width="3530" height="300" fill="url(#bg)"/>
+  <rect width="3530" height="300" fill="url(#grid)"/>
+  <rect width="3530" height="300" fill="url(#glow)"/>
+
+  <!-- Data traces to the right of the radar: they fade out so the title keeps its contrast. -->
+  <g mask="url(#fade)" fill="none" stroke="#00ABDD" stroke-width="2" stroke-opacity="0.5" stroke-linejoin="round">
+    <path d="M400 150H560L596 114H820L850 144H1100L1132 112H1380L1412 140H1900L1936 108H2300L2332 142H2700L2732 112H3100L3132 140H3530"/>
+    <path d="M400 190H520L552 224H760L790 194H980L1012 226H1240L1272 198H1700L1732 228H2100L2132 196H2600L2632 226H3000L3032 198H3530" stroke-opacity="0.34"/>
+    <path d="M400 110H500L530 80H700L730 106H900" stroke-opacity="0.2"/>
+    <path d="M1500 84H1700L1730 60H2000L2030 88H2400L2430 62H2800" stroke-opacity="0.3"/>
+    <path d="M620 150V196" stroke-dasharray="4 8"/>
+    <path d="M1100 144V226" stroke-dasharray="4 8"/>
+    <g fill="#071B38" stroke-opacity="0.55">
+      <circle cx="596" cy="114" r="5"/><circle cx="850" cy="144" r="5"/><circle cx="1132" cy="112" r="5"/>
+      <circle cx="552" cy="224" r="5"/><circle cx="790" cy="194" r="5"/><circle cx="1012" cy="226" r="5"/>
+      <circle cx="1936" cy="108" r="5"/><circle cx="2332" cy="142" r="5"/><circle cx="2732" cy="112" r="5"/><circle cx="1732" cy="228" r="5"/><circle cx="2632" cy="226" r="5"/>
+    </g>
+    <g fill="#9BE801" stroke="none" fill-opacity="0.55">
+      <rect x="690" y="110" width="14" height="8" rx="1"/>
+      <rect x="930" y="140" width="14" height="8" rx="1"/>
+      <rect x="1210" y="108" width="14" height="8" rx="1"/>
+      <rect x="650" y="220" width="14" height="8" rx="1"/>
+      <rect x="1100" y="222" width="14" height="8" rx="1"/>
+      <rect x="2100" y="104" width="14" height="8" rx="1"/>
+      <rect x="2500" y="138" width="14" height="8" rx="1"/>
+      <rect x="1900" y="224" width="14" height="8" rx="1"/>
+    </g>
+  </g>
+
+  <!-- Radar -->
+  <g transform="translate(250 150)">
+    <circle r="138" fill="none" stroke="#00ABDD" stroke-opacity="0.75" stroke-width="9" stroke-dasharray="2 11.82"/>
+    <circle r="122" fill="#04122B" fill-opacity="0.72" stroke="#00ABDD" stroke-opacity="0.85" stroke-width="2.5"/>
+    <circle r="92" fill="none" stroke="#00ABDD" stroke-opacity="0.5" stroke-width="1.5"/>
+    <circle r="62" fill="none" stroke="#00ABDD" stroke-opacity="0.5" stroke-width="1.5"/>
+    <circle r="32" fill="none" stroke="#00ABDD" stroke-opacity="0.5" stroke-width="1.5"/>
+    <path d="M-122 0H122M0 -122V122" stroke="#00ABDD" stroke-opacity="0.4" stroke-width="1.5"/>
+    <path d="M-86 -86L86 86M86 -86L-86 86" stroke="#00ABDD" stroke-opacity="0.16" stroke-width="1"/>
+    <!-- sweep: a wedge that fades with the distance, with a bright leading edge -->
+    <path d="M0 0L-20.8 -120.2A122 122 0 0 1 81.7 -90.6Z" fill="url(#sweep)" transform="translate(0 0)"/>
+    <path d="M0 0L81.7 -90.6" stroke="#9BE801" stroke-width="3" stroke-linecap="round"/>
+    <!-- targets -->
+    <g fill="#9BE801">
+      <circle cx="52" cy="-62" r="10" fill-opacity="0.22"/><circle cx="52" cy="-62" r="4.5"/>
+      <circle cx="-60" cy="38" r="9" fill-opacity="0.18"/><circle cx="-60" cy="38" r="4"/>
+      <circle cx="28" cy="70" r="8" fill-opacity="0.16"/><circle cx="28" cy="70" r="3.5"/>
+    </g>
+    <circle r="6" fill="#00ABDD"/>
+    <circle r="2.5" fill="#fff"/>
+  </g>
+
+  <rect y="293" width="3530" height="7" fill="#0147AD"/>
+  <rect y="293" width="380" height="7" fill="#00ABDD"/>
+</svg>

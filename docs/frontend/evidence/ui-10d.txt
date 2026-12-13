@@ -1,0 +1,61 @@
+     login 200
+     solve-before-event 201
+     basePoints 100
+     formDefaults [["web", "1", "100", "any", "mystery"], ["forensics", "1", "100", "any", "mystery"], ["crypto", "1", "100", "any", "mystery"]]
+     create 201
+     storedTasks [["web", "any", 1, 100, "mystery"], ["forensics", "official", 1, 150, "common"], ["crypto", "any", 1, 200, "special"]]
+     eventId 9501804a-23ff-4d2e-bcb5-c75c3bf8ba69
+     cards0 ["Tarea 1: en progreso", "Tarea 2: en progreso", "Tarea 3: en progreso"] bar=0
+     prompts ["Resuelve 1 reto de web", "Resuelve 1 reto de forense (oficial)", "Resuelve 1 reto de cripto"]
+     solve A(web official) 201
+     solve B(forensics community) 201
+     cards1 ["Tarea 1: completada", "Tarea 2: en progreso", "Tarea 3: en progreso"] bar=33 check1 1 check2 0
+     recogerTodo RECOGER TODO (1)
+     solve C(forensics official) 201
+     solve E(web extra) 201
+     cards2 ["Tarea 1: completada", "Tarea 2: completada", "Tarea 3: en progreso"] bar=67
+     afterClaim1 ["Tarea 1: reclamada", "Tarea 2: completada", "Tarea 3: en progreso"] dialog 0
+     pointsDelta1 100
+     doubleClaim 400
+     solve D(crypto) 201
+     cards3 ["Tarea 1: reclamada", "Tarea 2: completada", "Tarea 3: completada"] bar=100 btn RECOGER TODO (2)
+     finale terminal verificador de eventos |  | $ verificar --evento [ui-10c]_evento_de_tareas |  | > comprobando las 3 tareas… |  | > tareas completas ✔ recompensas recogidas |  | EVENTO COMPLETADO |  | [ui-10c] Evento 
+     finale chest 1 Caja misteriosa común
+     finale chest 2 Caja misteriosa común
+     finale chest 3 Caja misteriosa especial
+     finale chests 3 dialogsLeft 0 bar=100
+     afterAll ["Tarea 1: reclamada", "Tarea 2: reclamada", "Tarea 3: reclamada"]
+     balance 1050 ranking 1050 chests common=8 special=1
+     redeem 201 balance 50 ranking 1050
+     mapa True errors 0
+     dbSide progressRows=3 claims=3/450 eventChests=3 afterEndClaim=400 progressAfterEnd=0 claimsAfterEnd=3
+ok   login as the admin
+ok   the map and flags work with no event (a solve before it)
+ok   the form offers the 3 tasks: web, forense, cripto, 1 challenge, 100 points, any origin, mystery chest
+ok   the event is created through the form
+ok   the 3 configured tasks are stored
+ok   3 cards in progress, bar 0% (the earlier solve did not count)
+ok   task 1 completed with the green check; the community forensics challenge did not count; bar 33%
+ok   RECOGER TODO counts what is pending
+ok   task 2 completes with the official forensics challenge; bar 67%
+ok   clicking the reward claims it (card shows reclamada), no animation yet
+ok   claiming raised the redeemable balance by exactly 100
+ok   a double claim is refused
+ok   after the 3rd solve RECOGER TODO has the two pending
+ok   the final animation opens with the terminal
+ok   then the 3 chests the server rolled, one after the other
+ok   the special chest of task 3 is the last one
+ok   the animation closes by itself at the end, bar 100%
+ok   the 3 cards end as reclamada
+ok   balance = 6 challenges (600) + 450 of rewards, and the ranking has the same
+ok   redeeming a chest lowers the balance (1000) but not the ranking
+ok   the progress kept per task is bounded: 3 rows (A, C, D), not the extra web solve
+ok   3 claims worth 450 in total
+ok   3 event chests, which cost no points
+ok   claiming after the event ended is refused
+ok   the temporary progress is cleared when the event ends
+ok   the claims (points) stay after the event ends
+ok   the map still loads, no page errors
+     screenshots: /tmp/tmp.0UDrSuEEtF/ui-10c
+
+27 ok, 0 fallaron

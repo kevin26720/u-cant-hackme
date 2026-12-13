@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3530 300" width="3530" height="300" role="img" aria-label="Captura la bandera">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0C1A12"/>
+      <stop offset="0.5" stop-color="#0B1626"/>
+      <stop offset="1" stop-color="#090F1D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="250" cy="150" r="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9BE801" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#9BE801" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fadeRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.5"/>
+    </linearGradient>
+    <mask id="fade"><rect width="3530" height="300" fill="url(#fadeRight)"/></mask>
+    <pattern id="hex" width="56" height="100" patternUnits="userSpaceOnUse" patternTransform="translate(10 -8)">
+      <path d="M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100" fill="none" stroke="#9BE801" stroke-opacity="0.16" stroke-width="2"/>
+      <path d="M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34" fill="none" stroke="#9BE801" stroke-opacity="0.16" stroke-width="2"/>
+    </pattern>
+    <clipPath id="hexClip"><path d="M250 46L338 98V202L250 254L162 202V98Z"/></clipPath>
+  </defs>
+
+  <rect width="3530" height="300" fill="url(#bg)"/>
+  <rect width="3530" height="300" fill="url(#hex)" mask="url(#fade)"/>
+  <rect width="3530" height="300" fill="url(#glow)"/>
+
+  <!-- Gold streaks and bit squares: the "speed" of the capture, kept faint to the right of the emblem. -->
+  <g mask="url(#fade)">
+    <g stroke="#FDB813" stroke-linecap="round">
+      <path d="M470 292L560 8" stroke-width="12" stroke-opacity="0.16"/>
+      <path d="M520 292L610 8" stroke-width="4" stroke-opacity="0.3"/>
+      <path d="M1040 292L1130 8" stroke-width="16" stroke-opacity="0.1"/>
+      <path d="M1100 292L1190 8" stroke-width="4" stroke-opacity="0.22"/>
+      <path d="M1700 292L1790 8" stroke-width="12" stroke-opacity="0.12"/>
+      <path d="M1752 292L1842 8" stroke-width="4" stroke-opacity="0.2"/>
+      <path d="M2400 292L2490 8" stroke-width="16" stroke-opacity="0.1"/>
+      <path d="M2460 292L2550 8" stroke-width="4" stroke-opacity="0.18"/>
+    </g>
+    <g fill="#9BE801">
+      <rect x="620" y="70" width="10" height="10" fill-opacity="0.45"/><rect x="646" y="70" width="10" height="10" fill-opacity="0.2"/>
+      <rect x="672" y="70" width="10" height="10" fill-opacity="0.35"/><rect x="620" y="96" width="10" height="10" fill-opacity="0.15"/>
+      <rect x="698" y="96" width="10" height="10" fill-opacity="0.4"/><rect x="760" y="214" width="10" height="10" fill-opacity="0.4"/>
+      <rect x="786" y="214" width="10" height="10" fill-opacity="0.18"/><rect x="812" y="214" width="10" height="10" fill-opacity="0.32"/>
+      <rect x="786" y="240" width="10" height="10" fill-opacity="0.4"/><rect x="1230" y="60" width="10" height="10" fill-opacity="0.3"/>
+      <rect x="1256" y="60" width="10" height="10" fill-opacity="0.45"/><rect x="1256" y="86" width="10" height="10" fill-opacity="0.18"/>
+      <rect x="1300" y="220" width="10" height="10" fill-opacity="0.35"/><rect x="1326" y="220" width="10" height="10" fill-opacity="0.2"/>
+      <rect x="1900" y="70" width="10" height="10" fill-opacity="0.4"/><rect x="1926" y="70" width="10" height="10" fill-opacity="0.2"/><rect x="1926" y="96" width="10" height="10" fill-opacity="0.35"/>
+      <rect x="2200" y="214" width="10" height="10" fill-opacity="0.35"/><rect x="2226" y="214" width="10" height="10" fill-opacity="0.18"/><rect x="2226" y="240" width="10" height="10" fill-opacity="0.4"/>
+      <rect x="2900" y="80" width="10" height="10" fill-opacity="0.3"/><rect x="2926" y="80" width="10" height="10" fill-opacity="0.4"/>
+    </g>
+  </g>
+
+  <!-- Emblem: the flag inside a hexagon, as in the "Creador" badge but in lime. -->
+  <path d="M250 46L338 98V202L250 254L162 202V98Z" fill="#0C1222" stroke="#FDB813" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M250 62L324 106V194L250 238L176 194V106Z" fill="none" stroke="#9BE801" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M224 214H282" stroke="#FDB813" stroke-width="6"/>
+    <path d="M232 214L240 204H266L274 214Z" fill="#FDB813" stroke="none" fill-opacity="0.85"/>
+    <path d="M236 204V92" stroke="#E5E5E5" stroke-width="6"/>
+    <circle cx="236" cy="86" r="6.5" fill="#FDB813" stroke="none"/>
+    <path d="M240 98C262 88 282 112 308 102V152C282 162 262 138 240 148Z" fill="#9BE801" stroke="none"/>
+    <path d="M240 126C262 116 282 138 308 128V152C282 162 262 138 240 148Z" fill="#6FB300" stroke="none" fill-opacity="0.7"/>
+    <path d="M240 98C262 88 282 112 308 102" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#hexClip)">
+    <rect x="130" y="30" width="46" height="240" fill="url(#shine)" transform="rotate(18 250 150)"/>
+  </g>
+
+  <rect y="293" width="3530" height="7" fill="#0147AD"/>
+  <rect y="293" width="380" height="7" fill="#9BE801"/>
+</svg>

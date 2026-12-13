@@ -1,5 +1,5 @@
 import type {
-  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, HintState, LabTemplate,
+  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
@@ -348,8 +348,22 @@ export const api = {
 
   events: {
     list: () => request<EventItem[]>('/events'),
-    create: (data: { title: string; description?: string; category?: string; starts_at: string; ends_at?: string }) =>
-      request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    create: (data: {
+      title: string;
+      description?: string;
+      category?: string;
+      starts_at: string;
+      ends_at?: string;
+      banner?: string;
+      tasks?: EventTaskConfig[];
+    }) => request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    /** The signed-in player's progress on the tasks of an event. */
+    progress: (id: string) => request<EventProgress>(`/events/${id}/progress`),
+    /** Collect the reward of one task. */
+    claim: (id: string, index: number) =>
+      request<EventClaimResult>(`/events/${id}/tasks/${index}/claim`, { method: 'POST' }),
+    /** Collect every completed, unclaimed reward at once. */
+    claimAll: (id: string) => request<EventClaimResult>(`/events/${id}/claim-all`, { method: 'POST' }),
     remove: (id: string) => request<{ message: string }>(`/events/${id}`, { method: 'DELETE' }),
   },
 };

@@ -27,7 +27,7 @@ const COUNT_MS = 900;
 const BURST_PARTICLES = 14;
 
 /** 0 → target, easing out; jumps straight to the target with reduced motion. */
-function useCountUp(target: number, delayMs: number, durationMs: number, instant: boolean): number {
+export function useCountUp(target: number, delayMs: number, durationMs: number, instant: boolean): number {
   const [value, setValue] = useState(instant ? target : 0);
   useEffect(() => {
     if (instant || target <= 0) {

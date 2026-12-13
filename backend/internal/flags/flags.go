@@ -58,6 +58,7 @@ type Service struct {
 	bitacora *bitacora.Service
 	// lockCheck: see SetLockCheck (nil = no unlock check).
 	lockCheck LockCheck
+	onSolve   SolveHook
 }
 
 func NewService(d *sqlx.DB, b *bitacora.Service) *Service { return &Service{db: d, bitacora: b} }
@@ -84,6 +85,14 @@ type LockCheck func(ctx context.Context, userID, role, templateID string) (bool,
 // learned elsewhere cannot mark a locked node solved and open its children (the user's decision, 8H).
 // Without it (unit tests) every submission is checked only against the flag.
 func (s *Service) SetLockCheck(c LockCheck) { s.lockCheck = c }
+
+// SolveHook is told about every accepted solve (points credited). The events package uses it to count the
+// challenge for the live events' tasks (a function, not an import: events must not be imported here).
+// Its failure never affects the submission.
+type SolveHook func(ctx context.Context, userID, templateID string) error
+
+// SetSolveHook registers the hook run after a flag is accepted.
+func (s *Service) SetSolveHook(h SolveHook) { s.onSolve = h }
 
 // ErrLocked is the 403 for a flag sent to a locked challenge (same text as labs.ErrLocked).
 const ErrLocked = "Reto bloqueado: resuelve uno de sus requisitos o abre un cofre."
@@ -162,6 +171,11 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 			slog.Warn("failed to grant the mystery chest", "err", err)
 		} else if kind != "" {
 			resp.Chest = kind
+		}
+	}
+	if s.onSolve != nil {
+		if err := s.onSolve(ctx, userID, req.TemplateID); err != nil {
+			slog.Warn("failed to count the solve for the event tasks", "err", err)
 		}
 	}
 	return resp, nil
@@ -253,7 +267,12 @@ func (s *Service) Progress(ctx context.Context, userID string) (*Progress, error
 	for _, sub := range subs {
 		total += sub.Points
 	}
-	return &Progress{TotalPoints: total, SolvedCount: len(subs), Submissions: subs}, nil
+	// Rewards collected from event tasks are points too (Phase 10C).
+	var eventPoints int
+	if err := s.db.GetContext(ctx, &eventPoints, `SELECT COALESCE(SUM(points),0)::int FROM event_task_claims WHERE user_id::text = $1`, userID); err != nil {
+		return nil, err
+	}
+	return &Progress{TotalPoints: total + eventPoints, SolvedCount: len(subs), Submissions: subs}, nil
 }
 
 // Create stores the hashed flag of a template. A template has ONE flag: a second one would be another

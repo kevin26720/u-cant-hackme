@@ -1,0 +1,62 @@
+== empty
+     login 1920 200
+     page 1920 empty gapBelowColumns=6 columnsTall=True pageOverflow=False mainOverflow=False banners=0 cards=1 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+     login 1366 200
+     page 1366 empty gapBelowColumns=6 columnsTall=True pageOverflow=False mainOverflow=False banners=0 cards=1 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+     login z50-1920 200
+     page z50-1920 empty gapBelowColumns=12 columnsTall=True pageOverflow=False mainOverflow=False banners=0 cards=1 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+== events
+     login 1920 200
+     page 1920 events gapBelowColumns=6 columnsTall=True pageOverflow=False mainOverflow=False banners=3 cards=4 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+     detail 1920 h1='[UI-10A] EVENTO EN CURSO' clock=['El evento terminará en:', '1d 23h 59m 48s'] noTasksMessage=True overflow=False
+     login 1366 200
+     page 1366 events gapBelowColumns=6 columnsTall=True pageOverflow=False mainOverflow=False banners=3 cards=4 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+     detail 1366 h1='[UI-10A] EVENTO EN CURSO' clock=['El evento terminará en:', '1d 23h 59m 42s'] noTasksMessage=True overflow=False
+     login z50-1920 200
+     page z50-1920 events gapBelowColumns=12 columnsTall=True pageOverflow=False mainOverflow=False banners=3 cards=4 example=[] today=['SÁB', '12-12-2026'] quito=['SÁB', '12-12-2026'] todayOK=True errors 0
+     detail z50-1920 h1='[UI-10A] EVENTO EN CURSO' clock=['El evento terminará en:', '1d 23h 59m 37s'] noTasksMessage=True overflow=False
+ok   login in the browser (1920)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (1920, empty)
+ok   no horizontal overflow (1920, empty)
+ok   no example text (1920, empty)
+ok   today is the Quito date (1920, empty)
+ok   no page error (1920, empty)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (1920, events)
+ok   no horizontal overflow (1920, events)
+ok   no example text (1920, events)
+ok   today is the Quito date (1920, events)
+ok   no page error (1920, events)
+ok   empty: no banners, only the calendar card (1920)
+ok   events: 3 banners and 4 cards (1920)
+ok   detail opens with its title, a clock and no invented tasks (1920)
+ok   login in the browser (1366)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (1366, empty)
+ok   no horizontal overflow (1366, empty)
+ok   no example text (1366, empty)
+ok   today is the Quito date (1366, empty)
+ok   no page error (1366, empty)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (1366, events)
+ok   no horizontal overflow (1366, events)
+ok   no example text (1366, events)
+ok   today is the Quito date (1366, events)
+ok   no page error (1366, events)
+ok   empty: no banners, only the calendar card (1366)
+ok   events: 3 banners and 4 cards (1366)
+ok   detail opens with its title, a clock and no invented tasks (1366)
+ok   login in the browser (z50-1920)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (z50-1920, empty)
+ok   no horizontal overflow (z50-1920, empty)
+ok   no example text (z50-1920, empty)
+ok   today is the Quito date (z50-1920, empty)
+ok   no page error (z50-1920, empty)
+ok   columns reach the bottom: gap <= the main's padding (14 px) and columns tall (z50-1920, events)
+ok   no horizontal overflow (z50-1920, events)
+ok   no example text (z50-1920, events)
+ok   today is the Quito date (z50-1920, events)
+ok   no page error (z50-1920, events)
+ok   empty: no banners, only the calendar card (z50-1920)
+ok   events: 3 banners and 4 cards (z50-1920)
+ok   detail opens with its title, a clock and no invented tasks (z50-1920)
+     screenshots: /tmp/ui-10a
+
+42 ok, 0 fallaron

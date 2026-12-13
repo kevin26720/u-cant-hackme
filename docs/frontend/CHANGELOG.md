@@ -108,3 +108,138 @@ Backend counterpart: Phase 9A (`docs/infra-docker/TEST_REPORT.md`, section 9.1):
   looks as it did in 9B.
 - Not scaled: /mapa ("retos", the owner's reference), the shared header and sidebar, the landing page
   and the admin view (an in-page view of /mapa).
+
+## Phase 10A — the "eventos" screen (proportion, no example data, Quito time)
+
+Scope: only `/eventos` (`frontend/src/components/events/`). The admin's event creation (`admin-events-tab.tsx`),
+the shared header and sidebar, and the visual style (colours, borders, type) are untouched.
+
+### Proportion
+- **Problem:** the day columns were as tall as their banners plus a fixed spacer, so with a few events the
+  calendar ended well above the bottom of the screen (491 px of empty strip at 1920×1080, 324 px at 1366×768).
+- **Fix** (`event-calendar-grid.tsx`): the scroll box is a flex column and the grid is its `flex-1` child, with
+  the last row set to `minmax(clamp(40px,10vh,100px), 1fr)`. The column cells span from row 2 to the last line
+  (`2 / -1`), so they always run down to the bottom of the screen, with many events, few or none; with many the
+  box scrolls as before. The remaining distance to the edge is `<main>`'s own `pb-3`.
+- `gridRows()` builds the row template and leaves out `repeat(0, …)`, which is invalid CSS: the browser drops the
+  whole declaration and the columns collapse. (Found in the first browser check of the empty state.)
+- One- and two-day banners centre their text over the whole width (the design's right-hand text block only fits
+  a wide banner); long titles are cut at two lines in the banner and three in the side list.
+
+### No example data, real events
+- Removed: `MOCK_EVENTS`, the pinned week (`WEEK_START`, `TODAY_DAY`), `formatWeekDay`, the "TITULO EVENTO n" cards
+  and the whole made-up detail (tasks "nombre_reto", 30 % progress, the "2d/ 4h34m" clock, the "****" requirements).
+- The screen reads `GET /events` (public; only the active events), on load and every 60 s.
+  `events-calendar.ts` turns each row into an event with a status — **live**, **upcoming** ("bloqueado") or
+  **ended** ("finalizado") — and `placeInWeek()` gives the column it starts in and how many it covers (an event
+  from last week starts in LUN, one that ends next week stops at DOM; other weeks stay out of the grid but in
+  the side list). An event with no `ends_at` lasts the day it starts.
+- Empty states: "no hay eventos por ahora" over the empty columns and "sin eventos" under the calendar card;
+  "no hay eventos esta semana" when there are events, none this week; "cargando eventos…" and "no se pudieron
+  cargar los eventos" for the load.
+- Detail of an event (`event-detail-data.ts`, `buildEventDetail`): title, description and a real clock — "El evento
+  terminará en:" / "comenzará en:" / "ya terminó" — ticking every second. The platform stores no tasks,
+  requirements or progress per event yet, so those come out empty and the screen says "este evento todavía no
+  tiene tareas"; "RECOGER TODO" is disabled, the progress is 0 % and the requirements block is hidden. The side
+  list and the selection logic are unchanged.
+
+### Quito time
+- `frontend/src/lib/quito-time.ts`. Every date on the screen — the week, the marked day, the "inicio - fin" of a
+  banner, the status of each event, the clocks — is computed in `America/Guayaquil` (UTC-5, no daylight saving)
+  through `Intl.DateTimeFormat` with that zone, so it does not depend on the visitor's browser zone: at 22:00 in
+  Quito on Saturday, when UTC is already Sunday, SÁB is still marked.
+- Week: Monday to Sunday of the current Quito date, with its `DD-MM-AAAA`. Re-read every 30 s (so the marked day
+  and every status change at midnight, Quito time). Until the browser has the time (the server render) the headers show a dash and
+  nothing is marked, so the server and the client render the same.
+
+### Decisions outside the plan
+- The screen reads the real `/events` instead of only emptying the mock: an empty screen with no source would
+  never show anything, and the endpoint and the admin form to feed it already exist.
+- A banner's date line is `DD-MM HH:MM - DD-MM HH:MM` (no year), to fit a 1–3 column banner.
+- The statuses "bloqueado" / "finalizado" reuse the design's locked banner.
+
+Not changed, seen on the way: a visitor without a session who opens `/eventos` is sent to `/login`
+(`/auth/me` answers 401), although the route is listed as public in the middleware.
+
+## Phase 10B — "NUEVO EVENTO": audit, Quito-time fix and banner picker
+
+**Audit.** The admin form (`admin-events-tab.tsx`) calls `api.events.create` → `POST /events`
+(admin only) and the row lands in the Postgres table `events`. `GET /events` (public) returns the
+active events ordered by `starts_at`, and `/eventos` places them on the Quito week. The storage and
+submit flow were kept; the wiring was correct except for one real bug.
+
+**Bug fixed — date offset.** The form used `new Date(<datetime-local>).toISOString()`, which reads
+the typed time in the *browser's* zone, so an admin outside Ecuador saved the wrong instant (the
+admin list also printed with the browser's zone). Now `quitoInputToIso` (in `lib/quito-time.ts`)
+reads the field as Quito wall clock (UTC-5, no DST) and the list prints with `formatQuitoFull`.
+Added a frontend check "el fin debe ser posterior al inicio" (the backend has no such validation).
+
+**Banner picker.** New column `events.banner varchar(32)` (NULL = classic, idempotent
+`ADD COLUMN IF NOT EXISTS`), field `banner` in `events.CreateRequest`/`UpdateRequest`
+(`omitempty,alphanum,max=32`) and `models.Event`; Swagger updated. Frontend: a radiogroup in the form
+with three options, resolved by `event-banners.ts` (unknown id → classic):
+- `clasico` ("candado"): the existing lock images (default).
+- `radar` ("radar de amenazas"): `public/eventos/banners/radar.svg`, rings + sweep + blips.
+- `bandera` ("captura la bandera"): `public/eventos/banners/bandera.svg`, gold hexagon badge with a flag.
+Both SVGs are 3530×300 so the emblem fits from 1 to 7 day columns; they are greyed (`grayscale-[0.6]`)
+when the event is not live. The calendar banner and the detail hero use the same art.
+
+**Tests.** Backend `events_test.go` (store/list/update/validation of `banner`); jest 296/296;
+`quito-time`, `events-screen` and `admin-events-tab` suites also pass under TZ UTC, Asia/Tokyo,
+America/Mexico_City and America/Guayaquil (`JEST_TZ=… bash scripts/infra-tests/frontend-test.sh`).
+Browser: `scripts/infra-tests/ui-10b.sh` (browser zone Asia/Tokyo) — 19 ok, 0 fallaron.
+Evidence: `evidence/jest-10b.txt`, `frontend-build-10b.txt`, `ui-10b.txt`, `ui-10b/`.
+
+## Phase 10C — event tasks (3 per event), claims, "RECOGER TODO" and the chest animation
+
+**Structure.** Every event has exactly 3 tasks (`events.tasks`, jsonb; `models.EventTask`). Today there is one
+kind, `solve_challenges` ("solve `required` challenges of `category` from `source`"); `kind` travels with each task so
+other kinds or more tasks can be added later without touching the rest. Per task, the admin sets: challenges required
+(1-10), category (web / forense / cripto = `web` / `forensics` / `crypto`), origin (oficial / comunitario / ambos =
+`author_id` NULL / not NULL / any), points (0-1000, 100 suggested) and the chest reward: `mystery` (80 % common /
+20 % special, rolled by the server at claim time), `common` or `special` assured. Left out of the request, the server
+applies the default three (web, forense, cripto; 1 challenge, 100 pts, mystery). Events created before get them by the
+idempotent backfill in `schema.sql`. Tasks of an event cannot be edited once somebody has claimed.
+
+**Temporary, bounded progress.** Everybody takes part automatically (no sign-up). `flags.Service` has a `SolveHook`
+(set in `main.go` to `events.Service.RecordSolve`) called after a flag is accepted; a failing hook is only logged, so
+the map and the flags never depend on events. `RecordSolve` writes to `event_task_progress` only for events that are
+live now (`is_active`, start ≤ now < end; an event with no end lasts its Quito day, the calendar rule), one row per
+challenge, for the first task that matches and still needs challenges, and never more rows than the task requires
+(a challenge counts once per event; a solve before the event, outside its window or for a non-matching origin/category
+adds nothing). The rows are deleted by `CleanupEnded` (every 5 min in the background and whenever progress is read) as
+soon as the event ends or is switched off, and with the event or the user (FK cascade).
+
+**Claims and points.** `GET /events/{id}/progress`, `POST /events/{id}/tasks/{idx}/claim`, `POST /events/{id}/claim-all`
+(signed-in player). A claim only works while the event is live, needs the task completed, and writes a permanent row in
+`event_task_claims` (UNIQUE event/user/task: no double claim) plus a chest in `user_chests` (`source='event'`, cost 0).
+"Recoger todo" takes only the completed, unclaimed tasks. The response says if that claim completed the event
+(`eventCompleted`). Points of the claims are added to the **ranking** (`ranking.go`) and to the **redeemable balance**
+(`labs.redeemablePoints`, also `flags.Progress.TotalPoints`); redeeming a chest only adds to `user_chests.cost`, so the
+balance drops and the ranking does not. Claims survive the event (and its deletion: `event_id` becomes NULL). The
+Creador eligibility rule was left on challenge points only.
+
+**Frontend.** `event-tasks.ts` (labels and form options), `use-event-progress.ts` (reads the server: on mount, every
+20 s, on focus and on `ctf:progress`), `task-card.tsx` (prompt, "n/m retos" bar, "Ir al mapa", green check when
+completed, the reward footer becomes a button "Reclamar: 100 ptos" when claimable, "reclamada ✔" afterwards),
+`event-tasks-panel.tsx` ("RECOGER TODO (n)", off with nothing pending), `event-complete-overlay.tsx` (the animation of a
+solved challenge: terminal "evento completado" with the points, then each chest the event gave, with the `cc-*` styles,
+the celebration gate and reduced motion). The event bar is completed tasks / 3 (0, 33, 67, 100 %). The admin form got the
+3-task section. `useCountUp` is now exported from the challenge overlay.
+
+**Tests and checks.** Backend: `tasks_test.go`, `flags_test.go` (hook), `ranking_test.go`. jest 311/311 (new
+`event-tasks.test.tsx`, more in `admin-events-tab.test.tsx`). Browser: `scripts/infra-tests/ui-10c.sh` — 27 ok, 0
+fallaron. Swagger updated by merging the events part into `backend/docs` (a full `swag init` also rewrites unrelated
+definitions because `flags` and `review` both define `SubmitResponse`). Evidence: `evidence/jest-10c.txt`,
+`frontend-build-10c.txt`, `ui-10c.txt`, `ui-10c/`.
+
+## Phase 10D — type scale of the "eventos" detail view
+
+The `<main>` of /eventos runs under `zoom: 0.5` (Phase 9C), so a 16 px text read as 8 px. The global zoom is shared with other screens and was left alone; the `clamp()` sizes of the event view were raised instead (about 1.9x at the 1920 cap, floors 14-15 px):
+
+- task card: description 1.55vw (max 32px), counter 1.35vw, "Ir al mapa" 1.55vw, reward label 1.55vw, chest/"reclamada" line 1.2vw, chest icon 3vw, check badge 3.6vw; footer is `min-h` (grows instead of clipping), more padding/gaps, description keeps room for the badge.
+- console text 1.55vw, title bar and dots larger, shorter gap before "REQUISITOS".
+- banner countdown 2.7vw; "TAREAS" and "PROGRESO" 2.7vw (still above the body text); percentage 2.1vw; progress bar thicker.
+- "RECOGER TODO" 1.75vw with a taller button and a larger icon; error and empty-state text 1.35-1.45vw.
+
+No logic changed. Files: `task-card.tsx`, `event-tasks-panel.tsx`, `event-console.tsx`, `event-progress-bar.tsx`, `event-detail-view.tsx`. Evidence: `evidence/jest-10d.txt` (311/311), `frontend-build-10d.txt`, `ui-10d.txt` (ui-10c.sh, 27 ok), screenshots in `evidence/ui-10d/`.

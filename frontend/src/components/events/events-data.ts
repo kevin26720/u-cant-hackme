@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { EventTaskConfig } from '@/lib/types';
 
 /** Figma "JetBrains Mono Bold" — every text node in the Eventos frame. */
 export const MONO_BOLD: CSSProperties = {
@@ -18,42 +19,34 @@ export const EVENT_COLORS = {
 
 export const WEEK_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'] as const;
 
+/** Where an event is in time, in Quito time. A future event is shown "bloqueado", a past one "finalizado". */
+export type EventStatus = 'live' | 'upcoming' | 'ended';
+
+/** An event of `GET /events`, ready to draw. */
 export interface CalendarEvent {
   id: string;
   title: string;
-  /** Free-text range shown under the title ("inicio - fin" in the mockup). */
+  description: string | null;
+  /** Start and end, epoch milliseconds. No end: it lasts the day it starts. */
+  startsAt: number;
+  endsAt: number | null;
+  status: EventStatus;
+  /** "inicio - fin" under the title, in Quito time. */
   dateLabel: string;
+  /** The banner picked for it (resolved: an unknown or missing one is the classic) and how to draw it. */
+  banner: string;
+  imageUrl: string;
+  imagePosition: 'left' | 'center';
+  /** Greyed art: the event is not running and its banner has no locked version. */
+  imageDimmed: boolean;
+  /** The 3 tasks configured for the event (empty for a server that does not send them). */
+  tasks: EventTaskConfig[];
+}
+
+/** A calendar event placed on this week's grid. */
+export interface PlacedEvent extends CalendarEvent {
   /** 1 = LUN … 7 = DOM. */
   startDay: number;
   /** How many day-columns the banner covers, starting at `startDay`. */
   span: number;
-  isActive?: boolean;
-  isLocked?: boolean;
-  imageUrl: string;
-}
-
-// Static for now — the week is pinned so the "current day" highlight and the
-// DD-MM-AAAA headers are deterministic (no SSR/client clock mismatch) until
-// the calendar is wired to the real /events endpoint.
-export const WEEK_START = new Date(2026, 9, 12); // Monday 12-10-2026
-export const TODAY_DAY = 2; // MAR
-
-const ACTIVE_IMAGE = '/evento-banner-activo.png';
-const LOCKED_IMAGE = '/evento-banner-bloqueado.png';
-
-export const MOCK_EVENTS: CalendarEvent[] = [
-  { id: 'ev-1', title: 'Título evento', dateLabel: 'inicio - fin', startDay: 1, span: 3, isActive: true, imageUrl: ACTIVE_IMAGE },
-  { id: 'ev-2', title: 'Título evento', dateLabel: 'inicio - fin', startDay: 1, span: 3, isActive: true, imageUrl: ACTIVE_IMAGE },
-  { id: 'ev-3', title: 'Título evento', dateLabel: 'inicio - fin', startDay: 1, span: 3, isActive: true, imageUrl: ACTIVE_IMAGE },
-  { id: 'ev-4', title: 'Título evento', dateLabel: 'inicio - fin', startDay: 3, span: 4, isLocked: true, imageUrl: LOCKED_IMAGE },
-  { id: 'ev-5', title: 'Título evento', dateLabel: 'inicio - fin', startDay: 3, span: 5, isLocked: true, imageUrl: LOCKED_IMAGE },
-];
-
-/** `offset` days after the week's Monday, as DD-MM-AAAA. */
-export function formatWeekDay(offset: number): string {
-  const d = new Date(WEEK_START);
-  d.setDate(d.getDate() + offset);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}-${mm}-${d.getFullYear()}`;
 }

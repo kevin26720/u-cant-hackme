@@ -2167,6 +2167,130 @@ const docTemplate = `{
                 }
             }
         },
+        "/events/{id}/claim-all": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar de golpe las recompensas de todas las tareas completadas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/progress": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Progreso del jugador en las tareas de un evento",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.PlayerProgress"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/tasks/{idx}/claim": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar la recompensa de una tarea completada (puntos + cofre)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Índice de la tarea (0-2)",
+                        "name": "idx",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/flags/progress": {
             "get": {
                 "security": [
@@ -4164,6 +4288,35 @@ const docTemplate = `{
                 }
             }
         },
+        "events.ClaimResult": {
+            "type": "object",
+            "properties": {
+                "chests": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "claimed": {
+                    "description": "Claimed lists the tasks (index) this call collected.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "eventCompleted": {
+                    "description": "EventCompleted is true when this call collected the last pending task: all 3 are now claimed.",
+                    "type": "boolean"
+                },
+                "points": {
+                    "description": "Points paid by this claim, and the chests it gave (\"common\" / \"special\"), one per claimed task.",
+                    "type": "integer"
+                },
+                "progress": {
+                    "$ref": "#/definitions/events.PlayerProgress"
+                }
+            }
+        },
         "events.CreateRequest": {
             "type": "object",
             "required": [
@@ -4171,6 +4324,12 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "banner": {
+                    "description": "Banner is the id of the calendar artwork (the frontend maps it to an image; an id it does not\nknow shows the classic one). Letters and digits only, so it can never carry a path or markup;\nleft out, the event keeps no banner (NULL), which also reads as the classic one.",
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "radar"
+                },
                 "category": {
                     "type": "string",
                     "example": "forense"
@@ -4188,15 +4347,122 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-09-10T20:00:00.000Z"
                 },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see models.EventTask). Left out, the event gets the default\nthree (web, forensics, crypto; 1 challenge, 100 points, mystery chest).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string",
                     "example": "CTF nocturno — forense en vivo"
                 }
             }
         },
+        "events.PlayerProgress": {
+            "type": "object",
+            "properties": {
+                "allClaimed": {
+                    "type": "boolean"
+                },
+                "claimed": {
+                    "type": "integer"
+                },
+                "completed": {
+                    "type": "integer"
+                },
+                "eventId": {
+                    "type": "string"
+                },
+                "live": {
+                    "type": "boolean"
+                },
+                "pointsClaimed": {
+                    "type": "integer"
+                },
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/events.PlayerTask"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "events.PlayerTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "chest": {
+                    "description": "Chest is the chest the claim gave (\"common\" or \"special\"); empty until claimed or without chest.",
+                    "type": "string"
+                },
+                "claimed": {
+                    "type": "boolean"
+                },
+                "completed": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "solved": {
+                    "description": "Solved is how many challenges count so far (never above Required).",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
+                }
+            }
+        },
         "events.UpdateRequest": {
             "type": "object",
             "properties": {
+                "banner": {
+                    "type": "string",
+                    "maxLength": 32
+                },
                 "category": {
                     "type": "string"
                 },
@@ -4211,6 +4477,13 @@ const docTemplate = `{
                 },
                 "starts_at": {
                     "type": "string"
+                },
+                "tasks": {
+                    "description": "Tasks replaces the 3 tasks; refused once a player has claimed a reward of the event.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
                 },
                 "title": {
                     "type": "string"
@@ -5369,6 +5642,10 @@ const docTemplate = `{
         "models.Event": {
             "type": "object",
             "properties": {
+                "banner": {
+                    "description": "Banner is the calendar artwork picked for the event; nil is the classic one.",
+                    "type": "string"
+                },
                 "category": {
                     "type": "string"
                 },
@@ -5390,8 +5667,62 @@ const docTemplate = `{
                 "starts_at": {
                     "type": "string"
                 },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see EventTask).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string"
+                }
+            }
+        },
+        "models.EventTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
                 }
             }
         },

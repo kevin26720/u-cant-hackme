@@ -113,3 +113,43 @@ func TestCreateAllowsOneFlagPerTemplate(t *testing.T) {
 		t.Fatalf("concurrent creates: %d accepted, %d rows (%v)", ok, n, err)
 	}
 }
+
+// Phase 10C: the event tasks hang off an accepted flag and nothing else. The hook runs once per accepted
+// solve (not for a wrong flag), and a hook that fails never fails the submission or loses its points.
+func TestSolveHookRunsOnAcceptedFlagsAndCannotBreakThem(t *testing.T) {
+	conn := testutil.DB(t)
+	s := NewService(conn, bitacora.NewService(conn))
+	ctx := context.Background()
+	user := testutil.User(t, conn, "user", true, 0)
+	tpl := testutil.Template(t, conn, "easy", 15)
+	if _, err := s.Create(ctx, tpl, "CTF{hook}", 40); err != nil {
+		t.Fatal(err)
+	}
+	var calls []string
+	s.SetSolveHook(func(_ context.Context, userID, templateID string) error {
+		calls = append(calls, userID+"/"+templateID)
+		return errors.New("events are down")
+	})
+
+	if _, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{nope}"}); err == nil || len(calls) != 0 {
+		t.Fatalf("a wrong flag must not reach the hook: %v %v", err, calls)
+	}
+	res, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{hook}"})
+	if err != nil || res.Points != 40 {
+		t.Fatalf("a failing hook broke the submission: %+v %v", res, err)
+	}
+	if len(calls) != 1 || calls[0] != user+"/"+tpl {
+		t.Fatalf("hook calls: %v", calls)
+	}
+	p, err := s.Progress(ctx, user)
+	if err != nil || p.TotalPoints != 40 {
+		t.Fatalf("progress %+v %v", p, err)
+	}
+	// Event rewards are points too: they add to the total without touching the solved count.
+	if _, err := conn.Exec(`INSERT INTO event_task_claims (event_id, user_id, task_idx, points) VALUES (NULL, $1, 0, 100)`, user); err != nil {
+		t.Fatal(err)
+	}
+	if p, err = s.Progress(ctx, user); err != nil || p.TotalPoints != 140 || p.SolvedCount != 1 {
+		t.Fatalf("progress with event points %+v %v", p, err)
+	}
+}

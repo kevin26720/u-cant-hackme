@@ -246,7 +246,11 @@ type Event struct {
 	StartsAt    time.Time  `db:"starts_at" json:"starts_at"`
 	EndsAt      *time.Time `db:"ends_at" json:"ends_at"`
 	IsActive    bool       `db:"is_active" json:"is_active"`
-	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
+	// Banner is the calendar artwork picked for the event; nil is the classic one.
+	Banner    *string   `db:"banner" json:"banner"`
+	// Tasks are the 3 tasks of the event (see EventTask).
+	Tasks     EventTasks `db:"tasks" json:"tasks"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
 type GenerationJob struct {

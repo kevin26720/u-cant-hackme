@@ -201,7 +201,52 @@ export interface EventItem {
   starts_at: string;
   ends_at: string | null;
   is_active: boolean;
+  /** Id of the calendar artwork (see components/events/event-banners.ts); null = the classic one. */
+  banner?: string | null;
+  /** The 3 tasks of the event (older servers: absent). */
+  tasks?: EventTaskConfig[];
   created_at: string;
+}
+
+/** What a task asks for: "solve `required` challenges of `category` from `source`", and what it pays. */
+export interface EventTaskConfig {
+  kind: 'solve_challenges';
+  category: 'web' | 'forensics' | 'crypto';
+  source: 'official' | 'community' | 'any';
+  required: number;
+  points: number;
+  /** mystery = 80 % common chest / 20 % special chest. */
+  reward: 'mystery' | 'common' | 'special';
+}
+
+/** One task for the signed-in player (GET /events/{id}/progress). */
+export interface EventTaskProgress extends EventTaskConfig {
+  index: number;
+  solved: number;
+  completed: boolean;
+  claimed: boolean;
+  /** The chest the claim gave. */
+  chest?: CrateType;
+}
+
+export interface EventProgress {
+  eventId: string;
+  live: boolean;
+  tasks: EventTaskProgress[];
+  completed: number;
+  claimed: number;
+  total: number;
+  allClaimed: boolean;
+  pointsClaimed: number;
+}
+
+export interface EventClaimResult {
+  points: number;
+  chests: CrateType[];
+  claimed: number[];
+  /** This call collected the last pending reward: the event is complete. */
+  eventCompleted: boolean;
+  progress: EventProgress;
 }
 
 export interface UserProgress {

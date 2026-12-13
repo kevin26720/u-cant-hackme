@@ -118,6 +118,8 @@ func run() error {
 	labsSvc.SetLabFiles(labStore)
 	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
 	flagsSvc.SetLockCheck(labsSvc.Locked)
+	eventsSvc := events.NewService(database)
+	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)
@@ -229,6 +231,7 @@ func run() error {
 	go labsSvc.RunACLSync(ctx)
 	go labsSvc.RunCapacitySampler(ctx)
 	go kothSvc.Run(ctx)
+	go eventsSvc.Run(ctx)
 	go newsSvc.Run(ctx)
 	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {
 		slog.Error("invalid AUTO_GENERATE_CRON", "err", err)

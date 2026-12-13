@@ -49,3 +49,40 @@ func TestRankingUsesAwardedPoints(t *testing.T) {
 	}
 	t.Fatal("user not in the ranking")
 }
+
+// Phase 10C: rewards collected from event tasks count for the ranking, even for a player whose only
+// submission is small, and redeeming chests (user_chests.cost) never lowers the ranking.
+func TestRankingCountsEventTaskPoints(t *testing.T) {
+	conn := testutil.DB(t)
+	user := testutil.User(t, conn, "user", true, 0)
+	var flagID string
+	tpl := testutil.Template(t, conn, "easy", 15)
+	if err := conn.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'x', 20000000) RETURNING id`, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO user_flags (user_id, flag_id) VALUES ($1, $2)`, user, flagID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO event_task_claims (event_id, user_id, task_idx, points) VALUES (NULL, $1, 0, 300)`, user); err != nil {
+		t.Fatal(err)
+	}
+	// Spending points on a chest changes the redeemable balance only.
+	if _, err := conn.Exec(`INSERT INTO user_chests (user_id, template_id, kind, source, cost) VALUES ($1, NULL, 'common', 'redeem', 1000)`, user); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	httpx.H(NewHandler(conn).get).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ranking?limit=500", nil))
+	var rows []Entry
+	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
+		if r.UserID == user {
+			if r.TotalPoints != 20000300 || r.SolvedCount != 1 {
+				t.Fatalf("ranking row: %+v, want 20000300 points and 1 solved", r)
+			}
+			return
+		}
+	}
+	t.Fatal("user missing from the ranking")
+}

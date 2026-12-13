@@ -215,6 +215,44 @@ CREATE TABLE IF NOT EXISTS events (
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamp NOT NULL DEFAULT now()
 );
+-- Banner that represents the event on the calendar (an id the frontend knows: clasico, radar, bandera...).
+-- NULL = the classic one, so events created before this column keep looking the same.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS banner varchar(32);
+
+-- Phase 10C: event tasks. Every event carries exactly 3 tasks (events.tasks, a JSON array; each one:
+-- kind, category, source, required, points, reward; see models.EventTask). Events made before this
+-- column get the default three (web, forensics, crypto; 1 challenge, 100 points, mystery chest).
+ALTER TABLE events ADD COLUMN IF NOT EXISTS tasks jsonb NOT NULL DEFAULT '[]';
+UPDATE events SET tasks = '[{"kind":"solve_challenges","category":"web","source":"any","required":1,"points":100,"reward":"mystery"},{"kind":"solve_challenges","category":"forensics","source":"any","required":1,"points":100,"reward":"mystery"},{"kind":"solve_challenges","category":"crypto","source":"any","required":1,"points":100,"reward":"mystery"}]'::jsonb
+  WHERE tasks = '[]'::jsonb;
+-- event_task_progress: TEMPORARY and BOUNDED. One row per challenge a player solved while the event was
+-- live and that counts for one of its tasks (never more rows than the tasks ask for; a challenge counts
+-- for one task only). It is deleted as soon as the event ends or is switched off (events.CleanupEnded),
+-- and with the event or the user. Nothing here changes how the map or the ranking work.
+CREATE TABLE IF NOT EXISTS event_task_progress (
+  event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  task_idx smallint NOT NULL,
+  solved_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id, template_id)
+);
+CREATE INDEX IF NOT EXISTS event_task_progress_user_idx ON event_task_progress (event_id, user_id);
+-- event_task_claims: PERMANENT. The reward a player collected for a task: the UNIQUE makes a double claim
+-- impossible. Its points count for the ranking and for the redeemable balance (they are never taken
+-- back when chests are redeemed); the chest it granted is a row of user_chests (source 'event').
+-- event_id becomes NULL if the event is deleted, so the points stay.
+CREATE TABLE IF NOT EXISTS event_task_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid REFERENCES events(id) ON DELETE SET NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_idx smallint NOT NULL,
+  points integer NOT NULL CHECK (points >= 0),
+  chest chest_kind_enum,
+  claimed_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (event_id, user_id, task_idx)
+);
+CREATE INDEX IF NOT EXISTS event_task_claims_user_idx ON event_task_claims (user_id);
 
 CREATE TABLE IF NOT EXISTS generation_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -38,3 +38,4 @@ docker-compose.override.yml
 
 # Auditoría de seguridad: documentos de trabajo, no se publican en el repo
 docs/security-audit/
+Documentacion-VPN/

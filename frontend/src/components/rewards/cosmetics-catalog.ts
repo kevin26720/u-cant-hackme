@@ -27,6 +27,16 @@ export function avatarUrlFor(id: string | null | undefined): string | undefined 
   return COSMETIC_POOL.avatars.find((a) => a.id === id)?.imageUrl;
 }
 
+/** Artwork of the estandarte with this id, or undefined (no estandarte worn: the card stays plain). */
+export function bannerUrlFor(id: string | null | undefined): string | undefined {
+  return COSMETIC_POOL.banners.find((b) => b.id === id)?.imageUrl;
+}
+
+/** Text of the apodo with this id ("PANTERA"), or undefined (no apodo worn: nothing is shown). */
+export function nicknameLabelFor(id: string | null | undefined): string | undefined {
+  return [...DEFAULT_NICKNAMES, ...COSMETIC_POOL.nicknames].find((n) => n.id === id)?.label;
+}
+
 /**
  * Not part of the pool: given to every account. "Pantera" is the only apodo a brand-new player has; it
  * is never dropped by a chest (so it is not in COSMETIC_POOL) and it cannot be lost.

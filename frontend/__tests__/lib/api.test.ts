@@ -168,13 +168,13 @@ describe('api.labs.stop()', () => {
 // api.ranking.get
 // ─────────────────────────────────────────────────────────────────────────────
 describe('api.ranking.get()', () => {
-  it('GETs /api/ranking with default limit 50', async () => {
+  it('GETs /api/ranking with default limit 50 and the monthly period', async () => {
     mockFetch([]);
 
     await api.ranking.get();
 
     expect(global.fetch).toHaveBeenCalledWith(
-      '/api/ranking?limit=50',
+      '/api/ranking?limit=50&period=month',
       expect.anything(),
     );
   });
@@ -185,9 +185,17 @@ describe('api.ranking.get()', () => {
     await api.ranking.get(10);
 
     expect(global.fetch).toHaveBeenCalledWith(
-      '/api/ranking?limit=10',
+      '/api/ranking?limit=10&period=month',
       expect.anything(),
     );
+  });
+
+  it('asks for the lifetime ranking with period=all', async () => {
+    mockFetch([]);
+
+    await api.ranking.get(5, 'all');
+
+    expect(global.fetch).toHaveBeenCalledWith('/api/ranking?limit=5&period=all', expect.anything());
   });
 });
 

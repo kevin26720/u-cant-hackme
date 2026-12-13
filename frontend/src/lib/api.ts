@@ -1,6 +1,6 @@
 import type {
   CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
-  MyChallenges, SolutionResponse, TemplateReview, UploadEligibility,
+  MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 
 // Empty string = relative path, proxied through Next.js to the backend.
@@ -172,7 +172,8 @@ export const api = {
   },
 
   ranking: {
-    get: (limit = 50) => request<any[]>(`/ranking?limit=${limit}`),
+    /** `month` (default): points of the current month, Quito time; `all`: lifetime points. */
+    get: (limit = 50, period: 'month' | 'all' = 'month') => request<RankingEntry[]>(`/ranking?limit=${limit}&period=${period}`),
   },
 
   // What the player owns and wears of the cosmetic catalog (estandarte, insignia, avatar, apodo).

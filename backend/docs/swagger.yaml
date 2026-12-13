@@ -1902,6 +1902,8 @@ definitions:
         type: string
       banner:
         type: string
+      monthlyPoints:
+        type: integer
       nickname:
         description: |-
           Nickname is the public name ("anónimo" without one). The email is never sent: this endpoint is
@@ -1910,6 +1912,11 @@ definitions:
       solvedCount:
         type: integer
       totalPoints:
+        description: |-
+          TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is
+          what they earned in the current month (Quito time): the ranking ("TOP X MENSUAL") orders by it.
+          Neither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance
+          of /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).
         type: integer
       userId:
         type: string
@@ -4385,6 +4392,13 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'month (por defecto: puntos del mes, hora de Quito) o all (históricos)'
+        enum:
+        - month
+        - all
+        in: query
+        name: period
+        type: string
       produces:
       - application/json
       responses:
@@ -4394,7 +4408,11 @@ paths:
             items:
               $ref: '#/definitions/ranking.Entry'
             type: array
-      summary: Obtener el ranking global (público)
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: 'Obtener el ranking global (público): por defecto el del mes en curso'
       tags:
       - Ranking
   /vpn/config:

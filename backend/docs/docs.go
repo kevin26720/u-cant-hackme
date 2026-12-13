@@ -3723,13 +3723,23 @@ const docTemplate = `{
                 "tags": [
                     "Ranking"
                 ],
-                "summary": "Obtener el ranking global (público)",
+                "summary": "Obtener el ranking global (público): por defecto el del mes en curso",
                 "parameters": [
                     {
                         "type": "integer",
                         "default": 50,
                         "description": "Máximo de filas (1-500)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "month",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "month (por defecto: puntos del mes, hora de Quito) o all (históricos)",
+                        "name": "period",
                         "in": "query"
                     }
                 ],
@@ -3741,6 +3751,12 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/ranking.Entry"
                             }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -6499,6 +6515,9 @@ const docTemplate = `{
                 "banner": {
                     "type": "string"
                 },
+                "monthlyPoints": {
+                    "type": "integer"
+                },
                 "nickname": {
                     "description": "Nickname is the public name (\"anónimo\" without one). The email is never sent: this endpoint is\npublic (finding F5, fixed in Phase 8D).",
                     "type": "string"
@@ -6507,6 +6526,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "totalPoints": {
+                    "description": "TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is\nwhat they earned in the current month (Quito time): the ranking (\"TOP X MENSUAL\") orders by it.\nNeither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance\nof /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).",
                     "type": "integer"
                 },
                 "userId": {

@@ -272,11 +272,20 @@ export interface UserProgress {
   }[];
 }
 
+/** One row of GET /ranking. The ranking orders by `monthlyPoints` (points earned this month, Quito time:
+ *  challenges + event tasks); `totalPoints` is the lifetime total. Neither is ever reduced when chests are
+ *  redeemed: that only lowers the redeemable balance of /recompensas (CrateStatus.points). */
 export interface RankingEntry {
   userId: string;
-  email: string;
+  nickname: string;
   totalPoints: number;
+  monthlyPoints: number;
   solvedCount: number;
+  /** Ids of the cosmetics the player wears (null = nothing worn in that category). */
+  avatar: string | null;
+  banner: string | null;
+  badge: string | null;
+  apodo: string | null;
 }
 
 export interface AuditLogEntry {

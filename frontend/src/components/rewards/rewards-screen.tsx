@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useCosmetics } from '@/lib/cosmetics-store';
 import { useExtraChallenges } from '@/components/skill-tree/use-extra-challenges';
 import { CREATOR_BADGE } from './cosmetics-catalog';
 import { CreatorBadgeArt } from '@/components/creator-unlock/creator-badge';
 import { useCreatorStatus } from '@/components/creator-unlock/use-creator-status';
 import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
-import type { CosmeticsState, CrateOpenResult, CrateStatus } from '@/lib/types';
+import type { CrateOpenResult, CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { LootboxCard } from './lootbox-card';
 import { CrateOpeningOverlay } from './opening/crate-opening-overlay';
@@ -65,37 +66,17 @@ export function RewardsScreen() {
     if (user) refresh();
   }, [user, refresh]);
 
-  // What the player owns, and the cosmetic they have equipped in each category (none to start with:
-  // clicking the equipped one again unequips it).
-  // Both come from the server (GET /cosmetics/me): what the player owns and what they wear. Equipping
-  // shows at once and is saved with PUT /cosmetics/me/equipped; if the server refuses, it goes back.
-  const [cosmetics, setCosmetics] = useState<CosmeticsState | null>(null);
-  const [equipped, setEquipped] = useState<Equipped>(equippedFromServer(null));
+  // What the player owns and wears comes from the shared cosmetics store (GET /cosmetics/me), the same
+  // copy /ranking draws from. Clicking the equipped cosmetic again unequips it; the store shows the
+  // change at once, saves it with PUT /cosmetics/me/equipped and goes back if the server refuses.
+  const cosmetics = useCosmetics((st) => st.state);
+  const equipped = equippedFromServer(cosmetics);
   useEffect(() => {
-    if (!user) return;
-    api.cosmetics
-      .get()
-      .then((s) => {
-        setCosmetics(s);
-        setEquipped(equippedFromServer(s));
-      })
-      .catch(() => {});
+    if (user) useCosmetics.getState().load(user.id).catch(() => {});
   }, [user]);
   const inventory = buildInventory({ isCreator, ownedIds: cosmetics?.owned });
   const toggle = (kind: keyof Equipped, id: string) => {
-    const before = equipped;
-    const next = toggleEquipped(before[kind], id);
-    setEquipped({ ...before, [kind]: next });
-    api.cosmetics
-      .equip(CATEGORY_OF[kind], next)
-      .then((s) => {
-        setCosmetics(s);
-        setEquipped(equippedFromServer(s));
-      })
-      .catch((err) => {
-        setEquipped(before);
-        fail(err);
-      });
+    useCosmetics.getState().equip(CATEGORY_OF[kind], toggleEquipped(equipped[kind], id)).catch(fail);
   };
 
   const points = status?.points ?? 0;

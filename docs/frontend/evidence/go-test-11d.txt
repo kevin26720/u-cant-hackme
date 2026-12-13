@@ -1,0 +1,6 @@
+--- PASS: TestRankingUsesAwardedPoints (0.04s)
+--- PASS: TestRankingCountsEventTaskPoints (0.05s)
+--- PASS: TestRankingExposesEquippedCosmetics (0.04s)
+--- PASS: TestRankingIsMonthlyAndSeparateFromTheRedeemableBalance (0.06s)
+--- PASS: TestRankingListsAPlayerWithOnlyEventPointsThisMonth (0.03s)
+--- PASS: TestRedeemableBalanceIsLifetimeEarningsMinusRedeemedChests (0.15s)

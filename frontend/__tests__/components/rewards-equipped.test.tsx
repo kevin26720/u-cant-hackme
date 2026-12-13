@@ -5,6 +5,7 @@ import { avatarUrlFor } from '@/components/rewards/cosmetics-catalog';
 import { equippedFromServer } from '@/components/rewards/inventory';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useCosmetics } from '@/lib/cosmetics-store';
 import type { CosmeticsState } from '@/lib/types';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -30,6 +31,7 @@ const state = (equipped: CosmeticsState['equipped'] = {}, owned: string[] = ['nk
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useCosmetics.getState().reset();
   useAuth.setState({ user: { id: 'u1', email: 'a@b.c', nickname: 'Kreighner', role: 'user' } as never });
   (api.auth.me as jest.Mock).mockResolvedValue({ id: 'u1', nickname: 'Kreighner', role: 'user' });
   (api.labs.crateStatus as jest.Mock).mockResolvedValue({ points: 0, common: 0, special: 0, costs: { common: 1000, special: 5000 } });

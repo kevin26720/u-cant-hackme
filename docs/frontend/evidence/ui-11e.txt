@@ -1,0 +1,21 @@
+     login 200
+     clean row=E2E_UI11E points=100 initial=E apodo=0 banner=0
+     equipped row apodo=1 banner=1 avatar=1
+     ordered yes
+     podium filled=1 empties-ok yes
+     top-line yes
+     after-reload apodo=1 banner=1 avatar=1
+     unequipped row apodo=0 banner=0 initial=E
+     errors 0
+ok   login
+ok   nothing worn: the row has the green circle with the initial, no apodo, no estandarte, 100 real points
+ok   equipping in /recompensas and going to /ranking (no reload) shows the apodo, the estandarte and the avatar
+ok   the board is ordered by points, highest first
+ok   the podium shows the player with their medal and the empty places wait
+ok   the 'TOP X MENSUAL' line follows the real position
+ok   after a reload on /ranking it is still dressed (saved by the server)
+ok   unequipping in /recompensas leaves the row clean again
+ok   no page errors
+     screenshots: /tmp/tmp.nQQqQrJqs9/ui-11e
+
+9 ok, 0 fallaron

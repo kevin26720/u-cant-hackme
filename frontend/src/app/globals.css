@@ -717,6 +717,71 @@
   .cc-scan { display: none; }
 }
 
+/* ── Chest opening (rewards/opening/crate-opening-overlay.tsx): the chest drops, charges and shakes, then
+   a flash + burst reveal the reward card. Reuses cc-backdrop/cc-burst/cc-title/cc-fade-up. Chest and card
+   are visible by default and only their keyframes hide, so reduced motion (account setting or OS) leaves
+   the final state; the overlay also skips the charge stage in that case. ── */
+@keyframes co-chest-in { 0% { opacity: 0; transform: translateY(-60px) scale(0.75); } 60% { opacity: 1; transform: translateY(6px) scale(1.03); } 100% { transform: translateY(0) scale(1); } }
+@keyframes co-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-2deg); } 30% { transform: rotate(2deg); }
+  45% { transform: rotate(-4deg) scale(1.03); } 55% { transform: rotate(4deg) scale(1.03); }
+  70% { transform: rotate(-6deg) scale(1.06); } 80% { transform: rotate(6deg) scale(1.06); }
+  90% { transform: rotate(-3deg) scale(1.08); }
+}
+@keyframes co-shake-hard {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  10% { transform: translate(-2px, 1px) rotate(-2deg); } 20% { transform: translate(3px, -2px) rotate(3deg); }
+  35% { transform: translate(-4px, 2px) rotate(-5deg) scale(1.04); } 50% { transform: translate(5px, -3px) rotate(6deg) scale(1.06); }
+  65% { transform: translate(-6px, 3px) rotate(-8deg) scale(1.09); } 78% { transform: translate(7px, -4px) rotate(9deg) scale(1.12); }
+  90% { transform: translate(-3px, 2px) rotate(-4deg) scale(1.16); }
+}
+@keyframes co-bar { from { width: 0; } to { width: 100%; } }
+@keyframes co-glow-charge { from { opacity: 0.2; transform: scale(0.55); } to { opacity: 1; transform: scale(1.35); } }
+@keyframes co-ring { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes co-flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes co-reward-in {
+  0% { opacity: 0; transform: scale(0.35) translateY(24px) rotate(-4deg); }
+  65% { opacity: 1; transform: scale(1.08) translateY(-4px) rotate(1deg); }
+  100% { transform: scale(1) translateY(0) rotate(0); }
+}
+@keyframes co-rays { to { transform: rotate(360deg); } }
+@keyframes co-shine { from { transform: translateX(0) skewX(-18deg); } to { transform: translateX(380px) skewX(-18deg); } }
+
+.co-chest-in { animation: co-chest-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.co-shake { animation: co-shake linear 500ms 1 both; }
+.co-shake-hard { animation: co-shake-hard linear 500ms 1 both; }
+.co-bar { animation: co-bar linear 1 both; }
+.co-glow-charge { animation: co-glow-charge ease-in 1 both; }
+.co-ring { animation: co-ring 1300ms ease-out infinite both; }
+.co-flash { animation: co-flash 650ms ease-out 1 both; }
+.co-reward-in { animation: co-reward-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+.co-rays { animation: co-rays 16s linear infinite; }
+.co-shine { animation: co-shine 1100ms ease-in-out 900ms 1 both; }
+
+:root[data-reduce-motion] .co-chest-in,
+:root[data-reduce-motion] .co-shake,
+:root[data-reduce-motion] .co-shake-hard,
+:root[data-reduce-motion] .co-bar,
+:root[data-reduce-motion] .co-glow-charge,
+:root[data-reduce-motion] .co-reward-in,
+:root[data-reduce-motion] .co-rays { animation: none !important; }
+:root[data-reduce-motion] .co-ring,
+:root[data-reduce-motion] .co-flash,
+:root[data-reduce-motion] .co-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .co-chest-in,
+  .co-shake,
+  .co-shake-hard,
+  .co-bar,
+  .co-glow-charge,
+  .co-reward-in,
+  .co-rays { animation: none !important; }
+  .co-ring,
+  .co-flash,
+  .co-shine { display: none; }
+}
+
 /* ── Creator unlock celebration (creator-unlock-overlay.tsx): the hexagonal badge is drawn, fills with
    light and gets one shine. Reuses the cc-* classes for the backdrop and text. Visible by default;
    only the keyframes hide, so reduced motion leaves the finished badge. */

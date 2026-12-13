@@ -243,3 +243,21 @@ The `<main>` of /eventos runs under `zoom: 0.5` (Phase 9C), so a 16 px text read
 - "RECOGER TODO" 1.75vw with a taller button and a larger icon; error and empty-state text 1.35-1.45vw.
 
 No logic changed. Files: `task-card.tsx`, `event-tasks-panel.tsx`, `event-console.tsx`, `event-progress-bar.tsx`, `event-detail-view.tsx`. Evidence: `evidence/jest-10d.txt` (311/311), `frontend-build-10d.txt`, `ui-10d.txt` (ui-10c.sh, 27 ok), screenshots in `evidence/ui-10d/`.
+
+## Phase 11A — chest opening animations in /recompensas
+
+"ABRIR" and "ABRIR TODOS" used to grant the reward silently (a line of text). They now play an opening, one per kind of chest, in a modular layer under `components/rewards/opening/`:
+
+- `opening-types.ts` — `OpeningReward` (id, type, title, subtitle, image, color, note): what a chest gave, independent of the API; `OpeningProfile`: how a kind of chest opens.
+- `opening-profiles.ts` — one entry per chest kind (colours, texts, charge time, particles, rings, rays, shake class). A new chest kind is one entry.
+- `opening-rewards.tsx` — presenters by reward `type` (`extra-challenge` today; any other type uses a generic card and a label, so banners / avatars / nicknames / badges need no change to the animation) and `rewardFromOpenResult`, the only place that knows the labs response (the portrait and colour of the unlocked extra come from the same unlock list the map reads).
+- `crate-opening-overlay.tsx` — the overlay: charge stage then reveal stage; a click during the charge skips it; a batch plays "caja 1 de N" with "saltar todo"; Esc closes; it holds a celebration slot like the other celebrations.
+- `globals.css` — `co-*` keyframes, with the usual reduced-motion rules (account setting and OS).
+
+**Common chest** (cyan, ≈2 s): the chest drops, shakes harder and harder while a "descifrando caja…" bar fills; then a flash, a 16-particle burst and the reward card pops in.
+**Special chest** (gold, ≈3.2 s): three expanding rings while it charges, a violent shake that grows, "rompiendo el cifrado especial…"; the reveal adds a second wider ring of 30 particles, a rotating crown of rays behind the card and a light shine over its border.
+**Reduced motion**: no charge stage; the dialog opens on the revealed reward and nothing moves.
+
+`rewards-screen.tsx` keeps its logic (status/points, counters, redeem, notice text, inventory reload); it only collects the results of the opened chests and shows the overlay. No backend change.
+
+Tests: `__tests__/components/crate-opening.test.tsx` (11). Browser: `scripts/infra-tests/ui-11a.sh` (+ `ui/ui_11a.py`, 13 ok). Evidence: `evidence/jest-11a.txt` (322/322), `frontend-build-11a.txt`, `ui-11a.txt`, `ui-11a/`.

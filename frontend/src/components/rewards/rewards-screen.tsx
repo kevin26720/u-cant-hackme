@@ -7,9 +7,12 @@ import { useExtraChallenges } from '@/components/skill-tree/use-extra-challenges
 import { CreatorBadgeArt } from '@/components/creator-unlock/creator-badge';
 import { useCreatorStatus } from '@/components/creator-unlock/use-creator-status';
 import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
-import type { CrateStatus } from '@/lib/types';
+import type { CrateOpenResult, CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { LootboxCard } from './lootbox-card';
+import { CrateOpeningOverlay } from './opening/crate-opening-overlay';
+import { loadExtraNodeLookup, rewardFromOpenResult } from './opening/opening-rewards';
+import type { OpeningReward } from './opening/opening-types';
 import { InventorySection, InventorySlot } from './inventory-section';
 import { BannerItem, ExtraChallengeItem, NicknameItem, RoundRewardItem } from './inventory-items';
 import {
@@ -42,6 +45,8 @@ export function RewardsScreen() {
   const [status, setStatus] = useState<CrateStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  // The chests being opened right now, for the opening animation (null when none is playing).
+  const [opening, setOpening] = useState<{ kind: LootboxKind; rewards: OpeningReward[] } | null>(null);
   // RETOS EXTRAS: the secret challenges a chest unlocked for this player (the same unlock list the
   // /mapa tree reads, so a challenge shows up here and on the map together).
   const extras = useExtraChallenges(!!user);
@@ -80,16 +85,27 @@ export function RewardsScreen() {
     setNotice(null);
     try {
       const names: string[] = [];
+      const results: CrateOpenResult[] = [];
+      let message: string | null = null;
       for (let i = 0; i < times; i++) {
         const res = await api.labs.openCrate(kind);
         setStatus(res.status);
-        if (res.unlocked) names.push(res.unlocked.name);
-        else {
-          setNotice({ ok: true, text: res.message });
-          return;
+        if (res.unlocked) {
+          names.push(res.unlocked.name);
+          results.push(res);
+        } else {
+          message = res.message;
+          break;
         }
       }
-      setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
+      // What the chests gave plays as the opening animation; the server's message still shows when a chest was empty.
+      if (results.length > 0) {
+        const lookup = await loadExtraNodeLookup();
+        const rewards = results.map((r) => rewardFromOpenResult(r, lookup)).filter((r): r is OpeningReward => r !== null);
+        setOpening({ kind, rewards });
+      }
+      if (message) setNotice({ ok: true, text: message });
+      else setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
     } catch (err) {
       fail(err);
     } finally {
@@ -253,6 +269,7 @@ export function RewardsScreen() {
           </div>
         </main>
       </div>
+      {opening && <CrateOpeningOverlay kind={opening.kind} rewards={opening.rewards} onClose={() => setOpening(null)} />}
     </div>
   );
 }

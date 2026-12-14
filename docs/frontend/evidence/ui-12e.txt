@@ -1,0 +1,19 @@
+     login 200
+     retos link=1
+     retos form origin=yes empty-errors=2
+     links eventos=1 ranking=1 recompensas=1
+     modal-size ok
+     sent code=yes stored status=open module=ranking
+     ajustes section=1 button=1
+     errors 0
+ok   login
+ok   a challenge has its report link, apart from the VPN / Intentar actions
+ok   the form shows the origin (area · challenge) and refuses an empty submit
+ok   eventos, ranking and recompensas have exactly one general report link each
+ok   ajustes has a 'soporte' section with its button
+ok   the form is not shrunk by the zoomed screens (readable size)
+ok   a valid report is sent and the ticket is stored open, with its origin and a timestamp
+ok   no page errors
+     screenshots: /tmp/tmp.r3Tus00qYw/ui-12e
+
+8 ok, 0 fallaron

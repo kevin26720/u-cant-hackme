@@ -1,0 +1,230 @@
+[
+    {
+        "Id": "f9a288bfb5aa3c1a9dd958f217fbd2c51045534f908d3141a1342622d766cb31",
+        "Created": "2026-11-14T23:43:40.656425873Z",
+        "Path": "python",
+        "Args": [
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 10444,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T23:43:40.724462611Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:0245d7ff46bf94a31982bf2b736e6ccb92960099ff5295c6d09d2c09704a6870",
+        "ResolvConfPath": "/var/lib/docker/containers/f9a288bfb5aa3c1a9dd958f217fbd2c51045534f908d3141a1342622d766cb31/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/f9a288bfb5aa3c1a9dd958f217fbd2c51045534f908d3141a1342622d766cb31/hostname",
+        "HostsPath": "/var/lib/docker/containers/f9a288bfb5aa3c1a9dd958f217fbd2c51045534f908d3141a1342622d766cb31/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794699820484",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "75fdf33c2d3c4037f40a586914ed70a81f22e1d13323f797d715665181289f9e",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run/ctf": "rw,noexec,nosuid,nodev,size=1m,mode=1777"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "f9a288bfb5aa",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "CTF_FLAG=<redacted>",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-jwt-bypass:cf54b138a0d2",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "crypto",
+                "ctf.cpu": "0.5",
+                "ctf.description": "The SecureAPI Gateway uses JWT for authentication but accepts the 'none' algorithm. Login as guest, decode the token, modify the payload to admin role with alg:none, and access the admin panel to reveal the flag.",
+                "ctf.difficulty": "insane",
+                "ctf.flag_base": "CTF{jwt_4lg0_c0nfus10n_byp4ss}",
+                "ctf.flag_hash": "d5c111190a48cfeb9235c9f453e37a72626c1f281ae28e871a073f7a5a821827",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "JWT Bypass: Algorithm Confusion",
+                "ctf.points": "500",
+                "ctf.ports": "80",
+                "ctf.slug": "jwt-bypass",
+                "ctf.template": "67f640d6-a84b-465a-8996-f6d516f881e1",
+                "ctf.time_limit": "120"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "dac9a1548451268007939a14460c071ce0803ee83ee0e6e1c2d643a073bc7e1f",
+            "SandboxKey": "/var/run/docker/netns/dac9a1548451",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794699820484": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "75fdf33c2d3c4037f40a586914ed70a81f22e1d13323f797d715665181289f9e",
+                    "EndpointID": "125a758c38884e776d2a81e5bd2f827248edc1acae27b84c7385133c0f7b2d54",
+                    "Gateway": "",
+                    "IPAddress": "172.20.15.5",
+                    "MacAddress": "32:7e:b1:eb:cc:44",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794699820484",
+                        "f9a288bfb5aa"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:0245d7ff46bf94a31982bf2b736e6ccb92960099ff5295c6d09d2c09704a6870",
+            "size": 1835,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

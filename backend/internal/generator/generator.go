@@ -26,6 +26,7 @@ import (
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/llm"
 	"ctf-platform/backend/internal/models"
 )
@@ -76,10 +77,11 @@ type Service struct {
 	llm      *llm.Client
 	cve      *CveService
 	labsRoot string
+	store    *labstore.Store
 }
 
-func NewService(d *sqlx.DB, l *llm.Client, c *CveService, cfg *config.Config) *Service {
-	return &Service{db: d, llm: l, cve: c, labsRoot: cfg.LabsPath}
+func NewService(d *sqlx.DB, l *llm.Client, c *CveService, cfg *config.Config, ls *labstore.Store) *Service {
+	return &Service{db: d, llm: l, cve: c, labsRoot: cfg.LabsPath, store: ls}
 }
 
 func (s *Service) Generate(ctx context.Context, o GenerateOptions) (*models.GenerationJob, error) {
@@ -157,7 +159,7 @@ func (s *Service) runPipeline(ctx context.Context, jobID string, o GenerateOptio
 		return err
 	}
 	s.setStatus(ctx, jobID, "building", nil)
-	if err := s.writeLabFiles(ch); err != nil {
+	if err := s.writeLabFiles(ctx, ch); err != nil {
 		return err
 	}
 	s.setStatus(ctx, jobID, "deployed", map[string]any{"generated_slug": ch.Slug})
@@ -269,7 +271,14 @@ func (s *Service) ensureUniqueSlug(ctx context.Context, slug string) (string, er
 			return "", err
 		}
 		_, statErr := os.Stat(filepath.Join(s.labsRoot, candidate))
-		if !exists && statErr != nil {
+		inStore := false
+		if s.store != nil {
+			var err error
+			if inStore, err = s.store.Exists(ctx, candidate); err != nil {
+				return "", err
+			}
+		}
+		if !exists && statErr != nil && !inStore {
 			return candidate, nil
 		}
 		rb := make([]byte, 2)
@@ -283,39 +292,30 @@ func (s *Service) ensureUniqueSlug(ctx context.Context, slug string) (string, er
 	return "", fmt.Errorf("Could not generate unique slug for %s", slug)
 }
 
-func (s *Service) writeLabFiles(c *generated) error {
-	dir := filepath.Join(s.labsRoot, c.Slug)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
+// writeLabFiles publishes the generated lab to the object store and materialises it in LABS_PATH,
+// where the scanner registers it at the next backend start.
+func (s *Service) writeLabFiles(ctx context.Context, c *generated) error {
+	if s.store == nil {
+		return errors.New("generator: no lab store configured")
 	}
-	if err := os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte(c.Dockerfile), 0o644); err != nil {
-		return err
-	}
-	absDir, _ := filepath.Abs(dir)
+	files := []labstore.File{{Path: "Dockerfile", Data: []byte(c.Dockerfile)}}
 	for name, content := range c.Files {
-		target := filepath.Join(absDir, filepath.FromSlash(name))
-		if !strings.HasPrefix(target, absDir+string(os.PathSeparator)) {
-			return fmt.Errorf("Blocked write outside lab directory: %s", name)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
-			return err
-		}
+		files = append(files, labstore.File{Path: name, Data: []byte(content)})
 	}
 	if c.Solution != nil {
-		if err := os.WriteFile(filepath.Join(dir, "SOLUTION.md"), []byte(solutionMarkdown(c)), 0o644); err != nil {
-			return err
-		}
+		files = append(files, labstore.File{Path: "SOLUTION.md", Data: []byte(solutionMarkdown(c))})
 	}
 	if len(c.Hints) > 0 {
 		b, _ := json.MarshalIndent(c.Hints, "", "  ")
-		if err := os.WriteFile(filepath.Join(dir, "HINTS.json"), b, 0o644); err != nil {
-			return err
-		}
+		files = append(files, labstore.File{Path: "HINTS.json", Data: b})
 	}
-	slog.Info("lab files written", "dir", dir)
+	if _, err := s.store.Publish(ctx, c.Slug, files); err != nil {
+		return fmt.Errorf("publishing generated lab %s: %w", c.Slug, err)
+	}
+	if err := s.store.Materialize(ctx, c.Slug); err != nil {
+		return err
+	}
+	slog.Info("lab files published", "lab", c.Slug)
 	return nil
 }
 

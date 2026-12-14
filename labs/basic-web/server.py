@@ -2,7 +2,9 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import html
 
-FLAG = "CTF{w3lcome_to_cibersistema}"
+import os
+# Per-instance flag from the platform (CTF_FLAG); the original value is only a fallback.
+FLAG = os.environ.get("CTF_FLAG") or "CTF{w3lcome_to_cibersistema}"
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -39,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 if __name__ == "__main__":
+    HTTPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     server = HTTPServer(("0.0.0.0", 80), Handler)
     print("Listening on :80")
     server.serve_forever()

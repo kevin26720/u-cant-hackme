@@ -9,39 +9,142 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"path"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/jmoiron/sqlx"
 
+	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/storage"
 	"ctf-platform/backend/internal/vpn"
 )
 
-const (
-	attackerImage   = "ctf-lab-attacker:latest"
-	attackerContext = "/labs/attacker"
-)
+// vpnGate is the part of vpn.Service the lab lifecycle needs; an interface so
+// tests can stand in for the VPN cluster.
+type vpnGate interface {
+	ActiveSession(ctx context.Context, userID string) (*vpn.Session, bool)
+	SyncACL(ctx context.Context, grants []vpn.Grant)
+	Traffic(ctx context.Context) map[string]int64
+	ConnectNetwork(ctx context.Context, networkID string)
+	DisconnectNetwork(ctx context.Context, networkID string)
+}
 
-var crateCosts = map[string]int{"bronze": 1, "silver": 2, "elite": 3}
+// dockerAPI is the part of docker.Service the lab lifecycle needs; an interface so
+// tests can stand in for the Docker daemon (see fakeDocker in labs_test.go).
+type dockerAPI interface {
+	EnsureImage(ctx context.Context, contextPath, repo string) (ref string, built bool, err error)
+	ImageExists(ctx context.Context, ref string) bool
+	PullImage(ctx context.Context, ref string) error
+	CreateNetwork(ctx context.Context, name string) (string, error)
+	CreateContainer(ctx context.Context, o docker.CreateContainerOptions) (*docker.CreatedContainer, error)
+	RemoveContainer(ctx context.Context, id string)
+	RemoveNetwork(ctx context.Context, id string)
+	GetLogs(ctx context.Context, id string, tail int) []string
+	ListByLabel(ctx context.Context, key, value string) ([]string, error)
+	ContainerNetworks(ctx context.Context, id string) []string
+	IsRunning(ctx context.Context, id string) bool
+}
+
+var _ dockerAPI = (*docker.Service)(nil)
 
 type Service struct {
 	db     *sqlx.DB
-	docker *docker.Service
-	vpn    *vpn.Service
+	docker dockerAPI // nil when no Docker daemon is wired (tests)
+	vpn    vpnGate   // nil when no VPN cluster is wired (tests)
 	minio  *storage.Minio
-	// startMu serialises StartLab per user so two concurrent requests cannot both pass the "no running lab" check.
+	// startMu serialises StartLab so two concurrent requests cannot both pass the "no running lab"
+	// check, and two users cannot both create the same shared container. It assumes one backend replica.
 	startMu sync.Mutex
+	// aclMu keeps concurrent ACL syncs from interleaving their per-node rewrites.
+	aclMu sync.Mutex
+
+	limits Limits
+	usage  hostUsage
+	cfg    *config.Config
+
+	// mu guards the in-memory bookkeeping below.
+	mu sync.Mutex
+	// emptyShared: shared containers with no user on them, kept until their grace period ends
+	// so the next user to arrive reuses them instead of paying a new start.
+	emptyShared map[string]*emptyShared // by template id
+	// vpnDownSince / lastBytes feed idle detection (see idle.go).
+	vpnDownSince map[string]time.Time
+	lastBytes    map[string]int64
+
+	// files brings a lab's files from the object store into LABS_PATH before its image is built
+	// (labstore.Store). nil = the files are already on disk (tests, integration tests).
+	files labFiles
+
+	// tree is the skill tree the unlock rule follows (Phase 8H): the embedded skilltree.json; tests
+	// swap in a small one keyed by their own templates.
+	tree *skillTree
 }
 
-func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio) *Service {
-	return &Service{db: d, docker: dk, vpn: v, minio: m}
+// labFiles is the part of labstore.Store that StartLab and DeleteTemplate use.
+type labFiles interface {
+	Materialize(ctx context.Context, name string) error
+	// Remove deletes a container lab's files (object store and cache).
+	Remove(ctx context.Context, name string) error
+	// RemovePrefix deletes every object under prefix (download challenges) and returns how many.
+	RemovePrefix(ctx context.Context, prefix string) (int, error)
+}
+
+// SetLabFiles wires the lab file store (see labstore).
+func (s *Service) SetLabFiles(f labFiles) { s.files = f }
+
+func NewService(d *sqlx.DB, dk *docker.Service, v *vpn.Service, m *storage.Minio, cfg *config.Config) *Service {
+	s := &Service{
+		db: d, minio: m, cfg: cfg, tree: defaultSkillTree,
+		emptyShared:  map[string]*emptyShared{},
+		vpnDownSince: map[string]time.Time{},
+		lastBytes:    map[string]int64{},
+	}
+	if cfg != nil {
+		s.limits = Limits{
+			Pct:        cfg.CapacityPct,
+			ReserveRAM: int64(cfg.PlatformReserveRAMMB) * 1024 * 1024,
+			ReserveCPU: cfg.PlatformReserveCPU,
+			Overcommit: cfg.CPUOvercommit,
+		}
+		if dk != nil {
+			dk.SetMaxBuilds(cfg.MaxConcurrentBuilds)
+		}
+	}
+	// Assigned only when non-nil: a nil *docker.Service / *vpn.Service stored in the interface
+	// would compare != nil and be called.
+	if dk != nil {
+		s.docker = dk
+	}
+	if v != nil {
+		s.vpn = v
+	}
+	return s
+}
+
+// ChallengeIcons are the artwork keys an author can pick for a community challenge's node (the frontend's
+// ICON_IMAGES, minus the branch-entry arrow). An empty icon means none was chosen.
+var ChallengeIcons = []string{"shield", "eye", "heart", "lock", "flag", "skull", "key", "gem", "chain", "node", "bulb", "question"}
+
+// ValidIcon reports whether icon is empty (none chosen) or one of ChallengeIcons.
+func ValidIcon(icon string) bool {
+	if icon == "" {
+		return true
+	}
+	for _, k := range ChallengeIcons {
+		if k == icon {
+			return true
+		}
+	}
+	return false
 }
 
 // TemplateInput is the full set of columns accepted when creating a template.
@@ -60,6 +163,17 @@ type TemplateInput struct {
 	GeneratedBy      string
 	ArtifactPrefix   *string
 	ArtifactManifest any
+	Shared           bool
+	// FlagMode "dynamic" needs FlagBase (see flags.Generate); empty means "static".
+	FlagMode string
+	FlagBase *string
+	// AuthorID: the user who uploaded it (review uploads); nil for platform challenges.
+	AuthorID *string
+	// Icon: the map artwork the author picked (one of ChallengeIcons); "" for none.
+	Icon string
+	// Hints and SolutionMD: the challenge's HINTS.json / SOLUTION.md (Phase 8G); nil without them.
+	Hints      db.HintList
+	SolutionMD *string
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models.LabTemplate, error) {
@@ -87,6 +201,12 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	if in.GeneratedBy == "" {
 		in.GeneratedBy = "manual"
 	}
+	if in.FlagMode == "" {
+		in.FlagMode = flags.ModeStatic
+	}
+	if in.FlagMode == flags.ModeDynamic && (in.FlagBase == nil || *in.FlagBase == "") {
+		return nil, httpx.BadRequest("A dynamic-flag template needs a flag base")
+	}
 	var manifest db.JSONText
 	if in.ArtifactManifest != nil {
 		manifest = db.NewJSON(in.ArtifactManifest)
@@ -94,10 +214,12 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (*models
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `INSERT INTO lab_templates
 		(name, description, docker_image, docker_context, difficulty, max_time_minutes, cpu_limit, memory_limit, ports,
-		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+		 category, delivery_mode, generated_by, artifact_prefix, artifact_manifest, shared, flag_mode, flag_base, author_id,
+		 hints, solution_md, icon)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *`,
 		in.Name, in.Description, in.DockerImage, in.DockerContext, in.Difficulty, in.MaxTimeMinutes, in.CPULimit,
-		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest)
+		in.MemoryLimit, in.Ports, in.Category, in.DeliveryMode, in.GeneratedBy, in.ArtifactPrefix, manifest, in.Shared,
+		in.FlagMode, in.FlagBase, in.AuthorID, in.Hints, in.SolutionMD, in.Icon)
 	if err != nil {
 		return nil, err
 	}
@@ -118,10 +240,25 @@ type TemplatePatch struct {
 	DeliveryMode   *string  `json:"delivery_mode"`
 	Ports          *string  `json:"ports"`
 	IsActive       *bool    `json:"is_active"`
+	Shared         *bool    `json:"shared"`
+	// Hardening (see effectiveProfile). Only for templates the scanner does not manage
+	// (uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.
+	SecurityProfile *string   `json:"security_profile" enums:"standard,strict"`
+	ExtraCaps       *[]string `json:"extra_caps"`
+	NoNewPrivileges *bool     `json:"no_new_privileges"`
+	TmpfsPaths      *[]string `json:"tmpfs_paths"`
+}
+
+// scannerManaged reports whether the lab scanner owns t's metadata (a repo lab under
+// LABS_PATH): its hardening comes from the Dockerfile labels and is rewritten at every boot,
+// so changing it through the API would silently be lost. Same rule the scanner uses.
+func scannerManaged(t *models.LabTemplate) bool {
+	return t.DockerContext != nil && *t.DockerContext != "" && t.GeneratedBy != "review" &&
+		!strings.HasPrefix(*t.DockerContext, "reviewed-")
 }
 
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
-	t, err := s.rawTemplate(ctx, id)
+	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -158,16 +295,47 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	if p.Ports != nil {
 		t.Ports = *p.Ports
 	}
+	if p.Shared != nil {
+		t.Shared = *p.Shared
+	}
 	if p.IsActive != nil {
+		// An admin decision: the lab scanner keeps a disabled repo lab off at the next boot.
 		t.IsActive = *p.IsActive
+		t.AdminDisabled = !*p.IsActive
+	}
+	if p.SecurityProfile != nil || p.ExtraCaps != nil || p.NoNewPrivileges != nil || p.TmpfsPaths != nil {
+		if scannerManaged(t) {
+			return nil, httpx.BadRequest("La seguridad de este reto se define con las etiquetas ctf.* de su Dockerfile (ctf.security_profile, ctf.caps, ctf.no_new_privileges, ctf.tmpfs)")
+		}
+		if p.SecurityProfile != nil {
+			t.SecurityProfile = *p.SecurityProfile
+		}
+		if p.ExtraCaps != nil {
+			t.ExtraCaps = docker.NormalizeCaps(*p.ExtraCaps)
+		}
+		if p.NoNewPrivileges != nil {
+			t.NoNewPrivileges = *p.NoNewPrivileges
+		}
+		if p.TmpfsPaths != nil {
+			t.TmpfsPaths = *p.TmpfsPaths
+		}
+		if err := validateProfile(t.SecurityProfile, t.ExtraCaps, t.TmpfsPaths); err != nil {
+			return nil, httpx.BadRequest(err.Error())
+		}
 	}
 	err = s.db.GetContext(ctx, t, `UPDATE lab_templates SET name=$2, description=$3, docker_image=$4, docker_context=$5,
-		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13
-		WHERE id = $1 RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
-		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive)
+		difficulty=$6, max_time_minutes=$7, cpu_limit=$8, memory_limit=$9, category=$10, delivery_mode=$11, ports=$12, is_active=$13, shared=$14,
+		security_profile=$15, extra_caps=$16, no_new_privileges=$17, tmpfs_paths=$18, admin_disabled=$19
+		WHERE id = $1 AND deleted_at IS NULL RETURNING *`, t.ID, t.Name, t.Description, t.DockerImage, t.DockerContext, t.Difficulty,
+		t.MaxTimeMinutes, t.CPULimit, t.MemoryLimit, t.Category, t.DeliveryMode, t.Ports, t.IsActive, t.Shared,
+		t.SecurityProfile, t.ExtraCaps, t.NoNewPrivileges, t.TmpfsPaths, t.AdminDisabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, httpx.NotFound("Template not found")
+	}
 	return t, err
 }
 
+// rawTemplate returns any template, deleted ones included (instance and bitácora lookups need them).
 func (s *Service) rawTemplate(ctx context.Context, id string) (*models.LabTemplate, error) {
 	var t models.LabTemplate
 	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1`, id)
@@ -175,6 +343,16 @@ func (s *Service) rawTemplate(ctx context.Context, id string) (*models.LabTempla
 		return nil, httpx.NotFound("Template not found")
 	}
 	return &t, err
+}
+
+// liveTemplate is rawTemplate without deleted templates: a deleted template does not exist for
+// players nor for the admin API (404).
+func (s *Service) liveTemplate(ctx context.Context, id string) (*models.LabTemplate, error) {
+	t, err := s.rawTemplate(ctx, id)
+	if err == nil && t.DeletedAt != nil {
+		return nil, httpx.NotFound("Template not found")
+	}
+	return t, err
 }
 
 func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([]models.LabTemplateView, error) {
@@ -194,27 +372,130 @@ func (s *Service) attachFlags(ctx context.Context, tpls []models.LabTemplate) ([
 	for _, f := range fl {
 		by[f.TemplateID] = append(by[f.TemplateID], f)
 	}
+	authors, err := s.authorNames(ctx, tpls)
+	if err != nil {
+		return nil, err
+	}
 	for i, t := range tpls {
+		t.Key = labKey(t)
 		t.ArtifactPrefix = nil // never expose the storage prefix
 		fs := by[t.ID]
 		if fs == nil {
 			fs = []models.PublicFlag{}
 		}
 		views[i] = models.LabTemplateView{LabTemplate: t, Flags: fs}
+		if t.AuthorID != nil {
+			name := authors[*t.AuthorID]
+			if name == "" {
+				name = AnonymousAuthor // the author's account was deleted
+			}
+			views[i].Author = &name
+		}
 	}
 	return views, nil
 }
 
+// AnonymousAuthor is shown for an author without a nickname. The email is never shown.
+const AnonymousAuthor = "anónimo"
+
+// authorNames maps author ids to their public name (users.nickname).
+func (s *Service) authorNames(ctx context.Context, tpls []models.LabTemplate) (map[string]string, error) {
+	var ids []string
+	for _, t := range tpls {
+		if t.AuthorID != nil {
+			ids = append(ids, *t.AuthorID)
+		}
+	}
+	out := map[string]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ID   string `db:"id"`
+		Name string `db:"name"`
+	}
+	if err := s.db.SelectContext(ctx, &rows, `SELECT id::text AS id, COALESCE(NULLIF(trim(nickname), ''), $2) AS name
+		FROM users WHERE id::text = ANY($1)`, ids, AnonymousAuthor); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, nil
+}
+
+// IsCommunity reports whether t is a challenge uploaded through the review (community or admin upload).
+func IsCommunity(t models.LabTemplate) bool { return t.GeneratedBy == "review" }
+
 func (s *Service) Templates(ctx context.Context) ([]models.LabTemplateView, error) {
 	var tpls []models.LabTemplate
-	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE is_active = true ORDER BY difficulty ASC`); err != nil {
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE is_active = true AND deleted_at IS NULL
+		ORDER BY difficulty ASC`); err != nil {
+		return nil, err
+	}
+	return s.attachFlags(ctx, tpls)
+}
+
+// CommunityLab is a community challenge as GET /labs/community lists it.
+type CommunityLab struct {
+	models.LabTemplateView
+	// PublishedAt: when its review approved it (nil for uploads older than Phase 8D's bookkeeping).
+	PublishedAt *time.Time `json:"published_at"`
+}
+
+// CommunityTemplates lists the challenges uploaded through the review that are active and not
+// deleted, newest first, with their author's nickname.
+func (s *Service) CommunityTemplates(ctx context.Context) ([]CommunityLab, error) {
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE generated_by = 'review' AND is_active = true
+		AND deleted_at IS NULL ORDER BY name`); err != nil {
+		return nil, err
+	}
+	views, err := s.attachFlags(ctx, tpls)
+	if err != nil {
+		return nil, err
+	}
+	var dates []struct {
+		TemplateID string    `db:"template_id"`
+		At         time.Time `db:"at"`
+	}
+	if err := s.db.SelectContext(ctx, &dates, `SELECT template_id, max(updated_at) AS at FROM template_reviews
+		WHERE template_id IS NOT NULL AND status = 'completed' GROUP BY template_id`); err != nil {
+		return nil, err
+	}
+	at := map[string]time.Time{}
+	for _, d := range dates {
+		at[d.TemplateID] = d.At
+	}
+	out := make([]CommunityLab, len(views))
+	for i, v := range views {
+		out[i] = CommunityLab{LabTemplateView: v}
+		if t, ok := at[v.ID]; ok {
+			out[i].PublishedAt = &t
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].PublishedAt, out[j].PublishedAt
+		if a == nil || b == nil {
+			return a != nil
+		}
+		return a.After(*b)
+	})
+	return out, nil
+}
+
+// AdminTemplates lists every template that is not deleted, disabled ones included (admin panel).
+func (s *Service) AdminTemplates(ctx context.Context) ([]models.LabTemplateView, error) {
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE deleted_at IS NULL
+		ORDER BY is_active DESC, name ASC`); err != nil {
 		return nil, err
 	}
 	return s.attachFlags(ctx, tpls)
 }
 
 func (s *Service) Template(ctx context.Context, id string) (*models.LabTemplateView, error) {
-	t, err := s.rawTemplate(ctx, id)
+	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -225,140 +506,313 @@ func (s *Service) Template(ctx context.Context, id string) (*models.LabTemplateV
 	return &v[0], nil
 }
 
-// TemplateUnlock is a template plus the caller's unlock state.
+// TemplateUnlock is a template plus the caller's unlock state and progress (Phase 8H).
 type TemplateUnlock struct {
 	models.LabTemplateView
-	Unlocked     bool   `json:"unlocked"`
-	UnlockSource string `json:"unlock_source" enums:"admin,starter,box,locked"`
+	Unlocked bool `json:"unlocked"`
+	// UnlockSource says why it is open (see TemplatesWithUnlocks): admin, root (a branch root, or a tree
+	// node whose prerequisites are all disabled or deleted), tree (a prerequisite solved), box (opened
+	// with a crate), community, starter (an easy challenge that is not on the tree, or a manual grant),
+	// solved (solved before and not open otherwise), or locked.
+	UnlockSource string `json:"unlock_source" enums:"admin,root,tree,box,community,starter,solved,locked"`
+	// Solved: the caller has a correct submission on it (same definition as GET …/hints `solved`).
+	Solved bool `json:"solved"`
+	// SolvedAt: when it was solved (first correct submission); null if not solved.
+	SolvedAt *time.Time `json:"solved_at"`
+	// PointsAwarded: what solving it gave (after the hint penalty); null if not solved.
+	PointsAwarded *int `json:"points_awarded"`
 }
 
-func starterIDs(tpls []models.LabTemplateView) map[string]bool {
-	ids := map[string]bool{}
+// Unlock sources (TemplateUnlock.UnlockSource).
+const (
+	UnlockAdmin     = "admin"
+	UnlockRoot      = "root"
+	UnlockTree      = "tree"
+	UnlockBox       = "box"
+	UnlockCommunity = "community"
+	UnlockStarter   = "starter"
+	UnlockSolved    = "solved"
+	UnlockLocked    = "locked"
+)
+
+// ErrLocked is the 403 a player gets on a challenge the unlock rule keeps closed.
+const ErrLocked = "Reto bloqueado: resuelve uno de sus requisitos o abre un cofre."
+
+// solvedTemplate is one template the user solved.
+type solvedTemplate struct {
+	TemplateID string    `db:"template_id"`
+	At         time.Time `db:"at"`
+	Points     int       `db:"points"`
+}
+
+// solvedBy returns the templates userID solved (any correct submission on any of its flags, the same
+// definition HintState uses), by template id, and the lab keys of those templates, deleted and
+// disabled ones included: solving a prerequisite counts even if an admin later switched it off.
+func (s *Service) solvedBy(ctx context.Context, userID string) (map[string]solvedTemplate, map[string]bool, error) {
+	var rows []solvedTemplate
+	if err := s.db.SelectContext(ctx, &rows, `SELECT f.template_id::text AS template_id, MIN(uf.submitted_at) AS at,
+		SUM(COALESCE(uf.points_awarded, f.points))::int AS points
+		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1 GROUP BY f.template_id`, userID); err != nil {
+		return nil, nil, err
+	}
+	byID := make(map[string]solvedTemplate, len(rows))
+	ids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		byID[r.TemplateID] = r
+		ids = append(ids, r.TemplateID)
+	}
+	keys := map[string]bool{}
+	if len(ids) == 0 {
+		return byID, keys, nil
+	}
+	var tpls []models.LabTemplate
+	if err := s.db.SelectContext(ctx, &tpls, `SELECT * FROM lab_templates WHERE id::text = ANY($1)`, ids); err != nil {
+		return nil, nil, err
+	}
 	for _, t := range tpls {
-		if t.Difficulty == "easy" {
-			ids[t.ID] = true
-		}
+		keys[labKey(t)] = true
 	}
-	if len(ids) > 0 {
-		return ids
-	}
-	for i, t := range tpls {
-		if i >= 2 {
-			break
-		}
-		ids[t.ID] = true
-	}
-	return ids
+	return byID, keys, nil
 }
 
+// TemplatesWithUnlocks lists the active templates with the caller's unlock state. The rule (Phase 8H),
+// first match wins:
+//  1. admin: everything;
+//  2. root: the root of a tree branch, or a tree node none of whose prerequisites is an active
+//     template (an admin disabled or deleted them all: the branch must not be cut);
+//  3. tree: the user solved any of its prerequisites;
+//     (a "reto extra" skips 2 and 3: the tree never opens it, only a crate or a manual grant does, and
+//     then whatever its prerequisites; so a crate's extra stays "box" after its old prerequisite is
+//     solved and the player keeps owning it)
+//  4. box: opened with a crate (user_lab_unlocks; a row with source 'starter' is a manual grant and
+//     reads "starter");
+//  5. community: an uploaded challenge, open to everyone (Phase 8D);
+//  6. starter: an easy challenge that is not on the tree;
+//  7. solved: solved before (e.g. while every easy challenge was a starter) and not open otherwise;
+//  8. locked.
+//
+// Tree nodes are no longer open just for being easy: they follow the tree.
 func (s *Service) TemplatesWithUnlocks(ctx context.Context, userID, role string) ([]TemplateUnlock, error) {
 	tpls, err := s.Templates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]TemplateUnlock, len(tpls))
-	if role == models.RoleAdmin {
-		for i, t := range tpls {
-			out[i] = TemplateUnlock{LabTemplateView: t, Unlocked: true, UnlockSource: "admin"}
-		}
-		return out, nil
-	}
-	starters := starterIDs(tpls)
-	var unlocked []string
-	if err := s.db.SelectContext(ctx, &unlocked, `SELECT template_id::text FROM user_lab_unlocks WHERE user_id::text = $1`, userID); err != nil {
+	solved, solvedKeys, err := s.solvedBy(ctx, userID)
+	if err != nil {
 		return nil, err
 	}
-	box := map[string]bool{}
-	for _, id := range unlocked {
-		box[id] = true
+	var grants []struct {
+		TemplateID string `db:"template_id"`
+		Source     string `db:"source"`
 	}
-	for i, t := range tpls {
-		src := "locked"
-		if starters[t.ID] {
-			src = "starter"
-		} else if box[t.ID] {
-			src = "box"
+	if err := s.db.SelectContext(ctx, &grants, `SELECT template_id::text AS template_id, source::text AS source
+		FROM user_lab_unlocks WHERE user_id::text = $1`, userID); err != nil {
+		return nil, err
+	}
+	granted := map[string]string{}
+	for _, g := range grants {
+		granted[g.TemplateID] = UnlockBox
+		if g.Source == "starter" {
+			granted[g.TemplateID] = UnlockStarter
 		}
-		out[i] = TemplateUnlock{LabTemplateView: t, Unlocked: src != "locked", UnlockSource: src}
+	}
+	// t.Key, not labKey(t.LabTemplate): attachFlags already blanked the views' storage prefix, without
+	// which a download challenge's key would fall back to its docker_image.
+	live := map[string]bool{}
+	for _, t := range tpls {
+		live[t.Key] = true
+	}
+	tree := s.tree
+	if tree == nil {
+		tree = defaultSkillTree
+	}
+	out := make([]TemplateUnlock, len(tpls))
+	for i, t := range tpls {
+		key := t.Key
+		onTree := tree.has(key)
+		src := UnlockLocked
+		switch {
+		case role == models.RoleAdmin:
+			src = UnlockAdmin
+		case onTree && !tree.isExtra(key) && noneLive(tree.requires[key], live):
+			src = UnlockRoot
+		case onTree && !tree.isExtra(key) && anyOf(tree.requires[key], solvedKeys):
+			src = UnlockTree
+		case granted[t.ID] != "":
+			src = granted[t.ID]
+		case IsCommunity(t.LabTemplate):
+			src = UnlockCommunity
+		case !onTree && t.Difficulty == "easy":
+			src = UnlockStarter
+		}
+		u := TemplateUnlock{LabTemplateView: t, UnlockSource: src}
+		if st, ok := solved[t.ID]; ok {
+			at, pts := st.At, st.Points
+			u.Solved, u.SolvedAt, u.PointsAwarded = true, &at, &pts
+			if src == UnlockLocked {
+				u.UnlockSource = UnlockSolved
+			}
+		}
+		u.Unlocked = u.UnlockSource != UnlockLocked
+		out[i] = u
 	}
 	return out, nil
 }
 
-type CrateStatus struct {
-	TotalPoints    int            `json:"totalPoints"`
-	SolvedCount    int            `json:"solvedCount"`
-	EarnedBoxes    int            `json:"earnedBoxes"`
-	BonusCredits   int            `json:"bonusCredits"`
-	OpenedBoxes    int            `json:"openedBoxes"`
-	SpentBoxes     int            `json:"spentBoxes"`
-	AvailableBoxes int            `json:"availableBoxes"`
-	LockedLabs     int            `json:"lockedLabs"`
-	CrateCosts     map[string]int `json:"crateCosts"`
+// noneLive reports whether none of keys is an active template (true for a root: no prerequisites).
+func noneLive(keys []string, live map[string]bool) bool {
+	for _, k := range keys {
+		if live[k] {
+			return false
+		}
+	}
+	return true
 }
 
-func earnedBoxes(points int) int {
-	switch {
-	case points < 200:
-		return 1
-	case points < 500:
-		return 2
-	case points < 900:
-		return 3
-	case points < 1400:
-		return 4
+// anyOf reports whether any of keys is in set.
+func anyOf(keys []string, set map[string]bool) bool {
+	for _, k := range keys {
+		if set[k] {
+			return true
+		}
 	}
-	return 5 + (points-1400)/600
+	return false
+}
+
+// Locked reports whether the unlock rule keeps templateID closed for this user. Only an active template
+// can be locked: an unknown, disabled or deleted one is left to the caller's own checks (a disabled
+// challenge still accepts the flag of whoever was solving it, Phase 8C).
+func (s *Service) Locked(ctx context.Context, userID, role, templateID string) (bool, error) {
+	if role == models.RoleAdmin {
+		return false, nil
+	}
+	list, err := s.TemplatesWithUnlocks(ctx, userID, role)
+	if err != nil {
+		return false, err
+	}
+	for _, t := range list {
+		if t.ID == templateID {
+			return !t.Unlocked, nil
+		}
+	}
+	return false, nil
+}
+
+// checkUnlocked returns the 403 ErrLocked when the unlock rule keeps templateID closed for this user.
+func (s *Service) checkUnlocked(ctx context.Context, userID, role, templateID string) error {
+	locked, err := s.Locked(ctx, userID, role, templateID)
+	if err != nil {
+		return err
+	}
+	if locked {
+		return httpx.Forbidden(ErrLocked)
+	}
+	return nil
+}
+
+// Points a chest costs when redeemed (Recompensas screen). The only use of points besides the ranking.
+var chestCosts = map[string]int{flags.ChestCommon: 300, flags.ChestSpecial: 500}
+
+// CrateStatus is what a player holds: the mystery chests not opened yet, by kind (only "common" and
+// "special" exist; earned by solving challenges with their full points or redeemed with points), the
+// points they can still redeem and what a chest costs.
+type CrateStatus struct {
+	Common     int            `json:"common"`
+	Special    int            `json:"special"`
+	Opened     int            `json:"opened"`
+	LockedLabs int            `json:"lockedLabs"`
+	Points     int            `json:"points"`
+	Costs      map[string]int `json:"costs"`
+}
+
+// redeemablePoints is what the user earned minus what they spent on redeemed chests.
+func redeemablePoints(ctx context.Context, q sqlx.QueryerContext, userID string) (int, error) {
+	var earned, spent int
+	if err := sqlx.GetContext(ctx, q, &earned, `SELECT COALESCE(SUM(COALESCE(uf.points_awarded, f.points)),0)::int
+		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
+		return 0, err
+	}
+	// Rewards collected from event tasks add to the balance (Phase 10C); the ranking counts them too.
+	var fromEvents int
+	if err := sqlx.GetContext(ctx, q, &fromEvents, `SELECT COALESCE(SUM(points),0)::int FROM event_task_claims WHERE user_id::text = $1`, userID); err != nil {
+		return 0, err
+	}
+	earned += fromEvents
+	if err := sqlx.GetContext(ctx, q, &spent, `SELECT COALESCE(SUM(cost),0)::int FROM user_chests WHERE user_id::text = $1`, userID); err != nil {
+		return 0, err
+	}
+	if earned < spent {
+		return 0, nil
+	}
+	return earned - spent, nil
 }
 
 func (s *Service) CrateStatus(ctx context.Context, userID string) (*CrateStatus, error) {
-	var prog struct {
-		Total  int `db:"total"`
-		Solved int `db:"solved"`
+	var rows []struct {
+		Kind   string `db:"kind"`
+		Opened bool   `db:"opened"`
 	}
-	if err := s.db.GetContext(ctx, &prog, `SELECT COALESCE(SUM(f.points),0)::int AS total, COUNT(uf.id)::int AS solved
-		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
+	if err := s.db.SelectContext(ctx, &rows, `SELECT kind::text AS kind, opened_at IS NOT NULL AS opened FROM user_chests WHERE user_id::text = $1`, userID); err != nil {
 		return nil, err
 	}
-	var credits int
-	if err := s.db.GetContext(ctx, &credits, `SELECT box_credits FROM users WHERE id::text = $1`, userID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	if credits < 0 {
-		credits = 0
-	}
-	var boxTypes []sql.NullString
-	if err := s.db.SelectContext(ctx, &boxTypes, `SELECT box_type FROM user_lab_unlocks WHERE user_id::text = $1 AND source = 'box'`, userID); err != nil {
-		return nil, err
-	}
-	spent := 0
-	for _, bt := range boxTypes {
-		t := "bronze"
-		if bt.Valid && bt.String != "" {
-			t = bt.String
+	st := &CrateStatus{Costs: chestCosts}
+	for _, r := range rows {
+		switch {
+		case r.Opened:
+			st.Opened++
+		case r.Kind == flags.ChestSpecial:
+			st.Special++
+		default:
+			st.Common++
 		}
-		c, ok := crateCosts[t]
-		if !ok {
-			c = crateCosts["bronze"]
-		}
-		spent += c
 	}
-	earned := earnedBoxes(prog.Total)
-	avail := earned + credits - spent
-	if avail < 0 {
-		avail = 0
+	var err error
+	if st.Points, err = redeemablePoints(ctx, s.db, userID); err != nil {
+		return nil, err
 	}
 	unl, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
 		return nil, err
 	}
-	locked := 0
 	for _, t := range unl {
 		if !t.Unlocked {
-			locked++
+			st.LockedLabs++
 		}
 	}
-	return &CrateStatus{TotalPoints: prog.Total, SolvedCount: prog.Solved, EarnedBoxes: earned, BonusCredits: credits,
-		OpenedBoxes: len(boxTypes), SpentBoxes: spent, AvailableBoxes: avail, LockedLabs: locked, CrateCosts: crateCosts}, nil
+	return st, nil
+}
+
+// RedeemCrate buys one chest of the given kind with points. The user's row is locked for the check and
+// the insert, so two concurrent redemptions cannot spend the same points twice.
+func (s *Service) RedeemCrate(ctx context.Context, userID, kind string) (*CrateStatus, error) {
+	cost, ok := chestCosts[kind]
+	if !ok {
+		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
+	}
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var locked string
+	if err := tx.GetContext(ctx, &locked, `SELECT id::text FROM users WHERE id::text = $1 FOR UPDATE`, userID); err != nil {
+		return nil, err
+	}
+	have, err := redeemablePoints(ctx, tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if have < cost {
+		return nil, httpx.BadRequest(fmt.Sprintf("Puntos insuficientes: el cofre %s cuesta %d y tienes %d.", kind, cost, have))
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO user_chests (user_id, template_id, kind, source, cost) VALUES ($1, NULL, $2, 'redeem', $3)`,
+		userID, kind, cost); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.CrateStatus(ctx, userID)
 }
 
 type UnlockedLab struct {
@@ -374,17 +828,18 @@ type OpenCrateResponse struct {
 	Status   *CrateStatus `json:"status"`
 }
 
-var difficultyWeights = map[string]map[string]int{
-	"bronze": {"easy": 60, "medium": 30, "hard": 9, "insane": 1},
-	"silver": {"easy": 20, "medium": 50, "hard": 25, "insane": 5},
-	"elite":  {"easy": 5, "medium": 20, "hard": 40, "insane": 35},
+// chestWeights: how likely each lab difficulty is to be the one a chest unlocks. A special chest leans
+// to the hard labs.
+var chestWeights = map[string]map[string]int{
+	flags.ChestCommon:  {"easy": 60, "medium": 30, "hard": 9, "insane": 1},
+	flags.ChestSpecial: {"easy": 5, "medium": 20, "hard": 40, "insane": 35},
 }
 
-func pickByWeight(typ string, locked []TemplateUnlock) *TemplateUnlock {
+func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	total := 0
 	weights := make([]int, len(locked))
 	for i, t := range locked {
-		w, ok := difficultyWeights[typ][t.Difficulty]
+		w, ok := chestWeights[kind][t.Difficulty]
 		if !ok {
 			w = 10
 		}
@@ -404,48 +859,77 @@ func pickByWeight(typ string, locked []TemplateUnlock) *TemplateUnlock {
 	return &locked[len(locked)-1]
 }
 
-func (s *Service) OpenCrate(ctx context.Context, userID, typ string) (*OpenCrateResponse, error) {
-	if typ == "" {
-		typ = "bronze"
+// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default) and
+// unlocks a random locked lab (a "reto extra" first, see skillTree.extra). Without such a chest it is a 400; with nothing left to unlock the chest
+// is kept.
+func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrateResponse, error) {
+	if kind == "" {
+		kind = flags.ChestCommon
 	}
-	status, err := s.CrateStatus(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	cost := crateCosts[typ]
-	if status.AvailableBoxes < cost {
-		return nil, httpx.BadRequest(fmt.Sprintf("No tienes saldo suficiente para caja %s. Requiere %d cajas base.", strings.ToUpper(typ), cost))
+	if kind != flags.ChestCommon && kind != flags.ChestSpecial {
+		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
 	}
 	all, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
 		return nil, err
 	}
-	var locked []TemplateUnlock
+	tree := s.tree
+	if tree == nil {
+		tree = defaultSkillTree
+	}
+	// A crate gives a "reto extra" while any is left; only then does it open another locked lab.
+	var locked, lockedExtras []TemplateUnlock
 	for _, t := range all {
-		if !t.Unlocked {
-			locked = append(locked, t)
+		if t.Unlocked {
+			continue
+		}
+		locked = append(locked, t)
+		if tree.isExtra(t.Key) {
+			lockedExtras = append(lockedExtras, t)
 		}
 	}
+	if len(lockedExtras) > 0 {
+		locked = lockedExtras
+	}
 	if len(locked) == 0 {
+		status, err := s.CrateStatus(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
 		return &OpenCrateResponse{Message: "Ya tienes todos los laboratorios desbloqueados.", Status: status}, nil
 	}
-	sel := pickByWeight(typ, locked)
+	sel := pickByWeight(kind, locked)
 	if sel == nil {
 		return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
-		userID, sel.ID, typ); err != nil {
+	// The chest is spent and the lab unlocked together, or neither.
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
 		return nil, err
 	}
-	// The crate cost is already accounted for through spentBoxes (derived from
-	// user_lab_unlocks); also deducting box_credits would charge every crate twice,
-	// which the original NestJS implementation did.
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE user_chests SET opened_at = now() WHERE id = (
+		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
+		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED)`, userID, kind)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
+		userID, sel.ID, kind); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
 	next, err := s.CrateStatus(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	return &OpenCrateResponse{
-		Message:  fmt.Sprintf("Caja %s abierta (%d): %s desbloqueado.", strings.ToUpper(typ), cost, sel.Name),
+		Message:  fmt.Sprintf("Cofre %s abierto: %s desbloqueado.", kind, sel.Name),
 		Unlocked: &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category},
 		Status:   next,
 	}, nil
@@ -456,14 +940,19 @@ type Artifact struct {
 	Data []byte
 }
 
-func (s *Service) Artifact(ctx context.Context, templateID string, index int) (*Artifact, error) {
+// Artifact returns file index of a download challenge, only to a user the unlock rule lets play it
+// (Phase 8H: 403 otherwise).
+func (s *Service) Artifact(ctx context.Context, userID, role, templateID string, index int) (*Artifact, error) {
 	var t models.LabTemplate
-	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1 AND is_active = true`, templateID)
+	err := s.db.GetContext(ctx, &t, `SELECT * FROM lab_templates WHERE id::text = $1 AND is_active = true AND deleted_at IS NULL`, templateID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 	if err != nil || t.DeliveryMode != "download" || t.ArtifactPrefix == nil || *t.ArtifactPrefix == "" {
 		return nil, httpx.NotFound("Archivos del reto no encontrados")
+	}
+	if err := s.checkUnlocked(ctx, userID, role, templateID); err != nil {
+		return nil, err
 	}
 	var manifest []models.ArtifactItem
 	if len(t.ArtifactManifest.Raw) > 0 {
@@ -515,131 +1004,40 @@ func friendlyBuildError(name, dockerContext string, err error) string {
 	return fmt.Sprintf(`No se pudo iniciar el laboratorio "%s" porque fallo la construccion de su imagen Docker en /labs/%s. Revisa el Dockerfile y los archivos del contexto.`, name, dockerContext)
 }
 
-func (s *Service) StartLab(ctx context.Context, userID, templateID, role string) (*models.LabInstance, error) {
-	s.startMu.Lock()
-	defer s.startMu.Unlock()
+// ErrVPNRequired is returned (412) when a container lab is started without
+// an active VPN tunnel.
+const ErrVPNRequired = "Conecta tu VPN antes de iniciar el reto: el laboratorio solo es accesible a través de tu túnel VPN."
 
-	if active, err := s.runningInstance(ctx, userID); err != nil {
-		return nil, err
-	} else if active != nil {
-		return nil, httpx.BadRequest("You already have a running lab. Stop it before starting a new one.")
+// SyncACL pushes the current running labs to the VPN nodes so each owner can
+// reach their lab target, and nobody else's, through their own tunnel.
+func (s *Service) SyncACL(ctx context.Context) {
+	if s.vpn == nil {
+		return
 	}
-	tv, err := s.Template(ctx, templateID)
-	if err != nil {
-		return nil, err
+	s.aclMu.Lock()
+	defer s.aclMu.Unlock()
+	var grants []vpn.Grant
+	if err := s.db.SelectContext(ctx, &grants, `SELECT user_id::text AS user_id, COALESCE(vpn_ip, '') AS target_ip
+		FROM lab_instances WHERE status = 'running'`); err != nil {
+		slog.Warn("could not load running labs for VPN ACL", "err", err)
+		return
 	}
-	tpl := tv.LabTemplate
-	if tpl.DeliveryMode == "download" {
-		return nil, httpx.BadRequest("Este reto se entrega mediante archivos; descárgalos desde su página")
-	}
-	if role != models.RoleAdmin {
-		list, err := s.TemplatesWithUnlocks(ctx, userID, role)
-		if err != nil {
-			return nil, err
-		}
-		unlocked := false
-		for _, t := range list {
-			if t.ID == templateID {
-				unlocked = t.Unlocked
-			}
-		}
-		if !unlocked {
-			return nil, httpx.Forbidden("Laboratorio bloqueado. Abre cajas para desbloquear operaciones.")
-		}
-	}
+	s.vpn.SyncACL(ctx, grants)
+}
 
-	now := time.Now().UnixMilli()
-	short := userID
-	if len(short) > 8 {
-		short = short[:8]
-	}
-	networkName := fmt.Sprintf("lab_net_%s_%d", short, now)
-	suffix := fmt.Sprintf("%s_%d", short, now)
-	containerName := "lab_" + suffix
-	attackerName := "attacker_" + suffix
-	imageTag := fmt.Sprintf("ctf-lab-%s:latest", tpl.DockerImage)
-
-	// Image builds/pulls outlive the HTTP request.
-	bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Minute)
-	defer cancel()
-
-	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
-		contextPath := "/labs/" + *tpl.DockerContext
-		slog.Info("building lab image", "image", imageTag, "context", contextPath)
-		if err := s.docker.BuildImage(bctx, contextPath, imageTag); err != nil {
-			slog.Error("failed to build lab image", "template", tpl.ID, "err", err)
-			return nil, httpx.BadRequest(friendlyBuildError(tpl.Name, *tpl.DockerContext, err))
-		}
-	} else if !s.docker.ImageExists(bctx, tpl.DockerImage) {
-		if err := s.docker.PullImage(bctx, tpl.DockerImage); err != nil {
-			return nil, err
+// RunACLSync re-syncs the VPN ACL every 5 seconds, picking up reconnects,
+// tunnel-IP changes and disconnects (which drop the user's access).
+func (s *Service) RunACLSync(ctx context.Context) {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.SyncACL(ctx)
 		}
 	}
-	finalImage := tpl.DockerImage
-	if tpl.DockerContext != nil && *tpl.DockerContext != "" {
-		finalImage = imageTag
-	}
-
-	attackerReady := s.docker.ImageExists(bctx, attackerImage)
-	if !attackerReady {
-		slog.Info("building attacker image", "image", attackerImage)
-		if err := s.docker.BuildImage(bctx, attackerContext, attackerImage); err != nil {
-			slog.Warn("attacker image build failed; terminal will fall back to target container", "err", err)
-		} else {
-			attackerReady = true
-		}
-	}
-
-	networkID, err := s.docker.CreateNetwork(bctx, networkName)
-	if err != nil {
-		return nil, err
-	}
-	s.vpn.ConnectNetwork(bctx, networkID)
-
-	created, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
-		Image: finalImage, Name: containerName, NetworkID: networkID,
-		CPULimit: tpl.CPULimit, MemoryLimit: tpl.MemoryLimit, Ports: tpl.Ports, ExposeToHost: true,
-	})
-	if err != nil {
-		s.vpn.DisconnectNetwork(bctx, networkID)
-		s.docker.RemoveNetwork(bctx, networkID)
-		return nil, err
-	}
-
-	var attackerID *string
-	if attackerReady {
-		cpu := tpl.CPULimit
-		if cpu < 0.25 {
-			cpu = 0.25
-		}
-		if cpu > 1 {
-			cpu = 1
-		}
-		att, err := s.docker.CreateContainer(bctx, docker.CreateContainerOptions{
-			Image: attackerImage, Name: attackerName, NetworkID: networkID,
-			CPULimit: cpu, MemoryLimit: "512m", ExposeToHost: false,
-		})
-		if err != nil {
-			slog.Warn("could not create attacker container; terminal will use target container", "err", err)
-		} else {
-			attackerID = &att.ContainerID
-		}
-	}
-
-	expires := ExpiryFor(time.Now(), tpl.MaxTimeMinutes)
-	var hostPort *int
-	if created.HostPort != 0 {
-		hostPort = &created.HostPort
-	}
-	var inst models.LabInstance
-	err = s.db.GetContext(ctx, &inst, `INSERT INTO lab_instances
-		(user_id, template_id, container_id, attacker_container_id, network_id, vpn_ip, host_port, expires_at, status)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'running') RETURNING *`,
-		userID, templateID, created.ContainerID, attackerID, networkID, created.IPAddress, hostPort, expires)
-	if err != nil {
-		return nil, err
-	}
-	return &inst, nil
 }
 
 func (s *Service) Active(ctx context.Context, userID string) (*InstanceWithTemplate, error) {
@@ -693,6 +1091,11 @@ func (s *Service) Logs(ctx context.Context, userID, instanceID string, tail int)
 	if inst.Status != models.LabRunning && inst.Status != models.LabStopped {
 		return nil, httpx.BadRequest("Instance is not in a readable state")
 	}
+	var shared bool
+	if err := s.db.GetContext(ctx, &shared, `SELECT shared FROM lab_templates WHERE id = $1`, inst.TemplateID); err == nil && shared {
+		// One container serves several users: its logs would show what the others are doing.
+		return nil, httpx.Forbidden("Los registros no están disponibles en retos compartidos")
+	}
 	cid := deref(inst.ContainerID)
 	return &LogsResponse{Lines: s.docker.GetLogs(ctx, cid, tail), InstanceID: inst.ID, ContainerID: cid}, nil
 }
@@ -728,23 +1131,6 @@ func (s *Service) ForceDestroy(ctx context.Context, instanceID string) error {
 	return s.Destroy(ctx, &inst, models.LabStopped)
 }
 
-func (s *Service) Destroy(ctx context.Context, inst *models.LabInstance, status string) error {
-	slog.Info("destroying instance", "id", inst.ID)
-	dctx := context.WithoutCancel(ctx)
-	if inst.AttackerContainer != nil && *inst.AttackerContainer != "" {
-		s.docker.RemoveContainer(dctx, *inst.AttackerContainer)
-	}
-	if inst.ContainerID != nil && *inst.ContainerID != "" {
-		s.docker.RemoveContainer(dctx, *inst.ContainerID)
-	}
-	if inst.NetworkID != nil && *inst.NetworkID != "" {
-		s.vpn.DisconnectNetwork(dctx, *inst.NetworkID)
-		s.docker.RemoveNetwork(dctx, *inst.NetworkID)
-	}
-	_, err := s.db.ExecContext(dctx, `UPDATE lab_instances SET status = $2 WHERE id = $1`, inst.ID, status)
-	return err
-}
-
 // ExpiryFor returns when an instance started at `start` must be destroyed.
 func ExpiryFor(start time.Time, maxMinutes int) time.Time {
 	return start.Add(time.Duration(maxMinutes) * time.Minute)
@@ -769,7 +1155,8 @@ func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// RunExpirer auto-expires instances every 30 seconds.
+// RunExpirer, every 30 seconds: expires leases past their limit, releases idle users and
+// removes shared labs that stayed empty.
 func (s *Service) RunExpirer(ctx context.Context) {
 	t := time.NewTicker(30 * time.Second)
 	defer t.Stop()
@@ -781,6 +1168,18 @@ func (s *Service) RunExpirer(ctx context.Context) {
 			if _, err := s.ExpireOnce(ctx); err != nil {
 				slog.Warn("expirer failed", "err", err)
 			}
+			s.ReleaseIdle(ctx)
+			s.ReapEmptyShared(ctx)
 		}
 	}
+}
+
+// labKey is the stable public name of a template: the docker image of a container lab, or the last
+// folder of the storage prefix of a downloadable one ("challenges/tree-padding-oracle" -> "tree-padding-oracle").
+// The prefix itself is never exposed.
+func labKey(t models.LabTemplate) string {
+	if t.DeliveryMode == "download" && t.ArtifactPrefix != nil && *t.ArtifactPrefix != "" {
+		return path.Base(*t.ArtifactPrefix)
+	}
+	return t.DockerImage
 }

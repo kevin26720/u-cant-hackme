@@ -5,7 +5,9 @@ LABEL ctf.name="Hacker's Haven: SQL Injection" \
       ctf.difficulty="easy" \
       ctf.category="web" \
       ctf.challenge_type="ctf" \
-      ctf.flag_hash="3c6c2c6db6c4bbdf4bf5b2c9b3c7c1c3" \
+      ctf.flag_hash="186ea2deda254513626be15cae756dd3bcb12f063ff1da381d040cdf696fb488" \
+      ctf.flag_base="CTF{SQL_injection_is_so_ez}" \
+      ctf.security_profile="standard" \
       ctf.points="100" \
       ctf.ports="80" \
       ctf.time_limit="30" \
@@ -13,10 +15,18 @@ LABEL ctf.name="Hacker's Haven: SQL Injection" \
       ctf.memory="128m" \
       ctf.generated_by="ai" \
       ctf.os_type="debian"
+
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 && rm -rf /var/lib/apt/lists/*
-COPY app.py .
-COPY index.html .
-COPY style.css .
+COPY app.py setup_db.py index.html style.css ./
+
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag (read by
+# the admin panel) and runs setup_db.py (CTF_SEED), which creates the forum's users in /tmp.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh /app/setup_db.py
+ENV CTF_SEED=/app/setup_db.py
+
+USER ctfplayer
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

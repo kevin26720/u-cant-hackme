@@ -1,0 +1,30 @@
+== preparación
+ok   login por correo+contraseña entrega un token válido
+ok   cliente VPN de A conecta
+ok   cliente VPN de B conecta
+ok   el backend ve el túnel de A
+ok   el backend ve el túnel de B
+== reto compartido: Recon: Hidden Endpoints
+ok   la plantilla quedó marcada como shared
+ok   A y B iniciaron (hay dos leases)
+ok   A y B usan el MISMO contenedor
+ok   A y B usan la misma IP
+ok   A y B comparten la flag del contenedor (mismo hash en ambos leases)
+ok   solo hay un contenedor compartido corriendo
+ok   la ACL abre 172.20.34.5 a dos túneles distintos
+ok   A alcanza el reto por su VPN
+ok   B alcanza el reto por su VPN
+ok   el contenedor compartido está endurecido (cap_drop ALL, rootfs solo lectura)
+ok   los logs de un reto compartido no se exponen
+== A se va, B sigue
+ok   el contenedor sigue vivo para B
+ok   B sigue alcanzando el reto
+ok   A ya no tiene acceso en la ACL (solo queda el túnel de B)
+== B se va: el contenedor espera la gracia y se cierra
+ok   durante la gracia el contenedor sigue vivo
+ok   un usuario que llega en la gracia REUTILIZA el contenedor
+   esperando la gracia (120 s + margen del reaper)...
+ok   tras la gracia sin usuarios el contenedor compartido ya no existe
+ok   y su red también se eliminó
+
+23 ok, 0 fallaron

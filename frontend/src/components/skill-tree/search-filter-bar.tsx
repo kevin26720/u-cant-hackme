@@ -27,10 +27,15 @@ export function SearchFilterBar({
   nodes,
   onPickNode,
   onMatchChange,
+  showStatus = true,
+  placeholder = 'buscar reto por nombre...',
 }: {
   nodes: SkillNode[];
   onPickNode: (node: SkillNode) => void;
   onMatchChange: (ids: Set<string> | null) => void;
+  /** The "estado" group (locked / unlocked); off for the community grid, where every challenge is open. */
+  showStatus?: boolean;
+  placeholder?: string;
 }) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -54,7 +59,8 @@ export function SearchFilterBar({
   const suggestions = useMemo(() => {
     const q = normalize(query.trim());
     if (!q) return [];
-    const matches = nodes.filter((n) => normalize(n.title).includes(q));
+    // Title, or the author of a community challenge.
+    const matches = nodes.filter((n) => normalize(n.title).includes(q) || (n.author != null && normalize(n.author).includes(q)));
     // Exact/starts-with matches first, then the rest — mirrors how a
     // real search-as-you-type ranks results instead of raw array order.
     matches.sort((a, b) => {
@@ -132,7 +138,7 @@ export function SearchFilterBar({
             value={query}
             onFocus={() => setSearchOpen(true)}
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
-            placeholder="buscar reto por nombre..."
+            placeholder={placeholder}
             className="w-40 bg-transparent font-terminal text-xs lowercase tracking-wide outline-none placeholder:opacity-60 sm:w-52"
             style={{ color: 'var(--st-text-primary)' }}
           />
@@ -214,7 +220,7 @@ export function SearchFilterBar({
                 />
               ))}
             </FilterGroup>
-            <FilterGroup label="dificultad">
+            <FilterGroup label="dificultad" last={!showStatus}>
               {LEVELS.map((lvl) => (
                 <FilterCheckbox
                   key={lvl}
@@ -224,18 +230,20 @@ export function SearchFilterBar({
                 />
               ))}
             </FilterGroup>
-            <FilterGroup label="estado" last>
-              <FilterCheckbox
-                checked={statuses.has('unlocked')}
-                onChange={() => toggle(statuses, 'unlocked', setStatuses)}
-                label="desbloqueado"
-              />
-              <FilterCheckbox
-                checked={statuses.has('locked')}
-                onChange={() => toggle(statuses, 'locked', setStatuses)}
-                label="bloqueado"
-              />
-            </FilterGroup>
+            {showStatus && (
+              <FilterGroup label="estado" last>
+                <FilterCheckbox
+                  checked={statuses.has('unlocked')}
+                  onChange={() => toggle(statuses, 'unlocked', setStatuses)}
+                  label="desbloqueado"
+                />
+                <FilterCheckbox
+                  checked={statuses.has('locked')}
+                  onChange={() => toggle(statuses, 'locked', setStatuses)}
+                  label="bloqueado"
+                />
+              </FilterGroup>
+            )}
 
             {activeFilterCount > 0 && (
               <button

@@ -2,20 +2,15 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
-	"encoding/json"
-	"log/slog"
 	"net/http"
-	"net/url"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"golang.org/x/oauth2"
-	githubOAuth "golang.org/x/oauth2/github"
 
-	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/logto"
 )
 
 // MessageResponse is a plain {message} body.
@@ -23,212 +18,224 @@ type MessageResponse struct {
 	Message string `json:"message"`
 }
 
+// Credentials is what the login screens need from the identity provider.
+// *logto.Service implements it.
+type Credentials interface {
+	Login(ctx context.Context, identifier, password string) (*logto.Tokens, error)
+	Refresh(ctx context.Context, refreshToken string) (*logto.Tokens, error)
+	Revoke(ctx context.Context, refreshToken string)
+	CreateUser(ctx context.Context, email, password string) (string, error)
+}
+
 type Handler struct {
-	svc     *Service
-	cfg     *config.Config
-	oauth   *oauth2.Config
-	oauthOn bool
-	http    *http.Client
+	svc   *Service
+	creds Credentials
+	// Wrong passwords are throttled per account; registrations per address.
+	loginLimit    *attemptLimiter
+	registerLimit *attemptLimiter
 }
 
-func NewHandler(svc *Service, cfg *config.Config) *Handler {
-	on := cfg.GithubClientID != "" && cfg.GithubClientSecret != ""
-	if !on {
-		slog.Warn("GitHub OAuth is not configured: missing GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET")
-	}
+func NewHandler(svc *Service, creds Credentials) *Handler {
 	return &Handler{
-		svc: svc, cfg: cfg, oauthOn: on,
-		oauth: &oauth2.Config{
-			ClientID: cfg.GithubClientID, ClientSecret: cfg.GithubClientSecret,
-			RedirectURL: cfg.GithubCallbackURL, Scopes: []string{"user:email"},
-			Endpoint: githubOAuth.Endpoint,
-		},
-		http: &http.Client{Timeout: 15 * time.Second},
+		svc: svc, creds: creds,
+		loginLimit:    newAttemptLimiter(10*time.Minute, 8),
+		registerLimit: newAttemptLimiter(time.Hour, 10),
 	}
 }
 
-// Routes mounts the /auth endpoints.
+// Routes mounts the /auth endpoints. The platform's own screens call login,
+// register, refresh and logout; the backend talks to Logto on their behalf and
+// every other route only ever sees the resulting access token.
 func (h *Handler) Routes(r chi.Router) {
-	r.Post("/register", httpx.H(h.register))
 	r.Post("/login", httpx.H(h.login))
-	r.Get("/github", httpx.H(h.githubLogin))
-	r.Get("/github/callback", httpx.H(h.githubCallback))
+	r.Post("/register", httpx.H(h.register))
+	r.Post("/refresh", httpx.H(h.refresh))
+	r.Post("/logout", httpx.H(h.logout))
 	r.With(h.svc.Required).Get("/me", httpx.H(h.me))
+	r.With(h.svc.Required).Patch("/me/settings", httpx.H(h.settings))
 }
 
-// register godoc
-//
-//	@Summary	Registrar un nuevo usuario
-//	@Tags		Auth
-//	@Accept		json
-//	@Produce	json
-//	@Param		body	body		RegisterRequest	true	"Credenciales"
-//	@Success	201		{object}	MessageResponse
-//	@Failure	400		{object}	httpx.ErrorBody
-//	@Failure	409		{object}	httpx.ErrorBody
-//	@Router		/auth/register [post]
-func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
-	var req RegisterRequest
-	if err := httpx.Decode(r, &req); err != nil {
-		return err
+// LoginRequest is the body of POST /auth/login.
+type LoginRequest struct {
+	// Correo electrónico o nombre de usuario
+	Identifier string `json:"identifier" validate:"required,max=254"`
+	Password   string `json:"password" validate:"required,max=256"`
+}
+
+// RegisterRequest is the body of POST /auth/register.
+type RegisterRequest struct {
+	Email    string `json:"email" validate:"required,email,max=254"`
+	Password string `json:"password" validate:"required,min=8,max=256"`
+	// Public display name: 3-20 characters, ASCII letters, digits, "_" and "-".
+	Nickname string `json:"nickname" validate:"required,min=3,max=20"`
+}
+
+// nicknamePattern is the allowed shape of a nickname (see RegisterRequest).
+// ASCII only on purpose: letters from other alphabets that look identical to
+// Latin ones (homoglyphs) would let someone pose as another player.
+var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// RefreshRequest is the body of POST /auth/refresh and POST /auth/logout.
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token" validate:"required,max=4096"`
+}
+
+// SessionResponse is returned after a sign-in, registration or refresh.
+type SessionResponse struct {
+	AccessToken  string   `json:"access_token"`
+	RefreshToken string   `json:"refresh_token,omitempty"`
+	ExpiresIn    int      `json:"expires_in"`
+	User         *Profile `json:"user,omitempty"`
+}
+
+// session builds the response for a fresh token set. The access token goes
+// through the normal verification path, which also provisions the local user
+// the first time they appear.
+func (h *Handler) session(r *http.Request, t *logto.Tokens, withUser bool) (*SessionResponse, error) {
+	out := &SessionResponse{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, ExpiresIn: t.ExpiresIn}
+	if !withUser {
+		return out, nil
 	}
-	if err := h.svc.Register(r.Context(), req); err != nil {
-		return err
+	u, err := h.svc.Authenticate(r.Context(), t.AccessToken)
+	if err != nil {
+		return nil, err
 	}
-	return httpx.Created(w, MessageResponse{Message: "Registration successful"})
+	if out.User, err = h.svc.Profile(r.Context(), u.ID); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // login godoc
 //
-//	@Summary	Iniciar sesión y obtener un JWT
-//	@Tags		Auth
-//	@Accept		json
-//	@Produce	json
-//	@Param		body	body		LoginRequest	true	"Credenciales"
-//	@Success	201		{object}	AuthResponse
-//	@Failure	401		{object}	httpx.ErrorBody
-//	@Router		/auth/login [post]
+//	@Summary		Iniciar sesión con correo (o usuario) y contraseña
+//	@Description	El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		LoginRequest	true	"Credenciales"
+//	@Success		200		{object}	SessionResponse
+//	@Failure		401		{object}	httpx.ErrorBody
+//	@Failure		429		{object}	httpx.ErrorBody
+//	@Router			/auth/login [post]
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
-	var req LoginRequest
-	if err := httpx.Decode(r, &req); err != nil {
+	var in LoginRequest
+	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	res, err := h.svc.Login(r.Context(), req)
+	in.Identifier = strings.TrimSpace(in.Identifier)
+	if !h.loginLimit.allow(in.Identifier) {
+		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
+	}
+	tokens, err := h.creds.Login(r.Context(), in.Identifier, in.Password)
 	if err != nil {
 		return err
 	}
+	h.loginLimit.reset(in.Identifier)
+	res, err := h.session(r, tokens, true)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// register godoc
+//
+//	@Summary		Crear una cuenta e iniciar sesión
+//	@Description	Crea la identidad en Logto (Management API) y deja al usuario con la sesión iniciada.
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		RegisterRequest	true	"Datos de la cuenta"
+//	@Success		201		{object}	SessionResponse
+//	@Failure		409		{object}	httpx.ErrorBody
+//	@Failure		429		{object}	httpx.ErrorBody
+//	@Router			/auth/register [post]
+func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
+	var in RegisterRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	in.Email = strings.TrimSpace(in.Email)
+	if !h.registerLimit.allow(r.RemoteAddr) || !h.registerLimit.allow(in.Email) {
+		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
+	}
+	// Validate the nickname and make sure it is free BEFORE creating the Logto
+	// identity, so a rejected nickname never leaves an orphan account behind.
+	nickname := strings.TrimSpace(in.Nickname)
+	if len([]rune(nickname)) < 3 || !nicknamePattern.MatchString(nickname) {
+		return httpx.BadRequest("El nickname solo admite letras (sin tildes), números, guion y guion bajo (3 a 20 caracteres)")
+	}
+	if taken, err := h.svc.NicknameTaken(r.Context(), nickname); err != nil {
+		return err
+	} else if taken {
+		return httpx.Conflict("Ese nickname ya está en uso")
+	}
+	if _, err := h.creds.CreateUser(r.Context(), in.Email, in.Password); err != nil {
+		return err
+	}
+	tokens, err := h.creds.Login(r.Context(), in.Email, in.Password)
+	if err != nil {
+		return err
+	}
+	res, err := h.session(r, tokens, true)
+	if err != nil {
+		return err
+	}
+	if err := h.svc.SetNickname(r.Context(), res.User.ID, nickname); err != nil {
+		return err
+	}
+	res.User.Nickname = &nickname
 	return httpx.Created(w, res)
 }
 
-func randomState() string {
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
-
-// githubLogin godoc
+// refresh godoc
 //
-//	@Summary	Iniciar el flujo OAuth con GitHub (redirige a GitHub)
+//	@Summary	Renovar el token de acceso con el refresh token
 //	@Tags		Auth
-//	@Success	302
-//	@Router		/auth/github [get]
-func (h *Handler) githubLogin(w http.ResponseWriter, r *http.Request) error {
-	if !h.oauthOn {
-		return httpx.Unauthorized("GitHub OAuth is not configured on this server")
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		RefreshRequest	true	"Refresh token"
+//	@Success	200		{object}	SessionResponse
+//	@Failure	401		{object}	httpx.ErrorBody
+//	@Router		/auth/refresh [post]
+func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) error {
+	var in RefreshRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
 	}
-	state := randomState()
-	http.SetCookie(w, &http.Cookie{
-		Name: "gh_oauth_state", Value: state, Path: "/", MaxAge: 600,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode,
-	})
-	http.Redirect(w, r, h.oauth.AuthCodeURL(state), http.StatusFound)
-	return nil
-}
-
-type ghUser struct {
-	ID    int64  `json:"id"`
-	Login string `json:"login"`
-	Email string `json:"email"`
-}
-
-type ghEmail struct {
-	Email    string `json:"email"`
-	Primary  bool   `json:"primary"`
-	Verified bool   `json:"verified"`
-}
-
-func (h *Handler) ghGet(ctx context.Context, token, path string, dst any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com"+path, nil)
+	tokens, err := h.creds.Refresh(r.Context(), in.RefreshToken)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := h.http.Do(req)
+	res, err := h.session(r, tokens, false)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
-	return json.NewDecoder(resp.Body).Decode(dst)
+	return httpx.OK(w, res)
 }
 
-// githubCallback godoc
+// logout godoc
 //
-//	@Summary	Callback OAuth de GitHub; redirige al frontend con el token
+//	@Summary	Cerrar sesión (revoca el refresh token en Logto)
 //	@Tags		Auth
-//	@Param		code	query	string	true	"Código OAuth"
-//	@Param		state	query	string	true	"Estado anti-CSRF"
-//	@Success	302
-//	@Router		/auth/github/callback [get]
-func (h *Handler) githubCallback(w http.ResponseWriter, r *http.Request) error {
-	if !h.oauthOn {
-		return httpx.Unauthorized("GitHub OAuth is not configured on this server")
-	}
-	cookie, err := r.Cookie("gh_oauth_state")
-	if err != nil || cookie.Value == "" || cookie.Value != r.URL.Query().Get("state") {
-		return httpx.Unauthorized("Invalid OAuth state")
-	}
-	tok, err := h.oauth.Exchange(r.Context(), r.URL.Query().Get("code"))
-	if err != nil {
-		return httpx.Unauthorized("GitHub authentication failed")
-	}
-	var gu ghUser
-	if err := h.ghGet(r.Context(), tok.AccessToken, "/user", &gu); err != nil || gu.ID == 0 {
-		return httpx.Unauthorized("GitHub authentication failed")
-	}
-	email := gu.Email
-	if email == "" {
-		var emails []ghEmail
-		if err := h.ghGet(r.Context(), tok.AccessToken, "/user/emails", &emails); err == nil {
-			for _, e := range emails {
-				if e.Primary && e.Verified {
-					email = e.Email
-					break
-				}
-			}
-			if email == "" && len(emails) > 0 {
-				email = emails[0].Email
-			}
-		}
-	}
-	if email == "" {
-		slog.Warn("GitHub profile has no email", "id", gu.ID)
-		return httpx.Unauthorized("GitHub account must expose an email to sign in")
-	}
-	var username *string
-	if gu.Login != "" {
-		username = &gu.Login
-	}
-	user, err := h.svc.LoginWithGithub(r.Context(), GithubProfile{
-		GithubID: itoa(gu.ID), Email: email, Username: username,
-	})
-	if err != nil {
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		RefreshRequest	true	"Refresh token"
+//	@Success	200		{object}	MessageResponse
+//	@Router		/auth/logout [post]
+func (h *Handler) logout(w http.ResponseWriter, r *http.Request) error {
+	var in RefreshRequest
+	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	res, err := h.svc.OAuthResponse(r.Context(), user.ID)
-	if err != nil {
-		return err
-	}
-	redirect, err := url.Parse(h.cfg.FrontendURL)
-	if err != nil {
-		return httpx.Internal("Invalid FRONTEND_URL")
-	}
-	redirect.Path = "/login"
-	q := redirect.Query()
-	q.Set("github_token", res.AccessToken)
-	q.Set("github_user_id", res.User.ID)
-	q.Set("github_email", res.User.Email)
-	q.Set("github_role", res.User.Role)
-	q.Set("redirect", "/labs")
-	redirect.RawQuery = q.Encode()
-	http.SetCookie(w, &http.Cookie{Name: "gh_oauth_state", Value: "", Path: "/", MaxAge: -1})
-	http.Redirect(w, r, redirect.String(), http.StatusFound)
-	return nil
+	h.creds.Revoke(r.Context(), in.RefreshToken)
+	return httpx.OK(w, MessageResponse{Message: "Sesión cerrada"})
 }
 
 // me godoc
 //
-//	@Summary	Obtener el perfil del usuario autenticado
+//	@Summary	Obtener el perfil del usuario autenticado (token de acceso de Logto)
 //	@Tags		Auth
 //	@Security	BearerAuth
 //	@Produce	json
@@ -241,6 +248,37 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	p, err := h.svc.Profile(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, p)
+}
+
+// settings godoc
+//
+//	@Summary	Guardar los ajustes del usuario autenticado ("menos animaciones")
+//	@Tags		Auth
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		SettingsRequest	true	"Ajustes (reduce_motion obligatorio)"
+//	@Success	200		{object}	Profile
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Failure	401		{object}	httpx.ErrorBody
+//	@Router		/auth/me/settings [patch]
+func (h *Handler) settings(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var in SettingsRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.ReduceMotion == nil {
+		return &httpx.Error{Status: http.StatusBadRequest, Message: []string{"reduce_motion is required"}}
+	}
+	p, err := h.svc.UpdateSettings(r.Context(), u.ID, in)
 	if err != nil {
 		return err
 	}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Error is an HTTP-aware error, rendered in the same shape the Nest filter used:
@@ -35,6 +36,15 @@ func NotFound(msg string) *Error     { return newErr(http.StatusNotFound, msg) }
 func Conflict(msg string) *Error     { return newErr(http.StatusConflict, msg) }
 func Internal(msg string) *Error     { return newErr(http.StatusInternalServerError, msg) }
 func Timeout(msg string) *Error      { return newErr(http.StatusRequestTimeout, msg) }
+func TooManyRequests(msg string) *Error {
+	return newErr(http.StatusTooManyRequests, msg)
+}
+func ServiceUnavailable(msg string) *Error {
+	return newErr(http.StatusServiceUnavailable, msg)
+}
+func PreconditionFailed(msg string) *Error {
+	return newErr(http.StatusPreconditionFailed, msg)
+}
 
 func statusText(status int) string {
 	return http.StatusText(status)
@@ -63,8 +73,14 @@ func H(fn Handler) http.HandlerFunc {
 func WriteError(w http.ResponseWriter, err error) {
 	var he *Error
 	if !errors.As(err, &he) {
-		slog.Error("unhandled error", "err", err)
-		he = Internal("Internal server error")
+		if isBadInputDBError(err) {
+			// A malformed id/number/text in the request (e.g. a non-UUID path
+			// segment, a NUL byte) is the caller's mistake, not a server fault.
+			he = BadRequest("Invalid parameter")
+		} else {
+			slog.Error("unhandled error", "err", err)
+			he = Internal("Internal server error")
+		}
 	}
 	body := map[string]any{
 		"statusCode": he.Status,
@@ -209,4 +225,19 @@ func MustUser(r *http.Request) (User, error) {
 		return User{}, Unauthorized("Unauthorized")
 	}
 	return u, nil
+}
+
+// isBadInputDBError reports PostgreSQL "bad value from the client" errors:
+// invalid text representation (22P02, e.g. a malformed UUID), character not in
+// repertoire (22021, e.g. a NUL byte), and out-of-range or bad datetime values.
+func isBadInputDBError(err error) bool {
+	var pg *pgconn.PgError
+	if !errors.As(err, &pg) {
+		return false
+	}
+	switch pg.Code {
+	case "22P02", "22021", "22003", "22007", "22008":
+		return true
+	}
+	return false
 }

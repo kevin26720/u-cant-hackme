@@ -497,3 +497,349 @@
   .st-arrow-nudge,
   .st-marquee-scroll { animation: none !important; }
 }
+
+/* ═══════════════════════════════════════════════════
+   "MENOS ANIMACIONES" (Phase 9B) — the account setting, mirrored by MotionProvider as
+   <html data-reduce-motion>. Same rules as the prefers-reduced-motion blocks above (the OS
+   preference keeps working on its own); keep both lists in step.
+═══════════════════════════════════════════════════ */
+:root[data-reduce-motion] .ui-fade-up,
+:root[data-reduce-motion] .ui-fade-up-delayed,
+:root[data-reduce-motion] .ui-hover-lift,
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible,
+:root[data-reduce-motion] .shake-err,
+:root[data-reduce-motion] .node-breathe,
+:root[data-reduce-motion] .node-spin,
+:root[data-reduce-motion] .node-lockon,
+:root[data-reduce-motion] .node-drop-in,
+:root[data-reduce-motion] .hud-ring-pulse,
+:root[data-reduce-motion] .hud-sweep,
+:root[data-reduce-motion] .hud-caret,
+:root[data-reduce-motion] .hud-boot,
+:root[data-reduce-motion] .hud-node-in,
+:root[data-reduce-motion] .st-node-pulse,
+:root[data-reduce-motion] .st-node-unlock,
+:root[data-reduce-motion] .st-edge-draw,
+:root[data-reduce-motion] .st-branch-in,
+:root[data-reduce-motion] .st-branch-out,
+:root[data-reduce-motion] .st-led-pulse,
+:root[data-reduce-motion] .st-node-current-pulse,
+:root[data-reduce-motion] .st-dot-pulse,
+:root[data-reduce-motion] .st-progress-fill,
+:root[data-reduce-motion] .st-arrow-nudge,
+:root[data-reduce-motion] .st-marquee-scroll {
+  animation: none !important;
+}
+:root[data-reduce-motion] .ui-fade-up,
+:root[data-reduce-motion] .ui-fade-up-delayed,
+:root[data-reduce-motion] .ui-hover-lift,
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible,
+:root[data-reduce-motion] .shake-err,
+:root[data-reduce-motion] .hud-layer {
+  transition: none !important;
+}
+:root[data-reduce-motion] .js-reveal,
+:root[data-reduce-motion] .js-reveal.is-visible {
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-reduce-motion] .hud-node {
+  transition: none !important;
+  transform: none !important;
+}
+:root[data-reduce-motion] .fiber-pulse {
+  display: none !important;
+}
+
+/* The blinking green terminal cursor goes away entirely (setting or OS), not only stops blinking. */
+:root[data-reduce-motion] .term-cursor,
+:root[data-reduce-motion] .term-cursor-h {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-cursor,
+  .term-cursor-h {
+    display: none !important;
+  }
+}
+
+/* Tailwind's decorative pulses (status dots, mascot, particles, landing cursors, skeletons) stop too.
+   animate-spin is left alone: it marks work in progress. */
+:root[data-reduce-motion] .animate-pulse,
+:root[data-reduce-motion] .animate-ping,
+:root[data-reduce-motion] .animate-bounce {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce {
+    animation: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   UI SCALE (Phase 9C) — the screens outside "retos" (ranking, eventos, comunidad, recompensas,
+   ajustes: their <main>; login and register: the whole page) were laid out 1:1 on the 1920 px Figma
+   artboard and read as zoomed in; the owner sees them right at 50 % browser zoom on 1920×1080.
+   `zoom` scales the content the same way (fonts, boxes and the px floors of every clamp); the shared
+   header and sidebar stay as on "retos". Below 1920 the vw/cqw sizes inside shrink with the screen on
+   their own, so the same factor gives a smaller result there. Narrow screens (< 1200 px, the mobile
+   layouts) are left at 1.
+═══════════════════════════════════════════════════ */
+:root { --ui-scale: 1; }
+@media (min-width: 1200px) {
+  :root { --ui-scale: 0.5; }
+}
+.ui-scale { zoom: var(--ui-scale); }
+/* A full-height box inside (or being) a scaled one: 100vh of the screen, not 100vh × the scale. */
+.ui-scale.min-h-screen,
+.ui-scale .min-h-screen { min-height: calc(100vh / var(--ui-scale)); }
+/* "Todo proporcional" (owner's decision for widths under 1920): ranking, eventos and recompensas size
+   themselves in vw/cqw, so under the 0.5 zoom they already shrink with the screen. Comunidad, ajustes,
+   login and register use fixed sizes (or a capped container), so they add `ui-scale-fixed`, whose
+   factor follows the width: 0.5 × width / 1920, in steps (each step uses its lower bound). */
+:root { --ui-scale-fixed: 1; }
+@media (min-width: 1200px) { :root { --ui-scale-fixed: 0.3125; } }
+@media (min-width: 1280px) { :root { --ui-scale-fixed: 0.3333; } }
+@media (min-width: 1366px) { :root { --ui-scale-fixed: 0.3557; } }
+@media (min-width: 1440px) { :root { --ui-scale-fixed: 0.375; } }
+@media (min-width: 1536px) { :root { --ui-scale-fixed: 0.4; } }
+@media (min-width: 1680px) { :root { --ui-scale-fixed: 0.4375; } }
+@media (min-width: 1800px) { :root { --ui-scale-fixed: 0.4688; } }
+@media (min-width: 1920px) { :root { --ui-scale-fixed: 0.5; } }
+.ui-scale-fixed { --ui-scale: var(--ui-scale-fixed); }
+/* Wider than 1920 (1440p, 4K): the same rule upwards, for both kinds of screen — the vw/cqw sizes hit
+   their clamp maxima at about 1920, so past that both behave like fixed sizes. Factor 0.5 × width /
+   1920 in steps (lower bound): 2560 px → 0.667, 3840 px → 1. */
+@media (min-width: 2048px) { :root { --ui-scale: 0.5333; --ui-scale-fixed: 0.5333; } }
+@media (min-width: 2304px) { :root { --ui-scale: 0.6; --ui-scale-fixed: 0.6; } }
+@media (min-width: 2560px) { :root { --ui-scale: 0.6667; --ui-scale-fixed: 0.6667; } }
+@media (min-width: 2880px) { :root { --ui-scale: 0.75; --ui-scale-fixed: 0.75; } }
+@media (min-width: 3200px) { :root { --ui-scale: 0.8333; --ui-scale-fixed: 0.8333; } }
+@media (min-width: 3840px) { :root { --ui-scale: 1; --ui-scale-fixed: 1; } }
+
+/* ═══════════════════════════════════════════════════
+   LOGIN FORM SCALE — the white panel of /login sat inside the 9C ui-scale (0.3–0.5 on desktop), so the
+   form read small next to the panther panel (Figma's form module fills almost the whole height; here it
+   filled about half). `.auth-form-zoom` scales the form (type, fields, buttons, spacing) as one unit on top
+   of that. Desktop only: below 1200 px the 9C factor is 1 and the form is left as it was. The layout's
+   `max-w` for this form is multiplied by the same factor (see app/(auth)/layout.tsx), so the form keeps its
+   own 758 px width in its own units.
+═══════════════════════════════════════════════════ */
+:root { --auth-form-zoom: 1; }
+@media (min-width: 1200px) {
+  :root { --auth-form-zoom: 1.6; }
+}
+.auth-form-zoom { zoom: var(--auth-form-zoom); }
+
+/* Community map (selected node): dots orbit it slowly — one turn every 14 s, linear, so it reads as calm.
+   Reduced motion (the account setting or the OS) leaves the dots still around the node. */
+@keyframes st-orbit-turn {
+  to { transform: rotate(360deg); }
+}
+.st-orbit { animation: st-orbit-turn 14s linear infinite; }
+:root[data-reduce-motion] .st-orbit { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .st-orbit { animation: none !important; }
+}
+
+/* ── Flag solved: "reto completado" terminal and the chest reveal (challenge-complete-overlay.tsx) ──
+   Every animated element is visible by default and only its keyframes start hidden, so with reduced
+   motion (account setting or OS) removing the animation leaves the final, static state. */
+@keyframes cc-backdrop-in { from { opacity: 0; } }
+@keyframes cc-window-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes cc-line-in { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes cc-title-in {
+  0% { opacity: 0; transform: scale(1.15); letter-spacing: 0.35em; filter: blur(4px); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { transform: scale(1); }
+}
+@keyframes cc-glitch {
+  0%, 100% { transform: translateX(0); }
+  20% { text-shadow: -3px 0 #00ABDD, 3px 0 #FF5F57; transform: translateX(1px); }
+  40% { text-shadow: 3px 0 #00ABDD, -3px 0 #FF5F57; transform: translateX(-1px); }
+  60% { transform: translateX(0); }
+}
+@keyframes cc-points-pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes cc-scan { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
+@keyframes cc-chest-drop {
+  0% { opacity: 0; transform: translateY(-70px) scale(0.7); }
+  55% { opacity: 1; transform: translateY(8px) scale(1.04); }
+  75% { transform: translateY(-6px) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes cc-chest-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-3deg) scale(1.03); }
+  75% { transform: rotate(3deg) scale(1.03); }
+}
+@keyframes cc-glow-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.12); } }
+@keyframes cc-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.4); }
+}
+@keyframes cc-fade-up { from { opacity: 0; transform: translateY(10px); } }
+
+.cc-backdrop { animation: cc-backdrop-in 250ms ease-out both; }
+.cc-window { animation: cc-window-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cc-line { animation: cc-line-in 320ms ease-out both; }
+.cc-title { animation: cc-title-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both, cc-glitch 420ms steps(2, end) 2100ms 1 both; }
+.cc-points { animation: cc-points-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cc-scan { animation: cc-scan 1.4s linear 1 both; }
+.cc-chest { animation: cc-chest-drop 800ms cubic-bezier(0.22, 1, 0.36, 1) both, cc-chest-shake 520ms ease-in-out 900ms 2 both; }
+.cc-chest-glow { animation: cc-glow-pulse 2.4s ease-in-out infinite; }
+.cc-burst { animation: cc-burst 900ms cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.cc-fade-up { animation: cc-fade-up 400ms ease-out both; }
+
+:root[data-reduce-motion] .cc-backdrop,
+:root[data-reduce-motion] .cc-window,
+:root[data-reduce-motion] .cc-line,
+:root[data-reduce-motion] .cc-title,
+:root[data-reduce-motion] .cc-points,
+:root[data-reduce-motion] .cc-chest,
+:root[data-reduce-motion] .cc-chest-glow,
+:root[data-reduce-motion] .cc-fade-up { animation: none !important; }
+:root[data-reduce-motion] .cc-burst,
+:root[data-reduce-motion] .cc-scan { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cc-backdrop,
+  .cc-window,
+  .cc-line,
+  .cc-title,
+  .cc-points,
+  .cc-chest,
+  .cc-chest-glow,
+  .cc-fade-up { animation: none !important; }
+  .cc-burst,
+  .cc-scan { display: none; }
+}
+
+/* ── Chest opening (rewards/opening/crate-opening-overlay.tsx): the chest drops, charges and shakes, then
+   a flash + burst reveal the reward card. Reuses cc-backdrop/cc-burst/cc-title/cc-fade-up. Chest and card
+   are visible by default and only their keyframes hide, so reduced motion (account setting or OS) leaves
+   the final state; the overlay also skips the charge stage in that case. ── */
+@keyframes co-chest-in { 0% { opacity: 0; transform: translateY(-60px) scale(0.75); } 60% { opacity: 1; transform: translateY(6px) scale(1.03); } 100% { transform: translateY(0) scale(1); } }
+@keyframes co-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-2deg); } 30% { transform: rotate(2deg); }
+  45% { transform: rotate(-4deg) scale(1.03); } 55% { transform: rotate(4deg) scale(1.03); }
+  70% { transform: rotate(-6deg) scale(1.06); } 80% { transform: rotate(6deg) scale(1.06); }
+  90% { transform: rotate(-3deg) scale(1.08); }
+}
+@keyframes co-shake-hard {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  10% { transform: translate(-2px, 1px) rotate(-2deg); } 20% { transform: translate(3px, -2px) rotate(3deg); }
+  35% { transform: translate(-4px, 2px) rotate(-5deg) scale(1.04); } 50% { transform: translate(5px, -3px) rotate(6deg) scale(1.06); }
+  65% { transform: translate(-6px, 3px) rotate(-8deg) scale(1.09); } 78% { transform: translate(7px, -4px) rotate(9deg) scale(1.12); }
+  90% { transform: translate(-3px, 2px) rotate(-4deg) scale(1.16); }
+}
+@keyframes co-bar { from { width: 0; } to { width: 100%; } }
+@keyframes co-glow-charge { from { opacity: 0.2; transform: scale(0.55); } to { opacity: 1; transform: scale(1.35); } }
+@keyframes co-ring { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes co-flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes co-reward-in {
+  0% { opacity: 0; transform: scale(0.35) translateY(24px) rotate(-4deg); }
+  65% { opacity: 1; transform: scale(1.08) translateY(-4px) rotate(1deg); }
+  100% { transform: scale(1) translateY(0) rotate(0); }
+}
+@keyframes co-rays { to { transform: rotate(360deg); } }
+@keyframes co-shine { from { transform: translateX(0) skewX(-18deg); } to { transform: translateX(380px) skewX(-18deg); } }
+
+.co-chest-in { animation: co-chest-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.co-shake { animation: co-shake linear 500ms 1 both; }
+.co-shake-hard { animation: co-shake-hard linear 500ms 1 both; }
+.co-bar { animation: co-bar linear 1 both; }
+.co-glow-charge { animation: co-glow-charge ease-in 1 both; }
+.co-ring { animation: co-ring 1300ms ease-out infinite both; }
+.co-flash { animation: co-flash 650ms ease-out 1 both; }
+.co-reward-in { animation: co-reward-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+.co-rays { animation: co-rays 16s linear infinite; }
+.co-shine { animation: co-shine 1100ms ease-in-out 900ms 1 both; }
+
+:root[data-reduce-motion] .co-chest-in,
+:root[data-reduce-motion] .co-shake,
+:root[data-reduce-motion] .co-shake-hard,
+:root[data-reduce-motion] .co-bar,
+:root[data-reduce-motion] .co-glow-charge,
+:root[data-reduce-motion] .co-reward-in,
+:root[data-reduce-motion] .co-rays { animation: none !important; }
+:root[data-reduce-motion] .co-ring,
+:root[data-reduce-motion] .co-flash,
+:root[data-reduce-motion] .co-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .co-chest-in,
+  .co-shake,
+  .co-shake-hard,
+  .co-bar,
+  .co-glow-charge,
+  .co-reward-in,
+  .co-rays { animation: none !important; }
+  .co-ring,
+  .co-flash,
+  .co-shine { display: none; }
+}
+
+/* ── Equipped cosmetic (rewards/inventory-items.tsx): neon-green outline + glow around the asset's own
+   contour, pulsing slowly. Static (same outline, no pulse) with "menos animaciones". ── */
+@keyframes inv-equipped-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px #9BE801, 0 0 14px 3px rgba(155, 232, 1, 0.55); }
+  50% { box-shadow: 0 0 0 3px #9BE801, 0 0 26px 8px rgba(155, 232, 1, 0.8); }
+}
+.inv-equipped {
+  box-shadow: 0 0 0 3px #9BE801, 0 0 20px 5px rgba(155, 232, 1, 0.65);
+  animation: inv-equipped-pulse 2.6s ease-in-out infinite;
+}
+:root[data-reduce-motion] .inv-equipped { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .inv-equipped { animation: none !important; }
+}
+
+/* ── Creator unlock celebration (creator-unlock-overlay.tsx): the hexagonal badge is drawn, fills with
+   light and gets one shine. Reuses the cc-* classes for the backdrop and text. Visible by default;
+   only the keyframes hide, so reduced motion leaves the finished badge. */
+@keyframes cu-hex-draw { from { stroke-dashoffset: var(--cu-len); } to { stroke-dashoffset: 0; } }
+@keyframes cu-hex-fill { from { opacity: 0; } }
+@keyframes cu-mark-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
+@keyframes cu-badge-pop { 0% { transform: scale(0.85); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes cu-ring { 0% { opacity: 0.8; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes cu-glow { from { opacity: 0; transform: scale(0.6); } }
+@keyframes cu-shine { from { transform: translateX(0) skewX(-18deg); } to { transform: translateX(260px) skewX(-18deg); } }
+
+.cu-hex-draw { animation: cu-hex-draw 1100ms cubic-bezier(0.4, 0, 0.2, 1) 300ms both; }
+.cu-hex-fill { animation: cu-hex-fill 600ms ease-out 1100ms both; }
+.cu-mark { animation: cu-mark-in 500ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both; }
+.cu-badge { animation: cu-badge-pop 600ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both; }
+.cu-ring { animation: cu-ring 1200ms ease-out 1 both; }
+.cu-glow { animation: cu-glow 900ms ease-out 1200ms both; }
+.cu-shine { animation: cu-shine 900ms ease-in-out 2200ms 1 both; }
+
+:root[data-reduce-motion] .cu-hex-draw,
+:root[data-reduce-motion] .cu-hex-fill,
+:root[data-reduce-motion] .cu-mark,
+:root[data-reduce-motion] .cu-badge,
+:root[data-reduce-motion] .cu-glow { animation: none !important; }
+:root[data-reduce-motion] .cu-ring,
+:root[data-reduce-motion] .cu-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cu-hex-draw,
+  .cu-hex-fill,
+  .cu-mark,
+  .cu-badge,
+  .cu-glow { animation: none !important; }
+  .cu-ring,
+  .cu-shine { display: none; }
+}
+
+/* Creador badge (creator-badge.tsx): one slow shine sweeps across the coin. Off with "menos animaciones". */
+@keyframes cb-shine {
+  0%, 62% { transform: translateX(0) skewX(-18deg); }
+  100% { transform: translateX(300px) skewX(-18deg); }
+}
+.cb-shine { animation: cb-shine 7s ease-in-out infinite; }
+:root[data-reduce-motion] .cb-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-shine { display: none; }
+}

@@ -24,7 +24,7 @@ type StartRequest struct {
 }
 
 type OpenCrateRequest struct {
-	Type string `json:"type" validate:"omitempty,oneof=bronze silver elite" enums:"bronze,silver,elite" example:"bronze"`
+	Type string `json:"type" validate:"omitempty,oneof=common special" enums:"common,special" example:"common"`
 }
 
 type Handler struct {
@@ -41,11 +41,16 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.auth).Get("/templates/unlocks", httpx.H(h.unlocks))
 	r.Get("/templates/{id}", httpx.H(h.template))
 	r.With(h.auth).Get("/templates/{id}/artifacts/{index}", httpx.H(h.artifact))
+	r.With(h.auth).Get("/templates/{id}/hints", httpx.H(h.hints))
+	r.With(h.auth).Post("/templates/{id}/hints/next", httpx.H(h.nextHint))
+	r.With(h.auth).Get("/templates/{id}/solution", httpx.H(h.solution))
 	r.With(h.auth).Get("/crates/status", httpx.H(h.crateStatus))
 	r.With(h.auth).Post("/crates/open", httpx.H(h.openCrate))
+	r.With(h.auth).Post("/crates/redeem", httpx.H(h.redeemCrate))
 	r.With(h.auth).Post("/start", httpx.H(h.start))
 	r.With(h.auth).Get("/active", httpx.H(h.active))
 	r.With(h.auth).Post("/stop/{id}", httpx.H(h.stop))
+	r.With(h.auth).Post("/heartbeat", httpx.H(h.heartbeat))
 	r.With(h.auth).Get("/{id}/logs", httpx.H(h.logs))
 }
 
@@ -109,15 +114,21 @@ func (h *Handler) template(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	octet-stream
 //	@Param		id		path		string	true	"ID de la plantilla"
 //	@Param		index	path		int		true	"Índice del archivo en el manifiesto"
+//	@Description	Solo si el reto está desbloqueado para el usuario (Fase 8H); si no, 403.
 //	@Success	200		{file}		binary
+//	@Failure	403		{object}	httpx.ErrorBody
 //	@Failure	404		{object}	httpx.ErrorBody
 //	@Router		/labs/templates/{id}/artifacts/{index} [get]
 func (h *Handler) artifact(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
 	idx, err := strconv.Atoi(chi.URLParam(r, "index"))
 	if err != nil {
 		return httpx.NotFound("Archivo del reto no encontrado")
 	}
-	a, err := h.svc.Artifact(r.Context(), chi.URLParam(r, "id"), idx)
+	a, err := h.svc.Artifact(r.Context(), u.ID, u.Role, chi.URLParam(r, "id"), idx)
 	if err != nil {
 		return err
 	}
@@ -161,7 +172,7 @@ func (h *Handler) crateStatus(w http.ResponseWriter, r *http.Request) error {
 
 // openCrate godoc
 //
-//	@Summary	Abrir un cofre (bronze por defecto) para desbloquear un laboratorio
+//	@Summary	Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
 //	@Tags		Labs
 //	@Security	BearerAuth
 //	@Accept		json
@@ -186,6 +197,33 @@ func (h *Handler) openCrate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.Created(w, res)
+}
+
+// redeemCrate godoc
+//
+//	@Summary	Canjear puntos por un cofre (común 300 pts, especial 500 pts)
+//	@Tags		Labs
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		OpenCrateRequest	true	"Tipo de cofre"
+//	@Success	201		{object}	CrateStatus
+//	@Failure	400		{object}	httpx.ErrorBody
+//	@Router		/labs/crates/redeem [post]
+func (h *Handler) redeemCrate(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	var req OpenCrateRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	st, err := h.svc.RedeemCrate(r.Context(), u.ID, req.Type)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(w, st)
 }
 
 // start godoc
@@ -291,4 +329,100 @@ func (h *Handler) logs(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.OK(w, res)
+}
+
+// heartbeat godoc
+//
+//	@Summary		Marcar el laboratorio activo como en uso
+//	@Description	El frontend lo llama cada minuto mientras la página del reto está visible. Sin latidos, tráfico VPN ni envío de flags durante LAB_IDLE_MINUTES el laboratorio del usuario se libera.
+//	@Tags			Labs
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Success		200	{object}	map[string]string
+//	@Router			/labs/heartbeat [post]
+func (h *Handler) heartbeat(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	if err := h.svc.Heartbeat(r.Context(), u.ID); err != nil {
+		return err
+	}
+	return httpx.OK(w, map[string]string{"status": "ok"})
+}
+
+// hints godoc
+//
+//	@Summary		Estado de las pistas de un reto para el usuario
+//	@Description	Cuántas pistas tiene, las ya reveladas (texto) y los puntos que daría resolverlo ahora y tras
+//	@Description	revelar una más. Las pistas no reveladas nunca se envían (Fase 8G).
+//	@Tags			Labs
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Success		200	{object}	HintState
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/labs/templates/{id}/hints [get]
+func (h *Handler) hints(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	st, err := h.svc.HintState(r.Context(), u.ID, chi.URLParam(r, "id"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, st)
+}
+
+// nextHint godoc
+//
+//	@Summary		Revelar la siguiente pista
+//	@Description	Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta
+//	@Description	puntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic
+//	@Description	revela una sola. Con todas reveladas no cambia nada.
+//	@Tags			Labs
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Description	En un reto bloqueado para el usuario (Fase 8H) responde 403 sin revelar ni penalizar.
+//	@Success		200	{object}	HintState
+//	@Failure		400	{object}	httpx.ErrorBody
+//	@Failure		403	{object}	httpx.ErrorBody
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/labs/templates/{id}/hints/next [post]
+func (h *Handler) nextHint(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	st, err := h.svc.RevealNextHint(r.Context(), u.ID, u.Role, chi.URLParam(r, "id"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, st)
+}
+
+// solution godoc
+//
+//	@Summary		Guía de resolución de un reto
+//	@Description	Solo para quien lo resolvió, su autor o un admin; a cualquier otro, 403.
+//	@Tags			Labs
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Success		200	{object}	SolutionResponse
+//	@Failure		403	{object}	httpx.ErrorBody
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/labs/templates/{id}/solution [get]
+func (h *Handler) solution(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	s, err := h.svc.Solution(r.Context(), u.ID, u.Role, chi.URLParam(r, "id"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, s)
 }

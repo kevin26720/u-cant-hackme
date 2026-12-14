@@ -1,0 +1,12 @@
+haproxy	Up About a minute	0.0.0.0:1194->1194/tcp, [::]:1194->1194/tcp
+openvpn-node1	Up About a minute (healthy)	1194/tcp, 1194/udp
+openvpn-node2	Up About a minute (healthy)	1194/tcp, 1194/udp
+openvpn-node3	Up About a minute (healthy)	1194/tcp, 1194/udp
+logto	Up About a minute	127.0.0.1:3001->3001/tcp
+backend	Up About a minute	127.0.0.1:4000->4000/tcp
+dockerproxy	Up About a minute	2375/tcp
+frontend	Up About a minute	0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+minio	Up About a minute	
+postgres	Up About a minute (healthy)	5432/tcp
+rabbitmq	Up About a minute (healthy)	4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+review-worker	Up About a minute	

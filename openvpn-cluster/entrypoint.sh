@@ -39,11 +39,27 @@ iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
 # DENEGAR tráfico de la VPN hacia la red interna de la plataforma (app_network en eth0)
 iptables -A FORWARD -i tun+ -o eth0 -j DROP
 
-# Permitir tráfico de la VPN hacia las subredes de los laboratorios (172.20.x.x)
-iptables -A FORWARD -i tun+ -d 172.20.0.0/16 -j ACCEPT
-
-# Opcional: Denegar explícitamente tráfico entre clientes VPN
+# Denegar explícitamente tráfico entre clientes VPN
 iptables -A FORWARD -i tun+ -o tun+ -j DROP
+
+# Lista de permisos por usuario: el backend la reescribe (iptables-restore)
+# con una regla "-s <IP del túnel>/32 -d <IP de su laboratorio>/32 -j ACCEPT"
+# por cada laboratorio activo cuyo dueño tiene la VPN conectada. Vacía por
+# defecto: ningún cliente VPN alcanza ningún laboratorio sin permiso.
+iptables -N LAB_ACL 2>/dev/null || iptables -F LAB_ACL
+iptables -A FORWARD -i tun+ -j LAB_ACL
+iptables -A FORWARD -i tun+ -j DROP
+
+# Tráfico ENTRANTE al propio nodo: denegar por defecto. Solo el 1194 por eth0
+# (HAProxy/clientes), loopback (gestión de OpenVPN para el backend), respuestas
+# a conexiones salientes y ping desde el túnel. Ningún cliente VPN ni contenedor
+# de lab (eth1+) alcanza servicios del nodo.
+iptables -F INPUT
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -i eth0 -p tcp --dport 1194 -j ACCEPT
+iptables -A INPUT -i tun+ -p icmp --icmp-type echo-request -j ACCEPT
+iptables -P INPUT DROP
 
 # Aplicar MASQUERADE solo para el tráfico dirigido a los laboratorios
 iptables -t nat -A POSTROUTING -s 10.8.0.0/16 -d 172.20.0.0/16 -j MASQUERADE

@@ -30,6 +30,7 @@ import (
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/vpn"
@@ -62,10 +63,11 @@ type Service struct {
 	labs  *labs.Service
 	flags *flags.Service
 	vpn   *vpn.Service
+	store *labstore.Store
 }
 
-func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service) *Service {
-	return &Service{db: d, cfg: cfg, labs: l, flags: f, vpn: v}
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service, ls *labstore.Store) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, vpn: v, store: ls}
 }
 
 func (s *Service) CreateTemplate(ctx context.Context, r CreateTemplateRequest) (*models.LabTemplate, error) {
@@ -143,15 +145,28 @@ func sanitizeRelative(in string) (string, error) {
 	return n, nil
 }
 
-func uniqueSlug(root, slug string) string {
+// uniqueSlug returns slug, or slug-N, that is neither in the lab cache nor in the object store.
+func (s *Service) uniqueSlug(ctx context.Context, slug string) (string, error) {
 	candidate, i := slug, 1
-	for {
-		if _, err := os.Stat(filepath.Join(root, candidate)); err != nil {
-			return candidate
+	for ; i < 1000; i++ {
+		_, statErr := os.Stat(filepath.Join(s.cfg.LabsPath, candidate))
+		inStore, err := s.store.Exists(ctx, candidate)
+		if err != nil {
+			return "", err
+		}
+		// Deleted templates keep their row (and docker_image): their name is never reused, or the
+		// scanner and the image cache would mix the new lab with the old one.
+		var inDB bool
+		if err := s.db.GetContext(ctx, &inDB, `SELECT EXISTS(SELECT 1 FROM lab_templates WHERE docker_image = $1 OR docker_context = $1)`,
+			candidate); err != nil {
+			return "", err
+		}
+		if statErr != nil && !inStore && !inDB {
+			return candidate, nil
 		}
 		candidate = fmt.Sprintf("%s-%d", slug, i)
-		i++
 	}
+	return "", httpx.BadRequest("No hay un nombre libre para el reto")
 }
 
 func readHeader(h *multipart.FileHeader) ([]byte, error) {
@@ -171,19 +186,21 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 	if base == "" {
 		base = req.Name
 	}
-	slug := uniqueSlug(s.cfg.LabsPath, toSlug(base))
-	dir := filepath.Join(s.cfg.LabsPath, slug)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if s.store == nil {
+		return nil, errors.New("admin: no lab store configured")
+	}
+	slug, err := s.uniqueSlug(ctx, toSlug(base))
+	if err != nil {
 		return nil, err
+	}
+	if !labstore.ValidContext(slug) {
+		return nil, httpx.BadRequest("Nombre de reto no válido: " + slug)
 	}
 	data, err := readHeader(dockerfile)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "Dockerfile"), data, 0o644); err != nil {
-		return nil, err
-	}
-	absDir, _ := filepath.Abs(dir)
+	files := []labstore.File{{Path: "Dockerfile", Data: data}}
 	for _, fh := range machine {
 		name := fh.Filename
 		rel, err := sanitizeRelative(name)
@@ -193,20 +210,21 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 		if rel == "" {
 			continue
 		}
-		target := filepath.Join(absDir, filepath.FromSlash(rel))
-		if !strings.HasPrefix(target, absDir+string(os.PathSeparator)) {
-			return nil, httpx.BadRequest("Invalid file path: " + name)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return nil, err
-		}
 		b, err := readHeader(fh)
 		if err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(target, b, 0o644); err != nil {
-			return nil, err
+		files = append(files, labstore.File{Path: rel, Data: b})
+	}
+	// The object store is the source of truth; the cache copy is what Docker builds from.
+	if _, err := s.store.Publish(ctx, slug, files); err != nil {
+		if errors.Is(err, labstore.ErrExists) {
+			return nil, httpx.BadRequest("Ya existe un reto con ese nombre")
 		}
+		return nil, httpx.BadRequest("Ficheros no válidos: " + err.Error())
+	}
+	if err := s.store.Materialize(ctx, slug); err != nil {
+		return nil, err
 	}
 	diff := req.Difficulty
 	if diff == "" {
@@ -238,18 +256,30 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 	return &UploadMachineResponse{Message: "Machine template uploaded successfully.", Template: t, ContextPath: slug, FilesWritten: len(machine) + 1}, nil
 }
 
-func (s *Service) Users(ctx context.Context) ([]models.UserSummary, error) {
-	users := []models.UserSummary{}
-	err := s.db.SelectContext(ctx, &users, `SELECT id, email, role, is_active, created_at FROM users ORDER BY created_at DESC`)
+// AdminUser is a row of the users tab: the summary plus the public nickname ("" when there is none).
+type AdminUser struct {
+	models.UserSummary
+	Nickname string `db:"nickname" json:"nickname"`
+}
+
+func (s *Service) Users(ctx context.Context) ([]AdminUser, error) {
+	users := []AdminUser{}
+	err := s.db.SelectContext(ctx, &users, `SELECT id, email, role, is_active, created_at, COALESCE(NULLIF(trim(nickname), ''), '') AS nickname
+		FROM users ORDER BY created_at DESC`)
 	return users, err
 }
 
 type ToggleResponse struct {
-	ID       string `json:"id"`
-	IsActive bool   `json:"is_active"`
+	ID       string `db:"id" json:"id"`
+	IsActive bool   `db:"is_active" json:"is_active"`
 }
 
-func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, error) {
+// ToggleUser switches a user on or off. Nobody can switch off their own account (an admin who did would lock
+// themselves out of the panel): the caller is `actorID`.
+func (s *Service) ToggleUser(ctx context.Context, actorID, id string) (*ToggleResponse, error) {
+	if actorID != "" && actorID == id {
+		return nil, httpx.BadRequest("No puedes desactivar tu propia cuenta")
+	}
 	var res ToggleResponse
 	err := s.db.GetContext(ctx, &res, `UPDATE users SET is_active = NOT is_active WHERE id::text = $1 RETURNING id, is_active`, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -271,25 +301,72 @@ func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, e
 type AuditEntry struct {
 	models.AuditLog
 	User *models.UserSummary `json:"user"`
+	// Nickname is the user's public name ("" when they have none).
+	Nickname string `json:"nickname"`
 }
 
-func (s *Service) Audit(ctx context.Context, limit int) ([]AuditEntry, error) {
-	var logs []models.AuditLog
-	if err := s.db.SelectContext(ctx, &logs, `SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT $1`, limit); err != nil {
+// AuditFilter narrows the audit trail: a module (retos, eventos, comunidad, recompensas, ajustes, admin),
+// "admin" to keep only what admins did, and how many rows (1–500, default 100).
+type AuditFilter struct {
+	Module string
+	Role   string
+	Limit  int
+}
+
+func (s *Service) Audit(ctx context.Context, f AuditFilter) ([]AuditEntry, error) {
+	if f.Limit < 1 || f.Limit > 500 {
+		f.Limit = 100
+	}
+	type row struct {
+		models.AuditLog
+		Nickname string     `db:"nickname"`
+		Email    *string    `db:"email"`
+		Role     *string    `db:"role"`
+		Active   *bool      `db:"is_active"`
+		Created  *time.Time `db:"u_created_at"`
+	}
+	var rows []row
+	err := s.db.SelectContext(ctx, &rows, `
+		SELECT al.*, COALESCE(NULLIF(trim(u.nickname), ''), '') AS nickname, u.email, u.role::text AS role,
+			u.is_active, u.created_at AS u_created_at
+		FROM audit_logs al LEFT JOIN users u ON u.id = al.user_id
+		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2)
+		ORDER BY al.timestamp DESC LIMIT $3`, f.Module, f.Role, f.Limit)
+	if err != nil {
 		return nil, err
 	}
-	out := make([]AuditEntry, 0, len(logs))
-	for _, l := range logs {
-		e := AuditEntry{AuditLog: l}
-		if l.UserID != nil {
-			var u models.UserSummary
-			if err := s.db.GetContext(ctx, &u, `SELECT id, email, role, is_active, created_at FROM users WHERE id::text = $1`, *l.UserID); err == nil {
-				e.User = &u
+	out := make([]AuditEntry, 0, len(rows))
+	for _, r := range rows {
+		e := AuditEntry{AuditLog: r.AuditLog, Nickname: r.Nickname}
+		if r.UserID != nil && r.Email != nil {
+			e.User = &models.UserSummary{ID: *r.UserID, Email: *r.Email, Role: derefStr(r.Role), IsActive: r.Active != nil && *r.Active}
+			if r.Created != nil {
+				e.User.CreatedAt = *r.Created
 			}
 		}
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+func derefStr(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// LogAction writes one audit_logs row. A failure is logged, never returned: the action already happened.
+func (s *Service) LogAction(ctx context.Context, userID, action string, meta map[string]any) {
+	var uid any
+	if userID != "" {
+		uid = userID
+	}
+	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata, actor_role, module, status)
+		VALUES ($1, $2, $3, (SELECT role::text FROM users WHERE id = $1), 'admin', 200)`,
+		uid, action, db.NewJSON(meta)); err != nil {
+		slog.Error("audit log failed", "action", action, "err", err)
+	}
 }
 
 // ----- HTTP -----
@@ -310,7 +387,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/templates/review/metadata", httpx.H(h.inferMetadata))
 	r.Get("/templates/review/{jobId}", httpx.H(h.reviewStatus))
 	r.Post("/templates/upload-machine", httpx.H(h.uploadMachine))
+	r.Get("/templates", httpx.H(h.templates))
 	r.Patch("/templates/{id}", httpx.H(h.updateTemplate))
+	r.Delete("/templates/{id}", httpx.H(h.deleteTemplate))
 	r.Get("/instances", httpx.H(h.instances))
 	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
 	r.Get("/users", httpx.H(h.users))
@@ -344,72 +423,6 @@ func (h *Handler) createTemplate(w http.ResponseWriter, r *http.Request) error {
 
 func formStr(r *http.Request, k string) string { return strings.TrimSpace(r.FormValue(k)) }
 
-func parseReviewForm(r *http.Request) (review.Request, []review.File, error) {
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		return review.Request{}, nil, httpx.BadRequest("Se esperaba multipart/form-data")
-	}
-	var msgs []string
-	req := review.Request{
-		Name: formStr(r, "name"), DockerImage: formStr(r, "docker_image"), Difficulty: formStr(r, "difficulty"),
-		MemoryLimit: formStr(r, "memory_limit"), Category: formStr(r, "category"),
-		DeliveryMode: formStr(r, "delivery_mode"), Ports: formStr(r, "ports"), Flag: formStr(r, "flag"),
-	}
-	if v := formStr(r, "description"); v != "" {
-		req.Description = &v
-	}
-	if v := formStr(r, "docker_context"); v != "" {
-		req.DockerContext = &v
-	}
-	if req.Name == "" {
-		msgs = append(msgs, "name should not be empty")
-	}
-	switch req.Difficulty {
-	case "easy", "medium", "hard", "insane":
-	default:
-		msgs = append(msgs, "difficulty must be one of the following values: easy, medium, hard, insane")
-	}
-	mt, err := strconv.Atoi(formStr(r, "max_time_minutes"))
-	if err != nil || mt < 5 || mt > 480 {
-		msgs = append(msgs, "max_time_minutes must be a number between 5 and 480")
-	}
-	req.MaxTimeMinutes = mt
-	if v := formStr(r, "cpu_limit"); v != "" {
-		c, err := strconv.ParseFloat(v, 64)
-		if err != nil || c < 0.1 || c > 4 {
-			msgs = append(msgs, "cpu_limit must be a number between 0.1 and 4")
-		}
-		req.CPULimit = c
-	}
-	if len(req.Flag) < 6 {
-		msgs = append(msgs, "flag must be longer than or equal to 6 characters")
-	}
-	pts, err := strconv.Atoi(formStr(r, "points"))
-	if err != nil || pts < 1 || pts > 10000 {
-		msgs = append(msgs, "points must be a number between 1 and 10000")
-	}
-	req.Points = pts
-	if len(msgs) > 0 {
-		return req, nil, &httpx.Error{Status: 400, Message: msgs}
-	}
-	files, err := collectFiles(r, "files")
-	return req, files, err
-}
-
-func collectFiles(r *http.Request, field string) ([]review.File, error) {
-	var files []review.File
-	if r.MultipartForm == nil {
-		return files, nil
-	}
-	for _, fh := range r.MultipartForm.File[field] {
-		data, err := readHeader(fh)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, review.File{Name: fh.Filename, MimeType: fh.Header.Get("Content-Type"), Data: data})
-	}
-	return files, nil
-}
-
 // submitReview godoc
 //
 //	@Summary		Enviar plantilla al pipeline de revisión con IA (DeepSeek); responde 202
@@ -426,7 +439,7 @@ func collectFiles(r *http.Request, field string) ([]review.File, error) {
 //	@Param			cpu_limit			formData	number	false	"CPU (0.1-4)"
 //	@Param			memory_limit		formData	string	false	"Memoria, p.ej. 256m"
 //	@Param			category			formData	string	false	"Categoría"
-//	@Param			delivery_mode		formData	string	false	"container | download"
+//	@Param			delivery_mode		formData	string	true	"container (Dockerfile + docker_image) | download (solo archivos); obligatorio"
 //	@Param			ports				formData	string	false	"Puertos separados por coma"
 //	@Param			flag				formData	string	true	"Flag del reto"
 //	@Param			points				formData	int		true	"Puntos (1-10000)"
@@ -434,9 +447,12 @@ func collectFiles(r *http.Request, field string) ([]review.File, error) {
 //	@Success		202					{object}	review.SubmitResponse
 //	@Router			/admin/templates/review [post]
 func (h *Handler) submitReview(w http.ResponseWriter, r *http.Request) error {
-	req, files, err := parseReviewForm(r)
+	req, files, err := review.ParseForm(r)
 	if err != nil {
 		return err
+	}
+	if u, ok := httpx.UserFrom(r.Context()); ok {
+		req.SubmittedBy = &u.ID // the admin is the author of what they upload
 	}
 	res, err := h.review.Submit(r.Context(), req, files)
 	if err != nil {
@@ -460,7 +476,7 @@ func (h *Handler) inferMetadata(w http.ResponseWriter, r *http.Request) error {
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		return httpx.BadRequest("Se esperaba multipart/form-data")
 	}
-	files, err := collectFiles(r, "files")
+	files, err := review.CollectFiles(r, "files")
 	if err != nil {
 		return err
 	}
@@ -575,7 +591,73 @@ func (h *Handler) updateTemplate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	u, _ := httpx.UserFrom(r.Context())
+	action := "template.update"
+	if p.IsActive != nil {
+		action = "template.enable"
+		if !*p.IsActive {
+			action = "template.disable"
+		}
+	}
+	meta := map[string]any{"template_id": t.ID, "name": t.Name}
+	if p.Shared != nil {
+		meta["shared"] = *p.Shared
+	}
+	h.svc.LogAction(r.Context(), u.ID, action, meta)
 	return httpx.OK(w, t)
+}
+
+// templates godoc
+//
+//	@Summary	Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}	models.LabTemplateView
+//	@Router		/admin/templates [get]
+func (h *Handler) templates(w http.ResponseWriter, r *http.Request) error {
+	res, err := h.labs.AdminTemplates(r.Context())
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// deleteTemplate godoc
+//
+//	@Summary		Eliminar una plantilla (borrado lógico)
+//	@Description	Para sus instancias, borra sus ficheros (labs/<contexto>/ y challenges/<clave>/ en MinIO) y la
+//	@Description	marca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el
+//	@Description	ranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.
+//	@Tags			Admin
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			id	path		string	true	"ID de la plantilla"
+//	@Success		200	{object}	labs.DeleteResult
+//	@Failure		404	{object}	httpx.ErrorBody
+//	@Router			/admin/templates/{id} [delete]
+func (h *Handler) deleteTemplate(w http.ResponseWriter, r *http.Request) error {
+	u, _ := httpx.UserFrom(r.Context())
+	res, err := h.labs.DeleteTemplate(r.Context(), chi.URLParam(r, "id"))
+	if res == nil && err != nil {
+		var he *httpx.Error
+		if errors.As(err, &he) {
+			return err // 404: nothing happened
+		}
+	}
+	meta := map[string]any{"template_id": chi.URLParam(r, "id")}
+	if res != nil {
+		meta["name"], meta["already_deleted"] = res.Name, res.AlreadyDeleted
+		meta["stopped_instances"], meta["removed_files"], meta["kept_files"] = res.StoppedInstances, res.RemovedFiles, res.KeptFiles
+	}
+	if err != nil {
+		meta["error"] = err.Error()
+	}
+	h.svc.LogAction(r.Context(), u.ID, "template.delete", meta)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
 }
 
 // instances godoc
@@ -617,7 +699,7 @@ func (h *Handler) destroyInstance(w http.ResponseWriter, r *http.Request) error 
 //	@Tags		Admin
 //	@Security	BearerAuth
 //	@Produce	json
-//	@Success	200	{array}	models.UserSummary
+//	@Success	200	{array}	AdminUser
 //	@Router		/admin/users [get]
 func (h *Handler) users(w http.ResponseWriter, r *http.Request) error {
 	u, err := h.svc.Users(r.Context())
@@ -635,10 +717,12 @@ func (h *Handler) users(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	json
 //	@Param		id	path		string	true	"ID del usuario"
 //	@Success	200	{object}	ToggleResponse
+//	@Failure	400	{object}	httpx.ErrorBody
 //	@Failure	404	{object}	httpx.ErrorBody
 //	@Router		/admin/users/{id}/toggle-active [patch]
 func (h *Handler) toggleUser(w http.ResponseWriter, r *http.Request) error {
-	res, err := h.svc.ToggleUser(r.Context(), chi.URLParam(r, "id"))
+	actor, _ := httpx.UserFrom(r.Context())
+	res, err := h.svc.ToggleUser(r.Context(), actor.ID, chi.URLParam(r, "id"))
 	if err != nil {
 		return err
 	}
@@ -647,14 +731,17 @@ func (h *Handler) toggleUser(w http.ResponseWriter, r *http.Request) error {
 
 // createFlag godoc
 //
-//	@Summary	Crear una flag para una plantilla
-//	@Tags		Admin
-//	@Security	BearerAuth
-//	@Accept		json
-//	@Produce	json
-//	@Param		body	body		CreateFlagRequest	true	"Flag"
-//	@Success	201		{object}	models.Flag
-//	@Router		/admin/flags [post]
+//	@Summary		Crear la flag de una plantilla que no tiene ninguna
+//	@Description	Un reto tiene una sola flag: si ya tiene una, 400 (una segunda daría puntos dos veces).
+//	@Tags			Admin
+//	@Security		BearerAuth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		CreateFlagRequest	true	"Flag"
+//	@Success		201		{object}	models.Flag
+//	@Failure		400		{object}	httpx.ErrorBody
+//	@Failure		404		{object}	httpx.ErrorBody
+//	@Router			/admin/flags [post]
 func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 	var req CreateFlagRequest
 	if err := httpx.Decode(r, &req); err != nil {
@@ -669,14 +756,18 @@ func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 
 // audit godoc
 //
-//	@Summary	Consultar los registros de auditoría (últimos 100)
+//	@Summary	Consultar los registros de auditoría (últimos 100 por defecto)
 //	@Tags		Admin
 //	@Security	BearerAuth
 //	@Produce	json
+//	@Param		module	query	string	false	"Módulo"	Enums(retos, eventos, comunidad, recompensas, ajustes, admin)
+//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, admin)
+//	@Param		limit	query	int		false	"Máximo de filas (1-500)"	default(100)
 //	@Success	200	{array}	AuditEntry
 //	@Router		/admin/audit [get]
 func (h *Handler) audit(w http.ResponseWriter, r *http.Request) error {
-	res, err := h.svc.Audit(r.Context(), 100)
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	res, err := h.svc.Audit(r.Context(), AuditFilter{Module: r.URL.Query().Get("module"), Role: r.URL.Query().Get("role"), Limit: limit})
 	if err != nil {
 		return err
 	}

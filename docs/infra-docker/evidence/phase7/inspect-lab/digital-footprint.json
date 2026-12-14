@@ -1,0 +1,237 @@
+[
+    {
+        "Id": "d0cff9cf711b003fb61f8184a7df528f0d0cd92e26e534ba1ce4b175f86ad41c",
+        "Created": "2026-11-15T21:32:35.354090679Z",
+        "Path": "/usr/local/bin/ctf-init.sh",
+        "Args": [
+            "python",
+            "app.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 67707,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T21:32:35.412897759Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:7f865a1b008d8cc36fef628a18579bfb56b47ef230a4b16ce1bfc15c9d04e183",
+        "ResolvConfPath": "/var/lib/docker/containers/d0cff9cf711b003fb61f8184a7df528f0d0cd92e26e534ba1ce4b175f86ad41c/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/d0cff9cf711b003fb61f8184a7df528f0d0cd92e26e534ba1ce4b175f86ad41c/hostname",
+        "HostsPath": "/var/lib/docker/containers/d0cff9cf711b003fb61f8184a7df528f0d0cd92e26e534ba1ce4b175f86ad41c/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794778355141",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "07aa3225dc5c7c63884f8b0cabf2dd61316b4d970d77a395d722bdc46dd9174a",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run/ctf": "rw,noexec,nosuid,nodev,size=1m,mode=1777"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "d0cff9cf711b",
+            "Domainname": "",
+            "User": "ctfplayer",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "CTF_FLAG=<redacted>",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "app.py"
+            ],
+            "Image": "ctf-lab-digital-footprint:0324789a4098",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "/usr/local/bin/ctf-init.sh"
+            ],
+            "Labels": {
+                "ctf.category": "forensics",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.description": "A company's internal documents have been leaked, and the security team needs to analyze the metadata of a suspicious PDF file to uncover the identity of the leaker.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_base": "CTF{leaked_by_john_doe}",
+                "ctf.flag_hash": "208c1920c3d5b03ffb7e105545d1c2618c454aee3874116e5dfa4958c74b1a90",
+                "ctf.generated_by": "ai",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Digital Footprint: Metadata Mishap",
+                "ctf.os_type": "debian",
+                "ctf.points": "100",
+                "ctf.ports": "80",
+                "ctf.security_profile": "standard",
+                "ctf.slug": "digital-footprint",
+                "ctf.template": "0db7b9bc-0839-4b13-b26e-791fe90bae91",
+                "ctf.time_limit": "30"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "9822f637639a19ebfef52f7c6e075fc6318156d39fc10294be61474dac4df9f0",
+            "SandboxKey": "/var/run/docker/netns/9822f637639a",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794778355141": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "07aa3225dc5c7c63884f8b0cabf2dd61316b4d970d77a395d722bdc46dd9174a",
+                    "EndpointID": "a9e14a688374fd8b7d893afc5c6f0fe59c6583717c9d4d7f879828521cca8acf",
+                    "Gateway": "",
+                    "IPAddress": "172.20.24.5",
+                    "MacAddress": "d6:36:fc:2e:74:ae",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794778355141",
+                        "d0cff9cf711b"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:7f865a1b008d8cc36fef628a18579bfb56b47ef230a4b16ce1bfc15c9d04e183",
+            "size": 2266,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

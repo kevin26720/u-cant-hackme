@@ -1,464 +1,6 @@
 basePath: /api
 definitions:
-  ctf-platform_backend_internal_db.JSONText:
-    properties:
-      raw:
-        items:
-          format: int32
-          type: integer
-        type: array
-    type: object
-  ctf-platform_backend_internal_httpx.ErrorBody:
-    properties:
-      error:
-        example: Bad Request
-        type: string
-      message:
-        example: Bad Request
-        type: string
-      statusCode:
-        example: 400
-        type: integer
-      timestamp:
-        example: "2026-01-01T00:00:00.000Z"
-        type: string
-    type: object
-  ctf-platform_backend_internal_labs.InstanceWithRelations:
-    properties:
-      attacker_container_id:
-        description: ID del contenedor atacante (Kali) en la misma red; usado por
-          la terminal web
-        type: string
-      container_id:
-        description: ID del contenedor de la máquina objetivo
-        type: string
-      expires_at:
-        type: string
-      host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
-        type: integer
-      id:
-        type: string
-      network_id:
-        description: Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos
-          VPN
-        type: string
-      started_at:
-        type: string
-      status:
-        type: string
-      template:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
-      template_id:
-        type: string
-      user:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.UserSummary'
-      user_id:
-        type: string
-      vpn_ip:
-        description: IP de la máquina objetivo; alcanzable con la VPN conectada
-        example: 172.20.1.2
-        type: string
-    type: object
-  ctf-platform_backend_internal_labs.TemplatePatch:
-    properties:
-      category:
-        type: string
-      cpu_limit:
-        type: number
-      delivery_mode:
-        type: string
-      description:
-        type: string
-      difficulty:
-        enum:
-        - easy
-        - medium
-        - hard
-        - insane
-        type: string
-      docker_context:
-        type: string
-      docker_image:
-        type: string
-      is_active:
-        type: boolean
-      max_time_minutes:
-        type: integer
-      memory_limit:
-        type: string
-      name:
-        type: string
-      ports:
-        type: string
-    type: object
-  ctf-platform_backend_internal_llm.Health:
-    properties:
-      model:
-        type: string
-      ok:
-        type: boolean
-      provider:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.AuthorRef:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.BitacoraEntry:
-    properties:
-      commands_executed:
-        items:
-          type: string
-        type: array
-      content:
-        type: string
-      created_at:
-        type: string
-      entry_type:
-        type: string
-      id:
-        type: string
-      lab_instance_id:
-        type: string
-      lab_template:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
-      lab_template_id:
-        type: string
-      phase:
-        type: string
-      screenshots:
-        items:
-          type: string
-        type: array
-      title:
-        type: string
-      tools_used:
-        items:
-          type: string
-        type: array
-      updated_at:
-        type: string
-      user_id:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.CommunityComment:
-    properties:
-      author:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.AuthorRef'
-      author_id:
-        type: string
-      content:
-        type: string
-      created_at:
-        type: string
-      id:
-        type: string
-      post_id:
-        type: string
-      updated_at:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.CommunityTag:
-    properties:
-      created_at:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      slug:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.Event:
-    properties:
-      category:
-        type: string
-      created_at:
-        type: string
-      description:
-        type: string
-      ends_at:
-        type: string
-      id:
-        type: string
-      is_active:
-        type: boolean
-      starts_at:
-        type: string
-      title:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.Flag:
-    properties:
-      flag_hash:
-        type: string
-      id:
-        type: string
-      points:
-        type: integer
-      template_id:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.GenerationJob:
-    properties:
-      category:
-        type: string
-      challenge_type:
-        type: string
-      created_at:
-        type: string
-      cve_context:
-        type: string
-      difficulty:
-        type: string
-      error:
-        type: string
-      generated_slug:
-        type: string
-      id:
-        type: string
-      llm_prompt:
-        type: string
-      llm_response:
-        type: string
-      retry_count:
-        type: integer
-      status:
-        type: string
-      updated_at:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.KothArena:
-    properties:
-      controller_since:
-        type: string
-      created_at:
-        type: string
-      current_controller_user_id:
-        type: string
-      id:
-        type: string
-      is_active:
-        type: boolean
-      name:
-        type: string
-      points_per_interval:
-        type: integer
-      score_interval_seconds:
-        type: integer
-      template_id:
-        type: string
-      updated_at:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.LabInstance:
-    properties:
-      attacker_container_id:
-        description: ID del contenedor atacante (Kali) en la misma red; usado por
-          la terminal web
-        type: string
-      container_id:
-        description: ID del contenedor de la máquina objetivo
-        type: string
-      expires_at:
-        type: string
-      host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
-        type: integer
-      id:
-        type: string
-      network_id:
-        description: Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos
-          VPN
-        type: string
-      started_at:
-        type: string
-      status:
-        type: string
-      template_id:
-        type: string
-      user_id:
-        type: string
-      vpn_ip:
-        description: IP de la máquina objetivo; alcanzable con la VPN conectada
-        example: 172.20.1.2
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.LabTemplate:
-    properties:
-      artifact_manifest:
-        $ref: '#/definitions/ctf-platform_backend_internal_db.JSONText'
-      artifact_prefix:
-        type: string
-      category:
-        type: string
-      challenge_type:
-        type: string
-      cpu_limit:
-        type: number
-      cve_references:
-        items:
-          type: string
-        type: array
-      delivery_mode:
-        type: string
-      description:
-        type: string
-      difficulty:
-        type: string
-      docker_context:
-        type: string
-      docker_image:
-        type: string
-      generated_by:
-        type: string
-      hints:
-        items:
-          type: string
-        type: array
-      id:
-        type: string
-      is_active:
-        type: boolean
-      max_time_minutes:
-        type: integer
-      memory_limit:
-        type: string
-      name:
-        type: string
-      os_type:
-        type: string
-      ports:
-        type: string
-      solution_md:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.LabTemplateView:
-    properties:
-      artifact_manifest:
-        $ref: '#/definitions/ctf-platform_backend_internal_db.JSONText'
-      artifact_prefix:
-        type: string
-      category:
-        type: string
-      challenge_type:
-        type: string
-      cpu_limit:
-        type: number
-      cve_references:
-        items:
-          type: string
-        type: array
-      delivery_mode:
-        type: string
-      description:
-        type: string
-      difficulty:
-        type: string
-      docker_context:
-        type: string
-      docker_image:
-        type: string
-      flags:
-        items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.PublicFlag'
-        type: array
-      generated_by:
-        type: string
-      hints:
-        items:
-          type: string
-        type: array
-      id:
-        type: string
-      is_active:
-        type: boolean
-      max_time_minutes:
-        type: integer
-      memory_limit:
-        type: string
-      name:
-        type: string
-      os_type:
-        type: string
-      ports:
-        type: string
-      solution_md:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.MockPayment:
-    properties:
-      amount_usd:
-        type: string
-      created_at:
-        type: string
-      credits:
-        type: integer
-      id:
-        type: string
-      plan_id:
-        type: string
-      provider:
-        type: string
-      status:
-        type: string
-      user_id:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.PublicFlag:
-    properties:
-      id:
-        type: string
-      points:
-        type: integer
-      template_id:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.TagRef:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      slug:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.TemplateReview:
-    properties:
-      error:
-        type: string
-      filename:
-        type: string
-      findings:
-        $ref: '#/definitions/ctf-platform_backend_internal_db.JSONText'
-      id:
-        type: string
-      job_id:
-        type: string
-      message:
-        type: string
-      progress:
-        type: integer
-      reviewed_at:
-        type: string
-      score:
-        type: integer
-      stage:
-        type: string
-      status:
-        type: string
-      template_id:
-        type: string
-      updated_at:
-        type: string
-      verdict:
-        type: string
-    type: object
-  ctf-platform_backend_internal_models.UserSummary:
+  admin.AdminUser:
     properties:
       created_at:
         type: string
@@ -468,32 +10,39 @@ definitions:
         type: string
       is_active:
         type: boolean
+      nickname:
+        type: string
       role:
         type: string
     type: object
-  ctf-platform_backend_internal_review.SubmitResponse:
-    properties:
-      jobId:
-        type: string
-      review:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.TemplateReview'
-    type: object
-  internal_admin.AuditEntry:
+  admin.AuditEntry:
     properties:
       action:
+        type: string
+      actor_role:
+        description: |-
+          ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+          area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
         type: string
       id:
         type: string
       metadata:
-        $ref: '#/definitions/ctf-platform_backend_internal_db.JSONText'
+        $ref: '#/definitions/db.JSONText'
+      module:
+        type: string
+      nickname:
+        description: Nickname is the user's public name ("" when they have none).
+        type: string
+      status:
+        type: integer
       timestamp:
         type: string
       user:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.UserSummary'
+        $ref: '#/definitions/models.UserSummary'
       user_id:
         type: string
     type: object
-  internal_admin.CreateFlagRequest:
+  admin.CreateFlagRequest:
     properties:
       flag:
         example: CTF{my_secret_flag}
@@ -509,7 +58,7 @@ definitions:
     - points
     - templateId
     type: object
-  internal_admin.CreateTemplateRequest:
+  admin.CreateTemplateRequest:
     properties:
       category:
         example: web
@@ -559,14 +108,14 @@ definitions:
     - max_time_minutes
     - name
     type: object
-  internal_admin.ToggleResponse:
+  admin.ToggleResponse:
     properties:
       id:
         type: string
       is_active:
         type: boolean
     type: object
-  internal_admin.UploadMachineResponse:
+  admin.UploadMachineResponse:
     properties:
       contextPath:
         type: string
@@ -575,40 +124,27 @@ definitions:
       message:
         type: string
       template:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
+        $ref: '#/definitions/models.LabTemplate'
     type: object
-  internal_auth.AuthResponse:
+  auth.LoginRequest:
     properties:
-      access_token:
-        type: string
-      user:
-        $ref: '#/definitions/internal_auth.AuthUser'
-    type: object
-  internal_auth.AuthUser:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      role:
-        type: string
-    type: object
-  internal_auth.LoginRequest:
-    properties:
-      email:
+      identifier:
+        description: Correo electrónico o nombre de usuario
+        maxLength: 254
         type: string
       password:
+        maxLength: 256
         type: string
     required:
-    - email
+    - identifier
     - password
     type: object
-  internal_auth.MessageResponse:
+  auth.MessageResponse:
     properties:
       message:
         type: string
     type: object
-  internal_auth.Profile:
+  auth.Profile:
     properties:
       box_credits:
         type: integer
@@ -620,21 +156,59 @@ definitions:
         type: string
       is_active:
         type: boolean
+      nickname:
+        type: string
+      reduce_motion:
+        description: 'Phase 9A: the "menos animaciones" setting.'
+        type: boolean
       role:
         type: string
     type: object
-  internal_auth.RegisterRequest:
+  auth.RefreshRequest:
+    properties:
+      refresh_token:
+        maxLength: 4096
+        type: string
+    required:
+    - refresh_token
+    type: object
+  auth.RegisterRequest:
     properties:
       email:
+        maxLength: 254
+        type: string
+      nickname:
+        description: 'Public display name: 3-20 characters, ASCII letters, digits,
+          "_" and "-".'
+        maxLength: 20
+        minLength: 3
         type: string
       password:
+        maxLength: 256
         minLength: 8
         type: string
     required:
     - email
+    - nickname
     - password
     type: object
-  internal_bitacora.CreateEntry:
+  auth.SessionResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/auth.Profile'
+    type: object
+  auth.SettingsRequest:
+    properties:
+      reduce_motion:
+        type: boolean
+    type: object
+  bitacora.CreateEntry:
     properties:
       commands_executed:
         items:
@@ -674,22 +248,22 @@ definitions:
           type: string
         type: array
     type: object
-  internal_bitacora.Export:
+  bitacora.Export:
     properties:
       entries:
         items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.BitacoraEntry'
+          $ref: '#/definitions/models.BitacoraEntry'
         type: array
       exported_at:
         type: string
       markdown:
         type: string
       stats:
-        $ref: '#/definitions/internal_bitacora.Stats'
+        $ref: '#/definitions/bitacora.Stats'
       user_id:
         type: string
     type: object
-  internal_bitacora.Stats:
+  bitacora.Stats:
     properties:
       flags_captured:
         type: integer
@@ -706,7 +280,18 @@ definitions:
       total_entries:
         type: integer
     type: object
-  internal_community.CreateCommentRequest:
+  community.ActiveAdmin:
+    properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+    type: object
+  community.CreateCommentRequest:
     properties:
       content:
         example: Excelente aporte, ¿probaste con token sin firma?
@@ -716,11 +301,11 @@ definitions:
     required:
     - content
     type: object
-  internal_community.CreatePostRequest:
+  community.CreatePostRequest:
     properties:
       content:
         example: Comparto hallazgos sobre validación insegura en JWT...
-        maxLength: 8000
+        maxLength: 1000
         minLength: 10
         type: string
       tags:
@@ -732,23 +317,24 @@ definitions:
           type: string
         type: array
       title:
+        description: 'Title is optional: without one it is taken from the first line
+          of the content.'
         example: Nueva técnica de bypass JWT en laboratorios CTF
         maxLength: 140
         minLength: 5
         type: string
     required:
     - content
-    - title
     type: object
-  internal_community.PostDetail:
+  community.PostDetail:
     properties:
       author:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.AuthorRef'
+        $ref: '#/definitions/models.AuthorRef'
       author_id:
         type: string
       comments:
         items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.CommunityComment'
+          $ref: '#/definitions/models.CommunityComment'
         type: array
       commentsCount:
         type: integer
@@ -756,6 +342,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -764,9 +354,19 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.TagRef'
+          $ref: '#/definitions/models.TagRef'
         type: array
       title:
         type: string
@@ -775,10 +375,10 @@ definitions:
       views_count:
         type: integer
     type: object
-  internal_community.PostOut:
+  community.PostOut:
     properties:
       author:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.AuthorRef'
+        $ref: '#/definitions/models.AuthorRef'
       author_id:
         type: string
       commentsCount:
@@ -787,6 +387,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -795,9 +399,19 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.TagRef'
+          $ref: '#/definitions/models.TagRef'
         type: array
       title:
         type: string
@@ -806,11 +420,11 @@ definitions:
       views_count:
         type: integer
     type: object
-  internal_community.PostPage:
+  community.PostPage:
     properties:
       items:
         items:
-          $ref: '#/definitions/internal_community.PostOut'
+          $ref: '#/definitions/community.PostOut'
         type: array
       limit:
         type: integer
@@ -821,8 +435,88 @@ definitions:
       total:
         type: integer
     type: object
-  internal_events.CreateRequest:
+  community.TopAuthor:
     properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+      postsCount:
+        type: integer
+    type: object
+  cosmetics.EquipRequest:
+    properties:
+      category:
+        description: One of banner, badge, avatar, nickname.
+        enum:
+        - banner
+        - badge
+        - avatar
+        - nickname
+        type: string
+      id:
+        description: The cosmetic to wear; null (or absent) takes the category off.
+        type: string
+    required:
+    - category
+    type: object
+  cosmetics.State:
+    properties:
+      equipped:
+        additionalProperties:
+          type: string
+        description: Equipped maps a category to the id worn in it (a category with
+          nothing worn is absent).
+        type: object
+      owned:
+        description: |-
+          Owned are the ids the player has: the defaults, the Creador badge while they have the status,
+          and what they obtained.
+        items:
+          type: string
+        type: array
+    type: object
+  db.JSONText:
+    properties:
+      raw:
+        type: object
+    type: object
+  events.ClaimResult:
+    properties:
+      chests:
+        items:
+          type: string
+        type: array
+      claimed:
+        description: Claimed lists the tasks (index) this call collected.
+        items:
+          type: integer
+        type: array
+      eventCompleted:
+        description: 'EventCompleted is true when this call collected the last pending
+          task: all 3 are now claimed.'
+        type: boolean
+      points:
+        description: Points paid by this claim, and the chests it gave ("common" /
+          "special"), one per claimed task.
+        type: integer
+      progress:
+        $ref: '#/definitions/events.PlayerProgress'
+    type: object
+  events.CreateRequest:
+    properties:
+      banner:
+        description: |-
+          Banner is the id of the calendar artwork (the frontend maps it to an image; an id it does not
+          know shows the classic one). Letters and digits only, so it can never carry a path or markup;
+          left out, the event keeps no banner (NULL), which also reads as the classic one.
+        example: radar
+        maxLength: 32
+        type: string
       category:
         example: forense
         type: string
@@ -835,6 +529,13 @@ definitions:
       starts_at:
         example: "2026-09-10T20:00:00.000Z"
         type: string
+      tasks:
+        description: |-
+          Tasks are the 3 tasks of the event (see models.EventTask). Left out, the event gets the default
+          three (web, forensics, crypto; 1 challenge, 100 points, mystery chest).
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
       title:
         example: CTF nocturno — forense en vivo
         type: string
@@ -842,8 +543,80 @@ definitions:
     - starts_at
     - title
     type: object
-  internal_events.UpdateRequest:
+  events.PlayerProgress:
     properties:
+      allClaimed:
+        type: boolean
+      claimed:
+        type: integer
+      completed:
+        type: integer
+      eventId:
+        type: string
+      live:
+        type: boolean
+      pointsClaimed:
+        type: integer
+      tasks:
+        items:
+          $ref: '#/definitions/events.PlayerTask'
+        type: array
+      total:
+        type: integer
+    type: object
+  events.PlayerTask:
+    properties:
+      category:
+        enum:
+        - web
+        - forensics
+        - crypto
+        example: web
+        type: string
+      chest:
+        description: Chest is the chest the claim gave ("common" or "special"); empty
+          until claimed or without chest.
+        type: string
+      claimed:
+        type: boolean
+      completed:
+        type: boolean
+      index:
+        type: integer
+      kind:
+        enum:
+        - solve_challenges
+        example: solve_challenges
+        type: string
+      points:
+        example: 100
+        type: integer
+      required:
+        example: 1
+        type: integer
+      reward:
+        enum:
+        - mystery
+        - common
+        - special
+        example: mystery
+        type: string
+      solved:
+        description: Solved is how many challenges count so far (never above Required).
+        type: integer
+      source:
+        enum:
+        - official
+        - community
+        - any
+        example: any
+        type: string
+    type: object
+  events.UpdateRequest:
+    properties:
+      banner:
+        maxLength: 32
+        type: string
       category:
         type: string
       description:
@@ -854,21 +627,27 @@ definitions:
         type: boolean
       starts_at:
         type: string
+      tasks:
+        description: Tasks replaces the 3 tasks; refused once a player has claimed
+          a reward of the event.
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
       title:
         type: string
     type: object
-  internal_flags.Progress:
+  flags.Progress:
     properties:
       solvedCount:
         type: integer
       submissions:
         items:
-          $ref: '#/definitions/internal_flags.Submission'
+          $ref: '#/definitions/flags.Submission'
         type: array
       totalPoints:
         type: integer
     type: object
-  internal_flags.Submission:
+  flags.Submission:
     properties:
       flagId:
         type: string
@@ -881,7 +660,7 @@ definitions:
       templateName:
         type: string
     type: object
-  internal_flags.SubmitRequest:
+  flags.SubmitRequest:
     properties:
       flag:
         example: CTF{example_flag}
@@ -893,16 +672,26 @@ definitions:
     - flag
     - templateId
     type: object
-  internal_flags.SubmitResponse:
+  flags.SubmitResponse:
     properties:
+      chest:
+        description: |-
+          Chest is the mystery chest earned ("common" or "special") when this submission reached the full
+          points of the challenge; absent otherwise.
+        enum:
+        - common
+        - special
+        example: common
+        type: string
       message:
         example: Correct flag!
         type: string
       points:
+        description: 'Points credited by THIS submission: the full award the first time, only the improvement later.'
         example: 100
         type: integer
     type: object
-  internal_generator.CategoriesResponse:
+  generator.CategoriesResponse:
     properties:
       ctf:
         items:
@@ -921,14 +710,14 @@ definitions:
           type: string
         type: array
     type: object
-  internal_generator.ChatRequest:
+  generator.ChatRequest:
     properties:
       autoGenerate:
         example: true
         type: boolean
       history:
         items:
-          $ref: '#/definitions/internal_generator.ChatTurn'
+          $ref: '#/definitions/generator.ChatTurn'
         type: array
       message:
         example: Genera un reto KoTH web-machine hard con SSRF + privesc.
@@ -936,18 +725,18 @@ definitions:
     required:
     - message
     type: object
-  internal_generator.ChatResponse:
+  generator.ChatResponse:
     properties:
       action:
         type: string
       job:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+        $ref: '#/definitions/models.GenerationJob'
       reply:
         type: string
       suggested_generation:
-        $ref: '#/definitions/internal_generator.SuggestedGeneration'
+        $ref: '#/definitions/generator.SuggestedGeneration'
     type: object
-  internal_generator.ChatTurn:
+  generator.ChatTurn:
     properties:
       content:
         type: string
@@ -960,7 +749,7 @@ definitions:
     - content
     - role
     type: object
-  internal_generator.CveEntry:
+  generator.CveEntry:
     properties:
       attackVector:
         type: string
@@ -981,7 +770,7 @@ definitions:
       severity:
         type: string
     type: object
-  internal_generator.GenerateRequest:
+  generator.GenerateRequest:
     properties:
       category:
         enum:
@@ -1024,7 +813,7 @@ definitions:
     - category
     - difficulty
     type: object
-  internal_generator.SuggestedGeneration:
+  generator.SuggestedGeneration:
     properties:
       category:
         type: string
@@ -1037,14 +826,29 @@ definitions:
       difficulty:
         type: string
     type: object
-  internal_koth.ArenaMessage:
+  httpx.ErrorBody:
+    properties:
+      error:
+        example: Bad Request
+        type: string
+      message:
+        example: Bad Request
+        type: string
+      statusCode:
+        example: 400
+        type: integer
+      timestamp:
+        example: "2026-01-01T00:00:00.000Z"
+        type: string
+    type: object
+  koth.ArenaMessage:
     properties:
       arena:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.KothArena'
+        $ref: '#/definitions/models.KothArena'
       message:
         type: string
     type: object
-  internal_koth.CreateArenaRequest:
+  koth.CreateArenaRequest:
     properties:
       name:
         example: KoTH Web Arena 01
@@ -1063,7 +867,7 @@ definitions:
     required:
     - name
     type: object
-  internal_koth.LeaderboardEntry:
+  koth.LeaderboardEntry:
     properties:
       holdSeconds:
         type: integer
@@ -1076,7 +880,7 @@ definitions:
       userId:
         type: string
     type: object
-  internal_koth.MyStatus:
+  koth.MyStatus:
     properties:
       arenaId:
         type: string
@@ -1091,7 +895,7 @@ definitions:
       verifiedAt:
         type: string
     type: object
-  internal_koth.VerifyFlagRequest:
+  koth.VerifyFlagRequest:
     properties:
       flag:
         example: CTF{arena_control_verified}
@@ -1099,7 +903,7 @@ definitions:
     required:
     - flag
     type: object
-  internal_koth.VerifyResponse:
+  koth.VerifyResponse:
     properties:
       message:
         type: string
@@ -1108,44 +912,188 @@ definitions:
       verifiedAt:
         type: string
     type: object
-  internal_labs.CrateStatus:
+  labs.CommunityLab:
     properties:
-      availableBoxes:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
+      artifact_manifest:
+        $ref: '#/definitions/db.JSONText'
+      artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
+        type: string
+      category:
+        type: string
+      challenge_type:
+        type: string
+      cpu_limit:
+        type: number
+      cve_references:
+        items:
+          type: string
+        type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
+      delivery_mode:
+        type: string
+      description:
+        type: string
+      difficulty:
+        type: string
+      docker_context:
+        type: string
+      docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
+        type: string
+      flags:
+        items:
+          $ref: '#/definitions/models.PublicFlag'
+        type: array
+      generated_by:
+        type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      key:
+        description: |-
+          Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+          lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+        type: string
+      max_time_minutes:
         type: integer
-      bonusCredits:
+      memory_limit:
+        type: string
+      name:
+        type: string
+      no_new_privileges:
+        type: boolean
+      os_type:
+        type: string
+      ports:
+        type: string
+      published_at:
+        description: 'PublishedAt: when its review approved it (nil for uploads older
+          than Phase 8D''s bookkeeping).'
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
+        type: string
+      shared:
+        description: 'Shared: un único contenedor atiende a todos los usuarios que
+          resuelven el reto (solo retos sin estado/RCE)'
+        type: boolean
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
+    type: object
+  labs.CrateStatus:
+    properties:
+      common:
         type: integer
-      crateCosts:
+      costs:
         additionalProperties:
           type: integer
         type: object
-      earnedBoxes:
-        type: integer
       lockedLabs:
         type: integer
-      openedBoxes:
+      opened:
         type: integer
-      solvedCount:
+      points:
         type: integer
-      spentBoxes:
-        type: integer
-      totalPoints:
+      special:
         type: integer
     type: object
-  internal_labs.InstanceWithTemplate:
+  labs.DeleteResult:
     properties:
-      attacker_container_id:
-        description: ID del contenedor atacante (Kali) en la misma red; usado por
-          la terminal web
+      already_deleted:
+        type: boolean
+      kept_files:
+        description: still used by another template
+        items:
+          type: string
+        type: array
+      name:
         type: string
+      removed_files:
+        items:
+          type: string
+        type: array
+      stopped_instances:
+        type: integer
+      template_id:
+        type: string
+    type: object
+  labs.HintState:
+    properties:
+      points:
+        description: 'Points: the challenge''s full points.'
+        example: 200
+        type: integer
+      points_next:
+        description: |-
+          PointsNext: what solving it would give after revealing one more hint (= PointsNow when none is
+          left or the challenge is solved: hints opened after solving cost nothing).
+        example: 107
+        type: integer
+      points_now:
+        description: 'PointsNow: what solving it now would give (after solving: what
+          it gave).'
+        example: 153
+        type: integer
+      revealed:
+        description: 'Revealed: the hints this user has opened, in order (their texts).'
+        items:
+          type: string
+        type: array
+      solved:
+        description: 'Solved: the user already solved it (the writeup is then available).'
+        type: boolean
+      total:
+        description: Total number of hints of the challenge.
+        example: 3
+        type: integer
+    type: object
+  labs.InstanceWithRelations:
+    properties:
       container_id:
         description: ID del contenedor de la máquina objetivo
         type: string
       expires_at:
         type: string
       host_port:
-        description: Puerto publicado en el host (acceso directo sin VPN)
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
         type: integer
       id:
+        type: string
+      last_activity_at:
+        description: Última señal de actividad del usuario (latido del frontend, envío
+          de flag o tráfico VPN)
         type: string
       network_id:
         description: Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos
@@ -1156,7 +1104,45 @@ definitions:
       status:
         type: string
       template:
-        $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
+        $ref: '#/definitions/models.LabTemplate'
+      template_id:
+        type: string
+      user:
+        $ref: '#/definitions/models.UserSummary'
+      user_id:
+        type: string
+      vpn_ip:
+        description: IP de la máquina objetivo; alcanzable con la VPN conectada
+        example: 172.20.1.2
+        type: string
+    type: object
+  labs.InstanceWithTemplate:
+    properties:
+      container_id:
+        description: ID del contenedor de la máquina objetivo
+        type: string
+      expires_at:
+        type: string
+      host_port:
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
+        type: integer
+      id:
+        type: string
+      last_activity_at:
+        description: Última señal de actividad del usuario (latido del frontend, envío
+          de flag o tráfico VPN)
+        type: string
+      network_id:
+        description: Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos
+          VPN
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      template:
+        $ref: '#/definitions/models.LabTemplate'
       template_id:
         type: string
       user_id:
@@ -1166,7 +1152,7 @@ definitions:
         example: 172.20.1.2
         type: string
     type: object
-  internal_labs.LogsResponse:
+  labs.LogsResponse:
     properties:
       containerId:
         type: string
@@ -1177,26 +1163,30 @@ definitions:
           type: string
         type: array
     type: object
-  internal_labs.OpenCrateRequest:
+  labs.OpenCrateRequest:
     properties:
       type:
         enum:
-        - bronze
-        - silver
-        - elite
-        example: bronze
+        - common
+        - special
+        example: common
         type: string
     type: object
-  internal_labs.OpenCrateResponse:
+  labs.OpenCrateResponse:
     properties:
       message:
         type: string
       status:
-        $ref: '#/definitions/internal_labs.CrateStatus'
+        $ref: '#/definitions/labs.CrateStatus'
       unlocked:
-        $ref: '#/definitions/internal_labs.UnlockedLab'
+        $ref: '#/definitions/labs.UnlockedLab'
     type: object
-  internal_labs.StartRequest:
+  labs.SolutionResponse:
+    properties:
+      solution_md:
+        type: string
+    type: object
+  labs.StartRequest:
     properties:
       templateId:
         example: 7d1c0b1e-0000-0000-0000-000000000000
@@ -1204,10 +1194,450 @@ definitions:
     required:
     - templateId
     type: object
-  internal_labs.TemplateUnlock:
+  labs.TemplatePatch:
     properties:
+      category:
+        type: string
+      cpu_limit:
+        type: number
+      delivery_mode:
+        type: string
+      description:
+        type: string
+      difficulty:
+        enum:
+        - easy
+        - medium
+        - hard
+        - insane
+        type: string
+      docker_context:
+        type: string
+      docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      is_active:
+        type: boolean
+      max_time_minutes:
+        type: integer
+      memory_limit:
+        type: string
+      name:
+        type: string
+      no_new_privileges:
+        type: boolean
+      ports:
+        type: string
+      security_profile:
+        description: |-
+          Hardening (see effectiveProfile). Only for templates the scanner does not manage
+          (uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.
+        enum:
+        - standard
+        - strict
+        type: string
+      shared:
+        type: boolean
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
+    type: object
+  labs.TemplateUnlock:
+    properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
       artifact_manifest:
-        $ref: '#/definitions/ctf-platform_backend_internal_db.JSONText'
+        $ref: '#/definitions/db.JSONText'
+      artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
+        type: string
+      category:
+        type: string
+      challenge_type:
+        type: string
+      cpu_limit:
+        type: number
+      cve_references:
+        items:
+          type: string
+        type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
+      delivery_mode:
+        type: string
+      description:
+        type: string
+      difficulty:
+        type: string
+      docker_context:
+        type: string
+      docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
+        type: string
+      flags:
+        items:
+          $ref: '#/definitions/models.PublicFlag'
+        type: array
+      generated_by:
+        type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      key:
+        description: |-
+          Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+          lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+        type: string
+      max_time_minutes:
+        type: integer
+      memory_limit:
+        type: string
+      name:
+        type: string
+      no_new_privileges:
+        type: boolean
+      os_type:
+        type: string
+      points_awarded:
+        description: 'PointsAwarded: what solving it gave (after the hint penalty);
+          null if not solved.'
+        type: integer
+      ports:
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
+        type: string
+      shared:
+        description: 'Shared: un único contenedor atiende a todos los usuarios que
+          resuelven el reto (solo retos sin estado/RCE)'
+        type: boolean
+      solved:
+        description: 'Solved: the caller has a correct submission on it (same definition
+          as GET …/hints `solved`).'
+        type: boolean
+      solved_at:
+        description: 'SolvedAt: when it was solved (first correct submission); null
+          if not solved.'
+        type: string
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
+      unlock_source:
+        description: |-
+          UnlockSource says why it is open (see TemplatesWithUnlocks): admin, root (a branch root, or a tree
+          node whose prerequisites are all disabled or deleted), tree (a prerequisite solved), box (opened
+          with a crate), community, starter (an easy challenge that is not on the tree, or a manual grant),
+          solved (solved before and not open otherwise), or locked.
+        enum:
+        - admin
+        - root
+        - tree
+        - box
+        - community
+        - starter
+        - solved
+        - locked
+        type: string
+      unlocked:
+        type: boolean
+    type: object
+  labs.UnlockedLab:
+    properties:
+      category:
+        type: string
+      difficulty:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  llm.Health:
+    properties:
+      model:
+        type: string
+      ok:
+        type: boolean
+      provider:
+        type: string
+    type: object
+  models.AuthorRef:
+    properties:
+      avatar:
+        description: |-
+          Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+          its artwork and draw the default circle / no badge otherwise.
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+    type: object
+  models.BitacoraEntry:
+    properties:
+      commands_executed:
+        items:
+          type: string
+        type: array
+      content:
+        type: string
+      created_at:
+        type: string
+      entry_type:
+        type: string
+      id:
+        type: string
+      lab_instance_id:
+        type: string
+      lab_template:
+        $ref: '#/definitions/models.LabTemplate'
+      lab_template_id:
+        type: string
+      phase:
+        type: string
+      screenshots:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      tools_used:
+        items:
+          type: string
+        type: array
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.CommunityComment:
+    properties:
+      author:
+        $ref: '#/definitions/models.AuthorRef'
+      author_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      post_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.CommunityTag:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  models.Event:
+    properties:
+      banner:
+        description: Banner is the calendar artwork picked for the event; nil is the
+          classic one.
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      ends_at:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      starts_at:
+        type: string
+      tasks:
+        description: Tasks are the 3 tasks of the event (see EventTask).
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
+      title:
+        type: string
+    type: object
+  models.EventTask:
+    properties:
+      category:
+        enum:
+        - web
+        - forensics
+        - crypto
+        example: web
+        type: string
+      kind:
+        enum:
+        - solve_challenges
+        example: solve_challenges
+        type: string
+      points:
+        example: 100
+        type: integer
+      required:
+        example: 1
+        type: integer
+      reward:
+        enum:
+        - mystery
+        - common
+        - special
+        example: mystery
+        type: string
+      source:
+        enum:
+        - official
+        - community
+        - any
+        example: any
+        type: string
+    type: object
+  models.Flag:
+    properties:
+      flag_hash:
+        type: string
+      id:
+        type: string
+      points:
+        type: integer
+      template_id:
+        type: string
+    type: object
+  models.GenerationJob:
+    properties:
+      category:
+        type: string
+      challenge_type:
+        type: string
+      created_at:
+        type: string
+      cve_context:
+        type: string
+      difficulty:
+        type: string
+      error:
+        type: string
+      generated_slug:
+        type: string
+      id:
+        type: string
+      llm_prompt:
+        type: string
+      llm_response:
+        type: string
+      retry_count:
+        type: integer
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.KothArena:
+    properties:
+      controller_since:
+        type: string
+      created_at:
+        type: string
+      current_controller_user_id:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      points_per_interval:
+        type: integer
+      score_interval_seconds:
+        type: integer
+      template_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.LabInstance:
+    properties:
+      container_id:
+        description: ID del contenedor de la máquina objetivo
+        type: string
+      expires_at:
+        type: string
+      host_port:
+        description: 'Obsoleto: los labs ya no se publican en el host (solo por VPN);
+          siempre null'
+        type: integer
+      id:
+        type: string
+      last_activity_at:
+        description: Última señal de actividad del usuario (latido del frontend, envío
+          de flag o tráfico VPN)
+        type: string
+      network_id:
+        description: Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos
+          VPN
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      template_id:
+        type: string
+      user_id:
+        type: string
+      vpn_ip:
+        description: IP de la máquina objetivo; alcanzable con la VPN conectada
+        example: 172.20.1.2
+        type: string
+    type: object
+  models.LabTemplate:
+    properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
+      artifact_manifest:
+        $ref: '#/definitions/db.JSONText'
       artifact_prefix:
         type: string
       category:
@@ -1220,6 +1650,10 @@ definitions:
         items:
           type: string
         type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
       delivery_mode:
         type: string
       description:
@@ -1230,54 +1664,238 @@ definitions:
         type: string
       docker_image:
         type: string
-      flags:
-        items:
-          $ref: '#/definitions/ctf-platform_backend_internal_models.PublicFlag'
-        type: array
-      generated_by:
-        type: string
-      hints:
+      extra_caps:
         items:
           type: string
         type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
+        type: string
+      generated_by:
+        type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
       id:
         type: string
       is_active:
         type: boolean
+      key:
+        description: |-
+          Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+          lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+        type: string
       max_time_minutes:
         type: integer
       memory_limit:
         type: string
       name:
         type: string
+      no_new_privileges:
+        type: boolean
       os_type:
         type: string
       ports:
         type: string
-      solution_md:
-        type: string
-      unlock_source:
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
         enum:
-        - admin
-        - starter
-        - box
-        - locked
+        - standard
+        - strict
         type: string
-      unlocked:
+      shared:
+        description: 'Shared: un único contenedor atiende a todos los usuarios que
+          resuelven el reto (solo retos sin estado/RCE)'
         type: boolean
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
     type: object
-  internal_labs.UnlockedLab:
+  models.LabTemplateView:
     properties:
+      admin_disabled:
+        description: 'AdminDisabled: an admin switched the template off; the lab scanner
+          keeps it off (Phase 8C).'
+        type: boolean
+      artifact_manifest:
+        $ref: '#/definitions/db.JSONText'
+      artifact_prefix:
+        type: string
+      author:
+        description: 'Author: nickname of who uploaded it ("anónimo" without one);
+          nil for platform challenges.'
+        type: string
       category:
+        type: string
+      challenge_type:
+        type: string
+      cpu_limit:
+        type: number
+      cve_references:
+        items:
+          type: string
+        type: array
+      deleted_at:
+        description: 'DeletedAt: logical delete. Deleted templates are never listed
+          nor served (Phase 8C).'
+        type: string
+      delivery_mode:
+        type: string
+      description:
         type: string
       difficulty:
         type: string
+      docker_context:
+        type: string
+      docker_image:
+        type: string
+      extra_caps:
+        items:
+          type: string
+        type: array
+      flag_mode:
+        description: FlagMode "static" (one flag for everybody) or "dynamic" (a new
+          flag per container, see flags.Generate).
+        enum:
+        - static
+        - dynamic
+        type: string
+      flags:
+        items:
+          $ref: '#/definitions/models.PublicFlag'
+        type: array
+      generated_by:
+        type: string
+      icon:
+        description: 'Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.'
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      key:
+        description: |-
+          Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+          lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+        type: string
+      max_time_minutes:
+        type: integer
+      memory_limit:
+        type: string
+      name:
+        type: string
+      no_new_privileges:
+        type: boolean
+      os_type:
+        type: string
+      ports:
+        type: string
+      security_profile:
+        description: Container hardening (see labs.effectiveProfile). Shared labs
+          ignore these and run "strict".
+        enum:
+        - standard
+        - strict
+        type: string
+      shared:
+        description: 'Shared: un único contenedor atiende a todos los usuarios que
+          resuelven el reto (solo retos sin estado/RCE)'
+        type: boolean
+      tmpfs_paths:
+        items:
+          type: string
+        type: array
+    type: object
+  models.MockPayment:
+    properties:
+      amount_usd:
+        type: string
+      created_at:
+        type: string
+      credits:
+        type: integer
+      id:
+        type: string
+      plan_id:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.PublicFlag:
+    properties:
+      id:
+        type: string
+      points:
+        type: integer
+      template_id:
+        type: string
+    type: object
+  models.TagRef:
+    properties:
       id:
         type: string
       name:
         type: string
+      slug:
+        type: string
     type: object
-  internal_news.Item:
+  models.TemplateReview:
+    properties:
+      error:
+        type: string
+      filename:
+        type: string
+      findings:
+        $ref: '#/definitions/db.JSONText'
+      id:
+        type: string
+      job_id:
+        type: string
+      message:
+        type: string
+      progress:
+        type: integer
+      request:
+        $ref: '#/definitions/db.JSONText'
+      reviewed_at:
+        type: string
+      score:
+        type: integer
+      stage:
+        type: string
+      status:
+        type: string
+      template_id:
+        type: string
+      updated_at:
+        type: string
+      verdict:
+        type: string
+    type: object
+  models.UserSummary:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      role:
+        type: string
+    type: object
+  news.Item:
     properties:
       id:
         type: string
@@ -1297,16 +1915,16 @@ definitions:
       url:
         type: string
     type: object
-  internal_news.Latest:
+  news.Latest:
     properties:
       items:
         items:
-          $ref: '#/definitions/internal_news.Item'
+          $ref: '#/definitions/news.Item'
         type: array
       lastRefreshAt:
         type: string
     type: object
-  internal_payments.CheckoutRequest:
+  payments.CheckoutRequest:
     properties:
       planId:
         enum:
@@ -1318,7 +1936,7 @@ definitions:
     required:
     - planId
     type: object
-  internal_payments.CheckoutResponse:
+  payments.CheckoutResponse:
     properties:
       amountUsd:
         type: string
@@ -1335,7 +1953,7 @@ definitions:
       status:
         type: string
     type: object
-  internal_payments.ConfirmResponse:
+  payments.ConfirmResponse:
     properties:
       creditsAdded:
         type: integer
@@ -1346,7 +1964,7 @@ definitions:
       paymentId:
         type: string
     type: object
-  internal_payments.Plan:
+  payments.Plan:
     properties:
       amountUsd:
         example: 4.99
@@ -1358,15 +1976,340 @@ definitions:
         example: starter
         type: string
     type: object
-  internal_ranking.Entry:
+  ranking.Entry:
     properties:
-      email:
+      apodo:
+        type: string
+      avatar:
+        description: |-
+          What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that
+          category. The screens map an id to its artwork; without an avatar they draw the default circle.
+        type: string
+      badge:
+        type: string
+      banner:
+        type: string
+      monthlyPoints:
+        type: integer
+      nickname:
+        description: |-
+          Nickname is the public name ("anónimo" without one). The email is never sent: this endpoint is
+          public (finding F5, fixed in Phase 8D).
         type: string
       solvedCount:
         type: integer
       totalPoints:
+        description: |-
+          TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is
+          what they earned in the current month (Quito time): the ranking ("TOP X MENSUAL") orders by it.
+          Neither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance
+          of /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).
         type: integer
       userId:
+        type: string
+    type: object
+  review.Eligibility:
+    properties:
+      admin:
+        type: boolean
+      allowed:
+        type: boolean
+      in_progress:
+        type: integer
+      max_in_progress:
+        type: integer
+      max_per_day:
+        type: integer
+      max_points:
+        type: integer
+      max_uploaded:
+        type: integer
+      min_points:
+        type: integer
+      min_solved:
+        type: integer
+      points:
+        type: integer
+      reason:
+        type: string
+      solved:
+        type: integer
+      today:
+        type: integer
+      uploaded:
+        description: |-
+          Phase 9A: challenges that count towards the per-user quota (see countUploaded) and the quota
+          (0: no limit).
+        type: integer
+    type: object
+  review.MyChallenge:
+    properties:
+      can_delete:
+        type: boolean
+      category:
+        type: string
+      counts:
+        type: boolean
+      difficulty:
+        type: string
+      id:
+        description: ID is the template id for publicado/deshabilitado (the id DELETE
+          takes) and empty otherwise.
+        type: string
+      job_id:
+        description: JobID is the review job for en_revision/rechazado/fallido.
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      points:
+        type: integer
+      progress:
+        type: integer
+      published_at:
+        type: string
+      state:
+        enum:
+        - en_revision
+        - publicado
+        - deshabilitado
+        - rechazado
+        - fallido
+        type: string
+      submitted_at:
+        type: string
+    type: object
+  review.MyChallenges:
+    properties:
+      allowed:
+        type: boolean
+      challenges:
+        items:
+          $ref: '#/definitions/review.MyChallenge'
+        type: array
+      max_uploaded:
+        type: integer
+      reason:
+        type: string
+      uploaded:
+        type: integer
+    type: object
+  review.SubmitResponse:
+    properties:
+      jobId:
+        type: string
+      review:
+        $ref: '#/definitions/models.TemplateReview'
+    type: object
+  tickets.CreateInput:
+    properties:
+      category:
+        maxLength: 30
+        type: string
+      description:
+        maxLength: 4000
+        type: string
+      module:
+        maxLength: 20
+        type: string
+      path:
+        maxLength: 200
+        type: string
+      refId:
+        maxLength: 100
+        type: string
+      refLabel:
+        maxLength: 200
+        type: string
+      subject:
+        maxLength: 400
+        type: string
+    required:
+    - category
+    - description
+    - module
+    - subject
+    type: object
+  tickets.Detail:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      messages:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      module:
+        type: string
+      notes:
+        items:
+          $ref: '#/definitions/tickets.Note'
+        type: array
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      path:
+        type: string
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      requesterTickets:
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.Message:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      hasImage:
+        type: boolean
+      id:
+        type: string
+    type: object
+  tickets.Mine:
+    properties:
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      number:
+        type: integer
+      refLabel:
+        type: string
+      replies:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      replyCount:
+        description: ReplyCount is how many admin answers there are; Unread says some
+          of them were never opened by the player.
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      unread:
+        type: boolean
+      updatedAt:
+        type: string
+    type: object
+  tickets.Note:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+    type: object
+  tickets.Summary:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.assignInput:
+    properties:
+      adminId:
+        type: string
+    type: object
+  tickets.priorityInput:
+    properties:
+      priority:
+        type: string
+    required:
+    - priority
+    type: object
+  tickets.statusInput:
+    properties:
+      status:
+        type: string
+    required:
+    - status
+    type: object
+  tickets.textInput:
+    properties:
+      body:
+        maxLength: 10000
+        type: string
+    required:
+    - body
+    type: object
+  vpn.StatusResponse:
+    properties:
+      available:
+        type: boolean
+      connected:
+        type: boolean
+      tunnel_ip:
         type: string
     type: object
 info:
@@ -1380,6 +2323,30 @@ info:
 paths:
   /admin/audit:
     get:
+      parameters:
+      - description: Módulo
+        enum:
+        - retos
+        - eventos
+        - comunidad
+        - recompensas
+        - ajustes
+        - admin
+        in: query
+        name: module
+        type: string
+      - description: Solo acciones de este rol
+        enum:
+        - user
+        - admin
+        in: query
+        name: role
+        type: string
+      - default: 100
+        description: Máximo de filas (1-500)
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -1387,34 +2354,44 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_admin.AuditEntry'
+              $ref: '#/definitions/admin.AuditEntry'
             type: array
       security:
       - BearerAuth: []
-      summary: Consultar los registros de auditoría (últimos 100)
+      summary: Consultar los registros de auditoría (últimos 100 por defecto)
       tags:
       - Admin
   /admin/flags:
     post:
       consumes:
       - application/json
+      description: 'Un reto tiene una sola flag: si ya tiene una, 400 (una segunda
+        daría puntos dos veces).'
       parameters:
       - description: Flag
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_admin.CreateFlagRequest'
+          $ref: '#/definitions/admin.CreateFlagRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.Flag'
+            $ref: '#/definitions/models.Flag'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Crear una flag para una plantilla
+      summary: Crear la flag de una plantilla que no tiene ninguna
       tags:
       - Admin
   /admin/generate/categories:
@@ -1425,7 +2402,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_generator.CategoriesResponse'
+            $ref: '#/definitions/generator.CategoriesResponse'
       security:
       - BearerAuth: []
       summary: Listar todas las categorías CTF disponibles
@@ -1441,14 +2418,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.ChatRequest'
+          $ref: '#/definitions/generator.ChatRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_generator.ChatResponse'
+            $ref: '#/definitions/generator.ChatResponse'
       security:
       - BearerAuth: []
       summary: Chat de administración para diseñar y, opcionalmente, encolar la generación
@@ -1467,19 +2444,19 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       produces:
       - application/json
       - application/json
@@ -1488,7 +2465,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+            $ref: '#/definitions/models.GenerationJob'
       security:
       - BearerAuth: []
       - BearerAuth: []
@@ -1520,7 +2497,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_generator.CveEntry'
+              $ref: '#/definitions/generator.CveEntry'
             type: array
       security:
       - BearerAuth: []
@@ -1535,7 +2512,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_llm.Health'
+            $ref: '#/definitions/llm.Health'
       security:
       - BearerAuth: []
       summary: Comprobar la conexión con el proveedor LLM
@@ -1556,7 +2533,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+              $ref: '#/definitions/models.GenerationJob'
             type: array
       security:
       - BearerAuth: []
@@ -1577,7 +2554,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+            $ref: '#/definitions/models.GenerationJob'
       security:
       - BearerAuth: []
       summary: Obtener un trabajo de generación por ID
@@ -1595,19 +2572,19 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       produces:
       - application/json
       - application/json
@@ -1616,7 +2593,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+            $ref: '#/definitions/models.GenerationJob'
       security:
       - BearerAuth: []
       - BearerAuth: []
@@ -1638,19 +2615,19 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       - description: Parámetros de generación
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_generator.GenerateRequest'
+          $ref: '#/definitions/generator.GenerateRequest'
       produces:
       - application/json
       - application/json
@@ -1659,7 +2636,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.GenerationJob'
+            $ref: '#/definitions/models.GenerationJob'
       security:
       - BearerAuth: []
       - BearerAuth: []
@@ -1678,7 +2655,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_labs.InstanceWithRelations'
+              $ref: '#/definitions/labs.InstanceWithRelations'
             type: array
       security:
       - BearerAuth: []
@@ -1705,13 +2682,28 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Forzar la destrucción de una instancia
       tags:
       - Admin
   /admin/templates:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.LabTemplateView'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)
+      tags:
+      - Admin
     post:
       consumes:
       - application/json
@@ -1721,24 +2713,51 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_admin.CreateTemplateRequest'
+          $ref: '#/definitions/admin.CreateTemplateRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
+            $ref: '#/definitions/models.LabTemplate'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Crear una plantilla de laboratorio
       tags:
       - Admin
   /admin/templates/{id}:
+    delete:
+      description: |-
+        Para sus instancias, borra sus ficheros (labs/<contexto>/ y challenges/<clave>/ en MinIO) y la
+        marca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el
+        ranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.DeleteResult'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Eliminar una plantilla (borrado lógico)
+      tags:
+      - Admin
     patch:
       consumes:
       - application/json
@@ -1753,18 +2772,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/ctf-platform_backend_internal_labs.TemplatePatch'
+          $ref: '#/definitions/labs.TemplatePatch'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplate'
+            $ref: '#/definitions/models.LabTemplate'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Actualizar parcialmente una plantilla
@@ -1817,9 +2836,11 @@ paths:
         in: formData
         name: category
         type: string
-      - description: container | download
+      - description: container (Dockerfile + docker_image) | download (solo archivos);
+          obligatorio
         in: formData
         name: delivery_mode
+        required: true
         type: string
       - description: Puertos separados por coma
         in: formData
@@ -1846,7 +2867,7 @@ paths:
         "202":
           description: Accepted
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_review.SubmitResponse'
+            $ref: '#/definitions/review.SubmitResponse'
       security:
       - BearerAuth: []
       summary: Enviar plantilla al pipeline de revisión con IA (DeepSeek); responde
@@ -1867,11 +2888,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.TemplateReview'
+            $ref: '#/definitions/models.TemplateReview'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Consultar el estado de un trabajo de revisión
@@ -1954,10 +2975,231 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_admin.UploadMachineResponse'
+            $ref: '#/definitions/admin.UploadMachineResponse'
       security:
       - BearerAuth: []
       summary: Subir una plantilla de máquina (Dockerfile + archivos)
+      tags:
+      - Admin
+  /admin/tickets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Summary'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Tickets de soporte (administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Detail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Detalle de un ticket con respuestas y notas internas
+      tags:
+      - Admin
+  /admin/tickets/{id}/assign:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Administrador
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.assignInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Asignar un ticket a otro administrador (adminId vacío = sin asignar)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Texto de la respuesta
+        in: formData
+        name: body
+        required: true
+        type: string
+      - description: Imagen de apoyo
+        in: formData
+        name: image
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Message'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Responder un ticket (texto y, opcionalmente, una imagen PNG/JPG/WEBP
+        de máx. 2 MB)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta
+      tags:
+      - Admin
+  /admin/tickets/{id}/notes:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Nota
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.textInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Note'
+      security:
+      - BearerAuth: []
+      summary: Añadir una nota interna (solo la ven los administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}/priority:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Prioridad
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.priorityInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cambiar la prioridad de un ticket (alta, media o baja)
+      tags:
+      - Admin
+  /admin/tickets/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Estado
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.statusInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cerrar o reabrir un ticket (open | closed)
       tags:
       - Admin
   /admin/users:
@@ -1969,7 +3211,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.UserSummary'
+              $ref: '#/definitions/admin.AdminUser'
             type: array
       security:
       - BearerAuth: []
@@ -1990,67 +3232,71 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_admin.ToggleResponse'
+            $ref: '#/definitions/admin.ToggleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Activar/desactivar un usuario (al desactivar se revoca su certificado
         VPN)
       tags:
       - Admin
-  /auth/github:
-    get:
-      responses:
-        "302":
-          description: Found
-      summary: Iniciar el flujo OAuth con GitHub (redirige a GitHub)
-      tags:
-      - Auth
-  /auth/github/callback:
-    get:
-      parameters:
-      - description: Código OAuth
-        in: query
-        name: code
-        required: true
-        type: string
-      - description: Estado anti-CSRF
-        in: query
-        name: state
-        required: true
-        type: string
-      responses:
-        "302":
-          description: Found
-      summary: Callback OAuth de GitHub; redirige al frontend con el token
-      tags:
-      - Auth
   /auth/login:
     post:
       consumes:
       - application/json
+      description: El backend inicia la sesión en Logto en nombre del usuario (sin
+        redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
       parameters:
       - description: Credenciales
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_auth.LoginRequest'
+          $ref: '#/definitions/auth.LoginRequest'
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
+        "200":
+          description: OK
           schema:
-            $ref: '#/definitions/internal_auth.AuthResponse'
+            $ref: '#/definitions/auth.SessionResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
-      summary: Iniciar sesión y obtener un JWT
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Iniciar sesión con correo (o usuario) y contraseña
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MessageResponse'
+      summary: Cerrar sesión (revoca el refresh token en Logto)
       tags:
       - Auth
   /auth/me:
@@ -2061,43 +3307,101 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_auth.Profile'
+            $ref: '#/definitions/auth.Profile'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Obtener el perfil del usuario autenticado
+      summary: Obtener el perfil del usuario autenticado (token de acceso de Logto)
+      tags:
+      - Auth
+  /auth/me/settings:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ajustes (reduce_motion obligatorio)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.Profile'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Guardar los ajustes del usuario autenticado ("menos animaciones")
+      tags:
+      - Auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SessionResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Renovar el token de acceso con el refresh token
       tags:
       - Auth
   /auth/register:
     post:
       consumes:
       - application/json
+      description: Crea la identidad en Logto (Management API) y deja al usuario con
+        la sesión iniciada.
       parameters:
-      - description: Credenciales
+      - description: Datos de la cuenta
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_auth.RegisterRequest'
+          $ref: '#/definitions/auth.RegisterRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_auth.MessageResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/auth.SessionResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
-      summary: Registrar un nuevo usuario
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Crear una cuenta e iniciar sesión
       tags:
       - Auth
   /bitacora/entries:
@@ -2119,7 +3423,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.BitacoraEntry'
+              $ref: '#/definitions/models.BitacoraEntry'
             type: array
       security:
       - BearerAuth: []
@@ -2135,14 +3439,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_bitacora.CreateEntry'
+          $ref: '#/definitions/bitacora.CreateEntry'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.BitacoraEntry'
+            $ref: '#/definitions/models.BitacoraEntry'
       security:
       - BearerAuth: []
       summary: Crear una entrada de bitácora
@@ -2183,11 +3487,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.BitacoraEntry'
+            $ref: '#/definitions/models.BitacoraEntry'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Obtener una entrada de bitácora
@@ -2207,14 +3511,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_bitacora.CreateEntry'
+          $ref: '#/definitions/bitacora.CreateEntry'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.BitacoraEntry'
+            $ref: '#/definitions/models.BitacoraEntry'
       security:
       - BearerAuth: []
       summary: Actualizar una entrada de bitácora
@@ -2228,12 +3532,26 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_bitacora.Export'
+            $ref: '#/definitions/bitacora.Export'
       security:
       - BearerAuth: []
       summary: Exportar la bitácora completa (JSON + Markdown)
       tags:
       - Bitácora
+  /community/active-admins:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.ActiveAdmin'
+            type: array
+      summary: Administradores activos ahora mismo (visto en los últimos 5 minutos)
+      tags:
+      - Community
   /community/posts:
     get:
       parameters:
@@ -2296,7 +3614,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_community.PostPage'
+            $ref: '#/definitions/community.PostPage'
       security:
       - BearerAuth: []
       summary: Listar publicaciones marcando los likes del usuario autenticado
@@ -2312,14 +3630,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_community.CreatePostRequest'
+          $ref: '#/definitions/community.CreatePostRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_community.PostDetail'
+            $ref: '#/definitions/community.PostDetail'
       security:
       - BearerAuth: []
       summary: Crear una publicación
@@ -2345,11 +3663,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_community.PostDetail'
+            $ref: '#/definitions/community.PostDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Obtener una publicación con el estado de like del usuario
@@ -2371,7 +3689,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_community.CreateCommentRequest'
+          $ref: '#/definitions/community.CreateCommentRequest'
       produces:
       - application/json
       responses:
@@ -2379,11 +3697,72 @@ paths:
           description: Created
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.CommunityComment'
+              $ref: '#/definitions/models.CommunityComment'
             type: array
       security:
       - BearerAuth: []
       summary: Comentar una publicación
+      tags:
+      - Community
+  /community/posts/{id}/image:
+    get:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Imagen de una publicación (público)
+      tags:
+      - Community
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Imagen
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2
+        MB)
       tags:
       - Community
   /community/posts/{id}/like:
@@ -2449,11 +3828,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_community.PostDetail'
+            $ref: '#/definitions/community.PostDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Obtener una publicación con el estado de like del usuario
@@ -2522,12 +3901,63 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_community.PostPage'
+            $ref: '#/definitions/community.PostPage'
       security:
       - BearerAuth: []
       summary: Listar publicaciones marcando los likes del usuario autenticado
       tags:
       - Community
+      - Community
+  /community/posts/{id}/reactions/{kind}:
+    post:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reacción
+        enum:
+        - meh
+        - laugh
+        in: path
+        name: kind
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una
+        publicación
+      tags:
+      - Community
+  /community/presence:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Latido de presencia del usuario autenticado
+      tags:
       - Community
   /community/tags:
     get:
@@ -2538,11 +3968,78 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.CommunityTag'
+              $ref: '#/definitions/models.CommunityTag'
             type: array
       summary: Listar etiquetas disponibles (público)
       tags:
       - Community
+  /community/top-authors:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.TopAuthor'
+            type: array
+      summary: Top 10 de usuarios con más publicaciones (público)
+      tags:
+      - Community
+  /cosmetics/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cosmetics.State'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: 'Cosméticos del usuario: lo que tiene y lo que lleva puesto'
+      tags:
+      - Cosmetics
+  /cosmetics/me/equipped:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Categoría y cosmético
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/cosmetics.EquipRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cosmetics.State'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Equipar o desequipar un cosmético (id null = quitar el de esa categoría)
+      tags:
+      - Cosmetics
   /events:
     get:
       produces:
@@ -2552,7 +4049,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.Event'
+              $ref: '#/definitions/models.Event'
             type: array
       summary: Listar eventos activos (público)
       tags:
@@ -2566,14 +4063,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_events.CreateRequest'
+          $ref: '#/definitions/events.CreateRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.Event'
+            $ref: '#/definitions/models.Event'
       security:
       - BearerAuth: []
       summary: Crear un evento (admin)
@@ -2599,7 +4096,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Eliminar un evento (admin)
@@ -2619,21 +4116,98 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_events.UpdateRequest'
+          $ref: '#/definitions/events.UpdateRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.Event'
+            $ref: '#/definitions/models.Event'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Actualizar un evento (admin)
+      tags:
+      - Events
+  /events/{id}/claim-all:
+    post:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.ClaimResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Reclamar de golpe las recompensas de todas las tareas completadas
+      tags:
+      - Events
+  /events/{id}/progress:
+    get:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.PlayerProgress'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Progreso del jugador en las tareas de un evento
+      tags:
+      - Events
+  /events/{id}/tasks/{idx}/claim:
+    post:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Índice de la tarea (0-2)
+        in: path
+        name: idx
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.ClaimResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Reclamar la recompensa de una tarea completada (puntos + cofre)
       tags:
       - Events
   /flags/progress:
@@ -2644,7 +4218,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_flags.Progress'
+            $ref: '#/definitions/flags.Progress'
       security:
       - BearerAuth: []
       summary: Obtener el progreso de flags del usuario autenticado
@@ -2660,18 +4234,22 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_flags.SubmitRequest'
+          $ref: '#/definitions/flags.SubmitRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_flags.SubmitResponse'
+            $ref: '#/definitions/flags.SubmitResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Reto propio, o bloqueado para el usuario (Fase 8H)
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Enviar una flag para un reto/plantilla
@@ -2686,7 +4264,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.KothArena'
+              $ref: '#/definitions/models.KothArena'
             type: array
       summary: Listar arenas KotH (público)
       tags:
@@ -2700,14 +4278,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_koth.CreateArenaRequest'
+          $ref: '#/definitions/koth.CreateArenaRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.KothArena'
+            $ref: '#/definitions/models.KothArena'
       security:
       - BearerAuth: []
       summary: Crear una arena King of the Hill (admin)
@@ -2727,7 +4305,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_koth.ArenaMessage'
+            $ref: '#/definitions/koth.ArenaMessage'
       security:
       - BearerAuth: []
       summary: Reclamar la colina de una arena
@@ -2747,7 +4325,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_koth.ArenaMessage'
+            $ref: '#/definitions/koth.ArenaMessage'
       security:
       - BearerAuth: []
       summary: Enviar heartbeat para mantener la colina
@@ -2768,7 +4346,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_koth.LeaderboardEntry'
+              $ref: '#/definitions/koth.LeaderboardEntry'
             type: array
       summary: Tabla de posiciones de la arena (público)
       tags:
@@ -2787,7 +4365,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_koth.MyStatus'
+            $ref: '#/definitions/koth.MyStatus'
       security:
       - BearerAuth: []
       summary: Estado del usuario en la arena
@@ -2807,7 +4385,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_koth.ArenaMessage'
+            $ref: '#/definitions/koth.ArenaMessage'
       security:
       - BearerAuth: []
       summary: Liberar la colina
@@ -2828,14 +4406,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_koth.VerifyFlagRequest'
+          $ref: '#/definitions/koth.VerifyFlagRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_koth.VerifyResponse'
+            $ref: '#/definitions/koth.VerifyResponse'
       security:
       - BearerAuth: []
       summary: Verificar la flag de la arena
@@ -2860,11 +4438,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_labs.LogsResponse'
+            $ref: '#/definitions/labs.LogsResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Obtener las últimas N líneas de logs del contenedor (solo el dueño)
@@ -2880,12 +4458,170 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_labs.InstanceWithTemplate'
+            $ref: '#/definitions/labs.InstanceWithTemplate'
       security:
       - BearerAuth: []
       summary: Obtener la instancia de laboratorio activa del usuario (o null)
       tags:
       - Labs
+  /labs/community:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/labs.CommunityLab'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Retos de la comunidad (activos), con su autor
+      tags:
+      - Comunidad
+  /labs/community/{id}:
+    delete:
+      description: |-
+        Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus
+        ficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.
+        Las revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.DeleteResult'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Eliminar uno de mis retos de la comunidad (publicado o deshabilitado;
+        borrado lógico)
+      tags:
+      - Comunidad
+  /labs/community/eligibility:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/review.Eligibility'
+      security:
+      - BearerAuth: []
+      summary: ¿Puede el usuario subir un reto ahora? (requisito y límites)
+      tags:
+      - Comunidad
+  /labs/community/metadata:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Archivos del reto (o un .zip)
+        in: formData
+        name: files
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Inferir metadatos de un reto a partir de sus archivos (IA); requiere
+        poder subir retos
+      tags:
+      - Comunidad
+  /labs/community/mine:
+    get:
+      description: |-
+        uploaded/max_uploaded es el cupo (COMMUNITY_UPLOAD_MAX_UPLOADED): cuentan los retos en revisión,
+        publicados y deshabilitados por un admin; los rechazados, fallidos y eliminados no cuentan.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/review.MyChallenges'
+      security:
+      - BearerAuth: []
+      summary: 'Mis retos de la comunidad: en revisión, publicados, deshabilitados
+        por un admin, rechazados y fallidos'
+      tags:
+      - Comunidad
+  /labs/community/review:
+    post:
+      consumes:
+      - multipart/form-data
+      description: |-
+        Mismos campos que POST /admin/templates/review. Requisito: COMMUNITY_UPLOAD_MIN_POINTS puntos o
+        COMMUNITY_UPLOAD_MIN_SOLVED retos resueltos; como mucho COMMUNITY_UPLOAD_MAX_IN_PROGRESS en revisión y
+        COMMUNITY_UPLOAD_MAX_PER_DAY al día. Topes: cpu 0.5, memoria 256m, 120 minutos, COMMUNITY_UPLOAD_MAX_POINTS
+        puntos. Los admins no tienen límites. Si se aprueba, se publica al momento con el usuario como autor.
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/review.SubmitResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Subir un reto de la comunidad a revisión (IA); responde 202
+      tags:
+      - Comunidad
+  /labs/community/review/{jobId}:
+    get:
+      parameters:
+      - description: ID del trabajo
+        in: path
+        name: jobId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.TemplateReview'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Estado de una revisión (solo su autor o un admin)
+      tags:
+      - Comunidad
   /labs/crates/open:
     post:
       consumes:
@@ -2895,21 +4631,48 @@ paths:
         in: body
         name: body
         schema:
-          $ref: '#/definitions/internal_labs.OpenCrateRequest'
+          $ref: '#/definitions/labs.OpenCrateRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_labs.OpenCrateResponse'
+            $ref: '#/definitions/labs.OpenCrateResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Abrir un cofre (bronze por defecto) para desbloquear un laboratorio
+      summary: Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
+      tags:
+      - Labs
+  /labs/crates/redeem:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tipo de cofre
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/labs.OpenCrateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/labs.CrateStatus'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Canjear puntos por un cofre (común 300 pts, especial 500 pts)
       tags:
       - Labs
   /labs/crates/status:
@@ -2920,10 +4683,29 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_labs.CrateStatus'
+            $ref: '#/definitions/labs.CrateStatus'
       security:
       - BearerAuth: []
       summary: Estado de los cofres (crates) del usuario
+      tags:
+      - Labs
+  /labs/heartbeat:
+    post:
+      description: El frontend lo llama cada minuto mientras la página del reto está
+        visible. Sin latidos, tráfico VPN ni envío de flags durante LAB_IDLE_MINUTES
+        el laboratorio del usuario se libera.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Marcar el laboratorio activo como en uso
       tags:
       - Labs
   /labs/start:
@@ -2940,22 +4722,22 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_labs.StartRequest'
+          $ref: '#/definitions/labs.StartRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.LabInstance'
+            $ref: '#/definitions/models.LabInstance'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Iniciar una instancia de laboratorio (máquina objetivo + máquina atacante)
@@ -2981,7 +4763,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Detener una instancia de laboratorio
@@ -2996,7 +4778,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplateView'
+              $ref: '#/definitions/models.LabTemplateView'
             type: array
       summary: Listar plantillas de laboratorio activas (público)
       tags:
@@ -3015,16 +4797,18 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_models.LabTemplateView'
+            $ref: '#/definitions/models.LabTemplateView'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       summary: Obtener una plantilla por ID (público)
       tags:
       - Labs
   /labs/templates/{id}/artifacts/{index}:
     get:
+      description: Solo si el reto está desbloqueado para el usuario (Fase 8H); si
+        no, 403.
       parameters:
       - description: ID de la plantilla
         in: path
@@ -3043,13 +4827,111 @@ paths:
           description: OK
           schema:
             type: file
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Descargar un artefacto de la plantilla por índice
+      tags:
+      - Labs
+  /labs/templates/{id}/hints:
+    get:
+      description: |-
+        Cuántas pistas tiene, las ya reveladas (texto) y los puntos que daría resolverlo ahora y tras
+        revelar una más. Las pistas no reveladas nunca se envían (Fase 8G).
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.HintState'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Estado de las pistas de un reto para el usuario
+      tags:
+      - Labs
+  /labs/templates/{id}/hints/next:
+    post:
+      description: |-
+        Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta
+        puntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic
+        revela una sola. Con todas reveladas no cambia nada.
+        En un reto bloqueado para el usuario (Fase 8H) responde 403 sin revelar ni penalizar.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.HintState'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Revelar la siguiente pista
+      tags:
+      - Labs
+  /labs/templates/{id}/solution:
+    get:
+      description: Solo para quien lo resolvió, su autor o un admin; a cualquier otro,
+        403.
+      parameters:
+      - description: ID de la plantilla
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/labs.SolutionResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Guía de resolución de un reto
       tags:
       - Labs
   /labs/templates/unlocks:
@@ -3061,7 +4943,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_labs.TemplateUnlock'
+              $ref: '#/definitions/labs.TemplateUnlock'
             type: array
       security:
       - BearerAuth: []
@@ -3082,7 +4964,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_news.Latest'
+            $ref: '#/definitions/news.Latest'
       summary: Listar noticias de ciberseguridad (NVD + CISA KEV)
       tags:
       - News
@@ -3094,7 +4976,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_news.Latest'
+            $ref: '#/definitions/news.Latest'
       security:
       - BearerAuth: []
       summary: Forzar la actualización de noticias (admin)
@@ -3110,14 +4992,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_payments.CheckoutRequest'
+          $ref: '#/definitions/payments.CheckoutRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_payments.CheckoutResponse'
+            $ref: '#/definitions/payments.CheckoutResponse'
       security:
       - BearerAuth: []
       summary: Crear un checkout simulado
@@ -3137,11 +5019,11 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_payments.ConfirmResponse'
+            $ref: '#/definitions/payments.ConfirmResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Confirmar un checkout simulado
@@ -3156,7 +5038,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ctf-platform_backend_internal_models.MockPayment'
+              $ref: '#/definitions/models.MockPayment'
             type: array
       security:
       - BearerAuth: []
@@ -3172,7 +5054,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_payments.Plan'
+              $ref: '#/definitions/payments.Plan'
             type: array
       security:
       - BearerAuth: []
@@ -3187,6 +5069,13 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'month (por defecto: puntos del mes, hora de Quito) o all (históricos)'
+        enum:
+        - month
+        - all
+        in: query
+        name: period
+        type: string
       produces:
       - application/json
       responses:
@@ -3194,11 +5083,160 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_ranking.Entry'
+              $ref: '#/definitions/ranking.Entry'
             type: array
-      summary: Obtener el ranking global (público)
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: 'Obtener el ranking global (público): por defecto el del mes en curso'
       tags:
       - Ranking
+  /tickets:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ticket
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.CreateInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Abrir un ticket de soporte (máx. 3 cada 10 minutos)
+      tags:
+      - Tickets
+  /tickets/mine:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Mine'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Mis tickets
+      tags:
+      - Tickets
+  /tickets/mine/unread:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cuántos de mis tickets tienen una respuesta sin abrir
+      tags:
+      - Tickets
+  /tickets/mine/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Un ticket propio con las respuestas de los administradores (sin notas
+        internas)
+      tags:
+      - Tickets
+  /tickets/mine/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta de un ticket propio
+      tags:
+      - Tickets
+  /tickets/mine/{id}/seen:
+    post:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Marcar como leídas las respuestas de un ticket propio
+      tags:
+      - Tickets
   /vpn/config:
     get:
       description: Perfil OpenVPN con CA, certificado y llave del usuario. Al conectarte
@@ -3214,7 +5252,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Descargar la configuración .ovpn del usuario
@@ -3236,7 +5274,7 @@ paths:
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ctf-platform_backend_internal_httpx.ErrorBody'
+            $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
       summary: Generar el certificado de cliente VPN del usuario
@@ -3244,16 +5282,16 @@ paths:
       - VPN
   /vpn/status:
     get:
-      description: Indica si el servicio VPN de la plataforma está disponible.
+      description: Indica si el servicio VPN está disponible y si el usuario tiene
+        un túnel activo (con la IP que le asignó el servidor). Los laboratorios con
+        contenedor solo se pueden iniciar y alcanzar con el túnel activo.
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: boolean
-            type: object
+            $ref: '#/definitions/vpn.StatusResponse'
       security:
       - BearerAuth: []
       summary: Estado de la VPN

@@ -1,0 +1,19 @@
+     login 200
+     nickname-row=yes self-marker=yes
+     self-switch=0
+     toggled off=yes
+     toggled on=yes
+     self api=400 active=yes
+     load-error=yes retry=yes
+     errors 0
+ok   login
+ok   the list shows the nickname with the email below, and marks the own row
+ok   the own row has no switch
+ok   switching another account off works and shows 'desactivado'
+ok   switching it back on works
+ok   the server refuses a self switch-off (400) and keeps the account active
+ok   a load failure shows the error and a retry brings the list back
+ok   no page errors
+     screenshots: /tmp/tmp.QRwLQNaKjY/ui-12d
+
+8 ok, 0 fallaron

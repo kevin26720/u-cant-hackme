@@ -1,0 +1,19 @@
+     login 200 200
+     user denied status 403
+     user rows retos=1 comunidad=2 ajustes=1
+     admin rows=2 badge=yes
+     denied=1
+     only-admins all-admin=yes
+     module-filter only-comunidad=yes
+     errors 0
+ok   login of both
+ok   the actions of the player appear with their module (retos, comunidad, ajustes)
+ok   the admin's event creation and deletion appear with the admin badge
+ok   a refused attempt on an admin route is recorded as denied
+ok   the filter 'solo admins' leaves only admin rows
+ok   the module filter 'comunidad' leaves only community rows
+ok   the submitted flag is never stored
+ok   no page errors
+     screenshots: /tmp/tmp.Li13yGhgIt/ui-12c
+
+8 ok, 0 fallaron

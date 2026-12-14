@@ -1,0 +1,236 @@
+[
+    {
+        "Id": "7cc55eccbd8921884c7b87a92815112ae07259035d76d0d36f90ef6a6d74a254",
+        "Created": "2026-11-14T22:47:30.387171519Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "node",
+            "server.js"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 35714,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T22:47:30.452990825Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:397c039b2884a07fc5f55827d6fdeabdc83eb09cadca02801db1cbc60bcad1ea",
+        "ResolvConfPath": "/var/lib/docker/containers/7cc55eccbd8921884c7b87a92815112ae07259035d76d0d36f90ef6a6d74a254/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/7cc55eccbd8921884c7b87a92815112ae07259035d76d0d36f90ef6a6d74a254/hostname",
+        "HostsPath": "/var/lib/docker/containers/7cc55eccbd8921884c7b87a92815112ae07259035d76d0d36f90ef6a6d74a254/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794696450102",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "aa6ff6197e74748fdb4b26254a9d1ece3961c60034fdb0f120ccccb6ee779b9b",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "rw,noexec,nosuid,size=16m",
+                "/tmp": "rw,noexec,nosuid,size=64m",
+                "/var/tmp": "rw,noexec,nosuid,size=16m"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 268435456,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 268435456,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "7cc55eccbd89",
+            "Domainname": "",
+            "User": "node",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=20.18.3",
+                "YARN_VERSION=1.22.22"
+            ],
+            "Cmd": [
+                "node",
+                "server.js"
+            ],
+            "Image": "ctf-lab-insecure-deserialization:958aaead979f",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.cve_refs": "CWE-502|CVE-2017-5941",
+                "ctf.description": "Servicio Express que restaura perfiles serializados con node-serialize, vulnerable a RCE por deserialización insegura (CWE-502 / CVE-2017-5941).",
+                "ctf.difficulty": "hard",
+                "ctf.flag_hash": "2d142a9a6fcba96ceef091747b744d63d7f0889a7084034759d63242b05b7825",
+                "ctf.generated_by": "ai",
+                "ctf.hints": "El servicio restaura perfiles serializados con node-serialize; investiga qué función peligrosa evalúa al deserializar|node-serialize usa eval para reconstruir funciones marcadas con _ND_FUNC_; crea una IIFE|Envía una propiedad con _ND_FUNC_function(){ return require('child_process').execSync('cat /flag.txt').toString(); }()",
+                "ctf.lab": "true",
+                "ctf.memory": "256m",
+                "ctf.name": "Deserialización Insegura",
+                "ctf.points": "350",
+                "ctf.ports": "80",
+                "ctf.slug": "insecure-deserialization",
+                "ctf.stack": "express",
+                "ctf.template": "eceed66a-fe11-4140-b18a-113966670836",
+                "ctf.time_limit": "15"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "28c3a5a19a02d9c80345bf8d6341350b9a50efdb2450801a2dbe3aca7f5e8ddc",
+            "SandboxKey": "/var/run/docker/netns/28c3a5a19a02",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794696450102": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "aa6ff6197e74748fdb4b26254a9d1ece3961c60034fdb0f120ccccb6ee779b9b",
+                    "EndpointID": "231fd413e1061f3204c00deda66e5189c95128ee4461d3b654cb4409dc61dcb5",
+                    "Gateway": "",
+                    "IPAddress": "172.20.52.5",
+                    "MacAddress": "56:46:8e:f8:75:69",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794696450102",
+                        "7cc55eccbd89"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:397c039b2884a07fc5f55827d6fdeabdc83eb09cadca02801db1cbc60bcad1ea",
+            "size": 2704,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

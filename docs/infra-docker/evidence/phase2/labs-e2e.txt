@@ -1,0 +1,38 @@
+    inet 10.8.1.2/24 brd 10.8.1.255 scope global tun0
+    inet6 fe80::9760:54b8:339f:4960/64 scope link stable-privacy proto kernel_ll 
+FAIL Crypto Challenge: Broken AES ->; flag no encontrada en /flag.txt
+FAIL Crypto Challenge: Caesar's Cipher ->; flag no encontrada en /flag.txt
+Error response from daemon: container 4269f69725fc7386503a4ea545a4c62b38d2126bc081dae5312cddb6904ec145 is not running
+FAIL Crypto Starter: Broken Caesar Cipher ->sin respuesta HTTP por VPN (172.20.64.5:80); flag no encontrada en /flag.txt
+FAIL JWT Bypass: Algorithm Confusion ->; flag no encontrada en /flag.txt
+FAIL Digital Footprint: Hidden Tracker ->; flag no encontrada en /flag.txt
+FAIL Digital Footprint: Metadata Mishap ->; flag no encontrada en /flag.txt
+FAIL Forensic Analysis: Hidden Messages ->; flag no encontrada en /flag.txt
+FAIL Forensic File Analysis: Hidden Message ->; flag no encontrada en /flag.txt
+Error response from daemon: container f6d7a98d36f9f9950ec7e97f66f4ac45b7afcb2172b578aeec0f3cda8a868235 is not running
+FAIL Privilege Escalation: SUID Exploit ->sin respuesta HTTP por VPN (172.20.70.5:22); flag no encontrada en /flag.txt
+FAIL Prompt Injection: SupportBot Jailbreak ->; flag no encontrada en /flag.txt
+ok   Agua CyberReport Studio - SSTI
+FAIL Blind SQLi: The Dark Side -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"Blind SQLi: The Dark Side\" porque fallo la construccion de su imagen Docker en /labs/blin
+ok   CSRF: cambio de estado sin token
+ok   Cabeceras y cookies
+ok   Cadena de RCE
+FAIL Challenge Name: Blind SQLi -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"Challenge Name: Blind SQLi\" porque fallo la construccion de su imagen Docker en /labs/bli
+FAIL Command Injection: NetDiag Tool ->; flag no encontrada en /flag.txt
+ok   CyberReport Studio
+ok   Deserialización Insegura
+ok   Enumeración de endpoints
+FAIL File Upload: Path Traversal ->; flag no encontrada en /flag.txt
+FAIL Hacker's Haven: SQL Injection ->sin respuesta HTTP por VPN (172.20.81.5:80); flag no encontrada en /flag.txt
+ok   Portal de Documentos Aurelia
+FAIL Recon: Hidden Endpoints ->; flag no encontrada en /flag.txt
+FAIL SQL Injection: SecureCorp Login -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"SQL Injection: SecureCorp Login\" porque fallo la construccion de su imagen Docker en /lab
+FAIL SQLi Lab: Extracting Secrets -> no inició: {"error":"Bad Request","message":"No se pudo iniciar el laboratorio \"SQLi Lab: Extracting Secrets\" porque fallo la construccion de su imagen Docker en /labs/s
+ok   SSRF: sondeo interno
+ok   Web: Insecure Direct Object Reference (IDOR)
+FAIL Web: Server-Side Template Injection ->sin respuesta HTTP por VPN (172.20.86.5:80)
+ok   Web: Server-Side Template Injection (SSTI)
+FAIL XSS: GuestBook Exploit ->; flag no encontrada en /flag.txt
+ok   XXE: lectura de archivos
+
+12 ok, 20 fallaron

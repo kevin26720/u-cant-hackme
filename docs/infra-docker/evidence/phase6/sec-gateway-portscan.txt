@@ -1,0 +1,1 @@
+gateway 172.20.85.1 open: [111] refused: 1035 filtered/timeout: 1

@@ -1,65 +1,27 @@
-# Writeup: Forensic File Analysis
+# Solución: Forensic File Analysis: Hidden Message
 
-> Generado automáticamente por IA — verificar antes de usar
+## Vector de ataque
 
-## Vector de Ataque
+`/log.txt` es un log del sistema de 400 líneas. Todas menos una repiten un pequeño conjunto de mensajes
+normales; la distinta (de `backupd`) está codificada en ROT13 y contiene la flag (`CTF{` se convierte en
+`PGS{`).
 
-The challenge provides a log file for download. Upon inspection, it appears to be a normal log file. However, one of the lines contains a base64 encoded string.
+## Herramientas
 
-## Herramientas Necesarias
-
-- `base64`
+- `curl`, `grep`, `tr` (o CyberChef)
 
 ## Pasos
 
-### Reconnaissance
-
-Download the log file from the server.
-
 ```bash
-curl http://127.0.0.1/log.txt > log.txt
+curl -s http://OBJETIVO/log.txt -o log.txt
+# Las líneas del principio ya apuntan a ROT13 ("Or does it?"). Busca la línea que no es como las demás:
+cut -d: -f4- log.txt | sort | uniq -c | sort -n | head
+grep backupd log.txt
+# Descodifícala
+grep backupd log.txt | cut -d: -f4- | tr 'A-Za-z' 'N-ZA-Mn-za-m'
+# note to self: the key is CTF{...}
 ```
 
-### Analysis
+## La flag
 
-Inspect the log file for unusual patterns or characters.
-
-```bash
-cat log.txt
-```
-
-### Decoding
-
-Decode the base64 string found in the log file.
-
-```bash
-base64 --decode <<< "GUR PENML XRL VF ZL FRPERG"
-```
-
-## Flag
-
-`CTF{HIDDEN_MESSAGE_FOUND}`
-
-## Writeup Detallado
-
-# Forensic File Analysis Writeup
-The challenge provided a log file for download. Upon inspection, it appeared to be a normal log file. However, one of the lines contained a base64 encoded string.
-
-## Step 1: Download the Log File
-Download the log file from the server using curl.
-```bash
-curl http://127.0.0.1/log.txt > log.txt
-```
-
-## Step 2: Inspect the Log File
-Inspect the log file for unusual patterns or characters.
-```bash
-cat log.txt
-```
-
-## Step 3: Decode the Base64 String
-Decode the base64 string found in the log file.
-```bash
-base64 --decode <<< "GUR PENML XRL VF ZL FRPERG"
-```
-The decoded string reveals the flag: CTF{HIDDEN_MESSAGE_FOUND}.
+Se genera para cada instancia del reto: `CTF{HIDDEN_MESSAGE_FOUND_<16 caracteres hexadecimales>}`.

@@ -1,49 +1,23 @@
-# Writeup: Forensic Analysis: Hidden Messages
+# Solución: Forensic Analysis: Hidden Messages
 
-> Generado automáticamente por IA — verificar antes de usar
+## Vector de ataque
 
-## Vector de Ataque
+`/log` es el registro de peticiones del servidor web: cada línea de petición va seguida del `User-Agent`
+del cliente. Una petición `POST /contact` lleva la flag como User-Agent.
 
-Analysis of the provided log file.
+## Herramientas
 
-## Herramientas Necesarias
-
-- `text editor`
+- `curl`, `grep`, `sort`, `uniq`
 
 ## Pasos
 
-### Reconnaissance
-
-Download the log file from the server.
-
 ```bash
-curl http://target/log > log.txt
+curl -s http://OBJETIVO/log -o log.txt
+# Lista los User-Agent vistos y cuántas veces aparecen: el raro aparece una sola vez
+grep '^User-Agent:' log.txt | sort | uniq -c | sort -n
 ```
 
-### Exploitation
+## La flag
 
-Examine the log file for unusual patterns or hidden messages.
-
-```bash
-cat log.txt
-```
-
-### Flag_capture
-
-Identify the flag hidden within the log data.
-
-## Flag
-
-`CTF{HIDDEN_IN_PLAIN_SIGHT}`
-
-## Writeup Detallado
-
-# Forensic Analysis: Hidden Messages
-## Introduction
-The challenge provides a log file that requires analysis to uncover a hidden message.
-## Solution
-1. Download the log file from the server using `curl`.
-2. Examine the log file using a text editor or `cat` command.
-3. Identify the flag hidden within the log data.
-## Flag
-The flag is `CTF{HIDDEN_IN_PLAIN_SIGHT}`.
+Es el User-Agent raro, generado para cada instancia del reto:
+`CTF{HIDDEN_IN_PLAIN_SIGHT_<16 caracteres hexadecimales>}`.

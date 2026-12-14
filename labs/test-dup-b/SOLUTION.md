@@ -1,44 +1,29 @@
-# Writeup: Digital Footprint
+# Solución: Digital Footprint: Hidden Tracker
 
-> Generado automáticamente por IA — verificar antes de usar
+## Vector de ataque
 
-## Vector de Ataque
+`/logs/access.log` (formato combinado) mezcla el tráfico normal de la tienda con un cliente "píxel de
+seguimiento" (`10.13.37.66`) que exfiltra datos: cada petición a `/static/pixel.gif` lleva un número de
+secuencia (`seq`) y 8 caracteres hexadecimales (`d`). Los trozos se registran desordenados. Ordenados
+por `seq`, unidos y descodificados de hexadecimal, forman la flag.
 
-Log analysis to find the hidden flag
+## Herramientas
 
-## Herramientas Necesarias
-
-- `curl`
+- `curl`, `awk`, `sort`, `grep`, `xxd`
 
 ## Pasos
 
-### Reconnaissance
-
-Start the server and access it using a web browser or curl to see the logs.
-
 ```bash
-curl http://localhost:80/
+curl -s http://OBJETIVO/logs/access.log -o access.log
+# Peticiones por IP de cliente: la que no encaja
+awk '{print $1}' access.log | sort | uniq -c | sort -n
+# Sus peticiones
+grep '^10.13.37.66' access.log | head
+# Reconstruir: ordenar por seq, unir d y descodificar
+grep -o 'pixel.gif?seq=[0-9]*&d=[0-9a-f]*' access.log \
+  | sed -E 's/.*seq=([0-9]+)&d=([0-9a-f]+)/\1 \2/' | sort -n | awk '{printf "%s", $2}' | xxd -r -p; echo
 ```
 
-### Exploitation
+## La flag
 
-Make a GET request to the server with the query parameter 'flag=CTF{hidden_in_logs}' to find the flag.
-
-```bash
-curl http://localhost:80/?flag=CTF{hidden_in_logs}
-```
-
-## Flag
-
-`CTF{hidden_in_logs}`
-
-## Writeup Detallado
-
-# Writeup: Digital Footprint
-## Introduction
-The challenge provides a web server that hosts logs. The goal is to analyze the logs to find the hidden flag.
-## Solution
-1. Start the server and access it using a web browser or curl to see the logs.
-2. Make a GET request to the server with the query parameter 'flag=CTF{hidden_in_logs}' to find the flag.
-## Conclusion
-The flag is hidden in a single log entry and can be found by making a specific GET request to the server.
+Se genera para cada instancia del reto: `CTF{hidden_in_logs_<16 caracteres hexadecimales>}`.

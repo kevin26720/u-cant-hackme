@@ -19,7 +19,6 @@ require (
 	github.com/swaggo/swag v1.16.6
 	github.com/zishang520/socket.io/servers/socket/v3 v3.0.6
 	github.com/zishang520/socket.io/v3 v3.0.6
-	golang.org/x/oauth2 v0.37.0
 	golang.org/x/text v0.42.0
 )
 

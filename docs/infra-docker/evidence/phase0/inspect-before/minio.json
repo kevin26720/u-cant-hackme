@@ -1,0 +1,273 @@
+[
+    {
+        "Id": "00d30e336d4943d149c082992d1cce03422917a9b6f266843916ff28aa8bef0b",
+        "Created": "2026-11-14T20:29:24.377342618Z",
+        "Path": "/usr/bin/minio",
+        "Args": [
+            "server",
+            "/data",
+            "--console-address",
+            ":9001"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 27198,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T20:32:04.051208853Z",
+            "FinishedAt": "2026-11-14T20:31:14.17726258Z"
+        },
+        "Image": "sha256:2136d593beacf4461187035eca949fe49abd589d5079735025c711ca58fee0c8",
+        "ResolvConfPath": "/var/lib/docker/containers/00d30e336d4943d149c082992d1cce03422917a9b6f266843916ff28aa8bef0b/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/00d30e336d4943d149c082992d1cce03422917a9b6f266843916ff28aa8bef0b/hostname",
+        "HostsPath": "/var/lib/docker/containers/00d30e336d4943d149c082992d1cce03422917a9b6f266843916ff28aa8bef0b/hosts",
+        "LogPath": "",
+        "Name": "/zzzizzztemazziberzeguridad-minio-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "zzzizzztemazziberzeguridad_minio_data:/data:rw"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {
+                "9000/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "9020"
+                    }
+                ],
+                "9001/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "9021"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "zzzizzztemazziberzeguridad_minio_data",
+                "Source": "/var/lib/docker/volumes/zzzizzztemazziberzeguridad_minio_data/_data",
+                "Destination": "/data",
+                "Driver": "local",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "00d30e336d49",
+            "Domainname": "",
+            "User": "65532",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "9000/tcp": {},
+                "9001/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "MINIO_ROOT_USER=ctf_minio",
+                "MINIO_ROOT_PASSWORD=<redacted>",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+            ],
+            "Cmd": [
+                "server",
+                "/data",
+                "--console-address",
+                ":9001"
+            ],
+            "Image": "cgr.dev/chainguard/minio:latest",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "/usr/bin/minio"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "226653d395ad06d9d5b18a0ea64c9ff4226de8bc69ac0f02df9a875e706f16ce",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:8d66c6b9ce8996091d841d768a88b4255faf0c25fa8de257d832ea4c27d08395",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "minio",
+                "com.docker.compose.version": "5.6.0",
+                "dev.chainguard.image.title": "minio",
+                "dev.chainguard.package.main": "",
+                "org.opencontainers.image.authors": "Chainguard Team https://www.chainguard.dev/",
+                "org.opencontainers.image.created": "2026-10-13T20:33:29Z",
+                "org.opencontainers.image.source": "https://github.com/chainguard-images/images/tree/main/images/minio",
+                "org.opencontainers.image.title": "minio",
+                "org.opencontainers.image.url": "https://images.chainguard.dev/directory/image/minio/overview",
+                "org.opencontainers.image.vendor": "Chainguard"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "df2ed684062a1074b16ad95179cfed2b1800fd0a8a40684f8d9f500675a41661",
+            "SandboxKey": "/var/run/docker/netns/df2ed684062a",
+            "Ports": {
+                "9000/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "9020"
+                    }
+                ],
+                "9001/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "9021"
+                    }
+                ]
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "zzzizzztemazziberzeguridad-minio-1",
+                        "minio"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "23d3561096f9564be9d06b29157cf2e6c9e0d19c499ef68199e09da86d9e8e1d",
+                    "EndpointID": "7c707bbf38e3658a337aa3c3ddc6a2352cdf9627782d56dca523d5dbbbcc30a4",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.8",
+                    "MacAddress": "c6:ca:65:37:ba:9f",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "zzzizzztemazziberzeguridad-minio-1",
+                        "minio",
+                        "00d30e336d49"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:8d66c6b9ce8996091d841d768a88b4255faf0c25fa8de257d832ea4c27d08395",
+            "size": 2491,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            },
+            "artifactType": "application/vnd.oci.image.config.v1+json"
+        }
+    }
+]

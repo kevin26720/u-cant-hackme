@@ -1,0 +1,44 @@
+== preparación
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+curl: option : blank argument where content is expected
+curl: try 'curl --help' or 'curl --manual' for more information
+FAIL login por correo+contraseña entrega un token válido
+FAIL cliente VPN de A conecta
+FAIL cliente VPN de B conecta
+FAIL el backend ve el túnel de A
+FAIL el backend ve el túnel de B
+== reto compartido: Recon: Hidden Endpoints
+FAIL la plantilla quedó marcada como shared
+   inicio de A -> {"error":"Unauthorized","message":"Unauthorized","statusCode":401,"timestamp":"2026-11-14T21:31:45.009972731Z"}
+   inicio de B -> {"error":"Unauthorized","message":"Unauthorized","statusCode":401,"timestamp":"2026-11-14T21:31:45.292886831Z"}
+FAIL A y B iniciaron (hay dos leases)
+FAIL A y B usan el MISMO contenedor
+FAIL A y B usan la misma IP
+FAIL solo hay un contenedor compartido corriendo
+FAIL la ACL abre  a dos túneles distintos
+FAIL A alcanza el reto por su VPN
+FAIL B alcanza el reto por su VPN
+invalid container name or ID: value is empty
+FAIL el contenedor compartido está endurecido (cap_drop ALL, rootfs solo lectura)
+FAIL los logs de un reto compartido no se exponen
+== A se va, B sigue
+FAIL el contenedor sigue vivo para B
+FAIL B sigue alcanzando el reto
+FAIL A ya no tiene acceso en la ACL (solo queda el túnel de B)
+== B se va: el contenedor espera la gracia y se cierra
+FAIL durante la gracia el contenedor sigue vivo
+ok   un usuario que llega en la gracia REUTILIZA el contenedor
+   esperando la gracia (120 s + margen del reaper)...
+ok   tras la gracia sin usuarios el contenedor compartido ya no existe
+ok   y su red también se eliminó
+
+3 ok, 19 fallaron

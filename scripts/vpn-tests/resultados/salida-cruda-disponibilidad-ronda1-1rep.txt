@@ -1,0 +1,64 @@
+=== vpn-availability-test.sh  2026-12-13 15:16:37 ===
+Docker: 29.7.2 | Docker Desktop, 16 CPU, 8170135552 bytes
+Imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD])
+REPS=1 umbral=60s RAM_MIN_MB=1536
+[2026-12-13 15:16:40] RAM libre 3641 MB (>= 1536): OK (preparacion)
+cibersistema-openvpn-node2 Up 39 seconds (healthy)
+cibersistema-openvpn-node1 Up 39 seconds (healthy)
+cibersistema-openvpn-node3 Up 38 seconds (healthy)
+cibersistema-haproxy-lb Up 2 minutes
+--- PKI temporal (copia del volumen zzzizzztemazziberzeguridad_shared_pki; la PKI original no se modifica) ---
+------
+Inline file created:
+* /pki/inline/c3av-client.inline
+
+--- cliente de prueba (128m, NET_ADMIN, /dev/net/tun) ---
+85371895d39b091ddd3765c69d5b045f28340dd606ae27d5589397833122999a
+Cliente conectado. Nodo que atiende: node3
+51811.96 OK 10.8.3.2
+51812.28 OK 10.8.3.2
+51812.60 OK 10.8.3.2
+2026-12-13 20:16:45 PUSH: Received control message: 'PUSH_REPLY,route 172.20.0.0 255.255.0.0,route-gateway 10.8.3.1,topology subnet,ping 10,ping-restart 120,ifconfig 10.8.3.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt,tun-mtu 1500'
+2026-12-13 20:16:45 OPTIONS IMPORT: --ifconfig/up options modified
+2026-12-13 20:16:45 Initialization Sequence Completed
+2026-12-13 20:16:45 Timers: ping 10, ping-restart 120
+
+######## C1 - caida de HAProxy, repeticion 1/1  2026-12-13 15:16:57 ########
+[2026-12-13 15:16:58] RAM libre 3566 MB (>= 1536): OK (C1 rep 1)
+[t0 uptime=51822.57] docker stop cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+con HAProxy detenido, una conexion NUEVA al 1194: rechazada (esperado: sin redundancia en el punto de entrada)
+[arranque uptime=51852.56] docker start cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+C1 rep 1: primer fallo=51826.11 recuperado=51863.81 => desde el ARRANQUE de HAProxy: 11.2s; desde la caida: 41.2s
+51865.42 OK 10.8.1.2
+51865.72 OK 10.8.1.2
+
+######## C2 - caida de DOS nodos, repeticion 1/1  2026-12-13 15:17:49 ########
+[2026-12-13 15:17:50] RAM libre 3572 MB (>= 1536): OK (C2 rep 1)
+nodo que atiende: node1; se detienen node1 y node2; queda node3
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+C2 rep 1: recuperado en 44.8s desde la caida; ahora lo atiende node3 (debe ser node3)
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+C2 rep 1: HAProxy marca UP los 2 nodos reincorporados en 3.3s desde su arranque
+
+######## C3 - reinicio completo del cluster (3 nodos), repeticion 1/1  2026-12-13 15:19:03 ########
+[2026-12-13 15:19:04] RAM libre 3549 MB (>= 1536): OK (C3 rep 1)
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+cibersistema-openvpn-node3
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+cibersistema-openvpn-node3
+C3 rep 1: recuperado 1.5s despues de arrancar los nodos (mismo certificado, sin intervencion)
+
+=== RESUMEN (umbral de referencia 60s, RNF-03) ===
+[CUMPLE] C1 HAProxy caido 20 s: tunel recuperado desde el arranque de HAProxy: 11.2 (maximo 11.2s <= 60s)
+[CUMPLE] C2 dos nodos caidos: tunel recuperado por el nodo restante: 44.8 (maximo 44.8s <= 60s)
+[CUMPLE] C2 reincorporacion de los dos nodos (HAProxy los marca UP): 3.3 (maximo 3.3s <= 60s)
+[CUMPLE] C3 reinicio completo: tunel recuperado desde el arranque: 1.5 (maximo 1.5s <= 60s)
+Estado final: cibersistema-openvpn-node2 Up 17 seconds (healthy);cibersistema-openvpn-node1 Up 18 seconds (healthy);cibersistema-openvpn-node3 Up 17 seconds (healthy);cibersistema-haproxy-lb Up 2 minutes;
+[2026-12-13 15:19:52] LIMPIEZA
+[2026-12-13 15:19:53] limpieza terminada (contenedor y volumen de prueba eliminados)

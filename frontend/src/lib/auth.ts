@@ -1,56 +1,41 @@
 import { create } from 'zustand';
-import Cookies from 'js-cookie';
 import { api } from './api';
 
 interface AuthUser {
   id: string;
   email: string;
   role: string;
+  /** Public display name chosen at sign-up; null for accounts created before it existed. */
+  nickname?: string | null;
+  /** "Menos animaciones" (Phase 9A/9B), stored in the account. */
+  reduce_motion?: boolean;
 }
 
 interface AuthState {
   user: AuthUser | null;
-  token: string | null;
   isLoading: boolean;
-  setAuth: (user: AuthUser, token: string, remember?: boolean) => void;
+  /** Signed in: the server already stored the session in HttpOnly cookies, only the profile lives here. */
+  setUser: (user: AuthUser) => void;
   clearAuth: () => void;
   loadUser: () => Promise<void>;
 }
 
+// The session lives in HttpOnly cookies set by the Next.js server, so the browser never sees a
+// token: identity is always resolved through the proxied backend (/auth/me).
 export const useAuth = create<AuthState>((set) => ({
   user: null,
-  token: Cookies.get('token') || null,
   isLoading: true,
 
-  setAuth: (user, token, remember = true) => {
-    Cookies.set('token', token, {
-      // "Recuérdame" unchecked: a session cookie that clears when the
-      // browser closes, instead of persisting for a fixed number of days.
-      ...(remember ? { expires: 30 } : {}),
-      sameSite: 'lax',
-      // Local Docker is served over HTTP even though Next.js is built in production mode.
-      secure: typeof window !== 'undefined' && window.location.protocol === 'https:',
-    });
-    set({ user, token, isLoading: false });
-  },
+  setUser: (user) => set({ user, isLoading: false }),
 
-  clearAuth: () => {
-    Cookies.remove('token');
-    set({ user: null, token: null, isLoading: false });
-  },
+  clearAuth: () => set({ user: null, isLoading: false }),
 
   loadUser: async () => {
-    const token = Cookies.get('token');
-    if (!token) {
-      set({ isLoading: false });
-      return;
-    }
     try {
       const user = await api.auth.me();
-      set({ user, token, isLoading: false });
+      set({ user, isLoading: false });
     } catch {
-      Cookies.remove('token');
-      set({ user: null, token: null, isLoading: false });
+      set({ user: null, isLoading: false });
     }
   },
 }));

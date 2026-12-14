@@ -1,0 +1,465 @@
+=== RUN   TestIntegrationSharedLoad
+2026/11/16 23:13:20 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/16 23:13:20 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/16 23:13:20 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/16 23:13:20 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/16 23:13:20 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/16 23:13:20 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/16 23:13:20 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/16 23:13:20 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/16 23:13:20 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/16 23:13:20 INFO loaded lab slug=jwt-bypass difficulty=insane points=500
+2026/11/16 23:13:20 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/16 23:13:20 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/16 23:13:20 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/16 23:13:20 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/16 23:13:20 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/16 23:13:20 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/16 23:13:20 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/16 23:13:20 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/16 23:13:20 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/16 23:13:20 INFO === Lab Scanner complete === challenges=28
+    shared_load_test.go:111: LOAD-SHARED lab=sql-injection memory=128m cpu=0.50 secs=30 think_ms=1000 path=/ post=true
+=== RUN   TestIntegrationSharedLoad/N=10
+2026/11/16 23:13:21 INFO creating network name=lab_net_shared_sql-injection_1794870801076
+2026/11/16 23:13:21 INFO lab network ready name=lab_net_shared_sql-injection_1794870801076 subnet=172.20.1.0/24
+2026/11/16 23:13:21 INFO creating container name=lab_shared_sql-injection_1794870801076 image=ctf-lab-sql-injection:af3c3b90b158 profile=strict extra_caps=[]
+2026/11/16 23:13:56 INFO destroying instance id=1ba8986c-7a78-400e-ada0-821dbd9023eb
+2026/11/16 23:13:56 INFO destroying instance id=8c1b4fd3-abb4-4cd9-a1fb-442830a69712
+2026/11/16 23:13:56 INFO destroying instance id=032fa55f-ffdf-4d82-89bd-0bdd5f5b6538
+2026/11/16 23:13:56 INFO destroying instance id=27837fc0-64d7-40af-b784-7490b90f69ef
+2026/11/16 23:13:56 INFO destroying instance id=edfc83b6-925c-4186-98ae-d616d5e4ca69
+2026/11/16 23:13:56 INFO destroying instance id=9c4eb1f1-9b2d-4904-b94f-490ec458aee8
+2026/11/16 23:13:56 INFO destroying instance id=dd94a484-351a-4461-8899-16260095481f
+2026/11/16 23:13:56 INFO destroying instance id=3077043a-10b1-492e-aee5-9ba110a006f9
+2026/11/16 23:13:56 INFO destroying instance id=523e1dc9-a51e-48dd-94fb-05d3338633a0
+2026/11/16 23:13:56 INFO destroying instance id=6f702f8b-c9ab-45eb-8cc2-871a8ad0cf27
+2026/11/16 23:13:56 INFO removing empty shared lab container=0ed3fdf3d4c635f1cdc36265d52e0a357aa6820ca76579f56986d744025ea41f
+2026/11/16 23:13:56 INFO removing container id=0ed3fdf3d4c635f1cdc36265d52e0a357aa6820ca76579f56986d744025ea41f
+2026/11/16 23:14:02 INFO removing network id=5d691fad0ac221e002cd9cc6f3aad0b8b768233bd708302c1db3e3a6d1c049b6
+LOAD-SHARED lab=sql-injection N=10 think_ms=1000 secs=30 joined=10 containers=1 join_p50=659ms join_p95=693ms join_max=704ms join_wall=704ms requests_ok=300 errors=0 error_pct=0.00 error_kinds={} rps=10.0 lat_p50=2.2ms lat_p95=10.1ms lat_p99=17.7ms lat_max=19.6ms peak_mem=16MiB mem_limit=128m peak_pids=1 pids_limit=256 peak_cpu=1% cpu_limit=0.50 alive=true answers_after=true oom=false teardown=5.454s leftovers=0/0
+=== RUN   TestIntegrationSharedLoad/N=25
+2026/11/16 23:14:02 INFO creating network name=lab_net_shared_sql-injection_1794870842193
+2026/11/16 23:14:02 INFO lab network ready name=lab_net_shared_sql-injection_1794870842193 subnet=172.20.2.0/24
+2026/11/16 23:14:02 INFO creating container name=lab_shared_sql-injection_1794870842193 image=ctf-lab-sql-injection:af3c3b90b158 profile=strict extra_caps=[]
+2026/11/16 23:14:38 INFO destroying instance id=31b3fa99-9bd6-4633-888e-f3203ab30885
+2026/11/16 23:14:38 INFO destroying instance id=80199c62-27a9-4e14-a365-3698b5a99915
+2026/11/16 23:14:38 INFO destroying instance id=d72bd6a6-b58a-4f5b-8901-9fb311ed1d61
+2026/11/16 23:14:38 INFO destroying instance id=c34f725e-dd38-4e68-a9b1-f8cc24962cc4
+2026/11/16 23:14:38 INFO destroying instance id=9196b1e8-e87a-4cdc-b2d4-5d3566d9147e
+2026/11/16 23:14:38 INFO destroying instance id=3a786a03-2685-46f6-b2bd-7719f8bae3ce
+2026/11/16 23:14:38 INFO destroying instance id=40f6270a-2dfc-46ef-9813-aaf2af773128
+2026/11/16 23:14:38 INFO destroying instance id=4bce517f-5a53-455a-8e1c-8ae3bf220e26
+2026/11/16 23:14:38 INFO destroying instance id=dcc2deb5-972b-4d0b-b1da-b1d11e079ac2
+2026/11/16 23:14:38 INFO destroying instance id=ac103ea8-08e0-4ae0-9329-465526cfd7eb
+2026/11/16 23:14:38 INFO destroying instance id=919764b9-a132-4ed3-af31-a3f6cd238416
+2026/11/16 23:14:38 INFO destroying instance id=ac7be4f8-be7f-400e-b918-5fe8a0a7634c
+2026/11/16 23:14:38 INFO destroying instance id=24068b17-3ba2-46ef-aa33-39d64c22c7d4
+2026/11/16 23:14:38 INFO destroying instance id=aa10f9d5-b5e0-4bbf-90b1-a08e6e81263d
+2026/11/16 23:14:38 INFO destroying instance id=a7b42684-07ee-47ce-a29f-29ab2b5cb362
+2026/11/16 23:14:38 INFO destroying instance id=e5a4260c-f2d1-4903-a2b0-3ac96a342c62
+2026/11/16 23:14:38 INFO destroying instance id=7c9d4679-5257-4bc1-aece-17ca0223a5c2
+2026/11/16 23:14:38 INFO destroying instance id=23782ec7-e324-4623-96e5-a8444009e842
+2026/11/16 23:14:38 INFO destroying instance id=e25453d5-76b6-44d4-9dcb-0333552b54f4
+2026/11/16 23:14:38 INFO destroying instance id=28b1dd87-14cf-470c-858d-0d6d2110242a
+2026/11/16 23:14:38 INFO destroying instance id=c032ce66-a91a-402f-93e5-b76eaad71251
+2026/11/16 23:14:38 INFO destroying instance id=a03d00be-fffa-4d9d-9231-e2a5352a1498
+2026/11/16 23:14:38 INFO destroying instance id=abfbc803-e222-42de-8529-87ab2f94599e
+2026/11/16 23:14:38 INFO destroying instance id=fa0874c9-352a-4b0b-89e9-0a47f41e0581
+2026/11/16 23:14:38 INFO destroying instance id=c343b20c-9d70-4de9-babd-ecee90aaa4f2
+2026/11/16 23:14:38 INFO removing empty shared lab container=58e909fd5394691f04aca86d653906fb893b99247a0601218a31aa3ad8adf6ca
+2026/11/16 23:14:38 INFO removing container id=58e909fd5394691f04aca86d653906fb893b99247a0601218a31aa3ad8adf6ca
+2026/11/16 23:14:43 INFO removing network id=6ced75398b01482004ae54d45dfa96da83ab76d65f3d1986312e76ec19aa8c81
+LOAD-SHARED lab=sql-injection N=25 think_ms=1000 secs=30 joined=25 containers=1 join_p50=639ms join_p95=765ms join_max=789ms join_wall=789ms requests_ok=725 errors=0 error_pct=0.00 error_kinds={} rps=23.9 lat_p50=2.3ms lat_p95=13.9ms lat_p99=1034.1ms lat_max=2057.7ms peak_mem=14MiB mem_limit=128m peak_pids=1 pids_limit=256 peak_cpu=3% cpu_limit=0.50 alive=true answers_after=true oom=false teardown=5.539s leftovers=0/0
+=== RUN   TestIntegrationSharedLoad/N=50
+2026/11/16 23:14:43 INFO creating network name=lab_net_shared_sql-injection_1794870883741
+2026/11/16 23:14:43 INFO lab network ready name=lab_net_shared_sql-injection_1794870883741 subnet=172.20.3.0/24
+2026/11/16 23:14:43 INFO creating container name=lab_shared_sql-injection_1794870883741 image=ctf-lab-sql-injection:af3c3b90b158 profile=strict extra_caps=[]
+2026/11/16 23:15:19 INFO destroying instance id=b5267cdd-9f8e-42fe-9530-7d8f398c5a05
+2026/11/16 23:15:19 INFO destroying instance id=acb1e080-1677-4840-8ab1-48c42a63062c
+2026/11/16 23:15:19 INFO destroying instance id=2ef0088a-f33c-41b3-96f9-f57b2238dc19
+2026/11/16 23:15:19 INFO destroying instance id=bd0ffa1c-181d-43fa-9b32-065223cb119e
+2026/11/16 23:15:19 INFO destroying instance id=11753bdc-c365-4524-beba-eb6ea82b7d6f
+2026/11/16 23:15:19 INFO destroying instance id=dd2a9ecc-112f-422e-8764-33ca5b6ccec0
+2026/11/16 23:15:19 INFO destroying instance id=76873782-f008-4a88-899a-6e95cc202550
+2026/11/16 23:15:19 INFO destroying instance id=19fe7ac1-6041-447f-9984-f6b3de5694b7
+2026/11/16 23:15:19 INFO destroying instance id=1f3d2eb8-96b2-4f27-b712-f3f961b40367
+2026/11/16 23:15:19 INFO destroying instance id=5b18d7a9-9b01-4657-afe5-1189487c709f
+2026/11/16 23:15:19 INFO destroying instance id=95e21855-ca2b-4d55-86f2-bbb617b8aaeb
+2026/11/16 23:15:19 INFO destroying instance id=460fea74-c05d-402f-888f-4bae86b346bb
+2026/11/16 23:15:19 INFO destroying instance id=a8aa2b65-7990-48e6-82c7-542766251c8e
+2026/11/16 23:15:19 INFO destroying instance id=306cc02c-6a9c-4ea9-acc2-c9bc03286998
+2026/11/16 23:15:19 INFO destroying instance id=1522fe4c-c524-4dba-a928-51d456434884
+2026/11/16 23:15:19 INFO destroying instance id=3c431837-c1d1-4994-aa36-5b766d57f329
+2026/11/16 23:15:19 INFO destroying instance id=861f7b5e-30df-433c-bc50-8775cb06ba86
+2026/11/16 23:15:19 INFO destroying instance id=7f4f5729-f0be-4c35-8076-b122977c0591
+2026/11/16 23:15:19 INFO destroying instance id=e3eccd05-24b5-4ea5-97d0-68779f750c2b
+2026/11/16 23:15:19 INFO destroying instance id=ff272df9-5907-42a5-8038-44680a60ecc9
+2026/11/16 23:15:19 INFO destroying instance id=03d6f1c9-f17d-473a-a0b9-dbf92ad3f7fe
+2026/11/16 23:15:19 INFO destroying instance id=62a5dfea-629c-48e6-8b51-61849cf7bb74
+2026/11/16 23:15:19 INFO destroying instance id=91ab6139-c875-44e4-8a83-0f40e9f5d596
+2026/11/16 23:15:19 INFO destroying instance id=07e781ee-b133-4c39-bab6-ab1454bbe695
+2026/11/16 23:15:19 INFO destroying instance id=e65d97ca-223c-4eb9-b7e5-55445555841f
+2026/11/16 23:15:19 INFO destroying instance id=6fc8aa7b-364b-43ea-a43d-11133d8f0349
+2026/11/16 23:15:19 INFO destroying instance id=1ca53736-fa34-4021-b1e9-c3d1a76a97db
+2026/11/16 23:15:19 INFO destroying instance id=4544fa4a-6d9c-4c10-93ff-32685705bf2d
+2026/11/16 23:15:19 INFO destroying instance id=19a5bbd0-7c71-40bc-9876-4b5a95904270
+2026/11/16 23:15:19 INFO destroying instance id=e61af9f9-7af3-4950-9e10-02894e6a47da
+2026/11/16 23:15:19 INFO destroying instance id=5d26943d-8c26-4524-b10c-de806862fd6b
+2026/11/16 23:15:19 INFO destroying instance id=ada625d8-1288-4753-af67-1a9eb7b62a98
+2026/11/16 23:15:19 INFO destroying instance id=6944b2a5-6134-488d-9ae0-32415b40d130
+2026/11/16 23:15:19 INFO destroying instance id=80bb2255-e965-4dec-a75f-3eddd09fdcf1
+2026/11/16 23:15:19 INFO destroying instance id=c1bc12ad-d51c-4c9c-b7f2-2b57034e48a4
+2026/11/16 23:15:19 INFO destroying instance id=15a3ba2a-e238-43e0-a7e4-5c8e31f7edd2
+2026/11/16 23:15:19 INFO destroying instance id=726f7d35-cc49-47cd-93ce-ebe5280a161b
+2026/11/16 23:15:19 INFO destroying instance id=c36aeb44-2e22-4dd6-be5f-e2a8f1562f86
+2026/11/16 23:15:19 INFO destroying instance id=135e4a5f-104a-4328-a119-70a9e35d1e9a
+2026/11/16 23:15:19 INFO destroying instance id=f4214f4e-ad4f-46c5-be43-9f749c58f86a
+2026/11/16 23:15:19 INFO destroying instance id=95297fb7-bb50-44fc-86c4-5abb5479eb8d
+2026/11/16 23:15:19 INFO destroying instance id=7c012e17-3373-4463-8f3b-dc449f041103
+2026/11/16 23:15:19 INFO destroying instance id=4b7d62bb-838d-45ad-a0f2-8373dfd645f0
+2026/11/16 23:15:19 INFO destroying instance id=e5238062-919e-4bac-a6a9-eecb4a557112
+2026/11/16 23:15:19 INFO destroying instance id=3bda3dee-7e5e-488c-9f02-0a019c86a947
+2026/11/16 23:15:19 INFO destroying instance id=0d8fc16e-dc47-4614-a52c-671491be6de5
+2026/11/16 23:15:19 INFO destroying instance id=47473f6d-5099-4c42-b3e8-b994a408c87e
+2026/11/16 23:15:19 INFO destroying instance id=8f4dbcd5-59ae-48a0-8150-349c29795548
+2026/11/16 23:15:19 INFO destroying instance id=7da4a07b-06aa-4866-a235-ca48f82b4b03
+2026/11/16 23:15:19 INFO destroying instance id=9b972ee0-8a76-4da5-97fd-91c9eaa7c471
+2026/11/16 23:15:19 INFO removing empty shared lab container=5acd6ffe353a40b17c6e7cd391efe2e0505c0b7d1b89d15215f87b83533c40dc
+2026/11/16 23:15:19 INFO removing container id=5acd6ffe353a40b17c6e7cd391efe2e0505c0b7d1b89d15215f87b83533c40dc
+2026/11/16 23:15:25 INFO removing network id=52e3bf40752b50005af7ea5b6807319250d3c5a4dcb3e777c05004f5b9c56736
+LOAD-SHARED lab=sql-injection N=50 think_ms=1000 secs=30 joined=50 containers=1 join_p50=707ms join_p95=935ms join_max=967ms join_wall=967ms requests_ok=1451 errors=0 error_pct=0.00 error_kinds={} rps=47.7 lat_p50=2.2ms lat_p95=13.7ms lat_p99=1035.7ms lat_max=2072.2ms peak_mem=15MiB mem_limit=128m peak_pids=1 pids_limit=256 peak_cpu=5% cpu_limit=0.50 alive=true answers_after=true oom=false teardown=5.55s leftovers=0/0
+=== RUN   TestIntegrationSharedLoad/N=100
+2026/11/16 23:15:25 INFO creating network name=lab_net_shared_sql-injection_1794870925522
+2026/11/16 23:15:25 INFO lab network ready name=lab_net_shared_sql-injection_1794870925522 subnet=172.20.4.0/24
+2026/11/16 23:15:25 INFO creating container name=lab_shared_sql-injection_1794870925522 image=ctf-lab-sql-injection:af3c3b90b158 profile=strict extra_caps=[]
+2026/11/16 23:16:02 INFO destroying instance id=9ebda550-de29-4f07-b888-b9364c9e9c92
+2026/11/16 23:16:02 INFO destroying instance id=5dfd6b83-0895-47a0-ba8b-8a54b1b931b3
+2026/11/16 23:16:02 INFO destroying instance id=a6ea79fb-cf49-4840-a403-b729a958d2ce
+2026/11/16 23:16:02 INFO destroying instance id=0dac5b2d-2da0-4389-9979-bf08de380b94
+2026/11/16 23:16:02 INFO destroying instance id=3ae8d1ca-d48e-4af9-b4b0-b65e042b04f4
+2026/11/16 23:16:02 INFO destroying instance id=be673726-997d-421c-97cc-300a22f3e06e
+2026/11/16 23:16:02 INFO destroying instance id=3bcf10a7-d3bf-4b35-ae6e-a47ca9f7d8d8
+2026/11/16 23:16:02 INFO destroying instance id=bdb8f981-b3f4-4cde-90db-a5063a500508
+2026/11/16 23:16:02 INFO destroying instance id=488b48f3-4e67-4974-9b7a-808a267e7e5c
+2026/11/16 23:16:02 INFO destroying instance id=e8ecfda7-bd21-4075-b950-ea670757f813
+2026/11/16 23:16:02 INFO destroying instance id=2339ce58-d119-4341-872e-2bf56e076da7
+2026/11/16 23:16:02 INFO destroying instance id=cb0acc73-758a-497f-918d-1ab960b678f7
+2026/11/16 23:16:02 INFO destroying instance id=4f50b929-3252-47fb-a688-6c8ea78005d4
+2026/11/16 23:16:02 INFO destroying instance id=2e981b57-5de5-4567-844c-04a0999b2a81
+2026/11/16 23:16:02 INFO destroying instance id=3a595538-046f-4dd8-b7ee-7656d68aea19
+2026/11/16 23:16:02 INFO destroying instance id=996db090-019d-4420-9903-bbbee6020010
+2026/11/16 23:16:02 INFO destroying instance id=65fa0422-00d0-4c51-a579-6e5e293c6722
+2026/11/16 23:16:02 INFO destroying instance id=7033d38b-6727-465d-959a-be25cb21b3bd
+2026/11/16 23:16:02 INFO destroying instance id=485b11ec-cf21-4a68-a32a-7f82208a2ea6
+2026/11/16 23:16:02 INFO destroying instance id=c2d1ae14-e60b-41df-b656-034a7b58ec5b
+2026/11/16 23:16:02 INFO destroying instance id=4f7344b7-4301-4b54-945a-bcb63767d558
+2026/11/16 23:16:02 INFO destroying instance id=9a2f3046-ec4d-49fe-b5f5-cd8608efac1f
+2026/11/16 23:16:02 INFO destroying instance id=9a855011-7e4d-4cff-8a99-3a6cc7334a37
+2026/11/16 23:16:02 INFO destroying instance id=f65552e6-4241-478e-93d9-72521056ece8
+2026/11/16 23:16:02 INFO destroying instance id=7fcc0531-30fb-4de1-902e-a2c5d74a6742
+2026/11/16 23:16:02 INFO destroying instance id=3ba7a754-db72-4d0e-a5e6-a11c56a04241
+2026/11/16 23:16:02 INFO destroying instance id=a69e2c5d-dec5-44eb-a917-8b374ead85fa
+2026/11/16 23:16:02 INFO destroying instance id=2ab0be88-1fce-4195-901e-555136884af5
+2026/11/16 23:16:02 INFO destroying instance id=f43402bd-1452-48af-a8f7-acd1a011c26e
+2026/11/16 23:16:02 INFO destroying instance id=6d212a81-344d-427e-ad50-22e5c0b1d205
+2026/11/16 23:16:02 INFO destroying instance id=b304de41-3bea-4027-98d1-815f224de781
+2026/11/16 23:16:02 INFO destroying instance id=d015794c-c5ea-42e2-be0c-0eae8a47a93e
+2026/11/16 23:16:02 INFO destroying instance id=8699edd2-45d9-4d72-a68d-bc0167641a43
+2026/11/16 23:16:02 INFO destroying instance id=ed5095a7-2146-46d5-89c5-9fc786c69164
+2026/11/16 23:16:02 INFO destroying instance id=9910ae89-1f75-41b9-ad67-5f9fd2e567f9
+2026/11/16 23:16:02 INFO destroying instance id=77b7ad75-ee6c-4807-87db-d3728332145f
+2026/11/16 23:16:02 INFO destroying instance id=8335e8f0-9913-40dd-86c2-0242b89ba847
+2026/11/16 23:16:02 INFO destroying instance id=2d7c0d06-ef46-420f-ace0-ac78eee17443
+2026/11/16 23:16:02 INFO destroying instance id=88288264-34e6-405f-8034-041a67d1de62
+2026/11/16 23:16:02 INFO destroying instance id=b8f4c928-622f-4729-a52c-9b481432019b
+2026/11/16 23:16:02 INFO destroying instance id=b7267963-8860-4086-9517-42a986883928
+2026/11/16 23:16:02 INFO destroying instance id=e95c97c9-3037-4d9b-88c2-a628e435e959
+2026/11/16 23:16:02 INFO destroying instance id=e93bbe1a-0f2b-41c2-9e41-81f1b8a3aa7c
+2026/11/16 23:16:02 INFO destroying instance id=c36f52bb-b153-43eb-8321-d61481ade263
+2026/11/16 23:16:02 INFO destroying instance id=e8a0f69c-2416-4458-9c01-8bcc3c76c5de
+2026/11/16 23:16:02 INFO destroying instance id=e3a26599-1883-4b98-b9c6-0ed9a5ca047c
+2026/11/16 23:16:02 INFO destroying instance id=0876dc3f-c679-4383-a15d-9e0075b4e296
+2026/11/16 23:16:02 INFO destroying instance id=a5a5c687-e683-488e-adcf-c29fd193795e
+2026/11/16 23:16:02 INFO destroying instance id=e8415038-d3be-4690-8018-9e4f781cd185
+2026/11/16 23:16:02 INFO destroying instance id=97b08357-2b2f-429f-aa47-121b543e5924
+2026/11/16 23:16:02 INFO destroying instance id=a44a04a6-5516-48bc-8ccc-cda6711cbcb8
+2026/11/16 23:16:02 INFO destroying instance id=b214de52-bc0d-4dd8-8ded-5d24ea241812
+2026/11/16 23:16:02 INFO destroying instance id=b9618a27-410d-4304-92d4-1369a6084437
+2026/11/16 23:16:02 INFO destroying instance id=8320aba4-02ed-4a4f-af2a-42fedf4b74fc
+2026/11/16 23:16:02 INFO destroying instance id=12ac01b4-7daf-409f-b5ae-4788bca1f847
+2026/11/16 23:16:02 INFO destroying instance id=18f925fd-2044-4dd1-adf0-a8174332d9bc
+2026/11/16 23:16:02 INFO destroying instance id=0c83b2e9-c317-436c-b82e-f00f22698afb
+2026/11/16 23:16:02 INFO destroying instance id=b4100939-1f54-4c87-802a-f16bab016926
+2026/11/16 23:16:02 INFO destroying instance id=bc3995f5-57c0-46e8-b236-2fe78f7d983a
+2026/11/16 23:16:02 INFO destroying instance id=a335d64f-4b88-4ff9-aed8-310c1905106c
+2026/11/16 23:16:02 INFO destroying instance id=cc456c25-adff-4376-8956-580533fc760e
+2026/11/16 23:16:02 INFO destroying instance id=56d5b187-4ded-4f58-920d-845d1048cc75
+2026/11/16 23:16:02 INFO destroying instance id=3eaabe7a-c7ce-424e-9ce6-17cf807985f2
+2026/11/16 23:16:02 INFO destroying instance id=f8338d6d-0038-4605-9380-9ca9595bdf9d
+2026/11/16 23:16:02 INFO destroying instance id=60339abd-e5cb-4adc-805c-c4ab9759cb72
+2026/11/16 23:16:02 INFO destroying instance id=56bc907d-8ff0-4c92-b17d-b561372239d3
+2026/11/16 23:16:02 INFO destroying instance id=a4ad21ec-c662-4b9f-b095-da688eb4c681
+2026/11/16 23:16:02 INFO destroying instance id=f1ab29d4-01ea-47c9-a6d0-d26d27e4dbe1
+2026/11/16 23:16:02 INFO destroying instance id=98a2ae6f-b0e6-41ac-8f68-9d6e8ee7ede7
+2026/11/16 23:16:02 INFO destroying instance id=7301bee6-dec3-4e41-bfec-d601edd0290e
+2026/11/16 23:16:02 INFO destroying instance id=d461b9ac-39b6-492c-84c9-9965b8443819
+2026/11/16 23:16:02 INFO destroying instance id=e985cf5d-1261-4e66-92db-b9da73f1993e
+2026/11/16 23:16:02 INFO destroying instance id=8ed7f64e-2880-4d09-a7fd-0edf0aeb8748
+2026/11/16 23:16:02 INFO destroying instance id=d7aaa784-6410-469a-8677-5bf2b445da1d
+2026/11/16 23:16:02 INFO destroying instance id=09c72cba-535e-4921-b8e1-c43215818697
+2026/11/16 23:16:02 INFO destroying instance id=0acd9b11-9722-4b42-9abf-89a1b819f3b2
+2026/11/16 23:16:02 INFO destroying instance id=3e206bf1-e25d-47f0-a88b-b5357c789590
+2026/11/16 23:16:02 INFO destroying instance id=ca4d7810-a789-48ba-93f1-2dd4a75a9435
+2026/11/16 23:16:02 INFO destroying instance id=51412d70-0fdb-47bb-b84e-8ddd0b14ac56
+2026/11/16 23:16:02 INFO destroying instance id=529185a2-9a08-4c9f-a1da-734b937233be
+2026/11/16 23:16:02 INFO destroying instance id=9292f416-bc36-470c-92eb-1862e2aa6e36
+2026/11/16 23:16:02 INFO destroying instance id=7b761e5c-2a2e-4bfa-846a-0e933f7d5d7a
+2026/11/16 23:16:02 INFO destroying instance id=56f1d056-0f08-4926-8a00-9706c402615c
+2026/11/16 23:16:02 INFO destroying instance id=e582fb0a-dbfe-42c7-8274-f708c319cc9e
+2026/11/16 23:16:02 INFO destroying instance id=f6092ce3-790b-44ac-95ed-04b3fa55fab9
+2026/11/16 23:16:02 INFO destroying instance id=40c8a091-8260-447b-b660-a45e61d98110
+2026/11/16 23:16:02 INFO destroying instance id=2deb7014-f134-4453-a4d9-47a36a9ed80b
+2026/11/16 23:16:02 INFO destroying instance id=318285ab-7567-40ce-9bef-496daa68df22
+2026/11/16 23:16:02 INFO destroying instance id=fdc70d3c-f3ad-4157-9cf0-4a2e167de1ac
+2026/11/16 23:16:02 INFO destroying instance id=3e4e9320-2c88-4ba1-a955-b1597b3e39a3
+2026/11/16 23:16:02 INFO destroying instance id=a0d043bd-5db9-43e5-b066-42c724ee0f8f
+2026/11/16 23:16:02 INFO destroying instance id=aee9e891-a77a-4565-bc61-a828d525189d
+2026/11/16 23:16:02 INFO destroying instance id=3641a123-ddc4-4459-ae58-d985a2bebb83
+2026/11/16 23:16:02 INFO destroying instance id=235035e7-9887-4fab-9b83-c959e6ac6f6c
+2026/11/16 23:16:02 INFO destroying instance id=625aa86b-d424-4430-83b0-b472b46c1be7
+2026/11/16 23:16:02 INFO destroying instance id=ac29b767-4a75-441c-bcd1-c87da48e02d2
+2026/11/16 23:16:02 INFO destroying instance id=aecaddd0-1829-4603-9311-d6535ce52d1d
+2026/11/16 23:16:02 INFO destroying instance id=23a88428-070d-4468-b5e0-d972a9d5f8f1
+2026/11/16 23:16:02 INFO destroying instance id=52cfaa1e-499f-4e9e-ac8a-8f8e3dbedadb
+2026/11/16 23:16:02 INFO destroying instance id=a3c1d099-e6e2-40e1-af44-aa11268e7e36
+2026/11/16 23:16:02 INFO removing empty shared lab container=4d49aa2ce67529434bae1dc9752677fe7b135b90216a525ffd63e2375bf64667
+2026/11/16 23:16:02 INFO removing container id=4d49aa2ce67529434bae1dc9752677fe7b135b90216a525ffd63e2375bf64667
+2026/11/16 23:16:07 INFO removing network id=54ad5d4b280ad8327ff0f7c9502b96526b690f017624ee88f92a28edbb5533d3
+LOAD-SHARED lab=sql-injection N=100 think_ms=1000 secs=30 joined=100 containers=1 join_p50=930ms join_p95=1.405s join_max=1.456s join_wall=1.456s requests_ok=2780 errors=6 error_pct=0.22 error_kinds={"ConnectionResetError":6} rps=90.2 lat_p50=2.1ms lat_p95=209.9ms lat_p99=2051.6ms lat_max=5118.2ms peak_mem=15MiB mem_limit=128m peak_pids=1 pids_limit=256 peak_cpu=9% cpu_limit=0.50 alive=true answers_after=true oom=false teardown=5.634s leftovers=0/0
+=== RUN   TestIntegrationSharedLoad/N=200
+2026/11/16 23:16:08 INFO creating network name=lab_net_shared_sql-injection_1794870968340
+2026/11/16 23:16:08 INFO lab network ready name=lab_net_shared_sql-injection_1794870968340 subnet=172.20.5.0/24
+2026/11/16 23:16:08 INFO creating container name=lab_shared_sql-injection_1794870968340 image=ctf-lab-sql-injection:af3c3b90b158 profile=strict extra_caps=[]
+2026/11/16 23:16:46 INFO destroying instance id=21588cc8-3527-4260-86ab-c85eecf68de5
+2026/11/16 23:16:46 INFO destroying instance id=81d67048-8419-4eb5-a1c4-2b66d5aeb20a
+2026/11/16 23:16:46 INFO destroying instance id=525d34c9-78ac-4b39-8de5-d825ade07671
+2026/11/16 23:16:46 INFO destroying instance id=a6d20afc-9b60-4d03-bf5d-f6ff2728a74b
+2026/11/16 23:16:46 INFO destroying instance id=bc62b630-853a-466c-8ad5-d604db9ae5de
+2026/11/16 23:16:46 INFO destroying instance id=fad6f446-336d-43b2-af80-72889d2c61b0
+2026/11/16 23:16:46 INFO destroying instance id=20a7c6b2-84d1-4397-8d5e-cad434eceb9b
+2026/11/16 23:16:46 INFO destroying instance id=84c907d6-707a-49dd-b24a-e7dae591aaf5
+2026/11/16 23:16:46 INFO destroying instance id=ca2e1068-449e-49f5-8b4e-fa32deb3b856
+2026/11/16 23:16:46 INFO destroying instance id=600f8d35-f02c-4470-af96-437cd4a6aa4a
+2026/11/16 23:16:46 INFO destroying instance id=bdc69282-9ac8-4439-8679-31375f966675
+2026/11/16 23:16:46 INFO destroying instance id=39b2f173-c245-4da0-bc66-13a466071559
+2026/11/16 23:16:46 INFO destroying instance id=0756bbc0-b4ca-4611-9e76-e00fcded06b2
+2026/11/16 23:16:46 INFO destroying instance id=a3cf4ea3-9b2d-4611-9189-640e9308ac55
+2026/11/16 23:16:46 INFO destroying instance id=53f0e319-d834-4792-9033-806ce3794ee5
+2026/11/16 23:16:46 INFO destroying instance id=a09b5d86-972f-402c-9904-90a2c6e0ad5d
+2026/11/16 23:16:46 INFO destroying instance id=5486b541-8e58-4835-a054-a6b95738d3fd
+2026/11/16 23:16:46 INFO destroying instance id=09cabf3d-67cb-494c-bcd8-f0d6b2a253ba
+2026/11/16 23:16:46 INFO destroying instance id=884df504-f3e2-4e6b-a10c-6f0b4fae8eb3
+2026/11/16 23:16:46 INFO destroying instance id=66abc8a5-9346-424e-af45-b8bf289c5ada
+2026/11/16 23:16:46 INFO destroying instance id=756082a2-c941-48e3-b159-d66e33747ccd
+2026/11/16 23:16:46 INFO destroying instance id=af8791d3-8614-42fb-ad02-5acdaa3ef936
+2026/11/16 23:16:46 INFO destroying instance id=b60f9b4e-d210-4150-a755-28388702f1e9
+2026/11/16 23:16:46 INFO destroying instance id=140d1219-5440-4192-bdf9-1031c405f81d
+2026/11/16 23:16:46 INFO destroying instance id=613370a9-0a87-4a38-a4b8-87708f776138
+2026/11/16 23:16:46 INFO destroying instance id=c0422761-5b34-498d-b839-2280ae474f5a
+2026/11/16 23:16:46 INFO destroying instance id=e70c05fc-0313-4d85-953c-f4c7ed9fa924
+2026/11/16 23:16:46 INFO destroying instance id=4c888587-9242-436a-b0ca-ee9f8a9b1380
+2026/11/16 23:16:46 INFO destroying instance id=9073ecc5-d329-4fee-a4db-ab07779fa72c
+2026/11/16 23:16:46 INFO destroying instance id=b2d0eadd-f47d-4653-8a4d-4c8380b6e3ce
+2026/11/16 23:16:46 INFO destroying instance id=08b785b2-8e68-4311-ba54-efbbd54f5ac9
+2026/11/16 23:16:46 INFO destroying instance id=6086ee8c-a07a-4b89-9ce8-65e07804d59c
+2026/11/16 23:16:46 INFO destroying instance id=da57173d-789a-4bc9-9c64-7c8c810ffef8
+2026/11/16 23:16:46 INFO destroying instance id=a849af0d-c39b-4370-9f7e-4a89d1e5e045
+2026/11/16 23:16:46 INFO destroying instance id=b3a8859a-8cc8-486a-bd53-9c0000d6e45a
+2026/11/16 23:16:46 INFO destroying instance id=0912ac1f-4474-4a19-b5de-a154c0d2880e
+2026/11/16 23:16:46 INFO destroying instance id=26f37581-7dbf-4df6-a276-eb73f6d84f05
+2026/11/16 23:16:46 INFO destroying instance id=d35eff79-d5cb-4efc-a139-03ab33d99279
+2026/11/16 23:16:46 INFO destroying instance id=67ac730e-7d92-4710-bd54-87d7250ad2f7
+2026/11/16 23:16:46 INFO destroying instance id=1f6e0389-f985-4d1c-bfe6-85316abbdf43
+2026/11/16 23:16:46 INFO destroying instance id=2cfb022c-1c01-484d-af2a-c0fbaca53cc4
+2026/11/16 23:16:46 INFO destroying instance id=fecf9f43-cbf6-47b1-8db4-03c22299f57e
+2026/11/16 23:16:46 INFO destroying instance id=540f3fd9-968c-4b6d-9965-e159ce34801e
+2026/11/16 23:16:46 INFO destroying instance id=cb1ca0e8-b1e4-442c-acbc-710578b125f8
+2026/11/16 23:16:46 INFO destroying instance id=8060b106-53ec-4ef9-ae0c-2d3d5c6a228c
+2026/11/16 23:16:46 INFO destroying instance id=d3cd78b6-c846-473f-b715-64db46e14a48
+2026/11/16 23:16:46 INFO destroying instance id=716ad648-f865-4c74-ad2d-abca6662c162
+2026/11/16 23:16:46 INFO destroying instance id=d3124b44-d2ce-47f6-965d-51770c89b183
+2026/11/16 23:16:46 INFO destroying instance id=0bb47a69-eb15-4b1e-8119-9f98ee63441a
+2026/11/16 23:16:46 INFO destroying instance id=0b3f3b26-fa54-4939-886d-1a265dd1429a
+2026/11/16 23:16:46 INFO destroying instance id=afe62b6f-0f9e-4a7a-880d-1fa362529fd9
+2026/11/16 23:16:46 INFO destroying instance id=c4f56019-93f0-4bd7-804d-449b614206e5
+2026/11/16 23:16:46 INFO destroying instance id=3beaee3d-3812-4fa8-a363-dfbcf4120873
+2026/11/16 23:16:46 INFO destroying instance id=4636fe5c-78a0-463c-8daf-7543680fab32
+2026/11/16 23:16:46 INFO destroying instance id=5add3fd2-e39f-4e62-9fa3-d5cdb3577223
+2026/11/16 23:16:46 INFO destroying instance id=aa90c0bd-6d84-485e-8ef4-753e7e601d23
+2026/11/16 23:16:46 INFO destroying instance id=891297fe-c2f9-4def-8e45-c609aeefb4f4
+2026/11/16 23:16:46 INFO destroying instance id=499398f6-a744-4892-89d2-e87373651381
+2026/11/16 23:16:46 INFO destroying instance id=5c3a12cf-2c19-4b35-9619-77efa5d4a788
+2026/11/16 23:16:46 INFO destroying instance id=d14d6a34-3ef7-4105-a6d8-c2edd45f96e8
+2026/11/16 23:16:46 INFO destroying instance id=dfa209e2-4fed-49c7-a9a1-8f9ac96f09d6
+2026/11/16 23:16:46 INFO destroying instance id=8c35c951-771b-4473-aa68-a581f2771401
+2026/11/16 23:16:46 INFO destroying instance id=2e248783-3e33-494f-88c8-f0905dd0f08e
+2026/11/16 23:16:46 INFO destroying instance id=0c501860-4ffa-4143-a3c9-1d786df66cab
+2026/11/16 23:16:46 INFO destroying instance id=92e6510a-09bc-4a3a-ba2a-11e3f577b4fb
+2026/11/16 23:16:46 INFO destroying instance id=682bee19-4655-4cc9-9163-ec1c295671ce
+2026/11/16 23:16:46 INFO destroying instance id=72b9342f-782b-4a56-9550-7d4d864fc8d2
+2026/11/16 23:16:46 INFO destroying instance id=47993206-b1fa-4f3b-804c-43929ae21e50
+2026/11/16 23:16:46 INFO destroying instance id=eb71836a-2ba7-4f93-8e22-d82223373f51
+2026/11/16 23:16:46 INFO destroying instance id=7e8d498f-789f-4718-8601-6ca34e95741f
+2026/11/16 23:16:46 INFO destroying instance id=0c2ef92e-cd06-4c69-9a7e-8d7acb2586a9
+2026/11/16 23:16:46 INFO destroying instance id=540f0e21-beed-4dec-8e47-e16785672f93
+2026/11/16 23:16:46 INFO destroying instance id=5bb1a235-e17a-4eea-af15-bc9f5532b732
+2026/11/16 23:16:46 INFO destroying instance id=1a05a332-3e4a-4e9e-86f5-263f785647f1
+2026/11/16 23:16:46 INFO destroying instance id=4d84db18-e190-4c90-87d2-2696593e5df9
+2026/11/16 23:16:46 INFO destroying instance id=7855965a-eff2-4c11-b410-7b314ea69793
+2026/11/16 23:16:46 INFO destroying instance id=fbeecb7a-8e81-4eeb-9f11-d75fbefd4b8d
+2026/11/16 23:16:46 INFO destroying instance id=46fecbdf-2788-4ed6-818e-5867b0fc727b
+2026/11/16 23:16:46 INFO destroying instance id=c35b59ea-e379-4918-8079-1f659ac7bbfd
+2026/11/16 23:16:46 INFO destroying instance id=1ebb4100-7450-4e63-a71a-757e8e05ece8
+2026/11/16 23:16:46 INFO destroying instance id=7e92dc34-d691-4027-a423-b97434710bd5
+2026/11/16 23:16:47 INFO destroying instance id=4df586b2-613f-4e6a-8229-11a58ca28ce2
+2026/11/16 23:16:47 INFO destroying instance id=a3e26db7-2d5f-436b-80cd-8ac2b74d4233
+2026/11/16 23:16:47 INFO destroying instance id=43415d92-03a7-4fa8-8ea1-f53e7fbcbc82
+2026/11/16 23:16:47 INFO destroying instance id=cf67e4c2-368f-422b-be5b-2f529adcb0fc
+2026/11/16 23:16:47 INFO destroying instance id=d5f69810-c7ea-4875-9f73-111c5479f7c7
+2026/11/16 23:16:47 INFO destroying instance id=03551542-6323-43d3-8e7b-7c293e449dc0
+2026/11/16 23:16:47 INFO destroying instance id=ba1e1a42-2745-4da7-8a2e-15235ecffe8e
+2026/11/16 23:16:47 INFO destroying instance id=70a77542-b39e-4684-98ab-7e72985cabb5
+2026/11/16 23:16:47 INFO destroying instance id=93faf89c-dd74-42d2-90e4-a74273a7c0b9
+2026/11/16 23:16:47 INFO destroying instance id=6bbb89f8-9a94-4e68-aab1-a4ae1e3255db
+2026/11/16 23:16:47 INFO destroying instance id=abb0edff-9088-4ff7-ae4d-f27162261b43
+2026/11/16 23:16:47 INFO destroying instance id=f3883783-31c5-4438-9b27-5632b28a1484
+2026/11/16 23:16:47 INFO destroying instance id=0d060b52-d2dc-48b7-b07e-ac5cd9ea4398
+2026/11/16 23:16:47 INFO destroying instance id=d3e9b852-f2c6-4940-8dbd-086bc4aabf2b
+2026/11/16 23:16:47 INFO destroying instance id=dd9d98f7-61ff-4a4a-ba1b-614a1b555a7d
+2026/11/16 23:16:47 INFO destroying instance id=d2ee79b2-1081-4938-a8b3-d5e20f065c0f
+2026/11/16 23:16:47 INFO destroying instance id=d3fe2d2d-13a2-4f12-bd97-974c924ed098
+2026/11/16 23:16:47 INFO destroying instance id=e0731e53-23af-49ae-8656-4a8af17232f7
+2026/11/16 23:16:47 INFO destroying instance id=71318067-c432-4bb0-815b-13904582a149
+2026/11/16 23:16:47 INFO destroying instance id=acc9fb76-93d4-4249-94b8-a2e085e79522
+2026/11/16 23:16:47 INFO destroying instance id=f783658f-8af0-4315-8bed-19e277ceec01
+2026/11/16 23:16:47 INFO destroying instance id=cc72ad62-5a60-4498-a137-16cc9868a011
+2026/11/16 23:16:47 INFO destroying instance id=e0c487a6-c64b-4683-81cc-0f31984fde3e
+2026/11/16 23:16:47 INFO destroying instance id=7448104a-5e2b-4e69-8cca-b0a300cbf616
+2026/11/16 23:16:47 INFO destroying instance id=566d047e-d5e7-40e7-b48d-1bf3f89c49c0
+2026/11/16 23:16:47 INFO destroying instance id=b64a7f2b-c0a1-455e-9bfc-a85c8b990b66
+2026/11/16 23:16:47 INFO destroying instance id=32ef410f-32fc-43a9-8a73-356f95c86f97
+2026/11/16 23:16:47 INFO destroying instance id=dd480ee1-2051-4a8f-98e4-14a98aedf449
+2026/11/16 23:16:47 INFO destroying instance id=4afa139e-ccc3-474b-8659-e8509fb9e66a
+2026/11/16 23:16:47 INFO destroying instance id=3b6f55c4-4ab6-48fe-a77d-2a8dab247b67
+2026/11/16 23:16:47 INFO destroying instance id=f4bf8371-abd9-4c57-864e-5cd4f8ed1cbe
+2026/11/16 23:16:47 INFO destroying instance id=e2889061-a65f-4510-955e-114bd34e4917
+2026/11/16 23:16:47 INFO destroying instance id=6bbd4463-455f-43d3-9418-605e592c7ca7
+2026/11/16 23:16:47 INFO destroying instance id=2e1b2792-83c9-47cd-b602-cc63b3b1a56e
+2026/11/16 23:16:47 INFO destroying instance id=c133f7a4-ac74-4609-bfe4-cb2b0d982ada
+2026/11/16 23:16:47 INFO destroying instance id=2a13139a-f2a2-4dd6-899a-f3b164012c52
+2026/11/16 23:16:47 INFO destroying instance id=40b585db-4c27-4adf-b19e-e81bd1cfe653
+2026/11/16 23:16:47 INFO destroying instance id=9d576a08-7d6a-4046-889f-7b9825634308
+2026/11/16 23:16:47 INFO destroying instance id=a3fc1ae4-06a9-4c81-b027-a3ac04c56734
+2026/11/16 23:16:47 INFO destroying instance id=ddb33cec-dadd-4ed8-af12-188f489da784
+2026/11/16 23:16:47 INFO destroying instance id=36ec6a6d-9dcf-423a-ab0a-665f84e4145f
+2026/11/16 23:16:47 INFO destroying instance id=e75fd904-5438-4360-8130-739773e115d4
+2026/11/16 23:16:47 INFO destroying instance id=6d428fe0-ccc7-4c05-b2f4-0bd9b30875c3
+2026/11/16 23:16:47 INFO destroying instance id=c588a2a4-bf3c-477e-a327-b207147cb024
+2026/11/16 23:16:47 INFO destroying instance id=519418d8-059c-40db-aff7-b8a6d7ab0d5c
+2026/11/16 23:16:47 INFO destroying instance id=16a760b0-5be9-4246-b044-0852ad7234d9
+2026/11/16 23:16:47 INFO destroying instance id=748ef8e1-8fed-4f80-a57b-aeebf0a84a23
+2026/11/16 23:16:47 INFO destroying instance id=55a86760-aab5-43cd-8f51-47c7df918a0c
+2026/11/16 23:16:47 INFO destroying instance id=6139c996-dcd2-4939-b1cb-b5eabf903fc6
+2026/11/16 23:16:47 INFO destroying instance id=72332dd7-003e-45d9-a2b7-224f5d0d4a76
+2026/11/16 23:16:47 INFO destroying instance id=7bc6f3d9-6586-4640-848a-d507ad63e56f
+2026/11/16 23:16:47 INFO destroying instance id=2cc40a14-7687-4a3b-aaf3-dbdcfa55515e
+2026/11/16 23:16:47 INFO destroying instance id=752af4d1-6d6a-45fa-9a98-c12ffed98d5a
+2026/11/16 23:16:47 INFO destroying instance id=1b7ab49e-bd73-465e-8962-8500c1a5d8c1
+2026/11/16 23:16:47 INFO destroying instance id=b80fcd30-fecd-4680-bd9a-2aea174768ed
+2026/11/16 23:16:47 INFO destroying instance id=d2c1d6c8-b805-48c9-9b18-79d5143c2b6c
+2026/11/16 23:16:47 INFO destroying instance id=7147d837-5bcf-4d0a-bd4d-af958e7a8feb
+2026/11/16 23:16:47 INFO destroying instance id=a2e55ec8-846c-4f6d-965d-3b4a82e1bcad
+2026/11/16 23:16:47 INFO destroying instance id=b68ee448-6f18-4b1f-a481-1860a6aab21f
+2026/11/16 23:16:47 INFO destroying instance id=5bc5761a-8409-4b0d-accd-4f99746f440c
+2026/11/16 23:16:47 INFO destroying instance id=138c2be5-ec35-4da0-89f6-04a230487c3a
+2026/11/16 23:16:47 INFO destroying instance id=267b03df-bb0f-4804-be38-d2590b6e90ec
+2026/11/16 23:16:47 INFO destroying instance id=fdbf6d37-778b-4f69-b333-38e73a30737f
+2026/11/16 23:16:47 INFO destroying instance id=298301a6-a784-45ab-9158-1ad24c1b7e68
+2026/11/16 23:16:47 INFO destroying instance id=6edf0612-f08f-4964-90da-66c676cade5a
+2026/11/16 23:16:47 INFO destroying instance id=58c6aca1-c4e0-401a-bb64-247723959b07
+2026/11/16 23:16:47 INFO destroying instance id=a54089a6-6644-4d47-ad70-3f8dbfc8036e
+2026/11/16 23:16:47 INFO destroying instance id=4b806ae1-3088-4e8b-b1a5-c43dbcb8bb58
+2026/11/16 23:16:47 INFO destroying instance id=898d5dc7-f352-48ff-a0b6-ca53e8ed609b
+2026/11/16 23:16:47 INFO destroying instance id=22c5a6f8-c296-4d2e-9c77-84c1ce57c67c
+2026/11/16 23:16:47 INFO destroying instance id=7b2854eb-6cb2-40c2-9d64-2e321636b4f6
+2026/11/16 23:16:47 INFO destroying instance id=4a41c4d7-3223-47ac-bf05-2c7446d59361
+2026/11/16 23:16:47 INFO destroying instance id=4cf7db74-3072-4e49-8ef9-7abe9841fff8
+2026/11/16 23:16:47 INFO destroying instance id=5d08a2af-c62e-4aa9-a15f-83ce2afa795f
+2026/11/16 23:16:47 INFO destroying instance id=de0d800b-1849-459b-b05d-c220f05e0d97
+2026/11/16 23:16:47 INFO destroying instance id=5a3e6686-6341-491a-af18-50470f5fc3ff
+2026/11/16 23:16:47 INFO destroying instance id=ee6beb94-7bd4-47c1-bff5-14ef6dc43bb0
+2026/11/16 23:16:47 INFO destroying instance id=be1bfd1d-a057-4d52-b84a-95207eafe9b4
+2026/11/16 23:16:47 INFO destroying instance id=1e8512de-dc29-4df6-8e4f-e96acdbfd7fe
+2026/11/16 23:16:47 INFO destroying instance id=2b55831b-06a0-443f-b982-b7aaac84142a
+2026/11/16 23:16:47 INFO destroying instance id=6aef975d-0a44-4e21-9545-6456888d435a
+2026/11/16 23:16:47 INFO destroying instance id=bc123e4f-93d1-451e-b25d-a9e6b802ffd6
+2026/11/16 23:16:47 INFO destroying instance id=f9099bb7-1c0f-4011-83ee-56855f1a7f48
+2026/11/16 23:16:47 INFO destroying instance id=bc45e7b1-56ab-4ded-9807-c44f32f1f78d
+2026/11/16 23:16:47 INFO destroying instance id=4987befa-51e7-4429-b03a-507b52f3df8d
+2026/11/16 23:16:47 INFO destroying instance id=aba97797-3dcd-4355-8d9c-d295472d21a1
+2026/11/16 23:16:47 INFO destroying instance id=ebdfe3c5-b6c9-4eaa-b20b-f8a5c96cac95
+2026/11/16 23:16:47 INFO destroying instance id=1934ed69-f0ed-47d0-bd81-7cd8133127b2
+2026/11/16 23:16:47 INFO destroying instance id=9426a9dd-8991-45dc-84d6-89306b9a69dd
+2026/11/16 23:16:47 INFO destroying instance id=45b3cc46-3574-4995-9051-66ff1d528835
+2026/11/16 23:16:47 INFO destroying instance id=0a384d05-c303-46ea-a954-7ee735d5a3f5
+2026/11/16 23:16:47 INFO destroying instance id=9f1ee09a-2ad9-4634-a3d6-c298071e00ab
+2026/11/16 23:16:47 INFO destroying instance id=02603530-eeaf-4998-bae4-2370a30955bd
+2026/11/16 23:16:47 INFO destroying instance id=714d29bd-cb58-4964-b25a-5f5a1647da36
+2026/11/16 23:16:47 INFO destroying instance id=acef57a9-5bfb-4a76-b2bf-52f872a481e8
+2026/11/16 23:16:47 INFO destroying instance id=eb4ca200-bd2e-4335-817a-4812edeef850
+2026/11/16 23:16:47 INFO destroying instance id=1220c64f-084e-4848-8ed7-0005d79ca9ff
+2026/11/16 23:16:47 INFO destroying instance id=e7ffec85-5acc-4cae-984b-72c411617b63
+2026/11/16 23:16:47 INFO destroying instance id=5d6044bc-c985-4515-8ba6-b26059b58d64
+2026/11/16 23:16:47 INFO destroying instance id=3b4f6b26-42a5-46da-978d-bd8c9fae2a53
+2026/11/16 23:16:47 INFO destroying instance id=7151b7ac-3460-4246-b15d-5f6aaae63bc3
+2026/11/16 23:16:47 INFO destroying instance id=d6e0b3e6-a4fe-4c9c-86ea-196c3e5dfc53
+2026/11/16 23:16:47 INFO destroying instance id=6b532539-94a3-4400-a2cc-9e28add526d8
+2026/11/16 23:16:47 INFO destroying instance id=c209cf5c-08e9-4b04-9015-2db2bb1feeff
+2026/11/16 23:16:47 INFO destroying instance id=5222e1e0-4255-4043-9b41-06ea3ab223bb
+2026/11/16 23:16:47 INFO destroying instance id=21530836-93e5-483e-a9aa-a58a4d2d58b8
+2026/11/16 23:16:47 INFO destroying instance id=49243403-f306-47ea-b632-0aba8a19e26a
+2026/11/16 23:16:47 INFO destroying instance id=906332e9-be9e-4f3f-8705-23ea6fb75582
+2026/11/16 23:16:47 INFO destroying instance id=3530e883-77fd-4291-abd8-e85acf536dae
+2026/11/16 23:16:47 INFO destroying instance id=eb5b784f-94ed-41b0-812d-5a8e84a663ae
+2026/11/16 23:16:47 INFO destroying instance id=3124a62f-f403-4128-9060-b2f69bb22c5e
+2026/11/16 23:16:47 INFO destroying instance id=a5e826ea-4c9f-4eee-b076-22abf6fb58a5
+2026/11/16 23:16:47 INFO destroying instance id=0a8d010c-1a87-4d6a-8cdd-27505400993e
+2026/11/16 23:16:47 INFO destroying instance id=6fbacbe5-d240-4d96-8f56-8732a2f9b50a
+2026/11/16 23:16:47 INFO destroying instance id=7b3e3707-6b87-4d55-8959-1f7aeb0d0013
+2026/11/16 23:16:47 INFO destroying instance id=63929c20-0366-4eb6-856d-06d7ebf47951
+2026/11/16 23:16:47 INFO destroying instance id=ea5a81ac-6684-4c2b-a443-47543fc6076f
+2026/11/16 23:16:47 INFO destroying instance id=8765b5d6-d77b-40f5-a74a-6c547580e1ab
+2026/11/16 23:16:47 INFO destroying instance id=1f41bfc9-0344-412c-8d68-ce446b00f532
+2026/11/16 23:16:47 INFO removing empty shared lab container=157e83319115ec3d26cdf4aeafafe30e4667fb7e9f688ce7a44e75fb51af5831
+2026/11/16 23:16:47 INFO removing container id=157e83319115ec3d26cdf4aeafafe30e4667fb7e9f688ce7a44e75fb51af5831
+2026/11/16 23:16:52 INFO removing network id=0214bf13dce5805632bab31de648a0da00387cff272e62bc86e531f463ce02b5
+LOAD-SHARED lab=sql-injection N=200 think_ms=1000 secs=30 joined=200 containers=1 join_p50=1.499s join_p95=2.772s join_max=2.884s join_wall=2.884s requests_ok=5372 errors=59 error_pct=1.09 error_kinds={"ConnectionResetError":59} rps=174.1 lat_p50=2.1ms lat_p95=1009.4ms lat_p99=2076.4ms lat_max=5153.5ms peak_mem=16MiB mem_limit=128m peak_pids=1 pids_limit=256 peak_cpu=20% cpu_limit=0.50 alive=true answers_after=true oom=false teardown=5.886s leftovers=0/0
+--- PASS: TestIntegrationSharedLoad (212.23s)
+    --- PASS: TestIntegrationSharedLoad/N=10 (41.11s)
+    --- PASS: TestIntegrationSharedLoad/N=25 (41.52s)
+    --- PASS: TestIntegrationSharedLoad/N=50 (41.72s)
+    --- PASS: TestIntegrationSharedLoad/N=100 (42.70s)
+    --- PASS: TestIntegrationSharedLoad/N=200 (44.69s)
+PASS
+ok  	ctf-platform/backend/internal/labs	212.247s

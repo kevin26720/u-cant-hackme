@@ -26,9 +26,11 @@ type User struct {
 	AuthProvider   string    `db:"auth_provider" json:"auth_provider"`
 	GithubID       *string   `db:"github_id" json:"github_id"`
 	GithubUsername *string   `db:"github_username" json:"github_username"`
+	Nickname       *string   `db:"nickname" json:"nickname"`
 	Role           string    `db:"role" json:"role"`
 	IsActive       bool      `db:"is_active" json:"is_active"`
 	BoxCredits     int       `db:"box_credits" json:"box_credits"`
+	ReduceMotion   bool      `db:"reduce_motion" json:"reduce_motion"`
 	CreatedAt      time.Time `db:"created_at" json:"created_at"`
 }
 
@@ -62,13 +64,37 @@ type LabTemplate struct {
 	ChallengeType    string        `db:"challenge_type" json:"challenge_type"`
 	Category         string        `db:"category" json:"category"`
 	GeneratedBy      string        `db:"generated_by" json:"generated_by"`
+	// Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); "" = none.
+	Icon             string        `db:"icon" json:"icon"`
 	DeliveryMode     string        `db:"delivery_mode" json:"delivery_mode"`
 	ArtifactPrefix   *string       `db:"artifact_prefix" json:"artifact_prefix,omitempty"`
 	ArtifactManifest db.JSONText   `db:"artifact_manifest" json:"artifact_manifest"`
-	SolutionMD       *string       `db:"solution_md" json:"solution_md"`
+	// SolutionMD and Hints are never serialised (Phase 8G): the writeup is served only to whoever solved
+	// the challenge (GET /labs/templates/{id}/solution) and hints one by one (/hints, /hints/next).
+	SolutionMD       *string       `db:"solution_md" json:"-"`
 	OSType           *string       `db:"os_type" json:"os_type"`
 	CVEReferences    db.StringList `db:"cve_references" json:"cve_references"`
-	Hints            db.StringList `db:"hints" json:"hints"`
+	Hints            db.HintList   `db:"hints" json:"-"`
+	// Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)
+	Shared bool `db:"shared" json:"shared"`
+	// Container hardening (see labs.effectiveProfile). Shared labs ignore these and run "strict".
+	SecurityProfile string        `db:"security_profile" json:"security_profile" enums:"standard,strict"`
+	ExtraCaps       db.StringList `db:"extra_caps" json:"extra_caps"`
+	NoNewPrivileges bool          `db:"no_new_privileges" json:"no_new_privileges"`
+	TmpfsPaths      db.StringList `db:"tmpfs_paths" json:"tmpfs_paths"`
+	// FlagMode "static" (one flag for everybody) or "dynamic" (a new flag per container, see flags.Generate).
+	FlagMode string `db:"flag_mode" json:"flag_mode" enums:"static,dynamic"`
+	// FlagBase is the flag the random suffix is added to. Never sent to clients.
+	FlagBase *string `db:"flag_base" json:"-"`
+	// AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).
+	AdminDisabled bool `db:"admin_disabled" json:"admin_disabled"`
+	// DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).
+	DeletedAt *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
+	// AuthorID: who uploaded it (Phase 8D). Never sent: clients get the nickname (LabTemplateView.Author).
+	AuthorID *string `db:"author_id" json:"-"`
+	// Key is a stable public name for the lab (its docker image, or the folder name of a downloadable
+	// lab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.
+	Key string `db:"-" json:"key"`
 }
 
 // PublicFlag hides flag_hash.
@@ -82,6 +108,8 @@ type PublicFlag struct {
 type LabTemplateView struct {
 	LabTemplate
 	Flags []PublicFlag `json:"flags"`
+	// Author: nickname of who uploaded it ("anónimo" without one); nil for platform challenges.
+	Author *string `json:"author,omitempty"`
 }
 
 type Flag struct {
@@ -96,6 +124,9 @@ type UserFlag struct {
 	UserID      string    `db:"user_id" json:"user_id"`
 	FlagID      string    `db:"flag_id" json:"flag_id"`
 	SubmittedAt time.Time `db:"submitted_at" json:"submitted_at"`
+	// PointsAwarded: the points credited after the hint penalty (Phase 8G). NULL for submissions made
+	// before 8G: every sum uses COALESCE(uf.points_awarded, f.points), so those keep their points.
+	PointsAwarded *int `db:"points_awarded" json:"points_awarded"`
 }
 
 type LabInstance struct {
@@ -104,17 +135,19 @@ type LabInstance struct {
 	TemplateID string `db:"template_id" json:"template_id"`
 	// ID del contenedor de la máquina objetivo
 	ContainerID *string `db:"container_id" json:"container_id"`
-	// ID del contenedor atacante (Kali) en la misma red; usado por la terminal web
-	AttackerContainer *string `db:"attacker_container_id" json:"attacker_container_id"`
 	// Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN
 	NetworkID *string `db:"network_id" json:"network_id"`
 	// IP de la máquina objetivo; alcanzable con la VPN conectada
 	VpnIP *string `db:"vpn_ip" json:"vpn_ip" example:"172.20.1.2"`
-	// Puerto publicado en el host (acceso directo sin VPN)
+	// Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null
 	HostPort  *int      `db:"host_port" json:"host_port"`
 	StartedAt time.Time `db:"started_at" json:"started_at"`
 	ExpiresAt time.Time `db:"expires_at" json:"expires_at"`
 	Status    string    `db:"status" json:"status"`
+	// Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)
+	LastActivityAt time.Time `db:"last_activity_at" json:"last_activity_at"`
+	// SHA-256 of the flag of the container this lease points at (dynamic templates). Never sent to clients.
+	FlagHash *string `db:"flag_hash" json:"-"`
 }
 
 type UserLabUnlock struct {
@@ -132,6 +165,11 @@ type AuditLog struct {
 	Action    string      `db:"action" json:"action"`
 	Metadata  db.JSONText `db:"metadata" json:"metadata"`
 	Timestamp time.Time   `db:"timestamp" json:"timestamp"`
+	// ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+	// area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
+	ActorRole *string `db:"actor_role" json:"actor_role"`
+	Module    *string `db:"module" json:"module"`
+	Status    *int    `db:"status" json:"status"`
 }
 
 type MockPayment struct {
@@ -175,9 +213,15 @@ type TagRef struct {
 	Slug string `json:"slug"`
 }
 
+// AuthorRef is the public author of a post or comment: the nickname ("anónimo" without one), never the
+// email (finding F6, fixed in Phase 8E).
 type AuthorRef struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
+	ID       string `json:"id"`
+	Nickname string `json:"nickname"`
+	// Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+	// its artwork and draw the default circle / no badge otherwise.
+	Avatar *string `json:"avatar"`
+	Badge  *string `json:"badge"`
 }
 
 type CommunityPost struct {
@@ -191,6 +235,8 @@ type CommunityPost struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 	Author     AuthorRef `json:"author"`
 	Tags       []TagRef  `json:"tags"`
+	// HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.
+	HasImage bool `json:"hasImage"`
 }
 
 type CommunityComment struct {
@@ -211,7 +257,11 @@ type Event struct {
 	StartsAt    time.Time  `db:"starts_at" json:"starts_at"`
 	EndsAt      *time.Time `db:"ends_at" json:"ends_at"`
 	IsActive    bool       `db:"is_active" json:"is_active"`
-	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
+	// Banner is the calendar artwork picked for the event; nil is the classic one.
+	Banner    *string   `db:"banner" json:"banner"`
+	// Tasks are the 3 tasks of the event (see EventTask).
+	Tasks     EventTasks `db:"tasks" json:"tasks"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
 type GenerationJob struct {
@@ -285,4 +335,7 @@ type TemplateReview struct {
 	Findings   db.JSONText `db:"findings" json:"findings"`
 	ReviewedAt time.Time   `db:"reviewed_at" json:"reviewed_at"`
 	UpdatedAt  time.Time   `db:"updated_at" json:"updated_at"`
+	// Phase 8D: who submitted it (not sent) and the submitted metadata without the flag.
+	SubmittedBy *string     `db:"submitted_by" json:"-"`
+	Request     db.JSONText `db:"request" json:"request"`
 }

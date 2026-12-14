@@ -1,64 +1,56 @@
-# Writeup: Crypto Challenge - Broken AES
+# Solución: Crypto Challenge: Broken AES
 
-> Generado automáticamente por IA — verificar antes de usar
+## Vector de ataque
 
-## Vector de Ataque
+`POST /encrypt` (campo de formulario `data`, en hexadecimal) devuelve
+`base64(AES-128-ECB(clave, data || token))`. La clave es aleatoria y nunca sale del servidor, pero:
 
-Exploiting pattern leakage in AES ECB mode to retrieve the encrypted data.
+- ECB cifra cada bloque de 16 bytes por separado: bloques de texto iguales dan bloques cifrados iguales.
+- El token secreto (la flag) se añade detrás de datos que controla el atacante.
 
-## Herramientas Necesarias
+Juntas, las dos cosas permiten el ataque clásico **ECB byte a byte**: la flag se recupera de byte en
+byte sin conocer nunca la clave.
 
-- `python3`
-- `pycryptodome`
+## Herramientas
+
+- Python 3 (basta la biblioteca estándar)
 
 ## Pasos
 
-### Reconnaissance
-
-Interact with the encryption service to understand the encryption mode used.
+### 1. Confirmar ECB
 
 ```bash
-curl http://target:80
+curl -s -d "data=$(printf 'A%.0s' {1..32} | xxd -p)" http://OBJETIVO/encrypt | base64 -d | xxd
+# los dos primeros bloques de 16 bytes son idénticos -> ECB
 ```
 
-### Exploitation
+### 2. Recuperar el token byte a byte
 
-Exploit the pattern leakage in ECB mode by sending specifically crafted encrypted data.
+Para el siguiente byte desconocido, envía `15 - (len(conocido) % 16)` bytes de relleno: el byte
+desconocido pasa a ser el último de un bloque cuyos otros 15 bytes conoces. Después construye ese mismo
+bloque con todos los últimos bytes posibles y compara. Enviando todos los bloques candidatos en una
+misma petición basta una petición por byte:
 
-```bash
-python3 -c 'from Crypto.Cipher import AES; from Crypto.Random import get_random_bytes; import base64; print(base64.b64encode(AES.new(get_random_bytes(16), AES.MODE_ECB).encrypt(b"A" * 16)).decode())'
-```
-
-### Flag_capture
-
-Send the crafted encrypted data to the service to retrieve the decrypted flag.
-
-```bash
-curl -X POST -H 'Content-Type: text/plain' --data 'encrypted_data' http://target:80
-```
-
-## Flag
-
-`CTF{ECB_MODE_IS_INSECURE}`
-
-## Writeup Detallado
-
-# Writeup: Crypto Challenge - Broken AES
-## Introduction
-The encryption service provided uses AES in ECB mode, which is known to be insecure due to pattern leakage.
-## Exploitation
-To exploit this, we can send specifically crafted encrypted data to the service. Since the encryption mode is ECB, the service will decrypt the data using the same key, allowing us to retrieve the decrypted flag.
-## Code
 ```python
-from Crypto.Cipher import AES
-from Crypto.Random import get_random_bytes
-import base64
+import base64, urllib.parse, urllib.request
+URL = "http://OBJETIVO/encrypt"
 
-# Craft encrypted data
-encrypted_data = base64.b64encode(AES.new(get_random_bytes(16), AES.MODE_ECB).encrypt(b'A' * 16))
+def enc(b):
+    body = urllib.parse.urlencode({"data": b.hex()}).encode()
+    return base64.b64decode(urllib.request.urlopen(URL, body).read())
 
-# Send the crafted encrypted data to the service
-import requests
-response = requests.post('http://target:80', data=encrypted_data)
-print(response.text)
+known, cands = b"", [bytes([c]) for c in range(32, 127)]
+while not known.endswith(b"}"):
+    pad = b"A" * (15 - len(known) % 16)
+    prefix = (pad + known)[-15:]
+    ct = enc(b"".join(prefix + c for c in cands) + pad)
+    blocks = [ct[i:i + 16] for i in range(0, len(ct), 16)]
+    target = blocks[len(cands) + len(known) // 16]
+    known += next(c for i, c in enumerate(cands) if blocks[i] == target)
+print(known.decode())
 ```
+
+## La flag
+
+El token es la flag, generada para cada instancia del reto:
+`CTF{ECB_MODE_IS_INSECURE_<16 caracteres hexadecimales>}`.

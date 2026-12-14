@@ -16,11 +16,6 @@ type Config struct {
 
 	DBHost, DBPort, DBUser, DBPassword, DBName string
 
-	JWTSecret     string
-	JWTExpiration time.Duration
-
-	GithubClientID, GithubClientSecret, GithubCallbackURL string
-
 	DockerHost string
 	LabsPath   string
 
@@ -34,8 +29,10 @@ type Config struct {
 	RabbitMQURL string
 
 	LogtoEndpoint, LogtoAdminEndpoint, LogtoPublicHost, LogtoAdminPublicHost string
-	LogtoAppID, LogtoAppSecret, LogtoM2MAppID, LogtoM2MAppSecret             string
-	LogtoRedirectURI                                                         string
+	LogtoM2MAppID, LogtoM2MAppSecret                                         string
+	// Access-token verification: issuer (public <endpoint>/oidc), the API
+	// resource indicator tokens must be issued for, and where to fetch the JWKS.
+	LogtoIssuer, LogtoAPIResource, LogtoJWKSURI string
 
 	AdminEmail, AdminPassword string
 
@@ -43,12 +40,31 @@ type Config struct {
 
 	AutoGenerateCron string
 
-	TerminalMaxInputBytes int
-	TerminalRateWindowMs  int
-	TerminalRateMaxEvents int
-	PromptMaxInputChars   int
-	PromptRateWindowMs    int
-	PromptRateMaxEvents   int
+	PromptMaxInputChars int
+	PromptRateWindowMs  int
+	PromptRateMaxEvents int
+
+	// Capacity: how much of the host the labs may commit (see labs/capacity.go).
+	CapacityPct          float64 // max share of the host used by platform + labs (default 80)
+	PlatformReserveRAMMB int     // RAM kept for Postgres, Logto, RabbitMQ, MinIO, backend, frontend, VPN...
+	PlatformReserveCPU   float64 // cores kept for the platform itself
+	CPUOvercommit        float64 // labs are mostly idle: cpu limits may be oversold by this factor
+	MaxConcurrentBuilds  int
+	LabIdleMinutes       int // no VPN traffic, heartbeat or flag for this long releases the user's lab
+	VPNDownGraceMinutes  int // VPN disconnected for this long releases the user's lab
+	SharedEmptyGraceSecs int // a shared lab with no users is kept this long before being removed
+
+	// Community uploads (Phase 8D). A non-admin may upload with CommunityMinPoints points OR
+	// CommunityMinSolved challenges solved; at most CommunityMaxInProgress reviews at a time and
+	// CommunityMaxPerDay submissions a day (UTC); a community challenge is worth at most CommunityMaxPoints.
+	CommunityMinPoints     int
+	CommunityMinSolved     int
+	CommunityMaxInProgress int
+	CommunityMaxPerDay     int
+	CommunityMaxPoints     int
+	// Phase 9A: at most CommunityMaxUploaded challenges per user, counting the ones in review, published
+	// and disabled by an admin (deleted, rejected and failed ones do not count). 0 or less: no limit.
+	CommunityMaxUploaded int
 }
 
 func get(key, def string) string {
@@ -94,7 +110,7 @@ func Load() *Config {
 			origins = append(origins, o)
 		}
 	}
-	return &Config{
+	cfg := &Config{
 		Port:        get("PORT", "4000"),
 		Env:         get("NODE_ENV", get("APP_ENV", "development")),
 		CORSOrigins: origins,
@@ -105,13 +121,6 @@ func Load() *Config {
 		DBUser:     get("DATABASE_USER", "ctf_user"),
 		DBPassword: get("DATABASE_PASSWORD", "ctf_secret"),
 		DBName:     get("DATABASE_NAME", "ctf_platform"),
-
-		JWTSecret:     get("JWT_SECRET", "dev-jwt-secret"),
-		JWTExpiration: ParseDuration(get("JWT_EXPIRATION", "1h")),
-
-		GithubClientID:     get("GITHUB_CLIENT_ID", ""),
-		GithubClientSecret: get("GITHUB_CLIENT_SECRET", ""),
-		GithubCallbackURL:  get("GITHUB_CALLBACK_URL", "http://localhost:4000/api/auth/github/callback"),
 
 		DockerHost: get("DOCKER_HOST", ""),
 		LabsPath:   get("LABS_PATH", "/labs"),
@@ -132,11 +141,11 @@ func Load() *Config {
 		LogtoAdminEndpoint:   get("LOGTO_ADMIN_ENDPOINT", "http://logto:3002"),
 		LogtoPublicHost:      get("LOGTO_PUBLIC_HOST", "localhost:3001"),
 		LogtoAdminPublicHost: get("LOGTO_ADMIN_PUBLIC_HOST", "localhost:3002"),
-		LogtoAppID:           get("LOGTO_APP_ID", ""),
-		LogtoAppSecret:       get("LOGTO_APP_SECRET", ""),
 		LogtoM2MAppID:        get("LOGTO_M2M_APP_ID", ""),
 		LogtoM2MAppSecret:    get("LOGTO_M2M_APP_SECRET", ""),
-		LogtoRedirectURI:     get("LOGTO_REDIRECT_URI", "http://localhost:4000/api/auth/logto/callback"),
+		LogtoIssuer:          get("LOGTO_ISSUER", ""),
+		LogtoAPIResource:     get("LOGTO_API_RESOURCE", ""),
+		LogtoJWKSURI:         get("LOGTO_JWKS_URI", ""),
 
 		AdminEmail:    get("ADMIN_EMAIL", ""),
 		AdminPassword: get("ADMIN_PASSWORD", ""),
@@ -148,11 +157,42 @@ func Load() *Config {
 
 		AutoGenerateCron: get("AUTO_GENERATE_CRON", ""),
 
-		TerminalMaxInputBytes: getInt("TERMINAL_MAX_INPUT_BYTES", 4096),
-		TerminalRateWindowMs:  getInt("TERMINAL_RATE_WINDOW_MS", 2000),
-		TerminalRateMaxEvents: getInt("TERMINAL_RATE_MAX_EVENTS", 30),
-		PromptMaxInputChars:   getInt("PROMPT_CHAT_MAX_INPUT_CHARS", 2000),
-		PromptRateWindowMs:    getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
-		PromptRateMaxEvents:   getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
+		PromptMaxInputChars: getInt("PROMPT_CHAT_MAX_INPUT_CHARS", 2000),
+		PromptRateWindowMs:  getInt("PROMPT_CHAT_RATE_WINDOW_MS", 4000),
+		PromptRateMaxEvents: getInt("PROMPT_CHAT_RATE_MAX_EVENTS", 12),
+
+		CapacityPct:          getFloat("CAPACITY_PCT", 80),
+		PlatformReserveRAMMB: getInt("PLATFORM_RESERVE_RAM_MB", 6144),
+		PlatformReserveCPU:   getFloat("PLATFORM_RESERVE_CPU", 2),
+		CPUOvercommit:        getFloat("CPU_OVERCOMMIT", 2.5),
+		MaxConcurrentBuilds:  getInt("MAX_CONCURRENT_BUILDS", 2),
+		LabIdleMinutes:       getInt("LAB_IDLE_MINUTES", 20),
+		VPNDownGraceMinutes:  getInt("VPN_DOWN_GRACE_MINUTES", 5),
+		SharedEmptyGraceSecs: getInt("SHARED_EMPTY_GRACE_SECONDS", 120),
+
+		CommunityMinPoints:     getInt("COMMUNITY_UPLOAD_MIN_POINTS", 300),
+		CommunityMinSolved:     getInt("COMMUNITY_UPLOAD_MIN_SOLVED", 3),
+		CommunityMaxInProgress: getInt("COMMUNITY_UPLOAD_MAX_IN_PROGRESS", 1),
+		CommunityMaxPerDay:     getInt("COMMUNITY_UPLOAD_MAX_PER_DAY", 5),
+		CommunityMaxPoints:     getInt("COMMUNITY_UPLOAD_MAX_POINTS", 500),
+		CommunityMaxUploaded:   getInt("COMMUNITY_UPLOAD_MAX_UPLOADED", 5),
 	}
+	// Logto stamps `iss` with its public ENDPOINT; the JWKS is fetched over
+	// the internal address (with the public Host header, see package oidc).
+	if cfg.LogtoIssuer == "" {
+		cfg.LogtoIssuer = "http://" + cfg.LogtoPublicHost + "/oidc"
+	}
+	if cfg.LogtoJWKSURI == "" {
+		cfg.LogtoJWKSURI = strings.TrimRight(cfg.LogtoEndpoint, "/") + "/oidc/jwks"
+	}
+	return cfg
+}
+
+func getFloat(key string, def float64) float64 {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
+		}
+	}
+	return def
 }

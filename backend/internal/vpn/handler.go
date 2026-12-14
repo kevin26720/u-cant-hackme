@@ -80,12 +80,27 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) error {
 // status godoc
 //
 //	@Summary		Estado de la VPN
-//	@Description	Indica si el servicio VPN de la plataforma está disponible.
+//	@Description	Indica si el servicio VPN está disponible y si el usuario tiene un túnel activo (con la IP que le asignó el servidor). Los laboratorios con contenedor solo se pueden iniciar y alcanzar con el túnel activo.
 //	@Tags		VPN
 //	@Security	BearerAuth
 //	@Produce	json
-//	@Success	200	{object}	map[string]bool
+//	@Success	200	{object}	StatusResponse
 //	@Router		/vpn/status [get]
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) error {
-	return httpx.OK(w, map[string]bool{"available": h.svc.IsAvailable()})
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	res := StatusResponse{Available: h.svc.IsAvailable(r.Context())}
+	if sess, ok := h.svc.ActiveSession(r.Context(), u.ID); ok {
+		res.Connected = true
+		res.TunnelIP = &sess.TunnelIP
+	}
+	return httpx.OK(w, res)
+}
+
+type StatusResponse struct {
+	Available bool    `json:"available"`
+	Connected bool    `json:"connected"`
+	TunnelIP  *string `json:"tunnel_ip"`
 }

@@ -1,6 +1,21 @@
 """Vulnerable file upload — unrestricted upload + path traversal challenge."""
 from http.server import HTTPServer, BaseHTTPRequestHandler
-import cgi, os, html
+from email.parser import BytesParser
+from email.policy import HTTP
+import os, html
+
+
+def parse_upload(headers, body):
+    """Return (filename, content_type, data) of the multipart field "file", or (None, None, None).
+    Replaces cgi.FieldStorage (deprecated; raised TypeError with this server on Python 3.11)."""
+    ctype = headers.get("Content-Type", "")
+    if not ctype.startswith("multipart/form-data"):
+        return None, None, None
+    msg = BytesParser(policy=HTTP).parsebytes(b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body)
+    for part in msg.iter_parts():
+        if part.get_param("name", header="content-disposition") == "file":
+            return part.get_filename(), part.get_content_type(), part.get_payload(decode=True) or b""
+    return None, None, None
 
 UPLOAD_DIR = "/app/uploads"
 
@@ -58,17 +73,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/upload":
-            content_type = self.headers.get("Content-Type", "")
-            form = cgi.FieldStorage(fp=self.rfile, headers=self.headers,
-                environ={"REQUEST_METHOD": "POST", "CONTENT_TYPE": content_type})
-            file_item = form["file"] if "file" in form else None
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 1024 * 1024:
+                self.send_response(413)
+                self.end_headers()
+                self.wfile.write(b"File too large (max 1MB)")
+                return
+            upload_name, upload_type, data = parse_upload(self.headers, self.rfile.read(length))
 
-            if file_item and file_item.filename:
+            if upload_name and not upload_type.startswith("image/"):
+                msg = "<p style='color:#f00'>Only images are allowed</p>"
+            elif upload_name:
                 # VULNERABLE: only checks Content-Type, saves with original filename
-                filename = os.path.basename(file_item.filename)
+                filename = os.path.basename(upload_name)
                 filepath = os.path.join(UPLOAD_DIR, filename)
                 with open(filepath, "wb") as f:
-                    f.write(file_item.file.read())
+                    f.write(data)
                 msg = f"<p style='color:#3fb950'>&#10004; Uploaded: {html.escape(filename)}</p>"
             else:
                 msg = "<p style='color:#f00'>No file selected</p>"

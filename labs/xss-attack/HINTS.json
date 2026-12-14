@@ -1,0 +1,5 @@
+[
+  "Deja un mensaje con algo de HTML, como <b>hola</b>. ¿Se muestra en negrita en el libro de visitas?",
+  "Los mensajes se guardan y se muestran sin escapar: un <script> que dejes se ejecuta en el navegador de cada visitante, también en el del bot administrador.",
+  "El objetivo es la cookie del administrador. Además de robarla con un script (document.cookie), revisa los enlaces de la página: hay un endpoint que la expone."
+]

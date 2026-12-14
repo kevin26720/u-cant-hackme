@@ -1,43 +1,42 @@
-# Writeup: Crypto Challenge: Caesar's Cipher
+# Solución: Crypto Challenge: Caesar's Cipher
 
-> Generado automáticamente por IA — verificar antes de usar
+## Vector de ataque
 
-## Vector de Ataque
+La página principal muestra la flag cifrada con César. El desplazamiento se elige al azar cuando arranca
+el reto, pero la misma página cifra cualquier mensaje con ese desplazamiento (un oráculo de texto
+elegido). César solo tiene 25 claves, así que incluso sin el oráculo la fuerza bruta es inmediata.
 
-The encryption method used is a simple Caesar's Cipher with a fixed shift value.
+## Herramientas
 
-## Herramientas Necesarias
-
-
+- `curl`, `tr` o unas líneas de Python
 
 ## Pasos
 
-### Reconnaissance
+### 1. Leer la flag cifrada
 
-Observe the encrypted flag and the encryption interface.
+```bash
+curl -s http://OBJETIVO/ | grep -o 'Encrypted flag: <code>[^<]*'
+```
 
-### Exploitation
+### 2. Sacar el desplazamiento con el oráculo
 
-Try to decrypt the flag by brute-forcing the shift value.
+```bash
+curl -s -d "message=a" http://OBJETIVO/ | grep -o 'Encrypted message: <code>[^<]*'
+# por ejemplo <code>h  -> a->h: desplazamiento 7
+```
 
-### Flag_capture
+### 3. Descifrar
 
-Once the shift value is found, decrypt the flag.
+```python
+def dec(s, k):
+    return "".join(chr((ord(c) - b - k) % 26 + b) if c.isalpha() else c
+                   for c in s for b in [97 if c.islower() else 65])
+print(dec("<flag cifrada>", 7))
+```
 
-## Flag
+Las letras se desplazan; los dígitos y los símbolos (`{`, `_`, `}`) no: `CTF` se convierte en algo como
+`JAM`, que también delata el desplazamiento.
 
-`CTF{CAESAR_IS_WEAK}`
+## La flag
 
-## Writeup Detallado
-
-# Writeup: Crypto Challenge: Caesar's Cipher
-## Introduction
-The challenge provides an encryption/decryption service with a weak encryption method.
-## Solution
-1. Observe the encrypted flag: `WKHUH LV D VHFUHW`.
-2. Try to decrypt the flag by brute-forcing the shift value.
-3. Once the shift value is found, decrypt the flag.
-## Decryption
-The encrypted flag can be decrypted by shifting each letter back by the shift value.
-## Flag
-The decrypted flag is: `CTF{CAESAR_IS_WEAK}`
+Se genera para cada instancia del reto: `CTF{CAESAR_IS_WEAK_<16 caracteres hexadecimales>}`.

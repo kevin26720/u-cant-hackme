@@ -1,0 +1,287 @@
+[
+    {
+        "Id": "a91a255170f5a7f2eb23ca3cd5c2b04cca05e86a2d716d603afff6bf61de6ad1",
+        "Created": "2026-11-15T00:42:08.422887029Z",
+        "Path": "sh",
+        "Args": [
+            "-c",
+            "npm run cli db seed -- --swe \u0026\u0026 npm start"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 10580,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-15T00:42:15.142395025Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:097cd47689546461edb4637fb6eee60b9ab6d3d4c08ebb20bc44a1b1809b82c0",
+        "ResolvConfPath": "/var/lib/docker/containers/a91a255170f5a7f2eb23ca3cd5c2b04cca05e86a2d716d603afff6bf61de6ad1/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/a91a255170f5a7f2eb23ca3cd5c2b04cca05e86a2d716d603afff6bf61de6ad1/hostname",
+        "HostsPath": "/var/lib/docker/containers/a91a255170f5a7f2eb23ca3cd5c2b04cca05e86a2d716d603afff6bf61de6ad1/hosts",
+        "LogPath": "",
+        "Name": "/uchm-logto",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "ctf_app_network",
+            "PortBindings": {
+                "3001/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "3001"
+                    }
+                ],
+                "3002/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "3002"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 805306368,
+            "NanoCpus": 1000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 805306368,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "a91a255170f5",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "3001/tcp": {},
+                "3002/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "TRUST_PROXY_HEADER=1",
+                "DB_URL=<redacted>",
+                "ENDPOINT=http://localhost:3001",
+                "ADMIN_ENDPOINT=http://localhost:3002",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=22.23.3",
+                "YARN_VERSION=1.22.22",
+                "LOGTO_OSS_SURVEY_ENDPOINT=https://logto-oss-survey-prod.svhd.workers.dev",
+                "PRIVATE_KEY_ROTATION_GRACE_PERIOD=<redacted>"
+            ],
+            "Cmd": null,
+            "Image": "ghcr.io/logto-io/logto@sha256:097cd47689546461edb4637fb6eee60b9ab6d3d4c08ebb20bc44a1b1809b82c0",
+            "Volumes": null,
+            "WorkingDir": "/etc/logto",
+            "Entrypoint": [
+                "sh",
+                "-c",
+                "npm run cli db seed -- --swe \u0026\u0026 npm start"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "734440d47f3e73b6f10b4a498e50b02a680ad897ab6aafa6371c2719dbf4963b",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "postgres:service_healthy:false",
+                "com.docker.compose.image": "sha256:3eb5fbf63ec81777a524a4287387e8d674cb5db9d5d0ee546df6bf93171d0a68",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "zzzizzztemazziberzeguridad",
+                "com.docker.compose.project.config_files": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "D:\\Universidad\\tesis\\zzzizzztemazziberzeguridad",
+                "com.docker.compose.service": "logto",
+                "com.docker.compose.version": "5.6.0",
+                "org.opencontainers.image.created": "2026-10-13T07:49:14.414Z",
+                "org.opencontainers.image.description": "🧑‍🚀 Authentication and authorization infrastructure for SaaS and AI apps, built on OIDC and OAuth 2.1 with multi-tenancy, SSO, and RBAC.",
+                "org.opencontainers.image.licenses": "MPL-2.0",
+                "org.opencontainers.image.revision": "94c088f9e4f87ba93df1f72ed20edf16ce364f61",
+                "org.opencontainers.image.source": "https://github.com/logto-io/logto",
+                "org.opencontainers.image.title": "logto",
+                "org.opencontainers.image.url": "https://github.com/logto-io/logto",
+                "org.opencontainers.image.version": "1.45.0"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "4e0d537d0449756321a38eaebead03d43211787700eaec0faca32587dddc96fa",
+            "SandboxKey": "/var/run/docker/netns/4e0d537d0449",
+            "Ports": {
+                "3001/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "3001"
+                    }
+                ],
+                "3002/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "3002"
+                    }
+                ]
+            },
+            "Networks": {
+                "ctf_app_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "uchm-logto",
+                        "logto"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "37895964d34add2d9cd929c1cb4b2a44a4e100186a53af11624ed9424cdc6175",
+                    "EndpointID": "f9eea775ed216e175a184cd95f377bf9db0f45136b2362af317654479e82fd0a",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.6",
+                    "MacAddress": "86:0f:c9:64:f8:a6",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "uchm-logto",
+                        "logto",
+                        "a91a255170f5"
+                    ]
+                },
+                "ctf_data_network": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "uchm-logto",
+                        "logto"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "0e3b9eff37fe78e425aff6d846fb141b33dcd2272d3b3809769ce3cf43bd4cc4",
+                    "EndpointID": "d3d60fa9a2f176933c1d4c9f5977a5037d2cd4bbbf7c323b856f0f35909ed753",
+                    "Gateway": "172.31.0.1",
+                    "IPAddress": "172.31.0.5",
+                    "MacAddress": "2a:da:f6:01:5c:ce",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "uchm-logto",
+                        "logto",
+                        "a91a255170f5"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:3eb5fbf63ec81777a524a4287387e8d674cb5db9d5d0ee546df6bf93171d0a68",
+            "size": 1624,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

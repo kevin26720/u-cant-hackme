@@ -10,14 +10,23 @@ LABEL ctf.name="Command Injection: NetDiag Tool" \
       ctf.ports="80" \
       ctf.time_limit="60" \
       ctf.cpu="0.5" \
-      ctf.memory="256m"
+      ctf.memory="256m" \
+      ctf.flag_base="CTF{c0mm4nd_1nj3ct10n_pwn3d}"
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl net-tools && \
-    rm -rf /var/lib/apt/lists/*
+# iputils-ping ships with the file capability cap_net_raw=ep, which cannot be exec'd once the
+# container drops NET_RAW (cap_drop ALL). Copying the binary drops the capability; ping then uses
+# unprivileged ICMP sockets (Docker sets net.ipv4.ping_group_range for every container).
+RUN apt-get update && apt-get install -y --no-install-recommends curl net-tools iputils-ping && \
+    rm -rf /var/lib/apt/lists/* && \
+    cp /usr/bin/ping /tmp/ping && mv /tmp/ping /usr/bin/ping && chmod 755 /usr/bin/ping
 WORKDIR /app
 COPY app.py .
-RUN echo "CTF{c0mm4nd_1nj3ct10n_pwn3d}" > /root/flag.txt && \
-    chmod 600 /root/flag.txt
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag,
+# root-only (600) like the original /root/flag.txt.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh && ln -sf /run/ctf/flag /root/flag.txt
+ENV CTF_FLAG_MODE=600
 
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

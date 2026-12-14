@@ -1,5 +1,5 @@
 [
-  "Check the login form for any potential vulnerabilities.",
-  "Try using a single quote (') in the username field to see how the application responds.",
-  "Use a tool like Burp Suite or curl to send a manipulated request to the login endpoint."
+  "El login del foro comprueba tu usuario y tu contraseña con una única consulta SQL.",
+  "¿Qué le pasa a esa consulta si tu nombre de usuario contiene una comilla simple?",
+  "Entra como admin sin conocer la contraseña (el resto de la consulta se puede comentar con --) y después abre /admin."
 ]

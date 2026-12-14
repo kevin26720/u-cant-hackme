@@ -1,5 +1,5 @@
 [
-  "Look for user-input fields that are not properly sanitized.",
-  "The error messages might not be very helpful, but the response times can be.",
-  "Use a tool like `sqlmap` or write your own script to exploit the vulnerability."
+  "La página de login solo dice si el acceso funcionó. Eso basta para hacerle preguntas de sí o no a la base de datos.",
+  "La flag no está en la tabla users. SQLite describe su propio esquema en sqlite_master, y pragma_table_info('<tabla>') lista las columnas de una tabla.",
+  "Extrae carácter a carácter (comparaciones con substr/unicode) o deja que lo haga sqlmap con --technique=B --dbms=sqlite --tables y después --dump."
 ]

@@ -609,6 +609,7 @@ class VaultHandler(BaseHTTPRequestHandler):
 
 def run():
     port = int(os.environ.get("PORT", "80"))
+    HTTPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     httpd = HTTPServer(("0.0.0.0", port), VaultHandler)
     print(f"[*] SecureVault active on port {port}")
     httpd.serve_forever()

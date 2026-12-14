@@ -1,0 +1,17 @@
+PASS __tests__/middleware.test.ts
+PASS __tests__/security/open-redirect.security.test.ts
+PASS __tests__/lib/resolve-templates.test.ts
+PASS __tests__/security/input-validation.security.test.ts
+PASS __tests__/lib/tree-order.test.ts
+PASS __tests__/lib/utils.test.ts
+PASS __tests__/lib/community.test.ts
+PASS __tests__/lib/api.test.ts
+PASS __tests__/lib/auth.test.ts
+PASS __tests__/security/xss.security.test.tsx
+PASS __tests__/security/auth-tokens.security.test.ts
+PASS __tests__/lib/api-community.test.ts
+PASS __tests__/lib/skilltree-sync.test.ts
+PASS __tests__/components/challenge-upload-form.test.tsx
+PASS __tests__/components/challenge-guides.test.tsx
+Test Suites: 15 passed, 15 total
+Tests:       189 passed, 189 total

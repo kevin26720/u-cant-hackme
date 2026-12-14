@@ -1,9 +1,15 @@
-import Cookies from 'js-cookie';
-import type { CrateOpenResult, CrateStatus, CrateType, LabTemplate, EventItem } from './types';
+import type {
+  CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
+} from './types';
+import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
 // Empty string = relative path, proxied through Next.js to the backend.
 // Works on localhost, ngrok, any origin — no CORS issues.
 const API_BASE = '';
+
+// Sign-in/up are the only calls where a 401 means "wrong credentials", not "session gone".
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
 
 export class ApiError extends Error {
   constructor(
@@ -15,13 +21,23 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The server rejected the session (expired and not renewable, revoked, forged).
+ * Drop the cookies first — otherwise the login screen would see them and bounce
+ * the user straight back — then go to the login screen and return here afterwards.
+ */
+async function endSession(): Promise<void> {
+  if (/^\/(login|register)(\/|$)/.test(window.location.pathname)) return;
+  await fetch('/api/auth/sign-out', { method: 'POST' }).catch(() => {});
+  const redirect = `${window.location.pathname}${window.location.search}`;
+  window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
+}
+
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const token = Cookies.get('token');
   const res = await fetch(`${API_BASE}/api${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
@@ -32,17 +48,8 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
       ? body.message.join(', ')
       : body?.message || body?.error || 'Request failed';
 
-    const isAuthenticationAttempt =
-      endpoint === '/auth/login' || endpoint === '/auth/register';
-
-    if (res.status === 401 && !isAuthenticationAttempt) {
-      Cookies.remove('token');
-
-      if (typeof window !== 'undefined') {
-        const redirect = `${window.location.pathname}${window.location.search}`;
-        window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
-      }
-
+    if (res.status === 401 && typeof window !== 'undefined' && !AUTH_ENDPOINTS.has(endpoint)) {
+      await endSession();
       throw new ApiError(res.status, 'Sesion expirada. Inicia sesion nuevamente.', body);
     }
 
@@ -53,29 +60,44 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+/** POSTs a multipart form (challenge uploads): no JSON Content-Type, so the browser sets the boundary. */
+async function formRequest<T>(endpoint: string, formData: FormData, fallback: string): Promise<T> {
+  const res = await fetch(`${API_BASE}/api${endpoint}`, { method: 'POST', body: formData });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message || fallback;
+    throw new ApiError(res.status, message, body);
+  }
+  return body as T;
+}
+
+type SessionUser = { id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean };
+
 export const api = {
   auth: {
-    register: (email: string, password: string) =>
-      request<{ message: string }>('/auth/register', {
+    me: () => request<SessionUser>('/auth/me'),
+    /** Saves the user's own settings ("menos animaciones"); answers with the updated profile. */
+    updateSettings: (settings: { reduce_motion: boolean }) =>
+      request<SessionUser>('/auth/me/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
+    /** Signs in through the backend; the session is stored in HttpOnly cookies by the server. */
+    login: (identifier: string, password: string) =>
+      request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+    /** Creates the account and leaves the user signed in. */
+    register: (email: string, password: string, nickname: string) =>
+      request<{ user: SessionUser }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, nickname }),
       }),
-    login: (email: string, password: string) =>
-      request<{ access_token: string; user: { id: string; email: string; role: string } }>(
-        '/auth/login',
-        { method: 'POST', body: JSON.stringify({ email, password }) },
-      ),
-    me: () => request<{ id: string; email: string; role: string }>('/auth/me'),
+    logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
+    /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
+    socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),
   },
 
   labs: {
     templates: () => request<any[]>('/labs/templates'),
     template: (id: string) => request<any>(`/labs/templates/${id}`),
     downloadArtifact: async (templateId: string, index: number) => {
-      const token = Cookies.get('token');
-      const res = await fetch(`/api/labs/templates/${templateId}/artifacts/${index}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      });
+      const res = await fetch(`/api/labs/templates/${templateId}/artifacts/${index}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new ApiError(res.status, body.message || 'No se pudo descargar el archivo');
@@ -88,6 +110,8 @@ export const api = {
         body: JSON.stringify({ templateId }),
       }),
     active: () => request<any | null>('/labs/active'),
+    /** Marks the running lab as in use; without it (or VPN traffic / a flag) it is released after a while. */
+    heartbeat: () => request<any>('/labs/heartbeat', { method: 'POST' }),
     stop: (instanceId: string) =>
       request<any>(`/labs/stop/${instanceId}`, { method: 'POST' }),
     /** Retrieves the last `tail` log lines for an instance (Actividad B-12). */
@@ -96,8 +120,34 @@ export const api = {
         `/labs/${instanceId}/logs?tail=${tail}`,
       ),
     templatesWithUnlocks: () => request<LabTemplate[]>('/labs/templates/unlocks'),
+    /** Active community challenges, newest first, with their author's nickname. */
+    community: () => request<CommunityLab[]>('/labs/community'),
+    /** Whether the signed-in user may upload a challenge now (and why not). */
+    communityEligibility: () => request<UploadEligibility>('/labs/community/eligibility'),
+    /** AI guess of the upload's fields from its files. */
+    communityMetadata: (formData: FormData) =>
+      formRequest<Record<string, any>>('/labs/community/metadata', formData, 'No se pudieron detectar los datos del reto'),
+    /** Sends a challenge to the AI review; published at once if approved. */
+    communityReview: (formData: FormData) =>
+      formRequest<{ jobId: string; review: TemplateReview }>('/labs/community/review', formData, 'No se pudo enviar el reto'),
+    communityReviewStatus: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`),
+    /** The signed-in user's own challenges with their state, and the upload quota (Phase 9A). */
+    communityMine: () => request<MyChallenges>('/labs/community/mine'),
+    /** Deletes one of the user's own published/disabled challenges (404 for anything else). */
+    communityDelete: (id: string) =>
+      request<DeleteTemplateResult>(`/labs/community/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    /** Hint progress on a challenge: total, the revealed texts and the points solving it would give (8G). */
+    hints: (templateId: string) => request<HintState>(`/labs/templates/${templateId}/hints`),
+    /** Reveals the next hint (in order); each one revealed before solving lowers the points. */
+    nextHint: (templateId: string) =>
+      request<HintState>(`/labs/templates/${templateId}/hints/next`, { method: 'POST' }),
+    /** The writeup: only after solving (or for an admin / the author); 403 otherwise. */
+    solution: (templateId: string) => request<SolutionResponse>(`/labs/templates/${templateId}/solution`),
     crateStatus: () => request<CrateStatus>('/labs/crates/status'),
-    openCrate: (type: CrateType = 'bronze') =>
+    /** Buys one chest with points (common 300, special 500); answers with the new status. */
+    redeemCrate: (type: CrateType) =>
+      request<CrateStatus>('/labs/crates/redeem', { method: 'POST', body: JSON.stringify({ type }) }),
+    openCrate: (type: CrateType = 'common') =>
       request<CrateOpenResult>('/labs/crates/open', {
         method: 'POST',
         body: JSON.stringify({ type }),
@@ -106,7 +156,7 @@ export const api = {
 
   flags: {
     submit: (templateId: string, flag: string) =>
-      request<{ message: string; points: number }>('/flags/submit', {
+      request<{ message: string; points: number; chest?: CrateType }>('/flags/submit', {
         method: 'POST',
         body: JSON.stringify({ templateId, flag }),
       }),
@@ -123,7 +173,16 @@ export const api = {
   },
 
   ranking: {
-    get: (limit = 50) => request<any[]>(`/ranking?limit=${limit}`),
+    /** `month` (default): points of the current month, Quito time; `all`: lifetime points. */
+    get: (limit = 50, period: 'month' | 'all' = 'month') => request<RankingEntry[]>(`/ranking?limit=${limit}&period=${period}`),
+  },
+
+  // What the player owns and wears of the cosmetic catalog (estandarte, insignia, avatar, apodo).
+  cosmetics: {
+    get: () => request<CosmeticsState>('/cosmetics/me'),
+    /** Wears `id` in `category`; id null takes the category off. Answers the new state. */
+    equip: (category: CosmeticCategory, id: string | null) =>
+      request<CosmeticsState>('/cosmetics/me/equipped', { method: 'PUT', body: JSON.stringify({ category, id }) }),
   },
 
   community: {
@@ -137,8 +196,12 @@ export const api = {
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       return request<any>(`/community/posts${suffix}`);
     },
+    /** The feed with the caller's own reactions marked (needs a session). */
+    feed: (limit = 50) => request<any>(`/community/posts/me?limit=${limit}&sort=recent`),
+    /** One post with its comments, the caller's reactions marked. */
+    postForMe: (id: string) => request<any>(`/community/posts/${id}/me`),
     post: (id: string) => request<any>(`/community/posts/${id}`),
-    createPost: (data: { title: string; content: string; tags?: string[] }) =>
+    createPost: (data: { title?: string; content: string; tags?: string[] }) =>
       request<any>('/community/posts', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -153,6 +216,49 @@ export const api = {
     unlikePost: (postId: string) =>
       request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
     tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+    /** Adds or removes the caller's "meh" / "laugh" reaction (the like has its own calls above). */
+    react: (postId: string, kind: 'meh' | 'laugh', on: boolean) =>
+      request<{ ok: boolean }>(`/community/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
+    /** Attaches a picture (PNG/JPG/WEBP, max 2 MB; the server checks both again) to the caller's own post. */
+    uploadImage: (postId: string, file: File) => {
+      const form = new FormData();
+      form.append('image', file);
+      return formRequest<{ ok: boolean }>(`/community/posts/${postId}/image`, form, 'No se pudo subir la imagen');
+    },
+    /** The 10 players with the most posts, most first. */
+    topAuthors: () => request<CommunityAuthorStat[]>('/community/top-authors'),
+    /** Admins seen in the last minutes. */
+    activeAdmins: () => request<CommunityAdminStat[]>('/community/active-admins'),
+    /** Presence heartbeat of the signed-in user. */
+    presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
+  },
+
+  /** Support tickets from the player's side (the desk itself is under `admin.tickets`). */
+  tickets: {
+    /** Files a ticket. The server trims, validates and limits it to 3 per 10 minutes per player. */
+    create: (input: TicketInput & { path: string }) =>
+      request<MyTicket>('/tickets', {
+        method: 'POST',
+        body: JSON.stringify({
+          module: input.context.module,
+          refId: input.context.refId ?? '',
+          refLabel: input.context.refLabel ?? '',
+          category: input.category,
+          subject: input.subject,
+          description: input.description,
+          path: input.path,
+        }),
+      }),
+    /** The player's own tickets, newest first (ready for the history screen; not shown anywhere yet). */
+    mine: () => request<MyTicket[]>('/tickets/mine'),
+    /** One own ticket with the admins' answers (never the internal notes). */
+    get: (id: string) => request<MyTicket>(`/tickets/mine/${id}`),
+    /** How many own tickets have an answer the player has not opened (the red "!" on AJUSTES). */
+    unread: () => request<{ count: number }>('/tickets/mine/unread'),
+    /** The player has read the answers of one own ticket. */
+    markSeen: (id: string) => request<{ ok: boolean }>(`/tickets/mine/${id}/seen`, { method: 'POST' }),
+    /** Picture an admin attached to an answer of an own ticket. */
+    imageUrl: (id: string, messageId: string) => `/api/tickets/mine/${id}/messages/${messageId}/image`,
   },
 
   payments: {
@@ -228,12 +334,7 @@ export const api = {
 
   vpn: {
     downloadConfig: async () => {
-      const token = Cookies.get('token');
-      const res = await fetch(`/api/vpn/config`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      const res = await fetch('/api/vpn/config');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new ApiError(res.status, body.message || 'Download failed');
@@ -242,41 +343,55 @@ export const api = {
     },
     generate: () =>
       request<{ message: string }>('/vpn/generate', { method: 'POST' }),
-    status: () => request<{ available: boolean }>('/vpn/status'),
+    /** Whether the user's own OpenVPN tunnel is up (and its tunnel IP). */
+    status: () =>
+      request<{ available: boolean; connected: boolean; tunnel_ip: string | null }>('/vpn/status'),
   },
 
   admin: {
-    inferTemplateMetadata: async (formData: FormData) => {
-      const token = Cookies.get('token');
-      const res = await fetch('/api/admin/templates/review/metadata', {
-        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudieron detectar los datos del reto', body);
-      return body;
+    tickets: {
+      list: () => request<TicketSummary[]>('/admin/tickets'),
+      get: (id: string) => request<TicketDetail>(`/admin/tickets/${id}`),
+      setPriority: (id: string, priority: TicketPriority) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/priority`, { method: 'PATCH', body: JSON.stringify({ priority }) }),
+      setStatus: (id: string, status: TicketStatus) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+      /** adminId '' leaves the ticket unassigned. */
+      assign: (id: string, adminId: string) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/assign`, { method: 'PATCH', body: JSON.stringify({ adminId }) }),
+      /** Answers a ticket; the picture is optional (PNG/JPG/WEBP, max 2 MB) and only admins can attach one. */
+      reply: (id: string, body: string, image?: File | null) => {
+        const form = new FormData();
+        form.append('body', body);
+        if (image) form.append('image', image);
+        return formRequest<TicketMessage>(`/admin/tickets/${id}/messages`, form, 'No se pudo enviar la respuesta');
+      },
+      addNote: (id: string, body: string) =>
+        request<TicketNote>(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
+      imageUrl: (id: string, messageId: string) => `/api/admin/tickets/${id}/messages/${messageId}/image`,
     },
-    reviewTemplate: async (formData: FormData) => {
-      const token = Cookies.get('token');
-      const res = await fetch('/api/admin/templates/review', {
-        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ApiError(res.status, body.message || 'No se pudo enviar el reto', body);
-      return body;
-    },
-    templateReviewStatus: (jobId: string) => request<any>(`/admin/templates/review/${jobId}`),
+    inferTemplateMetadata: (formData: FormData) =>
+      formRequest<Record<string, any>>('/admin/templates/review/metadata', formData, 'No se pudieron detectar los datos del reto'),
+    reviewTemplate: (formData: FormData) =>
+      formRequest<{ jobId: string; review: TemplateReview }>('/admin/templates/review', formData, 'No se pudo enviar el reto'),
+    templateReviewStatus: (jobId: string) => request<TemplateReview>(`/admin/templates/review/${jobId}`),
+    /** Every template that is not deleted, disabled ones included. */
+    templates: () => request<LabTemplate[]>('/admin/templates'),
+    /** Switches a template off; it stays off after a restart (Phase 8C). */
+    disableTemplate: (id: string) =>
+      request<LabTemplate>(`/admin/templates/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: false }) }),
+    enableTemplate: (id: string) =>
+      request<LabTemplate>(`/admin/templates/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: true }) }),
+    /** Logical delete: stops its labs and removes its files; points already earned are kept. */
+    deleteTemplate: (id: string) => request<DeleteTemplateResult>(`/admin/templates/${id}`, { method: 'DELETE' }),
     createTemplate: (data: any) =>
       request<any>('/admin/templates', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
     uploadMachineTemplate: async (formData: FormData) => {
-      const token = Cookies.get('token');
       const res = await fetch(`/api/admin/templates/upload-machine`, {
         method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: formData,
       });
 
@@ -306,13 +421,34 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ templateId, flag, points }),
       }),
-    auditLogs: () => request<any[]>('/admin/audit'),
+    /** The audit trail, newest first; `module` narrows it to one area, `role: 'admin'` to what admins did. */
+    auditLogs: (params?: { module?: string; role?: string; limit?: number }) => {
+      const qs = new URLSearchParams();
+      if (params?.module) qs.set('module', params.module);
+      if (params?.role) qs.set('role', params.role);
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<any[]>(`/admin/audit${qs.toString() ? `?${qs}` : ''}`);
+    },
   },
 
   events: {
     list: () => request<EventItem[]>('/events'),
-    create: (data: { title: string; description?: string; category?: string; starts_at: string; ends_at?: string }) =>
-      request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    create: (data: {
+      title: string;
+      description?: string;
+      category?: string;
+      starts_at: string;
+      ends_at?: string;
+      banner?: string;
+      tasks?: EventTaskConfig[];
+    }) => request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    /** The signed-in player's progress on the tasks of an event. */
+    progress: (id: string) => request<EventProgress>(`/events/${id}/progress`),
+    /** Collect the reward of one task. */
+    claim: (id: string, index: number) =>
+      request<EventClaimResult>(`/events/${id}/tasks/${index}/claim`, { method: 'POST' }),
+    /** Collect every completed, unclaimed reward at once. */
+    claimAll: (id: string) => request<EventClaimResult>(`/events/${id}/claim-all`, { method: 'POST' }),
     remove: (id: string) => request<{ message: string }>(`/events/${id}`, { method: 'DELETE' }),
   },
 };

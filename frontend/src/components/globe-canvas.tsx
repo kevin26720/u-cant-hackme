@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 interface Dot {
   lat: number;
@@ -54,7 +55,7 @@ export function GlobeCanvas() {
     let tilt = 0.22; // subtle Y-axis tilt
     let rafId: number;
     let running = !document.hidden;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = prefersReducedMotion();
 
     // Mouse interaction
     let mx = cx, my = cy;

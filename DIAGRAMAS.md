@@ -107,6 +107,72 @@ graph TB
 | OpenVPN     | 1194        | 1194              | UDP       |
 | Labs (dinámico) | aleatorio | 80 / 22 / etc. | TCP     |
 
+> El diagrama anterior es el diseño original. La topología de redes actual (infraestructura
+> Docker endurecida) está en la sección 1.1.
+
+### 1.1 Redes Docker (estado actual)
+
+Detalle y evidencia: `docs/infra-docker/APP_SERVICES_HARDENING.md` y `docs/infra-docker/HARDENING_MATRIX.md`.
+
+```mermaid
+graph LR
+    subgraph LAN["Red interna (LAN)"]
+        BROWSER["Navegador"]
+        VPNCLIENT["Cliente OpenVPN"]
+    end
+
+    subgraph APP["app_network · 172.30.0.0/24"]
+        FE["frontend :3000<br/>(user node, read-only)"]
+        BE["backend :4000 (127.0.0.1)"]
+        LOGTO["logto :3001 (127.0.0.1)"]
+        RW["review-worker"]
+        HAP["haproxy :1194"]
+        VPN["openvpn-node1..3"]
+    end
+
+    subgraph DATA["data_network · 172.31.0.0/24<br/>(internal en el servidor)"]
+        PG["postgres"]
+        MINIO["minio"]
+        MQ["rabbitmq"]
+    end
+
+    subgraph CTRL["docker_control · 172.31.1.0/24 · internal"]
+        PROXY["docker-socket-proxy"]
+    end
+
+    subgraph LABNETS["Redes de labs · 172.20.N.0/24 · internal (una por lab)"]
+        LAB1["lab usuario A"]
+        LAB2["lab usuario B"]
+    end
+
+    DAEMON["Docker daemon<br/>(socket montado en el proxy; el proxy permite<br/>contenedores, redes, imágenes, build y exec)"]
+
+    BROWSER -->|":3000"| FE
+    VPNCLIENT -->|":1194"| HAP --> VPN
+    FE -->|"/api"| BE
+    BE --> LOGTO
+    BE --> PG
+    BE --> MINIO
+    BE --> MQ
+    LOGTO --> PG
+    RW --> MQ
+    RW -->|"HTTPS (DeepSeek)"| INTERNET["Internet"]
+    BE -->|"tcp :2375"| PROXY --> DAEMON
+    DAEMON -.->|"crea / elimina"| LAB1
+    DAEMON -.->|"crea / elimina"| LAB2
+    VPN ---|"conectado a cada red de lab<br/>ACL por usuario (LAB_ACL)"| LAB1
+    VPN --- LAB2
+```
+
+| Red | Subred | `internal` | Miembros |
+|---|---|---|---|
+| app_network (`ctf_app_network`) | 172.30.0.0/24 | no | frontend, backend, logto, review-worker, nodos VPN, haproxy, pki-init |
+| data_network (`ctf_data_network`) | 172.31.0.0/24 | no en local (puertos de depuración en 127.0.0.1); sí en el servidor (`docker-compose.server.yml`) | postgres, minio, rabbitmq, backend, logto, review-worker |
+| docker_control (`ctf_docker_control`) | 172.31.1.0/24 | sí | docker-socket-proxy, backend |
+| redes de labs (`lab_net_*`) | 172.20.N.0/24 | sí | un lab (o un lab compartido) + los tres nodos VPN |
+
+Puertos hacia la LAN en el servidor: solo 3000 (frontend) y 1194 (VPN).
+
 ---
 
 ## 2. Diagrama de Dominio / Entidades

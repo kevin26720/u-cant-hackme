@@ -1,0 +1,230 @@
+[
+    {
+        "Id": "59208903a4536a3e3372603f9b4d46b7c468b8c42f7e1f229b659d048bb8242c",
+        "Created": "2026-11-14T22:48:39.004518258Z",
+        "Path": "python",
+        "Args": [
+            "server.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 40313,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T22:48:39.069148356Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:f301229e581ca9c6f76699a9bd687a5ce1885de2ffd1204d3059b89b6cceb993",
+        "ResolvConfPath": "/var/lib/docker/containers/59208903a4536a3e3372603f9b4d46b7c468b8c42f7e1f229b659d048bb8242c/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/59208903a4536a3e3372603f9b4d46b7c468b8c42f7e1f229b659d048bb8242c/hostname",
+        "HostsPath": "/var/lib/docker/containers/59208903a4536a3e3372603f9b4d46b7c468b8c42f7e1f229b659d048bb8242c/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794696518788",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "481bc40153b9b0e11c672d55f858cd769c39b6aa85ede4a8a0a94bdbdf1d1f43",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "Tmpfs": {
+                "/run": "rw,noexec,nosuid,size=16m",
+                "/tmp": "rw,noexec,nosuid,size=64m",
+                "/var/tmp": "rw,noexec,nosuid,size=16m"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 134217728,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 134217728,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 256,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "59208903a453",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=<redacted>",
+                "PYTHON_VERSION=3.11.17",
+                "PYTHON_SHA256=bfb74ad39efae27cda510f134ab408e00f9992c56851cfc0b1cdb5646da11599"
+            ],
+            "Cmd": [
+                "python",
+                "server.py"
+            ],
+            "Image": "ctf-lab-basic-web:a010f27bc42b",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": null,
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.cpu": "0.5",
+                "ctf.description": "A corporate internal portal has been deployed with debug endpoints left exposed. Your mission: enumerate the web server, discover hidden paths via robots.txt, and extract the flag from the secret endpoint.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_hash": "0c3bdbecf7af2d4bf4648babefd40343b44ff4b66c7fee0be7148b2892ae89ad",
+                "ctf.lab": "true",
+                "ctf.memory": "128m",
+                "ctf.name": "Recon: Hidden Endpoints",
+                "ctf.points": "100",
+                "ctf.ports": "80",
+                "ctf.slug": "basic-web",
+                "ctf.template": "6b3e3e78-15fd-4dae-8b3f-d083fd3a69be",
+                "ctf.time_limit": "30"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "146cac1bb0b1ac523185fc53a24edc7a567f42eb0422a214c83c0a86ba2785ec",
+            "SandboxKey": "/var/run/docker/netns/146cac1bb0b1",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794696518788": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "481bc40153b9b0e11c672d55f858cd769c39b6aa85ede4a8a0a94bdbdf1d1f43",
+                    "EndpointID": "bf416075dafa6ac87af3d485b94e7e9ee0d7cf372881329ba365bb6b1a7e9bb7",
+                    "Gateway": "",
+                    "IPAddress": "172.20.56.5",
+                    "MacAddress": "ee:44:74:e7:71:e9",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794696518788",
+                        "59208903a453"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:f301229e581ca9c6f76699a9bd687a5ce1885de2ffd1204d3059b89b6cceb993",
+            "size": 1834,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

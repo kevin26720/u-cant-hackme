@@ -1,25 +1,33 @@
 'use client';
 
 import { useState } from 'react';
-import { UserCog, CalendarPlus, UploadCloud } from 'lucide-react';
+import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy } from 'lucide-react';
 import { GlowCard } from '@/components/ui/glow-card';
+import { AdminInstancesTab } from './admin-instances-tab';
+import { AdminAuditTab } from './admin-audit-tab';
 import { AdminUsersTab } from './admin-users-tab';
+import { AdminTicketsTab } from './admin-tickets-tab';
 import { AdminEventsTab } from './admin-events-tab';
 import { AdminUploadTab } from './admin-upload-tab';
+import { AdminTemplatesTab } from './admin-templates-tab';
 
 const TABS = [
+  { id: 'instancias', label: 'instancias', icon: Boxes },
+  { id: 'auditoria', label: 'auditoría', icon: FileText },
   { id: 'usuarios', label: 'usuarios', icon: UserCog },
+  { id: 'soporte', label: 'soporte', icon: LifeBuoy },
   { id: 'eventos', label: 'eventos', icon: CalendarPlus },
+  { id: 'retos', label: 'retos', icon: ListChecks },
   { id: 'subir-reto', label: 'subir reto', icon: UploadCloud },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
-/** Admin-only surface — same GlowCard shell every other tab uses. Scope is
- *  deliberately narrow (users, events, challenge upload), not a port of the
- *  full old dashboard's admin section (templates/instances/audit). */
+/** Admin-only surface — same GlowCard shell every other tab uses. Tabs:
+ *  instances and audit (the two useful pieces of the old /instances and /audit pages, now removed),
+ *  users, support tickets, events, challenges and their upload. */
 export function AdminView() {
-  const [tab, setTab] = useState<TabId>('usuarios');
+  const [tab, setTab] = useState<TabId>('instancias');
 
   return (
     <GlowCard className="!rounded-none flex min-h-0 flex-1 flex-col">
@@ -45,8 +53,12 @@ export function AdminView() {
         })}
       </div>
 
+      {tab === 'instancias' && <AdminInstancesTab />}
+      {tab === 'auditoria' && <AdminAuditTab />}
       {tab === 'usuarios' && <AdminUsersTab />}
+      {tab === 'soporte' && <AdminTicketsTab />}
       {tab === 'eventos' && <AdminEventsTab />}
+      {tab === 'retos' && <AdminTemplatesTab />}
       {tab === 'subir-reto' && <AdminUploadTab />}
     </GlowCard>
   );

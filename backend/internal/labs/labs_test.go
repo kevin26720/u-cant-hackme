@@ -11,8 +11,11 @@ import (
 	"time"
 
 	"ctf-platform/backend/internal/docker"
+	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
+	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/testutil"
+	"ctf-platform/backend/internal/vpn"
 )
 
 func TestExpiryFor15Minutes(t *testing.T) {
@@ -22,27 +25,18 @@ func TestExpiryFor15Minutes(t *testing.T) {
 	}
 }
 
-func TestEarnedBoxes(t *testing.T) {
-	cases := map[int]int{0: 1, 199: 1, 200: 2, 499: 2, 500: 3, 899: 3, 900: 4, 1399: 4, 1400: 5, 1999: 5, 2000: 6}
-	for pts, want := range cases {
-		if got := earnedBoxes(pts); got != want {
-			t.Errorf("earnedBoxes(%d)=%d want %d", pts, got, want)
-		}
-	}
-}
-
 func TestPickByWeightReturnsOneOfTheCandidates(t *testing.T) {
 	locked := []TemplateUnlock{{}, {}, {}}
 	locked[0].ID, locked[0].Difficulty = "a", "easy"
 	locked[1].ID, locked[1].Difficulty = "b", "hard"
 	locked[2].ID, locked[2].Difficulty = "c", "insane"
 	for i := 0; i < 200; i++ {
-		got := pickByWeight("elite", locked)
+		got := pickByWeight(flags.ChestSpecial, locked)
 		if got == nil || (got.ID != "a" && got.ID != "b" && got.ID != "c") {
 			t.Fatalf("bad pick %+v", got)
 		}
 	}
-	if pickByWeight("bronze", nil) != nil {
+	if pickByWeight(flags.ChestCommon, nil) != nil {
 		t.Fatal("empty list must return nil")
 	}
 }
@@ -64,8 +58,15 @@ func TestVPNConfigMatchesLabSubnets(t *testing.T) {
 	if err != nil {
 		t.Skip("openvpn-cluster not found")
 	}
-	if !strings.Contains(string(entry), "-d 172.20.0.0/16 -j ACCEPT") {
-		t.Error("entrypoint.sh must FORWARD tun traffic to 172.20.0.0/16")
+	// tun traffic must go through the backend-managed allow-list and be
+	// dropped otherwise — never a blanket ACCEPT to every lab.
+	for _, want := range []string{"-A FORWARD -i tun+ -j LAB_ACL", "-A FORWARD -i tun+ -j DROP"} {
+		if !strings.Contains(string(entry), want) {
+			t.Errorf("entrypoint.sh missing %q", want)
+		}
+	}
+	if strings.Contains(string(entry), "-d 172.20.0.0/16 -j ACCEPT") {
+		t.Error("entrypoint.sh must not ACCEPT every tun client into all lab subnets")
 	}
 	for _, f := range []string{"server-node1.conf", "server-node2.conf", "server-node3.conf"} {
 		b, err := os.ReadFile(filepath.Join(root, "config", f))
@@ -75,12 +76,79 @@ func TestVPNConfigMatchesLabSubnets(t *testing.T) {
 		if !strings.Contains(string(b), `push "route 172.20.0.0 255.255.0.0"`) {
 			t.Errorf("%s must push the 172.20.0.0/16 route to clients", f)
 		}
+		if !strings.Contains(string(b), "status /run/openvpn-status.log") || !strings.Contains(string(b), "status-version 3") {
+			t.Errorf("%s must write the v3 status file the backend reads", f)
+		}
+	}
+}
+
+// fakeVPN stands in for the VPN cluster: users in `connected` have a tunnel.
+type fakeVPN struct {
+	connected map[string]bool
+	synced    [][]vpn.Grant
+	// networks the lifecycle attached to / detached from the VPN nodes
+	attached, detached []string
+}
+
+func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session, bool) {
+	if f.connected[userID] {
+		return &vpn.Session{Node: "node1", TunnelIP: "10.8.1.2"}, true
+	}
+	return nil, false
+}
+func (f *fakeVPN) SyncACL(_ context.Context, g []vpn.Grant)  { f.synced = append(f.synced, g) }
+func (f *fakeVPN) ConnectNetwork(_ context.Context, id string) { f.attached = append(f.attached, id) }
+func (f *fakeVPN) DisconnectNetwork(_ context.Context, id string) {
+	f.detached = append(f.detached, id)
+}
+func (f *fakeVPN) Traffic(context.Context) map[string]int64 { return nil }
+
+func TestStartLabRequiresActiveVPN(t *testing.T) {
+	s := newSvc(t)
+	s.vpn = &fakeVPN{}
+	user := testutil.User(t, s.db, "user", true, 0)
+	tpl := testutil.Template(t, s.db, "easy", 15)
+
+	_, err := s.StartLab(context.Background(), user, tpl, "user")
+	var he *httpx.Error
+	if !errors.As(err, &he) || he.Status != http.StatusPreconditionFailed {
+		t.Fatalf("want 412 VPN required, got %v", err)
+	}
+}
+
+func TestSyncACLGrantsOnlyRunningLabs(t *testing.T) {
+	s := newSvc(t)
+	f := &fakeVPN{}
+	s.vpn = f
+	user := testutil.User(t, s.db, "user", true, 0)
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	running := insertInstance(t, s, user, tpl, time.Now().Add(10*time.Minute), "running")
+	stopped := insertInstance(t, s, user, tpl, time.Now().Add(10*time.Minute), "stopped")
+	for id, ip := range map[string]string{running: "172.20.1.2", stopped: "172.20.2.2"} {
+		if _, err := s.db.Exec(`UPDATE lab_instances SET vpn_ip = $2 WHERE id = $1`, id, ip); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	s.SyncACL(context.Background())
+	if len(f.synced) != 1 {
+		t.Fatalf("want 1 sync, got %d", len(f.synced))
+	}
+	// The test DB is shared, so only look at this user's grants.
+	var got []vpn.Grant
+	for _, g := range f.synced[0] {
+		if g.UserID == user {
+			got = append(got, g)
+		}
+	}
+	if len(got) != 1 || got[0].TargetIP != "172.20.1.2" {
+		t.Errorf("want only the running lab granted, got %+v", got)
 	}
 }
 
 func newSvc(t *testing.T) *Service {
 	t.Helper()
-	return NewService(testutil.DB(t), nil, nil, nil)
+	return NewService(testutil.DB(t), nil, nil, nil, nil)
 }
 
 func insertInstance(t *testing.T, s *Service, userID, tplID string, expires time.Time, status string) string {
@@ -150,44 +218,45 @@ func TestStartLabBlocksLockedTemplate(t *testing.T) {
 	}
 }
 
-func TestOpenCrateConsumesCreditsAndUnlocks(t *testing.T) {
-	s := newSvc(t)
-	ctx := context.Background()
-	user := testutil.User(t, s.db, "user", true, 5)
-	testutil.Template(t, s.db, "easy", 30)
-	testutil.Template(t, s.db, "hard", 30)
-
-	before, err := s.CrateStatus(ctx, user)
-	if err != nil {
+// grantChestTo gives the user an unopened chest of a kind (as a full-points solve would).
+func grantChestTo(t *testing.T, s *Service, user, kind string) {
+	t.Helper()
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	if _, err := s.db.Exec(`INSERT INTO user_chests (user_id, template_id, kind) VALUES ($1,$2,$3)`, user, tpl, kind); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.OpenCrate(ctx, user, "bronze")
+}
+
+func TestOpenCrateSpendsTheChestAndUnlocks(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	testutil.Template(t, s.db, "easy", 30)
+	testutil.Template(t, s.db, "hard", 30)
+	grantChestTo(t, s, user, flags.ChestCommon)
+	grantChestTo(t, s, user, flags.ChestSpecial)
+
+	res, err := s.OpenCrate(ctx, user, flags.ChestCommon)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.Unlocked == nil {
 		t.Skip("no locked templates left in the shared test DB")
 	}
-	if res.Status.AvailableBoxes != before.AvailableBoxes-1 {
-		t.Errorf("available %d -> %d, want -1", before.AvailableBoxes, res.Status.AvailableBoxes)
+	if res.Status.Common != 0 || res.Status.Special != 1 || res.Status.Opened != 1 {
+		t.Errorf("status after opening a common chest: %+v, want common 0 / special 1 / opened 1", res.Status)
 	}
-	if res.Status.SpentBoxes != 1 || res.Status.OpenedBoxes != 1 {
-		t.Errorf("spent=%d opened=%d want 1/1", res.Status.SpentBoxes, res.Status.OpenedBoxes)
-	}
-	var credits int
-	if err := s.db.Get(&credits, `SELECT box_credits FROM users WHERE id = $1`, user); err != nil || credits != 5 {
-		t.Errorf("box_credits=%d err=%v want 5 (cost is tracked via spentBoxes, not charged twice)", credits, err)
-	}
+	// The same chest cannot be opened twice.
+	_, err = s.OpenCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "second common chest")
 }
 
-func TestOpenCrateWithoutBalanceFails(t *testing.T) {
+func TestOpenCrateRejectsOtherKinds(t *testing.T) {
 	s := newSvc(t)
 	user := testutil.User(t, s.db, "user", true, 0)
-	// earnedBoxes is always >= 1 so an "elite" crate (cost 3) cannot be paid with 0 credits.
-	_, err := s.OpenCrate(context.Background(), user, "elite")
-	var he *httpx.Error
-	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
-		t.Fatalf("want 400 insufficient balance, got %v", err)
+	for _, kind := range []string{"bronze", "silver", "elite"} {
+		_, err := s.OpenCrate(context.Background(), user, kind)
+		wantStatus(t, err, http.StatusBadRequest, kind+" chest")
 	}
 }
 
@@ -231,5 +300,105 @@ func TestActiveReturnsNilWhenNothingRunning(t *testing.T) {
 	got, err := s.Active(context.Background(), user)
 	if err != nil || got != nil {
 		t.Fatalf("got %v err %v, want nil,nil", got, err)
+	}
+}
+
+func TestLabKeyIsStableAndHidesTheStoragePrefix(t *testing.T) {
+	prefix := "challenges/tree-padding-oracle"
+	dl := models.LabTemplate{DeliveryMode: "download", DockerImage: "static-artifact", ArtifactPrefix: &prefix}
+	if got := labKey(dl); got != "tree-padding-oracle" {
+		t.Fatalf("download key = %q, want the folder name", got)
+	}
+	ct := models.LabTemplate{DeliveryMode: "container", DockerImage: "idor-user-vault"}
+	if got := labKey(ct); got != "idor-user-vault" {
+		t.Fatalf("container key = %q, want the docker image", got)
+	}
+}
+
+// A new player has no chest, so not even a common one opens.
+func TestNewPlayerHasNoChests(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	st, err := s.CrateStatus(ctx, user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Common != 0 || st.Special != 0 || st.Opened != 0 {
+		t.Fatalf("new player: %+v, want no chests", st)
+	}
+	_, err = s.OpenCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "common chest with no chest")
+}
+
+// Redeeming: points buy chests (common 300, special 500); the points spent leave the redeemable
+// balance, and a chest cannot be bought without enough of them.
+func TestRedeemCrateSpendsPoints(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+
+	_, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "common chest with 0 points")
+
+	// 500 earned points: one common chest (300), then not enough for a second.
+	tpl := testutil.Template(t, s.db, "easy", 15)
+	var flagID string
+	if err := s.db.Get(&flagID, `INSERT INTO flags (template_id, flag_hash, points) VALUES ($1, 'h', 500) RETURNING id`, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, 500)`, user, flagID); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.RedeemCrate(ctx, user, flags.ChestCommon)
+	if err != nil || st.Common != 1 || st.Points != 200 || st.Costs[flags.ChestCommon] != 300 {
+		t.Fatalf("after redeeming a common chest: %+v %v", st, err)
+	}
+	_, err = s.RedeemCrate(ctx, user, flags.ChestCommon)
+	wantStatus(t, err, http.StatusBadRequest, "second common chest with 200 points")
+	_, err = s.RedeemCrate(ctx, user, "elite")
+	wantStatus(t, err, http.StatusBadRequest, "unknown kind")
+	// The ranking keeps every earned point: the spent ones are not removed from user_flags.
+	var earned int
+	s.db.Get(&earned, `SELECT COALESCE(SUM(points_awarded),0) FROM user_flags WHERE user_id = $1`, user)
+	if earned != 500 {
+		t.Fatalf("earned points changed to %d", earned)
+	}
+}
+
+// The icon a community author picks is stored with the template and comes back in the listings; none
+// chosen stays "" (the map then uses its per-category default). Only known artwork keys are valid.
+func TestTemplateIconIsPersisted(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	with, err := s.CreateTemplate(ctx, TemplateInput{Name: "con ícono", DockerImage: "icon-a-" + t.Name(), Icon: "skull"})
+	if err != nil || with.Icon != "skull" {
+		t.Fatalf("create with icon: %+v %v", with, err)
+	}
+	without, err := s.CreateTemplate(ctx, TemplateInput{Name: "sin ícono", DockerImage: "icon-b-" + t.Name()})
+	if err != nil || without.Icon != "" {
+		t.Fatalf("create without icon: %+v %v", without, err)
+	}
+	list, err := s.Templates(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, tpl := range list {
+		got[tpl.ID] = tpl.Icon
+	}
+	if got[with.ID] != "skull" || got[without.ID] != "" {
+		t.Errorf("listed icons: %q / %q, want skull / empty", got[with.ID], got[without.ID])
+	}
+
+	for _, ok := range append([]string{""}, ChallengeIcons...) {
+		if !ValidIcon(ok) {
+			t.Errorf("%q should be valid", ok)
+		}
+	}
+	for _, bad := range []string{"dragon", "start", "Skull", "../x"} {
+		if ValidIcon(bad) {
+			t.Errorf("%q should be invalid", bad)
+		}
 	}
 }

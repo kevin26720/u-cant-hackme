@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Flag, Gauge, Clock, Trophy, Lock, Play, Loader2, Download, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Square, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken } from './data';
 import { GlowCard } from '@/components/ui/glow-card';
@@ -8,6 +8,13 @@ import { Typewriter } from './typewriter';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 import { api } from '@/lib/api';
 import type { useChallengeSession } from './use-challenge-session';
+import { ChallengeCompleteOverlay } from './challenge-complete-overlay';
+import type { VpnConnection } from './use-vpn-connection';
+import { VpnStatusIndicator } from './vpn-status-indicator';
+import { HintsBlock, SolutionBlock } from './challenge-guides';
+import { unlockHint } from './unlock-hint';
+import { labAddress } from './lab-address';
+import { ReportButton } from '@/components/support/report-button';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -49,30 +56,40 @@ export function ChallengeBriefingCard({
   node,
   allNodes,
   session,
+  vpn,
   onBack,
 }: {
   node: SkillNode;
   allNodes: SkillNode[];
   session: Session;
+  vpn: VpnConnection;
   onBack: () => void;
 }) {
-  const { flag, setFlag, notice, starting, submitting, realTemplate, loadingReal, connected, locked, level, points, handleStart, handleSubmitFlag } = session;
-  const missing = node.prerequisiteIds
-    .map((id) => allNodes.find((n) => n.id === id))
-    .filter((n): n is SkillNode => n != null && n.status !== 'completed');
+  const {
+    flag, setFlag, notice, celebration, dismissCelebration, starting, submitting, realTemplate, connected, locked, level,
+    instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
+  } = session;
+  // Container labs live on an isolated network reachable only through the
+  // user's own VPN tunnel; file challenges don't need it.
+  const needsVpn = connected && realTemplate?.delivery_mode !== 'download';
+  const vpnOnline = vpn.vpnStatus === 'connected';
   const noticeColor = notice?.kind === 'ok' ? 'var(--st-accent)' : notice?.kind === 'error' ? 'var(--st-color-critical)' : 'var(--st-color-warning)';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-4 flex w-fit shrink-0 items-center gap-1.5 text-xs lowercase tracking-wide transition-colors hover:opacity-80"
-        style={{ color: 'var(--st-text-secondary)' }}
-      >
-        <ArrowLeft size={14} />
-        volver al mapa
-      </button>
+    // pr-2: room for the briefing's corner glyphs (┐ ┘ sit 8px outside its box); without it the view
+    // scrolled 7px sideways (found by ui-8g.sh, older than Phase 8G).
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-2">
+      <div className="mb-4 flex shrink-0 items-center">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex w-fit items-center gap-1.5 text-xs lowercase tracking-wide transition-colors hover:opacity-80"
+          style={{ color: 'var(--st-text-secondary)' }}
+        >
+          <ArrowLeft size={14} />
+          {node.author ? 'volver a la comunidad' : 'volver al mapa'}
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -104,9 +121,24 @@ export function ChallengeBriefingCard({
           </h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 text-sm font-semibold" style={{ color: '#f59e0b' }}>
-          <Trophy size={16} />
-          {loadingReal ? '…' : points} pts
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {/* Every container lab needs the VPN tunnel up to start and reach
+              it: connection status on top, the button that opens the VPN
+              modal underneath. */}
+          {needsVpn && (
+            <>
+              <VpnStatusIndicator status={vpn.vpnStatus} ip={vpn.tunnelIp} />
+              <button
+                type="button"
+                onClick={vpn.openVpnModal}
+                className="flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-90"
+                style={{ background: '#9BE801', color: '#0C1222' }}
+              >
+                <ArrowUpDown size={14} strokeWidth={2.5} aria-hidden="true" />
+                Prender VPN
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -135,9 +167,9 @@ export function ChallengeBriefingCard({
         </div>
       </div>
 
-      {node.progress && (
+      {node.status === 'completed' && (
         <p className="mt-3 font-mono text-xs" style={{ color: node.color }}>
-          $ {toFlagToken(node.title)} --progreso={node.progress.current}/{node.progress.total}
+          $ {toFlagToken(node.title)} --resuelto{node.pointsAwarded != null ? ` (+${node.pointsAwarded} ptos)` : ''}
         </p>
       )}
 
@@ -147,11 +179,7 @@ export function ChallengeBriefingCard({
           style={{ borderColor: 'var(--st-locked-border)', color: 'var(--st-text-secondary)' }}
         >
           <Lock size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {missing.length > 0
-              ? `requiere completar: ${missing.map((n) => n.title).join(', ')}.`
-              : 'requisito pendiente.'}
-          </span>
+          <span>{unlockHint(node, allNodes)}</span>
         </div>
       ) : (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-stretch">
@@ -170,17 +198,54 @@ export function ChallengeBriefingCard({
                 </button>
               ))}
             </div>
+          ) : instance ? (
+            // Running: the target is only reachable through the VPN tunnel.
+            <div className="flex flex-col gap-2">
+              <p className="font-mono text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+                objetivo:{' '}
+                <span className="select-all font-semibold" style={{ color: node.color }}>
+                  {labAddress(instance.vpn_ip, realTemplate?.ports)}
+                </span>
+              </p>
+              {!vpnOnline && (
+                <p className="text-[11px]" style={{ color: '#F87171' }}>
+                  tu VPN está desconectada: el laboratorio sigue activo pero no es accesible.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleStop}
+                disabled={stopping}
+                className="flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-wait disabled:opacity-60"
+                style={{ border: `1px solid ${node.color}`, color: node.color }}
+              >
+                {stopping ? <Loader2 size={14} className="animate-spin" /> : <Square size={12} fill="currentColor" />}
+                {stopping ? 'deteniendo…' : 'detener reto'}
+              </button>
+            </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleStart}
-              disabled={starting}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-wait disabled:opacity-60"
-              style={{ background: node.color, color: skillTreeTheme.bgBase }}
-            >
-              {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} fill="currentColor" />}
-              {starting ? 'iniciando…' : 'iniciar reto'}
-            </button>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={handleStart}
+                disabled={starting || (needsVpn && !vpnOnline)}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ background: node.color, color: skillTreeTheme.bgBase }}
+              >
+                {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} fill="currentColor" />}
+                {starting ? 'iniciando…' : 'iniciar reto'}
+              </button>
+              {needsVpn && !vpnOnline && (
+                <button
+                  type="button"
+                  onClick={vpn.openVpnModal}
+                  className="text-left text-[11px] underline-offset-2 hover:underline"
+                  style={{ color: '#F87171' }}
+                >
+                  conecta tu VPN para iniciar este reto
+                </button>
+              )}
+            </div>
           )}
 
           <form onSubmit={handleSubmitFlag} className="flex flex-1 items-center gap-2">
@@ -211,10 +276,21 @@ export function ChallengeBriefingCard({
         </div>
       )}
 
+      {celebration && <ChallengeCompleteOverlay celebration={celebration} onClose={dismissCelebration} />}
+
       {notice && (
         <p className="mt-3 text-xs lowercase" style={{ color: noticeColor }}>
           {notice.text}
         </p>
+      )}
+
+      {/* Hints and writeup (Phase 8G), under the flag field. Only for signed-in users on a real,
+          unlocked challenge: the hint state comes from the backend, which applies the penalty. */}
+      {connected && !locked && hints.state && (
+        <div className="mt-5 flex min-w-0 flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--st-border)' }}>
+          <HintsBlock state={hints.state} revealing={hints.revealing} error={hints.error} onReveal={hints.reveal} color={node.color} />
+          <SolutionBlock templateId={node.templateId!} unlocked={hints.state.solved || isAdmin} color={node.color} />
+        </div>
       )}
 
       {!connected && !locked && (
@@ -222,6 +298,13 @@ export function ChallengeBriefingCard({
           este nodo del mapa todavía no tiene un laboratorio real asignado.
         </p>
       )}
+
+      {/* Report link: bottom-right corner of the card (mt-auto), out of the way of VPN / iniciar / verificar. */}
+      <div className="mt-auto flex shrink-0 justify-end pt-4">
+        <ReportButton
+          context={{ module: 'retos', moduleLabel: 'Retos', refId: node.templateId ?? node.id, refLabel: node.title }}
+        />
+      </div>
     </div>
   );
 }

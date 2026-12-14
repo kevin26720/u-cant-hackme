@@ -5,7 +5,9 @@ LABEL ctf.name="Digital Footprint: Metadata Mishap" \
       ctf.difficulty="easy" \
       ctf.category="forensics" \
       ctf.challenge_type="ctf" \
-      ctf.flag_hash="6f4c7a3c2b1a5d9e8f7g6h5i4j3k2l1m0n" \
+      ctf.flag_hash="208c1920c3d5b03ffb7e105545d1c2618c454aee3874116e5dfa4958c74b1a90" \
+      ctf.flag_base="CTF{leaked_by_john_doe}" \
+      ctf.security_profile="standard" \
       ctf.points="100" \
       ctf.ports="80" \
       ctf.time_limit="30" \
@@ -13,8 +15,17 @@ LABEL ctf.name="Digital Footprint: Metadata Mishap" \
       ctf.memory="128m" \
       ctf.generated_by="ai" \
       ctf.os_type="debian"
+
+RUN useradd --create-home --shell /usr/sbin/nologin ctfplayer
 WORKDIR /app
 COPY app.py .
-COPY document.pdf .
+
+# Per-instance flag (see labs/_template): ctf-init.sh writes $CTF_FLAG to /run/ctf/flag; the app
+# reads it at start and builds document.pdf in memory with the flag in its metadata.
+COPY ctf-init.sh /usr/local/bin/ctf-init.sh
+RUN chmod 755 /usr/local/bin/ctf-init.sh
+
+USER ctfplayer
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/ctf-init.sh"]
 CMD ["python", "app.py"]

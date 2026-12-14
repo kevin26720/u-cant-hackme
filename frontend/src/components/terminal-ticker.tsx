@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTypewriter } from '@/hooks/use-typewriter';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 const COUNT_START = 12400;
 const COUNT_MIN_DELAY_MS = 1000;
@@ -57,7 +58,7 @@ export function TerminalTicker({ className }: { className?: string }) {
   useEffect(() => {
     const reduceMotion =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      prefersReducedMotion();
     if (reduceMotion) return;
 
     const timeouts: ReturnType<typeof setTimeout>[] = [];
@@ -119,10 +120,10 @@ export function TerminalTicker({ className }: { className?: string }) {
         />
 
         <div className="border-b border-primary/25 px-4 py-1.5 text-[10px] uppercase tracking-widest text-primary/70">
-          bash — root@cibersistema: ~
+          bash — root@uchm: ~
         </div>
         <p className="px-4 py-3 text-left">
-          <span aria-hidden="true" className="text-primary">root@cibersistema:~#</span>{' '}
+          <span aria-hidden="true" className="text-primary">root@uchm:~#</span>{' '}
           <span className="tabular-nums">{typed}</span>{' '}
           <span aria-hidden="true" className="term-cursor" />
         </p>

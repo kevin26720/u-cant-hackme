@@ -42,6 +42,8 @@ with open(os.path.join(OUT, "index.json"), encoding="utf-8") as fh:
 mapping = {}
 for c in challenges:
     prefix = f"challenges/tree-{c['slug']}"
+    # La guía nunca es un artefacto descargable (build.py la deja fuera del manifiesto).
+    assert not any(f.upper() in ("SOLUTION.MD", "HINTS.JSON") for f in c["files"]), c["slug"]
     manifest = []
     for fname in c["files"]:
         data = open(os.path.join(OUT, c["slug"], fname), "rb").read()
@@ -51,19 +53,22 @@ for c in challenges:
 
     cur.execute("SELECT id FROM lab_templates WHERE artifact_prefix = %s", (prefix,))
     row = cur.fetchone()
-    hints = ",".join(h.replace(",", ";") for h in c["hints"])
+    # Pistas como array JSON (db.HintList, Fase 8G): una pista puede llevar comas. La guía va a
+    # solution_md (solo se sirve a quien resolvió el reto); SOLUTION.md nunca se sube a MinIO.
+    hints = json.dumps(c["hints"], ensure_ascii=False)
+    solution = c.get("solution")
     if row:
         tid = row[0]
         cur.execute("""UPDATE lab_templates SET name=%s, description=%s, difficulty=%s, category=%s,
-                       artifact_manifest=%s, hints=%s WHERE id=%s""",
+                       artifact_manifest=%s, hints=%s, solution_md=%s WHERE id=%s""",
                     (c["name"], c["description"], DIFFICULTY[c["difficulty"]], c["category"],
-                     json.dumps(manifest), hints, tid))
+                     json.dumps(manifest), hints, solution, tid))
     else:
         cur.execute("""INSERT INTO lab_templates (name, description, docker_image, difficulty, category,
-                       generated_by, delivery_mode, artifact_prefix, artifact_manifest, hints)
-                       VALUES (%s,%s,'static-artifact',%s,%s,'manual','download',%s,%s,%s) RETURNING id""",
+                       generated_by, delivery_mode, artifact_prefix, artifact_manifest, hints, solution_md)
+                       VALUES (%s,%s,'static-artifact',%s,%s,'manual','download',%s,%s,%s,%s) RETURNING id""",
                     (c["name"], c["description"], DIFFICULTY[c["difficulty"]], c["category"], prefix,
-                     json.dumps(manifest), hints))
+                     json.dumps(manifest), hints, solution))
         tid = cur.fetchone()[0]
     fh_ = hashlib.sha256(c["flag"].strip().encode()).hexdigest()
     cur.execute("DELETE FROM flags WHERE template_id = %s AND flag_hash <> %s AND id NOT IN (SELECT flag_id FROM user_flags)",

@@ -1,0 +1,5 @@
+[
+  "El formulario de login comprueba usuario y contraseña con una única consulta SQL. ¿Qué pasa si escribes una comilla simple en el usuario?",
+  "Si tu texto entra tal cual en la consulta, puedes cerrar la cadena y comentar el resto con -- para que la contraseña no se compruebe.",
+  "La flag solo se muestra al administrador: entra como admin escribiendo admin'-- en el usuario y cualquier contraseña."
+]

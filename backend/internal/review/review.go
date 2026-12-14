@@ -12,9 +12,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"path"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -31,9 +29,11 @@ import (
 
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
+	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/storage"
 )
@@ -66,6 +66,21 @@ type Request struct {
 	Ports          string  `json:"ports"`
 	Flag           string  `json:"flag"`
 	Points         int     `json:"points"`
+	// Icon: the map artwork the author picked (labs.ChallengeIcons); optional.
+	Icon string `json:"icon"`
+	// SubmittedBy: the user who uploads it; becomes the template's author. Never serialised.
+	SubmittedBy *string `json:"-"`
+	// RequireGuides: the upload must bring HINTS.json and SOLUTION.md (community uploads, Phase 8G).
+	RequireGuides bool `json:"-"`
+}
+
+// public is the request as stored in template_reviews.request: everything but the flag.
+func (r Request) public() db.JSONText {
+	raw, _ := json.Marshal(r)
+	var m map[string]any
+	_ = json.Unmarshal(raw, &m)
+	delete(m, "flag")
+	return db.NewJSON(m)
 }
 
 type Service struct {
@@ -74,10 +89,13 @@ type Service struct {
 	labs  *labs.Service
 	flags *flags.Service
 	minio *storage.Minio
+	store *labstore.Store
+	// launch replaces the asynchronous review in tests (nil: send it to the worker).
+	launch func(jobID string, req Request, files []File)
 }
 
-func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio) *Service {
-	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m}
+func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio, ls *labstore.Store) *Service {
+	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m, store: ls}
 }
 
 type SubmitResponse struct {
@@ -86,6 +104,12 @@ type SubmitResponse struct {
 }
 
 func (s *Service) Submit(ctx context.Context, req Request, files []File) (*SubmitResponse, error) {
+	return s.submit(ctx, req, files, nil)
+}
+
+// submit queues a review. gate, when set, runs inside the transaction that inserts the job, after a
+// per-submitter advisory lock: two concurrent uploads of the same user cannot both pass its limits.
+func (s *Service) submit(ctx context.Context, req Request, files []File, gate func(context.Context, *sqlx.Tx) error) (*SubmitResponse, error) {
 	files, err := expandArchives(files)
 	if err != nil {
 		return nil, err
@@ -93,13 +117,39 @@ func (s *Service) Submit(ctx context.Context, req Request, files []File) (*Submi
 	if err := validateFiles(files, req.DeliveryMode != "download"); err != nil {
 		return nil, err
 	}
+	if _, _, err := guides(files, req.RequireGuides); err != nil {
+		return nil, err
+	}
 	jobID := uuid.NewString()
 	var review models.TemplateReview
-	err = s.db.GetContext(ctx, &review, `INSERT INTO template_reviews (job_id, filename, status, stage, progress, message, findings)
-		VALUES ($1,$2,'queued','queued',5,'Archivos recibidos; esperando al worker','[]') RETURNING *`,
-		jobID, slug(req.Name)+".bundle.json")
+	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return nil, err
+	}
+	defer tx.Rollback()
+	if req.SubmittedBy != nil {
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('review:' || $1))`, *req.SubmittedBy); err != nil {
+			return nil, err
+		}
+	}
+	if gate != nil {
+		if err := gate(ctx, tx); err != nil {
+			return nil, err
+		}
+	}
+	err = tx.GetContext(ctx, &review, `INSERT INTO template_reviews (job_id, filename, status, stage, progress, message, findings,
+		submitted_by, request)
+		VALUES ($1,$2,'queued','queued',5,'Archivos recibidos; esperando al worker','[]',$3,$4) RETURNING *`,
+		jobID, slug(req.Name)+".bundle.json", req.SubmittedBy, req.public())
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	if s.launch != nil { // tests
+		s.launch(jobID, req, files)
+		return &SubmitResponse{JobID: jobID, Review: &review}, nil
 	}
 	go func() {
 		bg, cancel := context.WithTimeout(context.Background(), timeout+2*time.Minute)
@@ -175,11 +225,20 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 	in := labs.TemplateInput{
 		Name: req.Name, Description: req.Description, Difficulty: req.Difficulty, MaxTimeMinutes: req.MaxTimeMinutes,
 		CPULimit: req.CPULimit, MemoryLimit: req.MemoryLimit, Category: req.Category, Ports: req.Ports, GeneratedBy: "review",
+		AuthorID: req.SubmittedBy, Icon: req.Icon,
 	}
+	// Phase 8G: the hints and the writeup go to the template (served only through /hints and /solution).
+	hints, solution, err := guides(files, false)
+	if err != nil {
+		return err
+	}
+	in.Hints, in.SolutionMD = hints, solution
 	if req.DeliveryMode == "download" {
 		prefix := "challenges/" + contextName
-		stored := make([]storage.File, len(files))
-		for i, f := range files {
+		// Every stored file of a download challenge is a downloadable artifact: the guides stay out.
+		dl := withoutGuides(files)
+		stored := make([]storage.File, len(dl))
+		for i, f := range dl {
 			stored[i] = storage.File{Name: f.Name, ContentType: f.MimeType, Data: f.Data}
 		}
 		manifest, err := s.minio.PutChallenge(ctx, prefix, stored)
@@ -189,22 +248,108 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 		in.DockerImage, in.DockerContext = "static-artifact", nil
 		in.DeliveryMode, in.ArtifactPrefix, in.ArtifactManifest = "download", &prefix, manifest
 	} else {
-		if err := s.saveFiles(contextName, files); err != nil {
+		if err := s.publishFiles(ctx, contextName, files); err != nil {
 			return err
 		}
 		in.DockerImage, in.DockerContext, in.DeliveryMode = contextName, &contextName, "container"
+		// A container challenge that reads CTF_FLAG gets a new flag per container (the submitted
+		// flag + a random suffix). One that does not keeps the submitted flag for everybody: making
+		// it dynamic would leave the container without the flag users are asked for.
+		if readsCTFFlag(files) {
+			in.FlagMode, in.FlagBase = flags.ModeDynamic, &req.Flag
+		}
 	}
 	tpl, err := s.labs.CreateTemplate(ctx, in)
 	if err != nil {
+		s.unpublish(ctx, in)
 		return err
 	}
 	if _, err := s.flags.Create(ctx, tpl.ID, req.Flag, req.Points); err != nil {
+		// Nobody can have used it yet: remove the half-made template and its files.
+		if _, derr := s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM lab_templates WHERE id = $1`, tpl.ID); derr != nil {
+			slog.Error("review: could not remove a template without flag", "template", tpl.ID, "err", derr)
+		}
+		s.unpublish(ctx, in)
 		return err
 	}
 	s.update(ctx, jobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100,
 		"message": "Reto aprobado y publicado para los usuarios", "verdict": v.Verdict, "score": v.Score,
 		"findings": findings, "template_id": tpl.ID})
 	return nil
+}
+
+// unpublish removes the files of an approved challenge whose template could not be created, so a failed
+// publication leaves no orphan in the object store or the cache (check-orphans).
+func (s *Service) unpublish(ctx context.Context, in labs.TemplateInput) {
+	if s.store == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	if in.DockerContext != nil && *in.DockerContext != "" {
+		if err := s.store.Remove(ctx, *in.DockerContext); err != nil {
+			slog.Error("review: could not remove the files of a failed publication", "lab", *in.DockerContext, "err", err)
+		}
+	}
+	if in.ArtifactPrefix != nil && *in.ArtifactPrefix != "" {
+		if _, err := s.store.RemovePrefix(ctx, strings.TrimSuffix(*in.ArtifactPrefix, "/")+"/"); err != nil {
+			slog.Error("review: could not remove the files of a failed publication", "prefix", *in.ArtifactPrefix, "err", err)
+		}
+	}
+}
+
+// guides reads the HINTS.json (a JSON array of strings) and SOLUTION.md at the root of an upload.
+// A HINTS.json that is not such an array is refused; with require, both files must be present and
+// non-empty (community uploads). Blank hints are dropped.
+func guides(files []File, require bool) (db.HintList, *string, error) {
+	var hints db.HintList
+	var solution *string
+	for _, f := range files {
+		switch {
+		case strings.EqualFold(f.Name, "HINTS.json"):
+			var list []string
+			if err := json.Unmarshal(f.Data, &list); err != nil {
+				return nil, nil, httpx.BadRequest("HINTS.json debe ser un array JSON de textos (las pistas, en orden)")
+			}
+			hints = db.HintList{}
+			for _, h := range list {
+				if h = strings.TrimSpace(h); h != "" {
+					hints = append(hints, h)
+				}
+			}
+		case strings.EqualFold(f.Name, "SOLUTION.md"):
+			if strings.TrimSpace(string(f.Data)) != "" {
+				s := string(f.Data)
+				solution = &s
+			}
+		}
+	}
+	if require && (len(hints) == 0 || solution == nil) {
+		return nil, nil, httpx.BadRequest("Los retos de la comunidad deben incluir HINTS.json (array con al menos una pista) " +
+			"y SOLUTION.md (la guía de resolución) en la raíz del paquete")
+	}
+	return hints, solution, nil
+}
+
+// withoutGuides drops HINTS.json and SOLUTION.md (root only, like docker.IsGuideFile).
+func withoutGuides(files []File) []File {
+	out := make([]File, 0, len(files))
+	for _, f := range files {
+		if !docker.IsGuideFile(f.Name) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// readsCTFFlag reports whether any uploaded file mentions the CTF_FLAG variable (Dockerfile,
+// entrypoint or source), i.e. the challenge was written to receive a per-container flag.
+func readsCTFFlag(files []File) bool {
+	for _, f := range files {
+		if bytes.Contains(f.Data, []byte("CTF_FLAG")) {
+			return true
+		}
+	}
+	return false
 }
 
 var allowedUpdate = map[string]bool{"status": true, "stage": true, "progress": true, "message": true, "error": true,
@@ -240,7 +385,7 @@ func (s *Service) artifact(req Request, files []File) map[string]any {
 	return map[string]any{
 		"domain": orDefault(req.Category, "web"), "delivery_mode": orDefault(req.DeliveryMode, "container"),
 		"name": req.Name, "description": desc, "port": port, "docker_image": req.DockerImage,
-		"difficulty": req.Difficulty, "max_time_minutes": req.MaxTimeMinutes, "files": fileArtifact(files),
+		"difficulty": req.Difficulty, "max_time_minutes": req.MaxTimeMinutes, "files": fileArtifact(files), "require_guides": req.RequireGuides,
 	}
 }
 
@@ -521,35 +666,24 @@ func mustSafe(v string) string {
 	return p
 }
 
-func (s *Service) saveFiles(contextName string, files []File) error {
-	labsRoot, err := filepath.Abs(s.cfg.LabsPath)
-	if err != nil {
-		return err
+// publishFiles stores an approved container challenge in the object store (the source of truth)
+// and materialises it in LABS_PATH. It never overwrites an existing lab.
+func (s *Service) publishFiles(ctx context.Context, contextName string, files []File) error {
+	if s.store == nil {
+		return errors.New("review: no lab store configured")
 	}
-	root := filepath.Join(labsRoot, contextName)
-	if !strings.HasPrefix(root, labsRoot+string(os.PathSeparator)) {
-		return httpx.BadRequest("Contexto inválido")
-	}
-	if err := os.Mkdir(root, 0o755); err != nil {
-		return err
-	}
+	out := make([]labstore.File, 0, len(files))
 	for _, f := range files {
 		rel, err := safePath(f.Name)
 		if err != nil {
 			return err
 		}
-		target := filepath.Join(root, filepath.FromSlash(rel))
-		if !strings.HasPrefix(target, root+string(os.PathSeparator)) {
-			return httpx.BadRequest("Ruta inválida")
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(target, f.Data, 0o644); err != nil {
-			return err
-		}
+		out = append(out, labstore.File{Path: rel, Data: f.Data})
 	}
-	return nil
+	if _, err := s.store.Publish(ctx, contextName, out); err != nil {
+		return err
+	}
+	return s.store.Materialize(ctx, contextName)
 }
 
 var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)

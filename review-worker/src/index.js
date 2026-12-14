@@ -1,6 +1,7 @@
 const amqp = require('amqplib');
 const OpenAI = require('openai').default;
 const { jsonrepair } = require('jsonrepair');
+const { localChecks, blockingVerdict } = require('./checks');
 
 const REQUEST_QUEUE = 'review_requests';
 const EVENTS_EXCHANGE = 'review_events';
@@ -30,52 +31,6 @@ function event(channel, jobId, name, data) {
     Buffer.from(JSON.stringify({ event: name, data })),
     { contentType: 'application/json', persistent: true },
   );
-}
-
-function localChecks(artifact) {
-  const findings = [];
-  const required = ['name', 'difficulty', 'max_time_minutes'];
-  if ((artifact.delivery_mode || 'container') === 'container') required.push('docker_image');
-  const missing = required.filter((key) => !artifact[key]);
-
-  if (missing.length) {
-    findings.push({
-      severity: 'high',
-      category: 'estructura',
-      message: `Faltan campos obligatorios: ${missing.join(', ')}`,
-      recommendation: 'Completa todos los metadatos requeridos.',
-    });
-  }
-
-  if (!artifact.description || String(artifact.description).trim().length < 20) {
-    findings.push({
-      severity: 'medium',
-      category: 'documentacion',
-      message: 'La descripcion no explica suficientemente el objetivo del reto.',
-      recommendation: 'Describe la vulnerabilidad, el objetivo y los conocimientos esperados.',
-    });
-  }
-
-  if (String(artifact.docker_image || '').endsWith(':latest')) {
-    findings.push({
-      severity: 'medium',
-      category: 'reproducibilidad',
-      message: 'La imagen Docker usa la etiqueta mutable latest.',
-      recommendation: 'Fija una version o digest reproducible.',
-    });
-  }
-
-  const serialized = JSON.stringify(artifact);
-  if (/(api[_-]?key|password|secret)\s*[:=]\s*["'][^"']{6,}/i.test(serialized)) {
-    findings.push({
-      severity: 'critical',
-      category: 'secretos',
-      message: 'Se detecto un posible secreto incrustado en la definicion.',
-      recommendation: 'Mueve credenciales y secretos a variables protegidas.',
-    });
-  }
-
-  return findings;
 }
 
 function normalizeFinding(item) {
@@ -219,6 +174,15 @@ async function start() {
 
       const artifact = JSON.parse(request.inline_content);
       const checks = localChecks(artifact);
+      // A blocking deterministic finding (e.g. a base image outside the allowlist) decides the
+      // review on its own: no LLM call, verdict "invalid" with the finding that explains why.
+      const blocked = blockingVerdict(checks);
+      if (blocked) {
+        event(channel, jobId, 'verdict', blocked);
+        channel.ack(message);
+        console.log(`[review] ${jobId} -> ${blocked.verdict} (bloqueado por reglas locales)`);
+        return;
+      }
       event(channel, jobId, 'progress', {
         progress: 50,
         stage: 'deepseek',

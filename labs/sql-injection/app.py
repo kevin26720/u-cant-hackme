@@ -3,7 +3,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 import sqlite3, html, json
 
-DB_PATH = "/app/database.db"
+DB_PATH = "/tmp/sqli.db"
 
 LOGIN_HTML = """<!DOCTYPE html>
 <html>
@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 if __name__ == "__main__":
+    HTTPServer.request_queue_size = 128  # listen backlog (default 5): many players of a shared lab connect at once
     server = HTTPServer(("0.0.0.0", 80), Handler)
     print("[*] SecureCorp Login running on :80")
     server.serve_forever()

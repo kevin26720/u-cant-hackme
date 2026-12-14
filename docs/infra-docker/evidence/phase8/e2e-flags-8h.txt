@@ -1,0 +1,35 @@
+== reto: idor-user-vault (dynamic)
+ok   el reto es dinámico
+ok   cliente VPN del usuario 1
+ok   cliente VPN del usuario 2
+ok   el backend ve el túnel del usuario 1
+ok   el backend ve el túnel del usuario 2
+ok   primer arranque: el contenedor tiene una flag
+ok   la flag es la base + sufijo aleatorio de 16 hex
+ok   su hash es el de la instancia
+ok   segundo arranque del mismo usuario: flag distinta
+ok   otro usuario: flag distinta de las del usuario 1
+ok   CTF_FLAG no queda en el entorno del proceso del reto
+ok   el contenedor no publica la flag en sus logs
+== envíos (POST /api/flags/submit, contrato {templateId, flag})
+ok   usuario 2 envía la flag del usuario 1 -> 400
+ok   usuario 2 envía la flag estática pública -> 400
+== pistas y guía (Fase 8G)
+ok   las pistas del reto se guardan como array JSON (N=3)
+ok   guía antes de resolver -> 403
+ok   guía sin sesión -> 401
+ok   el listado público no lleva pistas ni guía
+ok   estado inicial: 0 reveladas, puntos completos (150)
+ok   tras 1 de 3 pistas: se ganarían 115
+ok   la pista revelada es la primera
+ok   usuario 2 envía su propia flag -> acreditada con 115 puntos
+ok   points_awarded guardado
+ok   guía tras resolver -> 200
+ok   pista tras resolver: sin penalización (sigue en 115)
+ok   usuario 2 la reenvía -> 400 (ya enviada)
+ok   usuario 1 envía la flag de su arranque anterior -> 201 (era suya)
+ok   usuario 1, sin pistas: puntos completos (150)
+ok   solo dos créditos para este reto
+
+29 ok, 0 fallaron
+rc=0

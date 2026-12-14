@@ -1,5 +1,5 @@
 [
-  "Look for SQL injection vulnerabilities in the login form",
-  "Use a tool like Burp Suite to analyze and modify HTTP requests",
-  "The password is hashed using SHA-256, but you don't need to crack it"
+  "La página te saluda con el nombre que encontró en la base de datos. ¿Qué otra cosa podría imprimir?",
+  "Prueba una comilla simple en el usuario: el error de la base de datos dice que la consulta se construye concatenando cadenas.",
+  "La consulta devuelve una sola columna. Un UNION SELECT de una columna hace que el saludo imprima el valor que quieras, como la contraseña del admin."
 ]

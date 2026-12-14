@@ -1,5 +1,5 @@
 [
-  "Look for unusual patterns or characters in the log file.",
-  "The message might not be immediately visible.",
-  "Consider using tools like 'strings' or a hex editor to inspect the file."
+  "Descarga /log.txt. Casi todas las líneas repiten los mismos pocos mensajes: busca la que no encaja.",
+  "Ordena y cuenta los mensajes (cut, sort, uniq -c) o busca palabras que no son inglés.",
+  "La línea rara está codificada con una sustitución de letras clásica: prueba ROT13."
 ]

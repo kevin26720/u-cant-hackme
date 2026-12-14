@@ -1,5 +1,5 @@
 [
-  "Look for unusual patterns in the log data.",
-  "The message is encoded in a simple way, consider common encoding schemes.",
-  "The flag is hidden in a HTTP request."
+  "La página principal enlaza al registro de peticiones del servidor.",
+  "Cada petición del registro va seguida de la cabecera User-Agent del cliente.",
+  "Un cliente no envió el nombre de un navegador como User-Agent."
 ]

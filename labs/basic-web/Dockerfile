@@ -10,7 +10,8 @@ LABEL ctf.name="Recon: Hidden Endpoints" \
       ctf.ports="80" \
       ctf.time_limit="30" \
       ctf.cpu="0.5" \
-      ctf.memory="128m"
+      ctf.memory="128m" \
+      ctf.flag_base="CTF{w3lcome_to_cibersistema}"
 
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl bash && \

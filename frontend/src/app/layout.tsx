@@ -5,10 +5,12 @@ import {
 } from 'next/font/google';
 import { Toaster } from 'sonner';
 import { MotionProvider } from '@/components/motion-provider';
+import { CreatorUnlockHost } from '@/components/creator-unlock/creator-unlock-host';
 import './globals.css';
 
 const inter = Inter({
   subsets: ['latin'],
+  style: ['normal', 'italic'],
   variable: '--font-inter',
   display: 'swap',
 });
@@ -19,10 +21,12 @@ const firaCode = Fira_Code({
   display: 'swap',
 });
 
-// Character face for the PantherMatrix canvas dither (binary digits).
+// Character face for the PantherMatrix canvas dither (binary digits); the
+// 700 weight is the Figma "JetBrains Mono Bold" used by the eventos screen.
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['500'],
+  weight: ['400', '500', '700'],
+  style: ['normal', 'italic'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
 });
@@ -60,7 +64,7 @@ const doto = Doto({
 });
 
 export const metadata: Metadata = {
-  title: 'CiberSistema',
+  title: "U can't hackme",
   description: 'Plataforma de entrenamiento ofensivo con retos aislados en contenedores.',
 };
 
@@ -75,7 +79,10 @@ export default function RootLayout({
       className={`dark ${inter.variable} ${firaCode.variable} ${doto.variable} ${barlowCondensed.variable} ${chakraPetch.variable} ${shareTechMono.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          {children}
+          <CreatorUnlockHost />
+        </MotionProvider>
         <Toaster
           theme="dark"
           position="bottom-right"

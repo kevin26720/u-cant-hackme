@@ -1,5 +1,5 @@
 [
-  "Check the metadata of the PDF file",
-  "Look for the 'Author' field in the metadata",
-  "The flag is hidden in plain sight, but you need to analyze the metadata to find it"
+  "Descarga document.pdf. El texto visible no es lo interesante.",
+  "Los PDF llevan metadatos (autor, título, asunto...). Herramientas: exiftool, pdfinfo, o abrir el fichero con un editor de texto y buscar el diccionario /Info.",
+  "Uno de los metadatos está escrito como cadena hexadecimal entre < y >. Descodifícala."
 ]

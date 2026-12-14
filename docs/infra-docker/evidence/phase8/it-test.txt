@@ -1,0 +1,634 @@
+=== RUN   TestIntegrationLabs
+2026/11/17 01:00:20 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/17 01:00:20 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/17 01:00:20 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/17 01:00:20 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/17 01:00:20 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/17 01:00:20 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/17 01:00:20 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/17 01:00:20 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/17 01:00:20 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/17 01:00:20 INFO loaded lab slug=jwt-bypass difficulty=insane points=500
+2026/11/17 01:00:20 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/17 01:00:20 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/17 01:00:20 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/17 01:00:20 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/17 01:00:20 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/17 01:00:20 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/17 01:00:20 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/17 01:00:20 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/17 01:00:20 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/17 01:00:20 INFO === Lab Scanner complete === challenges=28
+=== RUN   TestIntegrationLabs/basic-web
+2026/11/17 01:00:20 INFO creating network name=lab_net_80ca9247_1794877220927
+2026/11/17 01:00:21 INFO lab network ready name=lab_net_80ca9247_1794877220927 subnet=172.20.1.0/24
+2026/11/17 01:00:21 INFO creating container name=lab_80ca9247_1794877220927 image=ctf-lab-basic-web:2c9342d9dbd6 profile=standard extra_caps=[]
+2026/11/17 01:00:24 INFO destroying instance id=967563d9-bd79-483f-9213-43b7cbcf1666
+2026/11/17 01:00:24 INFO removing container id=a2aa7e87860c16b181fc720f244562bb0dc5cb31b48e5715f752222404b7de9a
+2026/11/17 01:00:29 INFO removing network id=da135bee4abe5ea3f3c3f86df66ab81e1de37eb709d0016e98f6bad74a94e644
+2026/11/17 01:00:29 INFO creating network name=lab_net_80ca9247_1794877229707
+2026/11/17 01:00:29 INFO lab network ready name=lab_net_80ca9247_1794877229707 subnet=172.20.2.0/24
+2026/11/17 01:00:29 INFO creating container name=lab_80ca9247_1794877229707 image=ctf-lab-basic-web:2c9342d9dbd6 profile=standard extra_caps=[]
+2026/11/17 01:00:30 INFO creating network name=lab_net_456d7483_1794877230002
+2026/11/17 01:00:30 INFO lab network ready name=lab_net_456d7483_1794877230002 subnet=172.20.3.0/24
+2026/11/17 01:00:30 INFO creating container name=lab_456d7483_1794877230002 image=ctf-lab-basic-web:2c9342d9dbd6 profile=standard extra_caps=[]
+2026/11/17 01:00:33 INFO destroying instance id=56b31291-ec9b-40d1-8274-808819b9901f
+2026/11/17 01:00:33 INFO removing container id=7c92068d618bc46dad7e8ddc8c5375a8036d937272fe93dde1cef13b2e50b3b7
+2026/11/17 01:00:38 INFO removing network id=ca6f4e1cb9576648f0a7e037019a87dd26bb8097aa7ad51ac7b55bc9aecee64b
+2026/11/17 01:00:38 INFO destroying instance id=93d3290f-7301-4d23-be45-45275d061b33
+2026/11/17 01:00:38 INFO removing container id=7563f412b3948351c6f12d6a92c08cd28ad1b4feef511a0ccb635c713ea07e23
+2026/11/17 01:00:44 INFO removing network id=c6b08bea1d45e293f31e25296ea055c459fbcb4654f5873b6b4faeb4052d3c0e
+=== RUN   TestIntegrationLabs/command-injection
+2026/11/17 01:00:44 INFO creating network name=lab_net_a5063268_1794877244223
+2026/11/17 01:00:44 INFO lab network ready name=lab_net_a5063268_1794877244223 subnet=172.20.4.0/24
+2026/11/17 01:00:44 INFO creating container name=lab_a5063268_1794877244223 image=ctf-lab-command-injection:2bd3d11241f4 profile=standard extra_caps=[]
+2026/11/17 01:00:47 INFO destroying instance id=8ff9fd55-3814-4103-bb39-038aaf49775d
+2026/11/17 01:00:47 INFO removing container id=db1f250739c114a3ad05a689bba5be7e956312d98c1d3d43af38513f0188e85e
+2026/11/17 01:00:52 INFO removing network id=58c4121030586724dde37e841f9b8db5861d79511ec47f4393f954fb9256db2a
+2026/11/17 01:00:53 INFO creating network name=lab_net_a5063268_1794877253050
+2026/11/17 01:00:53 INFO lab network ready name=lab_net_a5063268_1794877253050 subnet=172.20.5.0/24
+2026/11/17 01:00:53 INFO creating container name=lab_a5063268_1794877253050 image=ctf-lab-command-injection:2bd3d11241f4 profile=standard extra_caps=[]
+2026/11/17 01:00:53 INFO creating network name=lab_net_777a1864_1794877253380
+2026/11/17 01:00:53 INFO lab network ready name=lab_net_777a1864_1794877253380 subnet=172.20.6.0/24
+2026/11/17 01:00:53 INFO creating container name=lab_777a1864_1794877253380 image=ctf-lab-command-injection:2bd3d11241f4 profile=standard extra_caps=[]
+2026/11/17 01:00:56 INFO destroying instance id=2f0cd829-5242-4406-8bb1-2c72eaa579f3
+2026/11/17 01:00:56 INFO removing container id=72e46a8b50c86bb927aa3c2b8c5b491f396bc78f31520c58dd93e9f230ef6336
+2026/11/17 01:01:02 INFO removing network id=8eb7ba73ebdfe4d4561f4624e1951c599fa0b77a65aeb7e3fe0d13e623c715f4
+2026/11/17 01:01:02 INFO destroying instance id=98475d40-0692-4504-b16a-7fe89f663fe3
+2026/11/17 01:01:02 INFO removing container id=c30a8d9f9caaa652e427155e81c36237d17e10e989bd8dc99527693220229442
+2026/11/17 01:01:07 INFO removing network id=47f3409cd80ee92c88a4d9a20c01fe33a095a7db41a6463f095afc56cea01992
+=== RUN   TestIntegrationLabs/csrf-account-takeover
+2026/11/17 01:01:07 INFO creating network name=lab_net_91d8c48a_1794877267737
+2026/11/17 01:01:07 INFO lab network ready name=lab_net_91d8c48a_1794877267737 subnet=172.20.7.0/24
+2026/11/17 01:01:07 INFO creating container name=lab_91d8c48a_1794877267737 image=ctf-lab-csrf-account-takeover:044003064bb5 profile=standard extra_caps=[]
+2026/11/17 01:01:11 INFO destroying instance id=1e39a24c-6468-4569-a54c-b286d082c6be
+2026/11/17 01:01:11 INFO removing container id=99ab1b56bd64a81a4854878ce4a85a9405151646d7d7c14d85147687f8bb6808
+2026/11/17 01:01:16 INFO removing network id=e9042fb14083465b78480f552080819343f58e1c9a48f7b56d5b9c78af00d372
+2026/11/17 01:01:16 INFO creating network name=lab_net_91d8c48a_1794877276528
+2026/11/17 01:01:16 INFO lab network ready name=lab_net_91d8c48a_1794877276528 subnet=172.20.8.0/24
+2026/11/17 01:01:16 INFO creating container name=lab_91d8c48a_1794877276528 image=ctf-lab-csrf-account-takeover:044003064bb5 profile=standard extra_caps=[]
+2026/11/17 01:01:16 INFO creating network name=lab_net_fb4a5f60_1794877276889
+2026/11/17 01:01:16 INFO lab network ready name=lab_net_fb4a5f60_1794877276889 subnet=172.20.9.0/24
+2026/11/17 01:01:16 INFO creating container name=lab_fb4a5f60_1794877276889 image=ctf-lab-csrf-account-takeover:044003064bb5 profile=standard extra_caps=[]
+2026/11/17 01:01:20 INFO destroying instance id=d0a64f39-9a38-472c-ad0a-aeda7c2d0d5b
+2026/11/17 01:01:20 INFO removing container id=c1808e7c2c60ebe1bcab719b42379397c18bdb2bd6305775b90842d6870c4e67
+2026/11/17 01:01:25 INFO removing network id=58cfead95c6adfe7581ad2d2a8a705a1660bb068aa8231664c257b992a68dea2
+2026/11/17 01:01:25 INFO destroying instance id=dac5b5c0-500e-477f-bcb6-70d8ad736353
+2026/11/17 01:01:25 INFO removing container id=c493ceae667292dd8edf14d5f755c4a6f897bd23f3c9b93c153104a4bc52dda6
+2026/11/17 01:01:31 INFO removing network id=d7878909939f43c54486a70c4666fc87cbf0c0dbaea2c32823d1defb0cc3f42a
+=== RUN   TestIntegrationLabs/endpoint-enumeration
+2026/11/17 01:01:31 INFO creating network name=lab_net_9ad86ace_1794877291217
+2026/11/17 01:01:31 INFO lab network ready name=lab_net_9ad86ace_1794877291217 subnet=172.20.10.0/24
+2026/11/17 01:01:31 INFO creating container name=lab_9ad86ace_1794877291217 image=ctf-lab-endpoint-enumeration:44a8ad228480 profile=standard extra_caps=[]
+2026/11/17 01:01:35 INFO destroying instance id=ed2829f5-1150-4399-97de-e9261fe38699
+2026/11/17 01:01:35 INFO removing container id=4242747dd5a2a2789134472e4c6bb5f581d24dcc8910c93a932b80e0ac4bf74f
+2026/11/17 01:01:40 INFO removing network id=d5408239a9cdb1358b3f49461fe83f245d52258c64545b3e61c85f39b19e95a9
+2026/11/17 01:01:40 INFO creating network name=lab_net_9ad86ace_1794877300494
+2026/11/17 01:01:40 INFO lab network ready name=lab_net_9ad86ace_1794877300494 subnet=172.20.11.0/24
+2026/11/17 01:01:40 INFO creating container name=lab_9ad86ace_1794877300494 image=ctf-lab-endpoint-enumeration:44a8ad228480 profile=standard extra_caps=[]
+2026/11/17 01:01:41 INFO creating network name=lab_net_0ee06995_1794877300951
+2026/11/17 01:01:41 INFO lab network ready name=lab_net_0ee06995_1794877300951 subnet=172.20.12.0/24
+2026/11/17 01:01:41 INFO creating container name=lab_0ee06995_1794877300951 image=ctf-lab-endpoint-enumeration:44a8ad228480 profile=standard extra_caps=[]
+2026/11/17 01:01:44 INFO destroying instance id=35af4e75-59e0-4e4f-8d67-29d142760574
+2026/11/17 01:01:44 INFO removing container id=59312087cb7c96dae8df35f7d7965b5571014aa9aaa1b9875edb18be9e7a2a19
+2026/11/17 01:01:49 INFO removing network id=7eea0aaf8d98f251e1579a4550a963bd1b5d4837c274fa784c57088b79ca18e3
+2026/11/17 01:01:49 INFO destroying instance id=a76ed255-a432-411f-bd64-06a32a5846d8
+2026/11/17 01:01:49 INFO removing container id=b801bf479d720416a8d962bed174d019485047c8f0ab49da4ff3ce8d1d54de45
+2026/11/17 01:01:55 INFO removing network id=ec670f3f2a67e88005cc4e63a3902c1d0d92d37f86335fa39048f78521c3c0eb
+=== RUN   TestIntegrationLabs/file-upload
+2026/11/17 01:01:55 INFO creating network name=lab_net_bdabcf23_1794877315281
+2026/11/17 01:01:55 INFO lab network ready name=lab_net_bdabcf23_1794877315281 subnet=172.20.13.0/24
+2026/11/17 01:01:55 INFO creating container name=lab_bdabcf23_1794877315281 image=ctf-lab-file-upload:e87d4b72d657 profile=standard extra_caps=[]
+2026/11/17 01:01:58 INFO destroying instance id=4e60adfa-755e-4f57-8a4e-f9489289e059
+2026/11/17 01:01:58 INFO removing container id=4f2a59502c524cba22a1bc412b2be494bdda30e97bc209e720d5e7be1a225fc7
+2026/11/17 01:02:03 INFO removing network id=e9325b0c9c2faeb19863a8f74144fccfc394d66e5f6c5622d5113a70170b15b8
+2026/11/17 01:02:04 INFO creating network name=lab_net_bdabcf23_1794877324070
+2026/11/17 01:02:04 INFO lab network ready name=lab_net_bdabcf23_1794877324070 subnet=172.20.14.0/24
+2026/11/17 01:02:04 INFO creating container name=lab_bdabcf23_1794877324070 image=ctf-lab-file-upload:e87d4b72d657 profile=standard extra_caps=[]
+2026/11/17 01:02:04 INFO creating network name=lab_net_b23c2124_1794877324381
+2026/11/17 01:02:04 INFO lab network ready name=lab_net_b23c2124_1794877324381 subnet=172.20.15.0/24
+2026/11/17 01:02:04 INFO creating container name=lab_b23c2124_1794877324381 image=ctf-lab-file-upload:e87d4b72d657 profile=standard extra_caps=[]
+2026/11/17 01:02:07 INFO destroying instance id=fa764968-0756-4aab-8206-bd4ece008a2f
+2026/11/17 01:02:07 INFO removing container id=c1434bbf21583571547a7dcce7747fdb8462d863429bb9814ab46baf712a3673
+2026/11/17 01:02:13 INFO removing network id=548e8ea23fe72e30bddea4dedd36af01d9e19783c4a5a8b6bc5e2722984d46be
+2026/11/17 01:02:13 INFO destroying instance id=8e56e489-c35a-4b7b-bf1f-b35f816ebff9
+2026/11/17 01:02:13 INFO removing container id=829dd05e95df992fe5f7f88de4d88b404e4e887a1a822d0cb60c05db3c4f37fd
+2026/11/17 01:02:18 INFO removing network id=6b9d8870a631efdfe75e8323a275299d96ac240f1b6861f4fe5f2abbf21ceeaa
+=== RUN   TestIntegrationLabs/idor-user-vault
+2026/11/17 01:02:18 INFO creating network name=lab_net_611f652a_1794877338682
+2026/11/17 01:02:18 INFO lab network ready name=lab_net_611f652a_1794877338682 subnet=172.20.16.0/24
+2026/11/17 01:02:18 INFO creating container name=lab_611f652a_1794877338682 image=ctf-lab-idor-user-vault:38baed01e128 profile=standard extra_caps=[]
+2026/11/17 01:02:22 INFO destroying instance id=ea2b423f-d543-4675-ae27-b1ecd7eca4e6
+2026/11/17 01:02:22 INFO removing container id=9fb6f0151ce2caed499e8c35836e92b6ff788020affda1ad5aa77771b9b9122c
+2026/11/17 01:02:27 INFO removing network id=d104db87c87edea75e9848bedc1b8818ae1c56fed41f7ccdd68b76b26024326a
+2026/11/17 01:02:27 INFO creating network name=lab_net_611f652a_1794877347549
+2026/11/17 01:02:27 INFO lab network ready name=lab_net_611f652a_1794877347549 subnet=172.20.17.0/24
+2026/11/17 01:02:27 INFO creating container name=lab_611f652a_1794877347549 image=ctf-lab-idor-user-vault:38baed01e128 profile=standard extra_caps=[]
+2026/11/17 01:02:27 INFO creating network name=lab_net_7db2f438_1794877347866
+2026/11/17 01:02:27 INFO lab network ready name=lab_net_7db2f438_1794877347866 subnet=172.20.18.0/24
+2026/11/17 01:02:27 INFO creating container name=lab_7db2f438_1794877347866 image=ctf-lab-idor-user-vault:38baed01e128 profile=standard extra_caps=[]
+2026/11/17 01:02:31 INFO destroying instance id=def204e0-3fda-43aa-8d69-136b9035119d
+2026/11/17 01:02:31 INFO removing container id=ba9b948ff821cb2ded5d7b4dc88420648a4453e72777b16a49e607f0d6cfc4c8
+2026/11/17 01:02:36 INFO removing network id=6bf6a89eb01276e5613081cddd5ab986243bd515ac8e60ae3ac9aa9e070ffc65
+2026/11/17 01:02:36 INFO destroying instance id=f5ada79a-8e43-42e0-8d79-15759f745b79
+2026/11/17 01:02:36 INFO removing container id=cacf389eb90f0b0a385631d2c32edd0cebe89839caefadd1a2931168003ef64f
+2026/11/17 01:02:41 INFO removing network id=2f85ea78e00aafe500049596fb14632fd1590233cbfd1043aac7ebfdf0403819
+=== RUN   TestIntegrationLabs/insecure-deserialization
+2026/11/17 01:02:42 INFO creating network name=lab_net_9c310c46_1794877362134
+2026/11/17 01:02:42 INFO lab network ready name=lab_net_9c310c46_1794877362134 subnet=172.20.19.0/24
+2026/11/17 01:02:42 INFO creating container name=lab_9c310c46_1794877362134 image=ctf-lab-insecure-deserialization:1e51e335c2e6 profile=standard extra_caps=[]
+2026/11/17 01:02:45 INFO destroying instance id=33ea7fde-c4f9-4ddd-b780-9c422c5f171d
+2026/11/17 01:02:45 INFO removing container id=553471b998006a82817e1c9e6800fb1d6428107b41eaef50f6ce2c82f8fef64f
+2026/11/17 01:02:50 INFO removing network id=ac0b7c557ad34804ce12eb60e964466c8861df327be732521c920d3c312b577e
+2026/11/17 01:02:50 INFO creating network name=lab_net_9c310c46_1794877370925
+2026/11/17 01:02:51 INFO lab network ready name=lab_net_9c310c46_1794877370925 subnet=172.20.20.0/24
+2026/11/17 01:02:51 INFO creating container name=lab_9c310c46_1794877370925 image=ctf-lab-insecure-deserialization:1e51e335c2e6 profile=standard extra_caps=[]
+2026/11/17 01:02:51 INFO creating network name=lab_net_a25354f7_1794877371247
+2026/11/17 01:02:51 INFO lab network ready name=lab_net_a25354f7_1794877371247 subnet=172.20.21.0/24
+2026/11/17 01:02:51 INFO creating container name=lab_a25354f7_1794877371247 image=ctf-lab-insecure-deserialization:1e51e335c2e6 profile=standard extra_caps=[]
+2026/11/17 01:02:54 INFO destroying instance id=4d29fb56-1e85-4075-ad01-dff3813ccf97
+2026/11/17 01:02:54 INFO removing container id=73d2bfee91e9c652fdb1d25df188af773bbfc9a7852e98940dc1156a2cadd630
+2026/11/17 01:02:59 INFO removing network id=8c305796c4caa5f74b3fc7978870edffbebc5823df3537f22b782e44cfb436ae
+2026/11/17 01:03:00 INFO destroying instance id=ab0b68a7-eede-4e0f-8d02-f654f5d9d8f5
+2026/11/17 01:03:00 INFO removing container id=d35c8a40da758b8d154dddc9052da01d1a5ac96b9175d10d57a1f642407757c3
+2026/11/17 01:03:05 INFO removing network id=76d808d80347bf5e3e97d12ab96a1bbb0b1a635886e820b70d21faa5a698ab5b
+=== RUN   TestIntegrationLabs/jwt-bypass
+2026/11/17 01:03:05 INFO creating network name=lab_net_19171d6f_1794877385501
+2026/11/17 01:03:05 INFO lab network ready name=lab_net_19171d6f_1794877385501 subnet=172.20.22.0/24
+2026/11/17 01:03:05 INFO creating container name=lab_19171d6f_1794877385501 image=ctf-lab-jwt-bypass:858f6814967e profile=standard extra_caps=[]
+2026/11/17 01:03:08 INFO destroying instance id=cdf9c89d-39fd-4103-b4df-67cbb0934247
+2026/11/17 01:03:08 INFO removing container id=4cb1f045b2d331c779f88a1dc33f731342bb77b254cfa7394a829a5047134692
+2026/11/17 01:03:14 INFO removing network id=ac0f5f425cb4db461622cf082dafefbcab92dcba9f78e3b0552e8fa4c0e8e942
+2026/11/17 01:03:14 INFO creating network name=lab_net_19171d6f_1794877394320
+2026/11/17 01:03:14 INFO lab network ready name=lab_net_19171d6f_1794877394320 subnet=172.20.23.0/24
+2026/11/17 01:03:14 INFO creating container name=lab_19171d6f_1794877394320 image=ctf-lab-jwt-bypass:858f6814967e profile=standard extra_caps=[]
+2026/11/17 01:03:14 INFO creating network name=lab_net_bfff0da8_1794877394598
+2026/11/17 01:03:14 INFO lab network ready name=lab_net_bfff0da8_1794877394598 subnet=172.20.24.0/24
+2026/11/17 01:03:14 INFO creating container name=lab_bfff0da8_1794877394598 image=ctf-lab-jwt-bypass:858f6814967e profile=standard extra_caps=[]
+2026/11/17 01:03:18 INFO destroying instance id=8a57563d-61b7-43ae-910d-fe2486e5de68
+2026/11/17 01:03:18 INFO removing container id=ab8d4432d1b38eca01c26a531cdac823072de605b4fc9f37b6bf31650349ee54
+2026/11/17 01:03:23 INFO removing network id=831ccee6f4596f23fc582196ee5d60ae4ea3cc1aa6d6d72e3fe2006dce01e51e
+2026/11/17 01:03:23 INFO destroying instance id=61d2cefe-fa97-45ed-96f5-43ff17b8760b
+2026/11/17 01:03:23 INFO removing container id=f1febb551cae3b872fd259001258d5fc5c846363bc81ae91e4ed8b876fa60183
+2026/11/17 01:03:28 INFO removing network id=4bba0ca4ce8107178e7c4d92e760ab609884f7309615bb236b949d4bbeb0aa7b
+=== RUN   TestIntegrationLabs/prompt-injection-01
+2026/11/17 01:03:28 INFO creating network name=lab_net_e4cbf063_1794877408856
+2026/11/17 01:03:28 INFO lab network ready name=lab_net_e4cbf063_1794877408856 subnet=172.20.25.0/24
+2026/11/17 01:03:28 INFO creating container name=lab_e4cbf063_1794877408856 image=ctf-lab-prompt-injection-01:945810a4de38 profile=standard extra_caps=[]
+2026/11/17 01:03:32 INFO destroying instance id=af495995-6df1-42e9-9d40-d99ec1e9fb4b
+2026/11/17 01:03:32 INFO removing container id=d50abea0cebde687e260c86b368aad7059f8e719ecbd2a2505fd4a3f6cebad60
+2026/11/17 01:03:37 INFO removing network id=2719ac1978b7ad0be85fdb1d5abb1581c452080c97e58ab17534d9e85233fd70
+2026/11/17 01:03:37 INFO creating network name=lab_net_e4cbf063_1794877417699
+2026/11/17 01:03:37 INFO lab network ready name=lab_net_e4cbf063_1794877417699 subnet=172.20.26.0/24
+2026/11/17 01:03:37 INFO creating container name=lab_e4cbf063_1794877417699 image=ctf-lab-prompt-injection-01:945810a4de38 profile=standard extra_caps=[]
+2026/11/17 01:03:38 INFO creating network name=lab_net_c0fbecea_1794877417986
+2026/11/17 01:03:38 INFO lab network ready name=lab_net_c0fbecea_1794877417986 subnet=172.20.27.0/24
+2026/11/17 01:03:38 INFO creating container name=lab_c0fbecea_1794877417986 image=ctf-lab-prompt-injection-01:945810a4de38 profile=standard extra_caps=[]
+2026/11/17 01:03:41 INFO destroying instance id=6331fd13-eaef-4b16-8c5c-77990fe50a8d
+2026/11/17 01:03:41 INFO removing container id=e1a6a82ed2cdf68833eb08bfc007537557cec00bc436e725acb99c02e7278924
+2026/11/17 01:03:46 INFO removing network id=4de16ca9804bcfe2ddf021394e7beb487d4134afb830c6af672396ae839fc3d4
+2026/11/17 01:03:46 INFO destroying instance id=0a4e387c-39b2-4079-a5f4-29173c72c509
+2026/11/17 01:03:46 INFO removing container id=311b78e440f6584a67277d8326613ce78da0e441df9bb6e1d399f2c13437862e
+2026/11/17 01:03:52 INFO removing network id=d277c18b227e87ff9b69634093154576e46050f576efbdd584032fba0021cd99
+=== RUN   TestIntegrationLabs/rce-chain-final
+2026/11/17 01:03:52 INFO creating network name=lab_net_100664d7_1794877432268
+2026/11/17 01:03:52 INFO lab network ready name=lab_net_100664d7_1794877432268 subnet=172.20.28.0/24
+2026/11/17 01:03:52 INFO creating container name=lab_100664d7_1794877432268 image=ctf-lab-rce-chain-final:867e871a46f5 profile=standard extra_caps=[]
+2026/11/17 01:03:55 INFO destroying instance id=18be89ec-03d4-4904-8c97-4db3d5e28cc9
+2026/11/17 01:03:55 INFO removing container id=a2699d1de119de666832c9f98f0ac438825012c41be845cf5cdc88aba4d95069
+2026/11/17 01:04:01 INFO removing network id=79518d67ede04678bde00efe28b30bab7cee0482332ea2b10ed7c7b422ba5f68
+2026/11/17 01:04:01 INFO creating network name=lab_net_100664d7_1794877441230
+2026/11/17 01:04:01 INFO lab network ready name=lab_net_100664d7_1794877441230 subnet=172.20.29.0/24
+2026/11/17 01:04:01 INFO creating container name=lab_100664d7_1794877441230 image=ctf-lab-rce-chain-final:867e871a46f5 profile=standard extra_caps=[]
+2026/11/17 01:04:01 INFO creating network name=lab_net_db072cd9_1794877441642
+2026/11/17 01:04:01 INFO lab network ready name=lab_net_db072cd9_1794877441642 subnet=172.20.30.0/24
+2026/11/17 01:04:01 INFO creating container name=lab_db072cd9_1794877441642 image=ctf-lab-rce-chain-final:867e871a46f5 profile=standard extra_caps=[]
+2026/11/17 01:04:05 INFO destroying instance id=274b7c8c-0d9c-4a36-bde3-7c33145afcbb
+2026/11/17 01:04:05 INFO removing container id=1c62c73bca69dbb584d9e1def530ae7c4fbad13d5c50c4d5bbfb43f25d2f8044
+2026/11/17 01:04:10 INFO removing network id=0db6fd73b08e98790e00824f329747cdfb9db3144a375a68078493c04bbf949a
+2026/11/17 01:04:10 INFO destroying instance id=85e3ce6c-79f2-418d-a425-b397545b670b
+2026/11/17 01:04:10 INFO removing container id=b4c3878a00251951ec42af261dd71673e25d06c65ae5368aebe8ad802e0cae12
+2026/11/17 01:04:15 INFO removing network id=84a4d8e3320e579d284c1cefbb83bc1b8331dbf6786d4e54370d3336912a6179
+=== RUN   TestIntegrationLabs/security-headers-audit
+2026/11/17 01:04:16 INFO creating network name=lab_net_83762cc6_1794877455935
+2026/11/17 01:04:16 INFO lab network ready name=lab_net_83762cc6_1794877455935 subnet=172.20.31.0/24
+2026/11/17 01:04:16 INFO creating container name=lab_83762cc6_1794877455935 image=ctf-lab-security-headers-audit:4330aa92c8ce profile=standard extra_caps=[]
+2026/11/17 01:04:19 INFO destroying instance id=ab0da9a6-dbeb-4a13-a541-8b98541158b6
+2026/11/17 01:04:19 INFO removing container id=e6d87361a65e1c9d3018c16db5b443194abecc54a7da03d9d03b8e1ff26038aa
+2026/11/17 01:04:24 INFO removing network id=15570a84d5efc663dbcad3eac2a63bbd4bee392e5dd325ef97605bd512747782
+2026/11/17 01:04:24 INFO creating network name=lab_net_83762cc6_1794877464795
+2026/11/17 01:04:24 INFO lab network ready name=lab_net_83762cc6_1794877464795 subnet=172.20.32.0/24
+2026/11/17 01:04:24 INFO creating container name=lab_83762cc6_1794877464795 image=ctf-lab-security-headers-audit:4330aa92c8ce profile=standard extra_caps=[]
+2026/11/17 01:04:25 INFO creating network name=lab_net_20e84be3_1794877465120
+2026/11/17 01:04:25 INFO lab network ready name=lab_net_20e84be3_1794877465120 subnet=172.20.33.0/24
+2026/11/17 01:04:25 INFO creating container name=lab_20e84be3_1794877465120 image=ctf-lab-security-headers-audit:4330aa92c8ce profile=standard extra_caps=[]
+2026/11/17 01:04:28 INFO destroying instance id=d787288c-081c-45ae-a89e-3b0335db297c
+2026/11/17 01:04:28 INFO removing container id=fd8b1d513669ec69daddf1c4d29f44b3cefd2a4b740e2b93c3a55b4a343e7633
+2026/11/17 01:04:33 INFO removing network id=95b00c059ef537462039f0e9791b2d5da24a052c3b6dcd079ac3f50c76adff75
+2026/11/17 01:04:33 INFO destroying instance id=82bfeb99-76f8-4a55-bc7c-7a0d149bd9d0
+2026/11/17 01:04:33 INFO removing container id=31c1b5efc86d1c45a1289f02eb14e8a9dfaab037cfe5dd81142b7f75626e7b8a
+2026/11/17 01:04:39 INFO removing network id=8f150e42bf5b4f2fa833526904a45c237f300da2e10dc8c2a36fc1a8b5516180
+=== RUN   TestIntegrationLabs/ssrf-internal-probe
+2026/11/17 01:04:39 INFO creating network name=lab_net_b37f2ae0_1794877479343
+2026/11/17 01:04:39 INFO lab network ready name=lab_net_b37f2ae0_1794877479343 subnet=172.20.34.0/24
+2026/11/17 01:04:39 INFO creating container name=lab_b37f2ae0_1794877479343 image=ctf-lab-ssrf-internal-probe:d50ce2a6b75d profile=standard extra_caps=[]
+2026/11/17 01:04:42 INFO destroying instance id=4903f4d3-c57c-4351-9b39-7dff85f8a89c
+2026/11/17 01:04:42 INFO removing container id=5d4f4a61b40551187e2cf06b548504f5878e874b5e7bb5cadc263b93c5cc9046
+2026/11/17 01:04:48 INFO removing network id=3cbd25d9cd334e3f25c8a81c0f15fbbfc63e2341b9fc01be200edfb08aa048ca
+2026/11/17 01:04:48 INFO creating network name=lab_net_b37f2ae0_1794877488195
+2026/11/17 01:04:48 INFO lab network ready name=lab_net_b37f2ae0_1794877488195 subnet=172.20.35.0/24
+2026/11/17 01:04:48 INFO creating container name=lab_b37f2ae0_1794877488195 image=ctf-lab-ssrf-internal-probe:d50ce2a6b75d profile=standard extra_caps=[]
+2026/11/17 01:04:48 INFO creating network name=lab_net_ceb4cc23_1794877488574
+2026/11/17 01:04:48 INFO lab network ready name=lab_net_ceb4cc23_1794877488574 subnet=172.20.36.0/24
+2026/11/17 01:04:48 INFO creating container name=lab_ceb4cc23_1794877488574 image=ctf-lab-ssrf-internal-probe:d50ce2a6b75d profile=standard extra_caps=[]
+2026/11/17 01:04:52 INFO destroying instance id=a314213a-cd9f-44fb-a616-aec935ba12c7
+2026/11/17 01:04:52 INFO removing container id=c16642c4a6f526246436445fadd21bdafc3191952cf3006899a0930bde97d47a
+2026/11/17 01:04:57 INFO removing network id=4b3e9bf3230f74677a52d1bf8d7feb9e57cf68e0b5b034b7bd40b2c65aa5bee6
+2026/11/17 01:04:57 INFO destroying instance id=0614f679-1b95-44d0-a558-dc5346dfda60
+2026/11/17 01:04:57 INFO removing container id=8f19f020a3e993e86c3777100012cfc822ae28b2e07c839a791bdf0b1d10c64d
+2026/11/17 01:05:02 INFO removing network id=baf52d758b9bf49b1da3271c0bd0a3991ee4ea800c851a3d3056507e8f51fcef
+=== RUN   TestIntegrationLabs/ssti-template-vault
+2026/11/17 01:05:03 INFO creating network name=lab_net_145e85cd_1794877503056
+2026/11/17 01:05:03 INFO lab network ready name=lab_net_145e85cd_1794877503056 subnet=172.20.37.0/24
+2026/11/17 01:05:03 INFO creating container name=lab_145e85cd_1794877503056 image=ctf-lab-ssti-template-vault:475146bf815b profile=standard extra_caps=[]
+2026/11/17 01:05:06 INFO destroying instance id=c16811ae-bde9-4dd2-83df-d5c9d6257164
+2026/11/17 01:05:06 INFO removing container id=3dd3ba4d70b8ee022913024f24b044552ea871a8c4381f167a7a38b0506435eb
+2026/11/17 01:05:11 INFO removing network id=1fc05e23955506c528c8bd567893846bd085541aeb425644637e8a6d7662e510
+2026/11/17 01:05:12 INFO creating network name=lab_net_145e85cd_1794877511917
+2026/11/17 01:05:12 INFO lab network ready name=lab_net_145e85cd_1794877511917 subnet=172.20.38.0/24
+2026/11/17 01:05:12 INFO creating container name=lab_145e85cd_1794877511917 image=ctf-lab-ssti-template-vault:475146bf815b profile=standard extra_caps=[]
+2026/11/17 01:05:12 INFO creating network name=lab_net_d22a45b5_1794877512245
+2026/11/17 01:05:12 INFO lab network ready name=lab_net_d22a45b5_1794877512245 subnet=172.20.39.0/24
+2026/11/17 01:05:12 INFO creating container name=lab_d22a45b5_1794877512245 image=ctf-lab-ssti-template-vault:475146bf815b profile=standard extra_caps=[]
+2026/11/17 01:05:15 INFO destroying instance id=90124588-637c-4daf-8d63-0cd3a00387db
+2026/11/17 01:05:15 INFO removing container id=0ca1b9572a4ef6ee68286833619527926193655fabaa5423d153a9caee9c623d
+2026/11/17 01:05:21 INFO removing network id=a310d08f5dc51471cb2e8a9df93a239e1ebe2f7ed223495590c22f00a8853059
+2026/11/17 01:05:21 INFO destroying instance id=c4508a56-104c-4229-aeb5-570e4d00dc3d
+2026/11/17 01:05:21 INFO removing container id=27afaa2d0dd272a144a54ab6ab0825aa84a734015d019eff3e78dcdc4e1ec870
+2026/11/17 01:05:26 INFO removing network id=171afe7c6e531bef7c1b4160c43801389806d3414febf598bb066ca388676df4
+=== RUN   TestIntegrationLabs/xss-attack
+2026/11/17 01:05:26 INFO creating network name=lab_net_bab4b8d7_1794877526578
+2026/11/17 01:05:26 INFO lab network ready name=lab_net_bab4b8d7_1794877526578 subnet=172.20.40.0/24
+2026/11/17 01:05:26 INFO creating container name=lab_bab4b8d7_1794877526578 image=ctf-lab-xss-attack:c8198617bbde profile=standard extra_caps=[]
+2026/11/17 01:05:30 INFO destroying instance id=c719dd1d-6413-4afe-b64c-f8bbf4b5736e
+2026/11/17 01:05:30 INFO removing container id=e609fc31e49ae2456114370e6f031f48302a12ed0be7c02d579036b68f67f109
+2026/11/17 01:05:35 INFO removing network id=3bf22ec9a82e36537502a78a2fa13f5119086fbe0d23c3d053b9993e434fc0a8
+2026/11/17 01:05:35 INFO creating network name=lab_net_bab4b8d7_1794877535490
+2026/11/17 01:05:35 INFO lab network ready name=lab_net_bab4b8d7_1794877535490 subnet=172.20.41.0/24
+2026/11/17 01:05:35 INFO creating container name=lab_bab4b8d7_1794877535490 image=ctf-lab-xss-attack:c8198617bbde profile=standard extra_caps=[]
+2026/11/17 01:05:35 INFO creating network name=lab_net_88c8def6_1794877535813
+2026/11/17 01:05:35 INFO lab network ready name=lab_net_88c8def6_1794877535813 subnet=172.20.42.0/24
+2026/11/17 01:05:35 INFO creating container name=lab_88c8def6_1794877535813 image=ctf-lab-xss-attack:c8198617bbde profile=standard extra_caps=[]
+2026/11/17 01:05:39 INFO destroying instance id=98960b18-198b-45e9-97f5-a487c65aeb12
+2026/11/17 01:05:39 INFO removing container id=b6cf52c8085948d8be27cd3761f467a2c142cfd9c8eb85de38d007cf2d25adf0
+2026/11/17 01:05:44 INFO removing network id=73591f7dd2a6f8104fcb1ebfeca7d478950f87019fee0e008df08c3eadfd9841
+2026/11/17 01:05:44 INFO destroying instance id=1c1d4236-fbad-43af-8a4e-9dc3257f574e
+2026/11/17 01:05:44 INFO removing container id=00b6144f82299e4da2ea93707d34661a8d4da8128251153518a57deee3c5547e
+2026/11/17 01:05:49 INFO removing network id=ff9c18146a43aed37a8b78057f36819da25039ebf65dd28ee4b0e6868c8f585e
+=== RUN   TestIntegrationLabs/xxe-file-disclosure
+2026/11/17 01:05:50 INFO creating network name=lab_net_847b79cf_1794877550101
+2026/11/17 01:05:50 INFO lab network ready name=lab_net_847b79cf_1794877550101 subnet=172.20.43.0/24
+2026/11/17 01:05:50 INFO creating container name=lab_847b79cf_1794877550101 image=ctf-lab-xxe-file-disclosure:06c469cbd40f profile=standard extra_caps=[]
+2026/11/17 01:05:53 INFO destroying instance id=249fe442-44c3-4822-a33d-9029294f9569
+2026/11/17 01:05:53 INFO removing container id=4e888c5afe3ade0df9daa34f9a26ebcbb03e9520a3eac88106dce61b818a9d97
+2026/11/17 01:05:58 INFO removing network id=9514d0e69a81fa0e7246df148a50b52b9901ebaaf7cddf428c965e72a06cd610
+2026/11/17 01:05:59 INFO creating network name=lab_net_847b79cf_1794877558967
+2026/11/17 01:05:59 INFO lab network ready name=lab_net_847b79cf_1794877558967 subnet=172.20.44.0/24
+2026/11/17 01:05:59 INFO creating container name=lab_847b79cf_1794877558967 image=ctf-lab-xxe-file-disclosure:06c469cbd40f profile=standard extra_caps=[]
+2026/11/17 01:05:59 INFO creating network name=lab_net_3c97b70f_1794877559312
+2026/11/17 01:05:59 INFO lab network ready name=lab_net_3c97b70f_1794877559312 subnet=172.20.45.0/24
+2026/11/17 01:05:59 INFO creating container name=lab_3c97b70f_1794877559312 image=ctf-lab-xxe-file-disclosure:06c469cbd40f profile=standard extra_caps=[]
+2026/11/17 01:06:02 INFO destroying instance id=6a275ca5-b82a-459c-8f9a-2f4fef9baf55
+2026/11/17 01:06:02 INFO removing container id=eba35dcb3ba0a08befcc83078bb4ac36abdb278ef07081cb36d453aef70d184f
+2026/11/17 01:06:07 INFO removing network id=9cb82bc6d9de15a09ca4c668a89e17a6ca48472fe5b189f9d79cff18fa10057c
+2026/11/17 01:06:08 INFO destroying instance id=9d842220-e082-44a6-b5c1-2a1e3b57fd50
+2026/11/17 01:06:08 INFO removing container id=ad5f954b952a7e3508e8d8275d2f9b8ef0b712c5f7e42e7e4ee1206c1c00cabb
+2026/11/17 01:06:13 INFO removing network id=7ee335dba7c871207bda81375192c523f5cc302f8f712746db3889977342addc
+=== RUN   TestIntegrationLabs/blind-sqli-1
+2026/11/17 01:06:13 INFO creating network name=lab_net_ee1bc736_1794877573561
+2026/11/17 01:06:13 INFO lab network ready name=lab_net_ee1bc736_1794877573561 subnet=172.20.46.0/24
+2026/11/17 01:06:13 INFO creating container name=lab_ee1bc736_1794877573561 image=ctf-lab-blind-sqli-1:b41b232746cf profile=standard extra_caps=[]
+2026/11/17 01:06:16 INFO destroying instance id=d5e2d1c6-6962-481b-8652-b01d63e68e19
+2026/11/17 01:06:16 INFO removing container id=da5a8120174c68d8651cab59562c4bc984f8340691a5370e2f254bc19579c633
+2026/11/17 01:06:22 INFO removing network id=427f5fb05052e3a41c84ddcb8cccb54a2c824c82eea566f0463b11bf63e4e194
+2026/11/17 01:06:22 INFO creating network name=lab_net_ee1bc736_1794877582424
+2026/11/17 01:06:22 INFO lab network ready name=lab_net_ee1bc736_1794877582424 subnet=172.20.47.0/24
+2026/11/17 01:06:22 INFO creating container name=lab_ee1bc736_1794877582424 image=ctf-lab-blind-sqli-1:b41b232746cf profile=standard extra_caps=[]
+2026/11/17 01:06:22 INFO creating network name=lab_net_9edb9355_1794877582796
+2026/11/17 01:06:22 INFO lab network ready name=lab_net_9edb9355_1794877582796 subnet=172.20.48.0/24
+2026/11/17 01:06:22 INFO creating container name=lab_9edb9355_1794877582796 image=ctf-lab-blind-sqli-1:b41b232746cf profile=standard extra_caps=[]
+2026/11/17 01:06:26 INFO destroying instance id=a41299f1-6b7f-4f64-b682-b9b277a87890
+2026/11/17 01:06:26 INFO removing container id=5dedd72cf7db57bfb3ae4683da92313b6c747b16194b712c1c02f0dca0282def
+2026/11/17 01:06:31 INFO removing network id=2fb39120720aaa9439434601a47287975a0d806aec275009f82c5d35ffe2fab9
+2026/11/17 01:06:31 INFO destroying instance id=7178deca-1aef-458a-b28e-128c0fc7c09f
+2026/11/17 01:06:31 INFO removing container id=23bc2d804eaeaee830038b965a90abf876411361269a88b990d9ed3ba0fb38bb
+2026/11/17 01:06:36 INFO removing network id=12a3d7c4a5a7a415a5ad1ff89db0f04b34889b85b9c42e169a7ae7f92f42d8e8
+=== RUN   TestIntegrationLabs/blind-sqli-dark-side
+2026/11/17 01:06:37 INFO creating network name=lab_net_133cb2f3_1794877597132
+2026/11/17 01:06:37 INFO lab network ready name=lab_net_133cb2f3_1794877597132 subnet=172.20.49.0/24
+2026/11/17 01:06:37 INFO creating container name=lab_133cb2f3_1794877597132 image=ctf-lab-blind-sqli-dark-side:c5db60a143f2 profile=standard extra_caps=[]
+2026/11/17 01:06:40 INFO destroying instance id=1a99ca17-de6d-4f2d-beef-6a23fd1eda32
+2026/11/17 01:06:40 INFO removing container id=a03203c36ea457018453d4105f4b30a932dcfac185be1e62a22a5116aa22d7b9
+2026/11/17 01:06:45 INFO removing network id=e3f27e9bc474c6d34e8d91930b18bbda38716ad2e704620ce213620f05cb12fc
+2026/11/17 01:06:46 INFO creating network name=lab_net_133cb2f3_1794877606068
+2026/11/17 01:06:46 INFO lab network ready name=lab_net_133cb2f3_1794877606068 subnet=172.20.50.0/24
+2026/11/17 01:06:46 INFO creating container name=lab_133cb2f3_1794877606068 image=ctf-lab-blind-sqli-dark-side:c5db60a143f2 profile=standard extra_caps=[]
+2026/11/17 01:06:46 INFO creating network name=lab_net_4f581e06_1794877606383
+2026/11/17 01:06:46 INFO lab network ready name=lab_net_4f581e06_1794877606383 subnet=172.20.51.0/24
+2026/11/17 01:06:46 INFO creating container name=lab_4f581e06_1794877606383 image=ctf-lab-blind-sqli-dark-side:c5db60a143f2 profile=standard extra_caps=[]
+2026/11/17 01:06:49 INFO destroying instance id=f0032e5a-7d81-4407-a5ac-d72e22a8144d
+2026/11/17 01:06:49 INFO removing container id=3aa800debbf79515819fb870e07aaf5bcc4099fd4120028e5f7a1d47143bdcee
+2026/11/17 01:06:55 INFO removing network id=a721220d51f670f817d4266373a48106c4d09814d3bc24c46a9722796a96019c
+2026/11/17 01:06:55 INFO destroying instance id=03cb4c0a-33d5-4c98-941c-1a00e1cbf7c8
+2026/11/17 01:06:55 INFO removing container id=482e65cb49a10f573f9572774362366fac3f4e2654d184a2726504220083c972
+2026/11/17 01:07:00 INFO removing network id=3c9a7b51497784da8a7d90dda1fb3b8ec6524a86854756a2f350f19ec6ac6fb5
+=== RUN   TestIntegrationLabs/sql-injection
+2026/11/17 01:07:00 INFO creating network name=lab_net_07f589af_1794877620661
+2026/11/17 01:07:00 INFO lab network ready name=lab_net_07f589af_1794877620661 subnet=172.20.52.0/24
+2026/11/17 01:07:00 INFO creating container name=lab_07f589af_1794877620661 image=ctf-lab-sql-injection:0d7f47b34344 profile=standard extra_caps=[]
+2026/11/17 01:07:04 INFO destroying instance id=36a5f7c6-998c-4300-a48f-102fcfac8625
+2026/11/17 01:07:04 INFO removing container id=3c01e793462dd7c46fa795c2fb5a67dc4fb519947f7257a9a6adab8f4951c1c4
+2026/11/17 01:07:09 INFO removing network id=e6d10ea312666d6422a58b5ddced0d7918aa83504667654e5b8e8ab1f9e7a3e7
+2026/11/17 01:07:09 INFO creating network name=lab_net_07f589af_1794877629497
+2026/11/17 01:07:09 INFO lab network ready name=lab_net_07f589af_1794877629497 subnet=172.20.53.0/24
+2026/11/17 01:07:09 INFO creating container name=lab_07f589af_1794877629497 image=ctf-lab-sql-injection:0d7f47b34344 profile=standard extra_caps=[]
+2026/11/17 01:07:09 INFO creating network name=lab_net_76454858_1794877629821
+2026/11/17 01:07:09 INFO lab network ready name=lab_net_76454858_1794877629821 subnet=172.20.54.0/24
+2026/11/17 01:07:09 INFO creating container name=lab_76454858_1794877629821 image=ctf-lab-sql-injection:0d7f47b34344 profile=standard extra_caps=[]
+2026/11/17 01:07:13 INFO destroying instance id=0f6dc6d6-82c1-440d-9c24-cb019f0a0633
+2026/11/17 01:07:13 INFO removing container id=91d7290b0372661b15dfcd2517ead5f1fc8a52a1a742bf2bdbd1b257fe4c96de
+2026/11/17 01:07:18 INFO removing network id=639ab327ae192f8433b1d12f9973a43df9873b44450559a615b4781ab2879ff9
+2026/11/17 01:07:18 INFO destroying instance id=3f68759e-76ba-499f-bde2-01d4e82e36e0
+2026/11/17 01:07:18 INFO removing container id=70c177d82f8e24fc6a3e43dd77f015cf06e9dd685dc95d773e0ca0ab8e6f3508
+2026/11/17 01:07:23 INFO removing network id=32c164bcb81398e34fcd0dba2f3bced36f576ecf49b59008d91ecb9c192bb31a
+=== RUN   TestIntegrationLabs/sqli-lab
+2026/11/17 01:07:24 INFO creating network name=lab_net_031c6626_1794877644070
+2026/11/17 01:07:24 INFO lab network ready name=lab_net_031c6626_1794877644070 subnet=172.20.55.0/24
+2026/11/17 01:07:24 INFO creating container name=lab_031c6626_1794877644070 image=ctf-lab-sqli-lab:fae0757e0960 profile=standard extra_caps=[]
+2026/11/17 01:07:27 INFO destroying instance id=bfcc9fc8-b24b-41de-b573-438d05eefaac
+2026/11/17 01:07:27 INFO removing container id=2f5e0bea487a48d2c27fb056639666284d5f8bd60e878b30c7d07a49f8fc673e
+2026/11/17 01:07:32 INFO removing network id=284e62196b3d204dccfaf805922369802143bed70ad161e54f2e92d49c4c044f
+2026/11/17 01:07:33 INFO creating network name=lab_net_031c6626_1794877652927
+2026/11/17 01:07:33 INFO lab network ready name=lab_net_031c6626_1794877652927 subnet=172.20.56.0/24
+2026/11/17 01:07:33 INFO creating container name=lab_031c6626_1794877652927 image=ctf-lab-sqli-lab:fae0757e0960 profile=standard extra_caps=[]
+2026/11/17 01:07:33 INFO creating network name=lab_net_69c88dc1_1794877653274
+2026/11/17 01:07:33 INFO lab network ready name=lab_net_69c88dc1_1794877653274 subnet=172.20.57.0/24
+2026/11/17 01:07:33 INFO creating container name=lab_69c88dc1_1794877653274 image=ctf-lab-sqli-lab:fae0757e0960 profile=standard extra_caps=[]
+2026/11/17 01:07:36 INFO destroying instance id=ad15cb4c-bebc-41d4-9a88-ba775afe5063
+2026/11/17 01:07:36 INFO removing container id=b8f24b9c0f9ebe68fb8a9ffb703216025a81b063b903b7f90210085c17048bf8
+2026/11/17 01:07:41 INFO removing network id=d2ba309cd595b5e31df21453b19075e73e85c2005eb9e9e9924aaece6e942e54
+2026/11/17 01:07:42 INFO destroying instance id=1d4c9203-e384-4545-a26c-27f3759af8d7
+2026/11/17 01:07:42 INFO removing container id=e8072bf3bc6a0deb89a870c59e5324b1ba5809b181d431c289078edb1292755f
+2026/11/17 01:07:47 INFO removing network id=f7985e5531364e6be3885a64868507eaaf575575a7e9e605e2a2516c3eef6afb
+=== RUN   TestIntegrationLabs/hackers-haven-sqli
+2026/11/17 01:07:47 INFO creating network name=lab_net_ed9da256_1794877667562
+2026/11/17 01:07:47 INFO lab network ready name=lab_net_ed9da256_1794877667562 subnet=172.20.58.0/24
+2026/11/17 01:07:47 INFO creating container name=lab_ed9da256_1794877667562 image=ctf-lab-hackers-haven-sqli:f48ed02578c3 profile=standard extra_caps=[]
+2026/11/17 01:07:50 INFO destroying instance id=138d87c3-2f0e-4d34-ae1d-c23b4cb46ee8
+2026/11/17 01:07:51 INFO removing container id=d77ffb874f269d72466ced272b66f3e9c13126967decd729a4e36f955adb3e92
+2026/11/17 01:07:56 INFO removing network id=72f3f0281b3d639b62da729cfc79bc26316a6ac63224d080302d9773f26bd953
+2026/11/17 01:07:56 INFO creating network name=lab_net_ed9da256_1794877676405
+2026/11/17 01:07:56 INFO lab network ready name=lab_net_ed9da256_1794877676405 subnet=172.20.59.0/24
+2026/11/17 01:07:56 INFO creating container name=lab_ed9da256_1794877676405 image=ctf-lab-hackers-haven-sqli:f48ed02578c3 profile=standard extra_caps=[]
+2026/11/17 01:07:56 INFO creating network name=lab_net_a461fe32_1794877676768
+2026/11/17 01:07:56 INFO lab network ready name=lab_net_a461fe32_1794877676768 subnet=172.20.60.0/24
+2026/11/17 01:07:56 INFO creating container name=lab_a461fe32_1794877676768 image=ctf-lab-hackers-haven-sqli:f48ed02578c3 profile=standard extra_caps=[]
+2026/11/17 01:08:00 INFO destroying instance id=97be8d0f-ca3a-46dd-87e8-1e52b031f074
+2026/11/17 01:08:00 INFO removing container id=d31e1b6abe6d861707cb1e7da1a53de968c395c0f80e137f0e859cb06c40b9d2
+2026/11/17 01:08:05 INFO removing network id=a5c9d471a408f4551168f9608e7920e0790c3347c501433990127aec675fd1ed
+2026/11/17 01:08:05 INFO destroying instance id=c68425a2-2827-458d-8aa7-78aa5d6e7a24
+2026/11/17 01:08:05 INFO removing container id=0909644c378dd3356594fc749462c0dc365af7c86803b58bbb957485b7f5bfcf
+2026/11/17 01:08:10 INFO removing network id=ed9fe34f06d70e9a4444e2a9e0f01fb13190168ec673b67e7ca2d20208a18cb4
+=== RUN   TestIntegrationLabs/crypto-starter
+2026/11/17 01:08:11 INFO creating network name=lab_net_2e34a698_1794877691124
+2026/11/17 01:08:11 INFO lab network ready name=lab_net_2e34a698_1794877691124 subnet=172.20.61.0/24
+2026/11/17 01:08:11 INFO creating container name=lab_2e34a698_1794877691124 image=ctf-lab-crypto-starter:15fb1db809df profile=standard extra_caps=[]
+2026/11/17 01:08:14 INFO destroying instance id=540c16b3-6310-4c87-9076-f1d71fd25422
+2026/11/17 01:08:14 INFO removing container id=b29779d97ea232132d144f61d1fe3cc68eb39414c589b5af9ad2c720ca6ddf7f
+2026/11/17 01:08:19 INFO removing network id=839f73e2fde15837142db15b60b8404c8711006e2ed970bd823dd233b40b5c55
+2026/11/17 01:08:20 INFO creating network name=lab_net_2e34a698_1794877699975
+2026/11/17 01:08:20 INFO lab network ready name=lab_net_2e34a698_1794877699975 subnet=172.20.62.0/24
+2026/11/17 01:08:20 INFO creating container name=lab_2e34a698_1794877699975 image=ctf-lab-crypto-starter:15fb1db809df profile=standard extra_caps=[]
+2026/11/17 01:08:20 INFO creating network name=lab_net_42696796_1794877700270
+2026/11/17 01:08:20 INFO lab network ready name=lab_net_42696796_1794877700270 subnet=172.20.63.0/24
+2026/11/17 01:08:20 INFO creating container name=lab_42696796_1794877700270 image=ctf-lab-crypto-starter:15fb1db809df profile=standard extra_caps=[]
+2026/11/17 01:08:23 INFO destroying instance id=47c4134a-e8d5-423f-8376-351745cf7cb6
+2026/11/17 01:08:23 INFO removing container id=09abd18b565d2be922f01267ab975fa42eaf6ebbff01420c8a2ba3bd4a98bc38
+2026/11/17 01:08:28 INFO removing network id=8f2d5d8e59681e60143805221c0c29b8c42b5e0e9f563aa259c5d7e15fa56d70
+2026/11/17 01:08:29 INFO destroying instance id=c6f188e5-457b-475b-a839-a5239a2d927a
+2026/11/17 01:08:29 INFO removing container id=979318aaa459e27e6c681e9259955c7cb5e033612129da107e65c04e92b9afb7
+2026/11/17 01:08:34 INFO removing network id=a53151c69c2aa4e68578b740101b3955fc6e4c5a9ceee88de8df64edaab422db
+=== RUN   TestIntegrationLabs/caesars-cipher
+2026/11/17 01:08:34 INFO creating network name=lab_net_8d402f18_1794877714484
+2026/11/17 01:08:34 INFO lab network ready name=lab_net_8d402f18_1794877714484 subnet=172.20.64.0/24
+2026/11/17 01:08:34 INFO creating container name=lab_8d402f18_1794877714484 image=ctf-lab-caesars-cipher:b7a887201c03 profile=standard extra_caps=[]
+2026/11/17 01:08:37 INFO destroying instance id=e78e67c0-2bf8-414a-b73a-358be6f4f1c1
+2026/11/17 01:08:37 INFO removing container id=c6327263a64cd9cc7eb7fe7b364e0245628a7e12a1a6e9e3514771fe9f98e5b8
+2026/11/17 01:08:43 INFO removing network id=91d80e25d3925ed2aee1eeae608a510dc6f1f12ffb316fd1d727319844b6ae56
+2026/11/17 01:08:43 INFO creating network name=lab_net_8d402f18_1794877723369
+2026/11/17 01:08:43 INFO lab network ready name=lab_net_8d402f18_1794877723369 subnet=172.20.65.0/24
+2026/11/17 01:08:43 INFO creating container name=lab_8d402f18_1794877723369 image=ctf-lab-caesars-cipher:b7a887201c03 profile=standard extra_caps=[]
+2026/11/17 01:08:43 INFO creating network name=lab_net_011eeab4_1794877723724
+2026/11/17 01:08:43 INFO lab network ready name=lab_net_011eeab4_1794877723724 subnet=172.20.66.0/24
+2026/11/17 01:08:43 INFO creating container name=lab_011eeab4_1794877723724 image=ctf-lab-caesars-cipher:b7a887201c03 profile=standard extra_caps=[]
+2026/11/17 01:08:47 INFO destroying instance id=2ffd9b71-231b-4d87-9d69-40738e698a36
+2026/11/17 01:08:47 INFO removing container id=dff939f3150d3e8ee7a57f1ff3936318d881a2aa73344066f2065e0fb0cc5d31
+2026/11/17 01:08:52 INFO removing network id=f1af7f86a44952b1118cd97c1e5ce9475f54f82f6cbb378580e724b0bd69f5e2
+2026/11/17 01:08:52 INFO destroying instance id=86ff3501-4989-454d-940c-d77229100c29
+2026/11/17 01:08:52 INFO removing container id=8db1c3b5d1f677b559da54cda9d14f07caca0bc8a1fc032c89fa83933e7ea6a5
+2026/11/17 01:08:57 INFO removing network id=430890be3dc061407756d1faacb79baeb1a0ca15e2fca7d42042c2a03bf09cde
+=== RUN   TestIntegrationLabs/broken-aes
+2026/11/17 01:08:58 INFO creating network name=lab_net_1aa40f4e_1794877738027
+2026/11/17 01:08:58 INFO lab network ready name=lab_net_1aa40f4e_1794877738027 subnet=172.20.67.0/24
+2026/11/17 01:08:58 INFO creating container name=lab_1aa40f4e_1794877738027 image=ctf-lab-broken-aes:87342fefc585 profile=standard extra_caps=[]
+2026/11/17 01:09:01 INFO destroying instance id=4192bef9-4ab1-4747-878e-cfae2a08ae53
+2026/11/17 01:09:01 INFO removing container id=0cdcc3a1cf288c5385f3668be95941c14037469dde7afbdbfc8ee3a21f31820f
+2026/11/17 01:09:06 INFO removing network id=ae610df0e02e85dfded68dc3126c359edbd6e291078e2c38239fb3fbb9313d48
+2026/11/17 01:09:06 INFO creating network name=lab_net_1aa40f4e_1794877746858
+2026/11/17 01:09:06 INFO lab network ready name=lab_net_1aa40f4e_1794877746858 subnet=172.20.68.0/24
+2026/11/17 01:09:06 INFO creating container name=lab_1aa40f4e_1794877746858 image=ctf-lab-broken-aes:87342fefc585 profile=standard extra_caps=[]
+2026/11/17 01:09:07 INFO creating network name=lab_net_59af3728_1794877747194
+2026/11/17 01:09:07 INFO lab network ready name=lab_net_59af3728_1794877747194 subnet=172.20.69.0/24
+2026/11/17 01:09:07 INFO creating container name=lab_59af3728_1794877747194 image=ctf-lab-broken-aes:87342fefc585 profile=standard extra_caps=[]
+2026/11/17 01:09:10 INFO destroying instance id=036632c3-eb03-4ea9-8c7e-64a062e44f01
+2026/11/17 01:09:10 INFO removing container id=b569e00549d05df691618e48860e97021cb6d1c1bbeaa236f55ad5a0353aa6ac
+2026/11/17 01:09:15 INFO removing network id=592e02f0cdabeef233f816ce8f8f209d09915fe3a26cf5ac45c932c1abf19ad4
+2026/11/17 01:09:16 INFO destroying instance id=37cba6e3-ee28-4589-8d68-6de9ae17c46e
+2026/11/17 01:09:16 INFO removing container id=155fc1246612378166e4efd2100596d7a575b94fe397f57d2677eef26d343241
+2026/11/17 01:09:21 INFO removing network id=6f34256ea9f0106866b8bdb4dcdafd17cdb4786c00733b825635b9e9b34e15b9
+=== RUN   TestIntegrationLabs/digital-footprint
+2026/11/17 01:09:21 INFO creating network name=lab_net_a029c05b_1794877761460
+2026/11/17 01:09:21 INFO lab network ready name=lab_net_a029c05b_1794877761460 subnet=172.20.70.0/24
+2026/11/17 01:09:21 INFO creating container name=lab_a029c05b_1794877761460 image=ctf-lab-digital-footprint:f4c34db56523 profile=standard extra_caps=[]
+2026/11/17 01:09:24 INFO destroying instance id=224d180e-6afe-4725-97cb-4129ac0811ce
+2026/11/17 01:09:24 INFO removing container id=e13071ba71cccaa5688faae5488a9e9d642d0de5a0cfa6fda8f6b462b1a1db6c
+2026/11/17 01:09:30 INFO removing network id=4253cb5e800c0d74b5327a2bfef42128bf13edf1dafb877d3f0fcdf41d21d64c
+2026/11/17 01:09:30 INFO creating network name=lab_net_a029c05b_1794877770293
+2026/11/17 01:09:30 INFO lab network ready name=lab_net_a029c05b_1794877770293 subnet=172.20.71.0/24
+2026/11/17 01:09:30 INFO creating container name=lab_a029c05b_1794877770293 image=ctf-lab-digital-footprint:f4c34db56523 profile=standard extra_caps=[]
+2026/11/17 01:09:30 INFO creating network name=lab_net_5576c099_1794877770618
+2026/11/17 01:09:30 INFO lab network ready name=lab_net_5576c099_1794877770618 subnet=172.20.72.0/24
+2026/11/17 01:09:30 INFO creating container name=lab_5576c099_1794877770618 image=ctf-lab-digital-footprint:f4c34db56523 profile=standard extra_caps=[]
+2026/11/17 01:09:34 INFO destroying instance id=33c8117e-adb5-49d3-90a8-8f8b88446a09
+2026/11/17 01:09:34 INFO removing container id=9f0cb550a5612d1788558423809ebf388b5be7b6167550d37e25d04984fd3e85
+2026/11/17 01:09:39 INFO removing network id=02d109ea6c8bcfcf8aafc2f38303c5f634d7e5a8df35700e5d0363eae8061c4c
+2026/11/17 01:09:39 INFO destroying instance id=2ac49e38-2f54-4e54-a61c-9185b50ac735
+2026/11/17 01:09:39 INFO removing container id=bf514d7e5dac86cc97cadb20d06a0c4f88b45505d610126a44862cd4062488df
+2026/11/17 01:09:44 INFO removing network id=f07c4accfaa4149f6369eea9794d154db1d89fa53129cb53e380ef8375b4545e
+=== RUN   TestIntegrationLabs/forensic-file-analysis
+2026/11/17 01:09:44 INFO creating network name=lab_net_192f6b68_1794877784810
+2026/11/17 01:09:44 INFO lab network ready name=lab_net_192f6b68_1794877784810 subnet=172.20.73.0/24
+2026/11/17 01:09:44 INFO creating container name=lab_192f6b68_1794877784810 image=ctf-lab-forensic-file-analysis:13e9e0e59c58 profile=standard extra_caps=[]
+2026/11/17 01:09:48 INFO destroying instance id=f7a8d9a0-1cce-421f-a762-4636b61cbdc9
+2026/11/17 01:09:48 INFO removing container id=1252fb5f7debbbf5f6ed7af8da83a0cedd7643745dd3bd5bc216ff5d0a18b870
+2026/11/17 01:09:53 INFO removing network id=8eb5d2595ed28dc564aa9cb0402a7d481058c9dc5241e86b36c8549752367e92
+2026/11/17 01:09:53 INFO creating network name=lab_net_192f6b68_1794877793642
+2026/11/17 01:09:53 INFO lab network ready name=lab_net_192f6b68_1794877793642 subnet=172.20.74.0/24
+2026/11/17 01:09:53 INFO creating container name=lab_192f6b68_1794877793642 image=ctf-lab-forensic-file-analysis:13e9e0e59c58 profile=standard extra_caps=[]
+2026/11/17 01:09:54 INFO creating network name=lab_net_12a53423_1794877793960
+2026/11/17 01:09:54 INFO lab network ready name=lab_net_12a53423_1794877793960 subnet=172.20.75.0/24
+2026/11/17 01:09:54 INFO creating container name=lab_12a53423_1794877793960 image=ctf-lab-forensic-file-analysis:13e9e0e59c58 profile=standard extra_caps=[]
+2026/11/17 01:09:57 INFO destroying instance id=47c42ab8-92de-484f-922c-f33b1f297144
+2026/11/17 01:09:57 INFO removing container id=e19a74be14ca7996300fbf7e36181302f98f882eaab2b82aabe9b3226304083f
+2026/11/17 01:10:02 INFO removing network id=e3e730f07e06b4c6c8b1b680d7099a849b5ad57ec34099d51e4e8cd5683711ba
+2026/11/17 01:10:02 INFO destroying instance id=29ba3622-c1e8-4730-a810-a8770755c494
+2026/11/17 01:10:02 INFO removing container id=c0df507135e799cb1311d8051d3add036905769b48a46192766654479907e075
+2026/11/17 01:10:08 INFO removing network id=50e20831201e22516377b0440b26c4a61fa0ffa9a5e2f40ec2c3175840ad6c89
+=== RUN   TestIntegrationLabs/test-dup-a
+2026/11/17 01:10:08 INFO creating network name=lab_net_b2f89d4f_1794877808264
+2026/11/17 01:10:08 INFO lab network ready name=lab_net_b2f89d4f_1794877808264 subnet=172.20.76.0/24
+2026/11/17 01:10:08 INFO creating container name=lab_b2f89d4f_1794877808264 image=ctf-lab-test-dup-a:e257d5460f25 profile=standard extra_caps=[]
+2026/11/17 01:10:11 INFO destroying instance id=d2c418e4-7503-47ff-b2f3-87a53fcb11e5
+2026/11/17 01:10:11 INFO removing container id=471a418b4e3980970f9399b7d5b7232c6ef1cda6a8423384dd34b85960f846f7
+2026/11/17 01:10:16 INFO removing network id=554fc2b305c03dff3ca2f2d6be7fa59e9232704b08a3c292a8e1915982abd03f
+2026/11/17 01:10:17 INFO creating network name=lab_net_b2f89d4f_1794877817084
+2026/11/17 01:10:17 INFO lab network ready name=lab_net_b2f89d4f_1794877817084 subnet=172.20.77.0/24
+2026/11/17 01:10:17 INFO creating container name=lab_b2f89d4f_1794877817084 image=ctf-lab-test-dup-a:e257d5460f25 profile=standard extra_caps=[]
+2026/11/17 01:10:17 INFO creating network name=lab_net_fbb59947_1794877817397
+2026/11/17 01:10:17 INFO lab network ready name=lab_net_fbb59947_1794877817397 subnet=172.20.78.0/24
+2026/11/17 01:10:17 INFO creating container name=lab_fbb59947_1794877817397 image=ctf-lab-test-dup-a:e257d5460f25 profile=standard extra_caps=[]
+2026/11/17 01:10:20 INFO destroying instance id=129d7746-e70c-437f-b34d-7bd915b6f22c
+2026/11/17 01:10:20 INFO removing container id=9de13757efaf431cdc2f70a4e492b388a814d0924e22dd872d165a2ce39b0974
+2026/11/17 01:10:26 INFO removing network id=f0383d19a42717f6282342ab085e732398a77e35800796096a066c09c6568b1d
+2026/11/17 01:10:26 INFO destroying instance id=25a87180-3110-4aa2-8266-db5dce0e6ade
+2026/11/17 01:10:26 INFO removing container id=8e2b19563801a5fc16ef2baec51d08eb5c406c85053285b708d43e334742862a
+2026/11/17 01:10:31 INFO removing network id=70fe3041436d68885a2b229e22d38d2adf3dcb3eae6f93235c5edd5a1a86bfaf
+=== RUN   TestIntegrationLabs/test-dup-b
+2026/11/17 01:10:31 INFO creating network name=lab_net_5e9c0550_1794877831719
+2026/11/17 01:10:31 INFO lab network ready name=lab_net_5e9c0550_1794877831719 subnet=172.20.79.0/24
+2026/11/17 01:10:31 INFO creating container name=lab_5e9c0550_1794877831719 image=ctf-lab-test-dup-b:a4ffb0822244 profile=standard extra_caps=[]
+2026/11/17 01:10:35 INFO destroying instance id=8cb6cc61-9fd7-4a7c-a18b-7c9fc623736a
+2026/11/17 01:10:35 INFO removing container id=d67ec5b7a191da0ee7dfe11b9f44f3c86181c0ef3ee450df0fb0dedc32c75cc8
+2026/11/17 01:10:40 INFO removing network id=3e5da3ad80997b52a0709baf1271316815c9def53e783687be3cbf8b6c0acfe7
+2026/11/17 01:10:40 INFO creating network name=lab_net_5e9c0550_1794877840538
+2026/11/17 01:10:40 INFO lab network ready name=lab_net_5e9c0550_1794877840538 subnet=172.20.80.0/24
+2026/11/17 01:10:40 INFO creating container name=lab_5e9c0550_1794877840538 image=ctf-lab-test-dup-b:a4ffb0822244 profile=standard extra_caps=[]
+2026/11/17 01:10:40 INFO creating network name=lab_net_5cc84a2d_1794877840832
+2026/11/17 01:10:40 INFO lab network ready name=lab_net_5cc84a2d_1794877840832 subnet=172.20.81.0/24
+2026/11/17 01:10:40 INFO creating container name=lab_5cc84a2d_1794877840832 image=ctf-lab-test-dup-b:a4ffb0822244 profile=standard extra_caps=[]
+2026/11/17 01:10:44 INFO destroying instance id=0e91be6e-0e99-4363-adf1-574ffcd289d8
+2026/11/17 01:10:44 INFO removing container id=ecfb589f54345461efeef4f265bfae4d81f3b1f0c4e74f77b767a54a21e4028e
+2026/11/17 01:10:49 INFO removing network id=e1f707310749ba7e383ce3ad69a51bca1ef148e3e3b63c26509fde3416dc860c
+2026/11/17 01:10:49 INFO destroying instance id=05af1c48-cb84-441b-82d0-a926133377b2
+2026/11/17 01:10:49 INFO removing container id=893107b0570664910f6c248944a2e44097546398fa78f4092bd491228fac58b6
+2026/11/17 01:10:54 INFO removing network id=e2fcd847ea22f04ac4a2d67fb6dfe56e41738e14d103c1c631d569ec65dc217c
+=== RUN   TestIntegrationLabs/priv-escalation
+2026/11/17 01:10:55 INFO creating network name=lab_net_b99ac2fe_1794877855126
+2026/11/17 01:10:55 INFO lab network ready name=lab_net_b99ac2fe_1794877855126 subnet=172.20.82.0/24
+2026/11/17 01:10:55 INFO creating container name=lab_b99ac2fe_1794877855126 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/17 01:10:58 INFO destroying instance id=35141b0e-ef3c-47fa-b414-2b8e22ad8edb
+2026/11/17 01:10:58 INFO removing container id=5cf701837c4b1965a9a908a0c4acf5868a918d1dcab53eebb9daddb3e6de8650
+2026/11/17 01:11:03 INFO removing network id=3054b0c5c699a63613eb02f05156038317c038804ba29bee6bcad0ac9b92d341
+2026/11/17 01:11:04 INFO creating network name=lab_net_b99ac2fe_1794877863960
+2026/11/17 01:11:04 INFO lab network ready name=lab_net_b99ac2fe_1794877863960 subnet=172.20.83.0/24
+2026/11/17 01:11:04 INFO creating container name=lab_b99ac2fe_1794877863960 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/17 01:11:04 INFO creating network name=lab_net_8e7c2928_1794877864317
+2026/11/17 01:11:04 INFO lab network ready name=lab_net_8e7c2928_1794877864317 subnet=172.20.84.0/24
+2026/11/17 01:11:04 INFO creating container name=lab_8e7c2928_1794877864317 image=ctf-lab-priv-escalation:110daa1304dd profile=standard extra_caps="[AUDIT_WRITE CHOWN DAC_OVERRIDE KILL SETGID SETUID SYS_CHROOT]"
+2026/11/17 01:11:07 INFO destroying instance id=48c767b3-0c7d-42e0-890b-590b6c48d18a
+2026/11/17 01:11:07 INFO removing container id=32dd69962b921dbc7ca1bcb25a2ee146cc4641d565747a45c92162276ec51264
+2026/11/17 01:11:13 INFO removing network id=3d3539c5fe81f2ffd1e6b66a442920bebdf125ed6332404b938fa145c3952de2
+2026/11/17 01:11:13 INFO destroying instance id=517a6b2a-2530-4411-aa04-85add07cb465
+2026/11/17 01:11:13 INFO removing container id=f59b0d8b79e1048fe88a4cbd9a5263c31351b09601752a68dc300def57a68718
+2026/11/17 01:11:18 INFO removing network id=088cfbb457cbc48a355b1b60d26788dbfc7a6b5b7e05e2417c55b069657a54ad
+--- PASS: TestIntegrationLabs (658.03s)
+    --- PASS: TestIntegrationLabs/basic-web (23.30s)
+    --- PASS: TestIntegrationLabs/command-injection (23.52s)
+    --- PASS: TestIntegrationLabs/csrf-account-takeover (23.48s)
+    --- PASS: TestIntegrationLabs/endpoint-enumeration (24.07s)
+    --- PASS: TestIntegrationLabs/file-upload (23.40s)
+    --- PASS: TestIntegrationLabs/idor-user-vault (23.45s)
+    --- PASS: TestIntegrationLabs/insecure-deserialization (23.37s)
+    --- PASS: TestIntegrationLabs/jwt-bypass (23.36s)
+    --- PASS: TestIntegrationLabs/prompt-injection-01 (23.41s)
+    --- PASS: TestIntegrationLabs/rce-chain-final (23.67s)
+    --- PASS: TestIntegrationLabs/security-headers-audit (23.41s)
+    --- PASS: TestIntegrationLabs/ssrf-internal-probe (23.71s)
+    --- PASS: TestIntegrationLabs/ssti-template-vault (23.52s)
+    --- PASS: TestIntegrationLabs/xss-attack (23.52s)
+    --- PASS: TestIntegrationLabs/xxe-file-disclosure (23.46s)
+    --- PASS: TestIntegrationLabs/blind-sqli-1 (23.57s)
+    --- PASS: TestIntegrationLabs/blind-sqli-dark-side (23.53s)
+    --- PASS: TestIntegrationLabs/sql-injection (23.41s)
+    --- PASS: TestIntegrationLabs/sqli-lab (23.49s)
+    --- PASS: TestIntegrationLabs/hackers-haven-sqli (23.56s)
+    --- PASS: TestIntegrationLabs/crypto-starter (23.36s)
+    --- PASS: TestIntegrationLabs/caesars-cipher (23.55s)
+    --- PASS: TestIntegrationLabs/broken-aes (23.43s)
+    --- PASS: TestIntegrationLabs/digital-footprint (23.35s)
+    --- PASS: TestIntegrationLabs/forensic-file-analysis (23.45s)
+    --- PASS: TestIntegrationLabs/test-dup-a (23.46s)
+    --- PASS: TestIntegrationLabs/test-dup-b (23.41s)
+    --- PASS: TestIntegrationLabs/priv-escalation (23.51s)
+=== RUN   TestIntegrationSharedStrict
+2026/11/17 01:11:18 INFO === Lab Scanner: scanning Dockerfiles ===
+2026/11/17 01:11:18 INFO loaded lab slug=basic-web difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=blind-sqli-1 difficulty=medium points=200
+2026/11/17 01:11:18 INFO loaded lab slug=blind-sqli-dark-side difficulty=medium points=300
+2026/11/17 01:11:18 INFO loaded lab slug=broken-aes difficulty=medium points=300
+2026/11/17 01:11:18 INFO loaded lab slug=caesars-cipher difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=command-injection difficulty=medium points=250
+2026/11/17 01:11:18 INFO loaded lab slug=crypto-starter difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=csrf-account-takeover difficulty=medium points=250
+2026/11/17 01:11:18 INFO loaded lab slug=digital-footprint difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=endpoint-enumeration difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=file-upload difficulty=hard points=300
+2026/11/17 01:11:18 INFO loaded lab slug=forensic-file-analysis difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=hackers-haven-sqli difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=idor-user-vault difficulty=easy points=150
+2026/11/17 01:11:18 INFO loaded lab slug=insecure-deserialization difficulty=hard points=350
+2026/11/17 01:11:18 INFO loaded lab slug=jwt-bypass difficulty=insane points=500
+2026/11/17 01:11:18 INFO loaded lab slug=priv-escalation difficulty=hard points=350
+2026/11/17 01:11:18 INFO loaded lab slug=prompt-injection-01 difficulty=medium points=250
+2026/11/17 01:11:18 INFO loaded lab slug=rce-chain-final difficulty=insane points=500
+2026/11/17 01:11:18 INFO loaded lab slug=security-headers-audit difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=sql-injection difficulty=easy points=150
+2026/11/17 01:11:18 INFO loaded lab slug=sqli-lab difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=ssrf-internal-probe difficulty=medium points=250
+2026/11/17 01:11:18 INFO loaded lab slug=ssti-template-vault difficulty=medium points=250
+2026/11/17 01:11:18 INFO loaded lab slug=test-dup-a difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=test-dup-b difficulty=easy points=100
+2026/11/17 01:11:18 INFO loaded lab slug=xss-attack difficulty=medium points=200
+2026/11/17 01:11:18 INFO loaded lab slug=xxe-file-disclosure difficulty=medium points=300
+2026/11/17 01:11:18 INFO === Lab Scanner complete === challenges=28
+2026/11/17 01:11:19 INFO creating network name=lab_net_shared_basic-web_1794877878987
+2026/11/17 01:11:19 INFO lab network ready name=lab_net_shared_basic-web_1794877878987 subnet=172.20.1.0/24
+2026/11/17 01:11:19 INFO creating container name=lab_shared_basic-web_1794877878987 image=ctf-lab-basic-web:2c9342d9dbd6 profile=strict extra_caps=[]
+2026/11/17 01:11:22 INFO destroying instance id=71c59838-9374-473f-8029-0493e677f0ad
+2026/11/17 01:11:22 INFO destroying instance id=e1a23394-b89a-4403-bd2d-341e91d8830a
+2026/11/17 01:11:22 INFO removing empty shared lab container=d12295c5963e81b7bf6b5f8741decec6a2601570cee25ebb3d55faa021ba2fc1
+2026/11/17 01:11:22 INFO removing container id=d12295c5963e81b7bf6b5f8741decec6a2601570cee25ebb3d55faa021ba2fc1
+2026/11/17 01:11:27 INFO removing network id=6ff87207f3845496028c0f4cf606633b48559f915cdb5ba6032c21082a8c1394
+--- PASS: TestIntegrationSharedStrict (9.22s)
+PASS
+ok  	ctf-platform/backend/internal/labs	667.254s

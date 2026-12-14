@@ -1,0 +1,36 @@
+{
+  "bad": {
+    "case": "bad",
+    "from": "FROM php:5.6-apache",
+    "end": "verdict",
+    "stages": [
+      "validacion"
+    ],
+    "llmCalled": false,
+    "verdict": "invalid",
+    "score": 0,
+    "baseImageFindings": [
+      {
+        "blocking": true,
+        "message": "Dockerfile: línea 1: \"php:5.6-apache\" no está en la lista de imágenes base permitidas."
+      }
+    ],
+    "reason": "Rechazado sin revisión por IA: Dockerfile: línea 1: \"php:5.6-apache\" no está en la lista de imágenes base permitidas."
+  },
+  "good": {
+    "case": "good",
+    "from": "FROM python:3.11-slim-bookworm",
+    "end": "verdict",
+    "stages": [
+      "validacion",
+      "deepseek",
+      "clasificacion"
+    ],
+    "llmCalled": true,
+    "verdict": "invalid",
+    "score": 55,
+    "baseImageFindings": [],
+    "reason": "El reto no es ejecutable como desafío CTF: no hay una tarea, bandera o vulnerabilidad que explotar. El contenedor solo sirve archivos estáticos desde el directorio de trabajo, que contiene únicamente app.py. No se define ningún mecanismo de puntuación ni objetivo educativo."
+  }
+}
+RESULT: PASS

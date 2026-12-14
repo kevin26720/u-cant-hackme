@@ -1,0 +1,4 @@
+peak lab containers in one sample=32
+at peak lab memory: labs=32, lab mem=454 MiB, services mem=803 MiB, lab CPU=0%, services CPU=14%
+peak total mem (services+labs)=1257 MiB
+peak total CPU (sum of %, 100%=1 core)=193%

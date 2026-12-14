@@ -1,6 +1,8 @@
 import type { SkillEdge, SkillNode, TrunkLine } from './types';
 import { skillTreeTheme } from '@/lib/skill-tree-theme';
 import edgePaths from './edge-paths.json';
+import { EXTRA_COLOR, MAP_SPREAD } from './data';
+import { useReducedMotionPref } from '@/lib/reduced-motion';
 
 /** Catmull-Rom → cubic-Bezier spline through a real point sequence — the
  *  traced edges were joined with straight `L` segments between simplified
@@ -126,9 +128,11 @@ function straightBranchPath(
 // node coordinates in data.ts were authored with this exact transform
 // (×0.635, then +15 / +20), so the traced points need the same transform
 // to land under the nodes.
-const MASK_SCALE = 0.635;
-const MASK_OFFSET_X = 15;
-const MASK_OFFSET_Y = 20;
+// MAP_SPREAD (data.ts) spreads the whole layout a little; the traced points get it too, so they still
+// land under the nodes.
+const MASK_SCALE = 0.635 * MAP_SPREAD;
+const MASK_OFFSET_X = 15 * MAP_SPREAD;
+const MASK_OFFSET_Y = 20 * MAP_SPREAD;
 
 /** Real traced polyline for an edge, or null if the pair has no entry in
  *  edge-paths.json. The extractor stored each edge under whichever
@@ -163,6 +167,8 @@ export function SkillTreeSvgLayer({
   height: number;
 }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  // "Menos animaciones" (account or OS, Phase 9B): no light travels along the branches.
+  const reduced = useReducedMotionPref();
 
   return (
     <svg
@@ -218,8 +224,15 @@ export function SkillTreeSvgLayer({
         if (!from || !to) return null;
 
         // "Lit": the path has actually been travelled — the source is
-        // cleared (or in progress) and the target isn't locked behind it.
-        const lit = (from.status === 'completed' || from.status === 'in_progress') && to.status !== 'locked';
+        // solved and the target isn't locked behind it.
+        const lit = from.status === 'completed' && to.status !== 'locked';
+        // "Flowing": light also leaves every open node (available or solved) along its branch, so a new
+        // player with nothing solved yet still sees the tree alive. Since Phase 8H `lit` alone needs a
+        // solved source, and with no progress that left the whole tree without any pulse.
+        const flowing = from.status !== 'locked';
+        // A connector leading to an extra challenge is neon orange, lit or not, so the secret
+        // branches read apart from the branch colours.
+        const toExtra = !!to.isExtra;
         const path = tracedPath(edge.from, edge.to) ?? curvedPath(from.x, from.y, to.x, to.y);
         const approxLength = Math.hypot(to.x - from.x, to.y - from.y) * 1.2 + 40;
         const pathId = `st-edge-path-${edge.from}-${edge.to}`;
@@ -235,12 +248,12 @@ export function SkillTreeSvgLayer({
               id={pathId}
               d={path}
               fill="none"
-              stroke={lit ? from.color : skillTreeTheme.trunk}
+              stroke={toExtra ? EXTRA_COLOR : lit ? from.color : skillTreeTheme.trunk}
               strokeWidth={lit ? 3 : 2}
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={lit ? undefined : '2 6'}
-              opacity={lit ? 0.95 : 0.5}
+              opacity={lit ? 0.95 : toExtra ? 0.85 : 0.5}
               className={lit ? 'st-edge-draw' : undefined}
               style={
                 lit
@@ -255,11 +268,11 @@ export function SkillTreeSvgLayer({
                 core dot, both riding the exact same traced path via
                 animateMotion, so it reads as light actually travelling
                 the fiber rather than a generic loading spinner. Only on
-                lit edges — a locked/dashed connector has nothing flowing
-                through it yet. */}
-            {lit && (
+                edges that leave an open node — a connector out of a locked
+                node has nothing flowing through it yet. Not rendered at all with "menos animaciones". */}
+            {flowing && !reduced && (
               <>
-                <circle r={5} fill={from.color} filter="url(#st-fiber-glow)" opacity={0.8}>
+                <circle r={5} fill={toExtra ? EXTRA_COLOR : from.color} filter="url(#st-fiber-glow)" opacity={0.8}>
                   <animateMotion dur={`${dur}s`} begin={`${beginOffset}s`} repeatCount="indefinite">
                     <mpath href={`#${pathId}`} />
                   </animateMotion>

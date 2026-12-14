@@ -28,10 +28,12 @@ import (
 	"github.com/swaggo/swag"
 
 	"ctf-platform/backend/internal/admin"
+	"ctf-platform/backend/internal/audit"
 	"ctf-platform/backend/internal/auth"
 	"ctf-platform/backend/internal/bitacora"
 	"ctf-platform/backend/internal/community"
 	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/events"
@@ -39,16 +41,19 @@ import (
 	"ctf-platform/backend/internal/generator"
 	"ctf-platform/backend/internal/koth"
 	"ctf-platform/backend/internal/labs"
+	"ctf-platform/backend/internal/labstore"
 	"ctf-platform/backend/internal/llm"
 	"ctf-platform/backend/internal/logto"
 	"ctf-platform/backend/internal/models"
 	"ctf-platform/backend/internal/news"
+	"ctf-platform/backend/internal/oidc"
 	"ctf-platform/backend/internal/payments"
 	"ctf-platform/backend/internal/promptinj"
 	"ctf-platform/backend/internal/ranking"
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/scanner"
 	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/tickets"
 	"ctf-platform/backend/internal/vpn"
 	"ctf-platform/backend/internal/ws"
 
@@ -68,6 +73,11 @@ func run() error {
 	cfg := config.Load()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Maintenance subcommands (publish-labs, check-orphans) need no HTTP server.
+	if ok, err := subcommand(ctx, cfg, os.Args[1:]); ok {
+		return err
+	}
 
 	// ----- infrastructure -----
 	database, err := db.Open(ctx, cfg)
@@ -95,23 +105,58 @@ func run() error {
 	}
 
 	// ----- services -----
-	authSvc := auth.NewService(database, cfg, vpnSvc, logtoSvc)
+	verifier := oidc.New(oidc.Config{
+		Issuer: cfg.LogtoIssuer, Audience: cfg.LogtoAPIResource,
+		JWKSURI: cfg.LogtoJWKSURI, Host: cfg.LogtoPublicHost,
+	})
+	if cfg.LogtoAPIResource == "" {
+		slog.Error("LOGTO_API_RESOURCE is not set: every authenticated request will be rejected")
+	}
+	authSvc := auth.NewService(database, vpnSvc, verifier, logtoSvc)
 	bitacoraSvc := bitacora.NewService(database)
 	flagsSvc := flags.NewService(database, bitacoraSvc)
-	labsSvc := labs.NewService(database, dk, vpnSvc, minio)
-	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio)
-	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc)
+	// Challenge files: MinIO is the source of truth, LABS_PATH (labs_data volume) a cache.
+	labStore := labstore.New(minio, cfg.LabsPath, storage.IsNotFound)
+	labsSvc := labs.NewService(database, dk, vpnSvc, minio, cfg)
+	labsSvc.SetLabFiles(labStore)
+	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
+	flagsSvc.SetLockCheck(labsSvc.Locked)
+	eventsSvc := events.NewService(database)
+	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
+	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
+	// Cosmetics: the Creador badge is worn only while the player has the status (the milestone that opens
+	// challenge uploads), read from the same eligibility the upload form uses.
+	cosmeticsSvc := cosmetics.NewService(database, func(ctx context.Context, userID, role string) (bool, error) {
+		e, err := reviewSvc.Eligibility(ctx, userID, role)
+		if err != nil || e.Admin {
+			return false, err
+		}
+		return e.Points >= e.MinPoints || e.Solved >= e.MinSolved, nil
+	})
+	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
 	cveSvc := generator.NewCveService()
-	genSvc := generator.NewService(database, llmClient, cveSvc, cfg)
+	genSvc := generator.NewService(database, llmClient, cveSvc, cfg, labStore)
 	progressSvc := promptinj.NewService(database)
 	scan := scanner.New(database, cfg.LabsPath)
 
 	if err := auth.BootstrapAdmin(ctx, database, cfg, logtoSvc); err != nil {
 		slog.Error("admin bootstrap failed", "err", err)
 	}
-	if err := scan.Sync(ctx); err != nil {
+	// Rebuild the lab cache from MinIO before the scanner reads it. The scanner deactivates every repo
+	// template whose directory is missing, so it does not run on an empty cache (fresh volume with
+	// MinIO down or not yet published): that would switch every lab off.
+	st, err := labStore.SyncAll(ctx)
+	if err != nil {
+		slog.Error("lab files not synchronised from MinIO (run scripts/publish-labs.sh on a new installation)", "err", err)
+	} else {
+		slog.Info("lab files synchronised from MinIO", "labs", st.Labs, "written", st.Written,
+			"unchanged", st.Unchanged, "removed", st.Removed, "failed", len(st.Failed))
+	}
+	if local := labStore.LocalLabs(); len(local) == 0 {
+		slog.Error("no lab in " + cfg.LabsPath + ": lab scan skipped (run scripts/publish-labs.sh and restart the backend)")
+	} else if err := scan.Sync(ctx); err != nil {
 		slog.Error("lab scan failed", "err", err)
 	}
 
@@ -122,12 +167,13 @@ func run() error {
 	root := chi.NewRouter()
 	root.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer, requestLogger, securityHeaders)
 
-	wsServer := ws.NewServer(cfg, database, authSvc, dk, llmClient, progressSvc)
+	wsServer := ws.NewServer(cfg, database, authSvc, llmClient, progressSvc)
 	defer wsServer.Close()
 	root.Handle("/socket.io/*", wsServer.Handler())
 	root.Handle("/socket.io", wsServer.Handler())
 
 	root.Route("/api", func(r chi.Router) {
+		r.Use(audit.Middleware(database))
 		r.Use(cors.Handler(cors.Options{
 			AllowOriginFunc: func(_ *http.Request, origin string) bool {
 				if len(cfg.CORSOrigins) == 0 {
@@ -145,24 +191,32 @@ func run() error {
 			AllowCredentials: true,
 			MaxAge:           300,
 		}))
-		r.Get("/docs-json", func(w http.ResponseWriter, req *http.Request) {
-			doc, err := swag.ReadDoc()
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(doc))
-		})
-		r.Get("/docs", func(w http.ResponseWriter, req *http.Request) {
-			http.Redirect(w, req, "/api/docs/index.html", http.StatusFound)
-		})
-		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
+		// API docs expose every route and schema: development only.
+		if cfg.Env != "production" {
+			r.Get("/docs-json", func(w http.ResponseWriter, req *http.Request) {
+				doc, err := swag.ReadDoc()
+				if err != nil {
+					http.Error(w, err.Error(), http.StatusInternalServerError)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(doc))
+			})
+			r.Get("/docs", func(w http.ResponseWriter, req *http.Request) {
+				http.Redirect(w, req, "/api/docs/index.html", http.StatusFound)
+			})
+			r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
+		}
 
-		r.Route("/auth", auth.NewHandler(authSvc, cfg).Routes)
-		r.Route("/labs", labs.NewHandler(labsSvc, required).Routes)
+		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).Routes)
+		r.Route("/labs", func(lr chi.Router) {
+			labs.NewHandler(labsSvc, required).Routes(lr)
+			// Community uploads (Phase 8D); in review, which already imports labs.
+			lr.Route("/community", review.NewCommunityHandler(reviewSvc, labsSvc, required).Routes)
+		})
 		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
 		r.Route("/ranking", ranking.NewHandler(database).Routes)
+		r.Route("/cosmetics", cosmetics.NewHandler(cosmeticsSvc, required).Routes)
 		r.Route("/bitacora", func(br chi.Router) {
 			br.Use(required)
 			bitacora.NewHandler(bitacoraSvc).Routes(br)
@@ -171,11 +225,14 @@ func run() error {
 		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
 		r.Route("/news", news.NewHandler(newsSvc, required, adminOnly).Routes)
 		r.Route("/events", events.NewHandler(database, required, adminOnly).Routes)
+		ticketsH := tickets.NewHandler(tickets.NewService(database), required)
+		r.Route("/tickets", ticketsH.Routes)
 		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
 		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
 		r.Route("/admin", func(ar chi.Router) {
 			ar.Use(required, adminOnly)
 			admin.NewHandler(adminSvc, labsSvc, reviewSvc).Routes(ar)
+			ar.Route("/tickets", ticketsH.AdminRoutes)
 			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
 		})
 	})
@@ -186,8 +243,12 @@ func run() error {
 	}
 
 	// ----- background jobs -----
+	labsSvc.Reconcile(ctx)
 	go labsSvc.RunExpirer(ctx)
+	go labsSvc.RunACLSync(ctx)
+	go labsSvc.RunCapacitySampler(ctx)
 	go kothSvc.Run(ctx)
+	go eventsSvc.Run(ctx)
 	go newsSvc.Run(ctx)
 	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {
 		slog.Error("invalid AUTO_GENERATE_CRON", "err", err)

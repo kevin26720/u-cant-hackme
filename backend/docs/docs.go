@@ -28,14 +28,47 @@ const docTemplate = `{
                 "tags": [
                     "Admin"
                 ],
-                "summary": "Consultar los registros de auditoría (últimos 100)",
+                "summary": "Consultar los registros de auditoría (últimos 100 por defecto)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "retos",
+                            "eventos",
+                            "comunidad",
+                            "recompensas",
+                            "ajustes",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Módulo",
+                        "name": "module",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "user",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Solo acciones de este rol",
+                        "name": "role",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Máximo de filas (1-500)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_admin.AuditEntry"
+                                "$ref": "#/definitions/admin.AuditEntry"
                             }
                         }
                     }
@@ -49,6 +82,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Un reto tiene una sola flag: si ya tiene una, 400 (una segunda daría puntos dos veces).",
                 "consumes": [
                     "application/json"
                 ],
@@ -58,7 +92,7 @@ const docTemplate = `{
                 "tags": [
                     "Admin"
                 ],
-                "summary": "Crear una flag para una plantilla",
+                "summary": "Crear la flag de una plantilla que no tiene ninguna",
                 "parameters": [
                     {
                         "description": "Flag",
@@ -66,7 +100,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.CreateFlagRequest"
+                            "$ref": "#/definitions/admin.CreateFlagRequest"
                         }
                     }
                 ],
@@ -74,7 +108,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Flag"
+                            "$ref": "#/definitions/models.Flag"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -98,7 +144,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.CategoriesResponse"
+                            "$ref": "#/definitions/generator.CategoriesResponse"
                         }
                     }
                 }
@@ -128,7 +174,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.ChatRequest"
+                            "$ref": "#/definitions/generator.ChatRequest"
                         }
                     }
                 ],
@@ -136,7 +182,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.ChatResponse"
+                            "$ref": "#/definitions/generator.ChatResponse"
                         }
                     }
                 }
@@ -178,7 +224,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -187,7 +233,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -196,7 +242,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -204,7 +250,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -250,7 +296,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_generator.CveEntry"
+                                "$ref": "#/definitions/generator.CveEntry"
                             }
                         }
                     }
@@ -275,7 +321,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_llm.Health"
+                            "$ref": "#/definitions/llm.Health"
                         }
                     }
                 }
@@ -310,7 +356,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                                "$ref": "#/definitions/models.GenerationJob"
                             }
                         }
                     }
@@ -344,7 +390,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -386,7 +432,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -395,7 +441,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -404,7 +450,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -412,7 +458,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -454,7 +500,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -463,7 +509,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     },
                     {
@@ -472,7 +518,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_generator.GenerateRequest"
+                            "$ref": "#/definitions/generator.GenerateRequest"
                         }
                     }
                 ],
@@ -480,7 +526,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                            "$ref": "#/definitions/models.GenerationJob"
                         }
                     }
                 }
@@ -506,7 +552,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_labs.InstanceWithRelations"
+                                "$ref": "#/definitions/labs.InstanceWithRelations"
                             }
                         }
                     }
@@ -549,13 +595,38 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
             }
         },
         "/admin/templates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Listar todas las plantillas no eliminadas (incluidas las deshabilitadas)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.LabTemplateView"
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -579,7 +650,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.CreateTemplateRequest"
+                            "$ref": "#/definitions/admin.CreateTemplateRequest"
                         }
                     }
                 ],
@@ -587,13 +658,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                            "$ref": "#/definitions/models.LabTemplate"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -677,9 +748,10 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "container | download",
+                        "description": "container (Dockerfile + docker_image) | download (solo archivos); obligatorio",
                         "name": "delivery_mode",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "string",
@@ -713,7 +785,7 @@ const docTemplate = `{
                     "202": {
                         "description": "Accepted",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_review.SubmitResponse"
+                            "$ref": "#/definitions/review.SubmitResponse"
                         }
                     }
                 }
@@ -783,13 +855,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.TemplateReview"
+                            "$ref": "#/definitions/models.TemplateReview"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -880,13 +952,51 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.UploadMachineResponse"
+                            "$ref": "#/definitions/admin.UploadMachineResponse"
                         }
                     }
                 }
             }
         },
         "/admin/templates/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Para sus instancias, borra sus ficheros (labs/\u003ccontexto\u003e/ y challenges/\u003cclave\u003e/ en MinIO) y la\nmarca como eliminada. Se conservan la fila, sus flags y los envíos (user_flags): los puntos y el\nranking no cambian. Repetirlo sobre una plantilla ya eliminada reintenta la limpieza.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Eliminar una plantilla (borrado lógico)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.DeleteResult"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            },
             "patch": {
                 "security": [
                     {
@@ -917,7 +1027,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_labs.TemplatePatch"
+                            "$ref": "#/definitions/labs.TemplatePatch"
                         }
                     }
                 ],
@@ -925,13 +1035,365 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                            "$ref": "#/definitions/models.LabTemplate"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Tickets de soporte (administradores)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/tickets.Summary"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Detalle de un ticket con respuestas y notas internas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Detail"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/assign": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Asignar un ticket a otro administrador (adminId vacío = sin asignar)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Administrador",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.assignInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/messages": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Responder un ticket (texto y, opcionalmente, una imagen PNG/JPG/WEBP de máx. 2 MB)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Texto de la respuesta",
+                        "name": "body",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Imagen de apoyo",
+                        "name": "image",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Message"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/messages/{mid}/image": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Imagen adjunta a una respuesta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "ID de la respuesta",
+                        "name": "mid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/notes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Añadir una nota interna (solo la ven los administradores)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Nota",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.textInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Note"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/priority": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Cambiar la prioridad de un ticket (alta, media o baja)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Prioridad",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.priorityInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/status": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Cerrar o reabrir un ticket (open | closed)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Estado",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.statusInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
                         }
                     }
                 }
@@ -957,7 +1419,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
+                                "$ref": "#/definitions/admin.AdminUser"
                             }
                         }
                     }
@@ -991,61 +1453,71 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_admin.ToggleResponse"
+                            "$ref": "#/definitions/admin.ToggleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
             }
         },
-        "/auth/github": {
-            "get": {
+        "/auth/login": {
+            "post": {
+                "description": "El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Iniciar el flujo OAuth con GitHub (redirige a GitHub)",
-                "responses": {
-                    "302": {
-                        "description": "Found"
-                    }
-                }
-            }
-        },
-        "/auth/github/callback": {
-            "get": {
-                "tags": [
-                    "Auth"
-                ],
-                "summary": "Callback OAuth de GitHub; redirige al frontend con el token",
+                "summary": "Iniciar sesión con correo (o usuario) y contraseña",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Código OAuth",
-                        "name": "code",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Estado anti-CSRF",
-                        "name": "state",
-                        "in": "query",
-                        "required": true
+                        "description": "Credenciales",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.LoginRequest"
+                        }
                     }
                 ],
                 "responses": {
-                    "302": {
-                        "description": "Found"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
                     }
                 }
             }
         },
-        "/auth/login": {
+        "/auth/logout": {
             "post": {
                 "consumes": [
                     "application/json"
@@ -1056,29 +1528,23 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Iniciar sesión y obtener un JWT",
+                "summary": "Cerrar sesión (revoca el refresh token en Logto)",
                 "parameters": [
                     {
-                        "description": "Credenciales",
+                        "description": "Refresh token",
                         "name": "body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.LoginRequest"
+                            "$ref": "#/definitions/auth.RefreshRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "Created",
+                    "200": {
+                        "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.AuthResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/auth.MessageResponse"
                         }
                     }
                 }
@@ -1097,24 +1563,74 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Obtener el perfil del usuario autenticado",
+                "summary": "Obtener el perfil del usuario autenticado (token de acceso de Logto)",
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.Profile"
+                            "$ref": "#/definitions/auth.Profile"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
             }
         },
-        "/auth/register": {
+        "/auth/me/settings": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Guardar los ajustes del usuario autenticado (\"menos animaciones\")",
+                "parameters": [
+                    {
+                        "description": "Ajustes (reduce_motion obligatorio)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.Profile"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/refresh": {
             "post": {
                 "consumes": [
                     "application/json"
@@ -1125,15 +1641,55 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Registrar un nuevo usuario",
+                "summary": "Renovar el token de acceso con el refresh token",
                 "parameters": [
                     {
-                        "description": "Credenciales",
+                        "description": "Refresh token",
                         "name": "body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.RegisterRequest"
+                            "$ref": "#/definitions/auth.RefreshRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "description": "Crea la identidad en Logto (Management API) y deja al usuario con la sesión iniciada.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Crear una cuenta e iniciar sesión",
+                "parameters": [
+                    {
+                        "description": "Datos de la cuenta",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RegisterRequest"
                         }
                     }
                 ],
@@ -1141,19 +1697,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_auth.MessageResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/auth.SessionResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1194,7 +1750,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                                "$ref": "#/definitions/models.BitacoraEntry"
                             }
                         }
                     }
@@ -1223,7 +1779,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.CreateEntry"
+                            "$ref": "#/definitions/bitacora.CreateEntry"
                         }
                     }
                 ],
@@ -1231,7 +1787,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     }
                 }
@@ -1264,13 +1820,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1305,7 +1861,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.CreateEntry"
+                            "$ref": "#/definitions/bitacora.CreateEntry"
                         }
                     }
                 ],
@@ -1313,7 +1869,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                            "$ref": "#/definitions/models.BitacoraEntry"
                         }
                     }
                 }
@@ -1371,7 +1927,29 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_bitacora.Export"
+                            "$ref": "#/definitions/bitacora.Export"
+                        }
+                    }
+                }
+            }
+        },
+        "/community/active-admins": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Administradores activos ahora mismo (visto en los últimos 5 minutos)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.ActiveAdmin"
+                            }
                         }
                     }
                 }
@@ -1473,7 +2051,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostPage"
+                            "$ref": "#/definitions/community.PostPage"
                         }
                     }
                 }
@@ -1501,7 +2079,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_community.CreatePostRequest"
+                            "$ref": "#/definitions/community.CreatePostRequest"
                         }
                     }
                 ],
@@ -1509,7 +2087,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     }
                 }
@@ -1611,7 +2189,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostPage"
+                            "$ref": "#/definitions/community.PostPage"
                         }
                     }
                 }
@@ -1653,13 +2231,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1696,7 +2274,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_community.CreateCommentRequest"
+                            "$ref": "#/definitions/community.CreateCommentRequest"
                         }
                     }
                 ],
@@ -1706,8 +2284,100 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityComment"
+                                "$ref": "#/definitions/models.CommunityComment"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/community/posts/{id}/image": {
+            "get": {
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Imagen de una publicación (público)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Imagen",
+                        "name": "image",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1819,13 +2489,93 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_community.PostDetail"
+                            "$ref": "#/definitions/community.PostDetail"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/community/posts/{id}/reactions/{kind}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una publicación",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "meh",
+                            "laugh"
+                        ],
+                        "type": "string",
+                        "description": "Reacción",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/community/presence": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Latido de presencia del usuario autenticado",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
                         }
                     }
                 }
@@ -1846,8 +2596,116 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityTag"
+                                "$ref": "#/definitions/models.CommunityTag"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/community/top-authors": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Top 10 de usuarios con más publicaciones (público)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.TopAuthor"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/cosmetics/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Cosméticos del usuario: lo que tiene y lo que lleva puesto",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/cosmetics/me/equipped": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Equipar o desequipar un cosmético (id null = quitar el de esa categoría)",
+                "parameters": [
+                    {
+                        "description": "Categoría y cosmético",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.EquipRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1868,7 +2726,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                                "$ref": "#/definitions/models.Event"
                             }
                         }
                     }
@@ -1897,7 +2755,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_events.CreateRequest"
+                            "$ref": "#/definitions/events.CreateRequest"
                         }
                     }
                 ],
@@ -1905,7 +2763,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                            "$ref": "#/definitions/models.Event"
                         }
                     }
                 }
@@ -1947,7 +2805,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -1982,7 +2840,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_events.UpdateRequest"
+                            "$ref": "#/definitions/events.UpdateRequest"
                         }
                     }
                 ],
@@ -1990,13 +2848,137 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.Event"
+                            "$ref": "#/definitions/models.Event"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/claim-all": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar de golpe las recompensas de todas las tareas completadas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/progress": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Progreso del jugador en las tareas de un evento",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.PlayerProgress"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/tasks/{idx}/claim": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar la recompensa de una tarea completada (puntos + cofre)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Índice de la tarea (0-2)",
+                        "name": "idx",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2020,7 +3002,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.Progress"
+                            "$ref": "#/definitions/flags.Progress"
                         }
                     }
                 }
@@ -2050,7 +3032,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.SubmitRequest"
+                            "$ref": "#/definitions/flags.SubmitRequest"
                         }
                     }
                 ],
@@ -2058,13 +3040,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_flags.SubmitResponse"
+                            "$ref": "#/definitions/flags.SubmitResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Reto propio, o bloqueado para el usuario (Fase 8H)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2085,7 +3073,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                                "$ref": "#/definitions/models.KothArena"
                             }
                         }
                     }
@@ -2114,7 +3102,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.CreateArenaRequest"
+                            "$ref": "#/definitions/koth.CreateArenaRequest"
                         }
                     }
                 ],
@@ -2122,7 +3110,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                            "$ref": "#/definitions/models.KothArena"
                         }
                     }
                 }
@@ -2155,7 +3143,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2188,7 +3176,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2218,7 +3206,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_koth.LeaderboardEntry"
+                                "$ref": "#/definitions/koth.LeaderboardEntry"
                             }
                         }
                     }
@@ -2252,7 +3240,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.MyStatus"
+                            "$ref": "#/definitions/koth.MyStatus"
                         }
                     }
                 }
@@ -2285,7 +3273,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.ArenaMessage"
+                            "$ref": "#/definitions/koth.ArenaMessage"
                         }
                     }
                 }
@@ -2322,7 +3310,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.VerifyFlagRequest"
+                            "$ref": "#/definitions/koth.VerifyFlagRequest"
                         }
                     }
                 ],
@@ -2330,7 +3318,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_koth.VerifyResponse"
+                            "$ref": "#/definitions/koth.VerifyResponse"
                         }
                     }
                 }
@@ -2355,7 +3343,245 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.InstanceWithTemplate"
+                            "$ref": "#/definitions/labs.InstanceWithTemplate"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Retos de la comunidad (activos), con su autor",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/labs.CommunityLab"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/eligibility": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "¿Puede el usuario subir un reto ahora? (requisito y límites)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/review.Eligibility"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/metadata": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Inferir metadatos de un reto a partir de sus archivos (IA); requiere poder subir retos",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Archivos del reto (o un .zip)",
+                        "name": "files",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/mine": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "uploaded/max_uploaded es el cupo (COMMUNITY_UPLOAD_MAX_UPLOADED): cuentan los retos en revisión,\npublicados y deshabilitados por un admin; los rechazados, fallidos y eliminados no cuentan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Mis retos de la comunidad: en revisión, publicados, deshabilitados por un admin, rechazados y fallidos",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/review.MyChallenges"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/review": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mismos campos que POST /admin/templates/review. Requisito: COMMUNITY_UPLOAD_MIN_POINTS puntos o\nCOMMUNITY_UPLOAD_MIN_SOLVED retos resueltos; como mucho COMMUNITY_UPLOAD_MAX_IN_PROGRESS en revisión y\nCOMMUNITY_UPLOAD_MAX_PER_DAY al día. Topes: cpu 0.5, memoria 256m, 120 minutos, COMMUNITY_UPLOAD_MAX_POINTS\npuntos. Los admins no tienen límites. Si se aprueba, se publica al momento con el usuario como autor.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Subir un reto de la comunidad a revisión (IA); responde 202",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/review.SubmitResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/review/{jobId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Estado de una revisión (solo su autor o un admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del trabajo",
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TemplateReview"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/community/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus\nficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.\nLas revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comunidad"
+                ],
+                "summary": "Eliminar uno de mis retos de la comunidad (publicado o deshabilitado; borrado lógico)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.DeleteResult"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2377,14 +3603,14 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Abrir un cofre (bronze por defecto) para desbloquear un laboratorio",
+                "summary": "Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio",
                 "parameters": [
                     {
                         "description": "Tipo de caja",
                         "name": "body",
                         "in": "body",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.OpenCrateRequest"
+                            "$ref": "#/definitions/labs.OpenCrateRequest"
                         }
                     }
                 ],
@@ -2392,13 +3618,57 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.OpenCrateResponse"
+                            "$ref": "#/definitions/labs.OpenCrateResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/crates/redeem": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Canjear puntos por un cofre (común 300 pts, especial 500 pts)",
+                "parameters": [
+                    {
+                        "description": "Tipo de cofre",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/labs.OpenCrateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/labs.CrateStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2422,7 +3692,35 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.CrateStatus"
+                            "$ref": "#/definitions/labs.CrateStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/heartbeat": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "El frontend lo llama cada minuto mientras la página del reto está visible. Sin latidos, tráfico VPN ni envío de flags durante LAB_IDLE_MINUTES el laboratorio del usuario se libera.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Marcar el laboratorio activo como en uso",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     }
                 }
@@ -2453,7 +3751,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.StartRequest"
+                            "$ref": "#/definitions/labs.StartRequest"
                         }
                     }
                 ],
@@ -2461,19 +3759,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabInstance"
+                            "$ref": "#/definitions/models.LabInstance"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2515,7 +3813,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2536,7 +3834,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplateView"
+                                "$ref": "#/definitions/models.LabTemplateView"
                             }
                         }
                     }
@@ -2563,7 +3861,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_labs.TemplateUnlock"
+                                "$ref": "#/definitions/labs.TemplateUnlock"
                             }
                         }
                     }
@@ -2592,13 +3890,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplateView"
+                            "$ref": "#/definitions/models.LabTemplateView"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2611,6 +3909,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Solo si el reto está desbloqueado para el usuario (Fase 8H); si no, 403.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -2641,10 +3940,154 @@ const docTemplate = `{
                             "type": "file"
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/templates/{id}/hints": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cuántas pistas tiene, las ya reveladas (texto) y los puntos que daría resolverlo ahora y tras\nrevelar una más. Las pistas no reveladas nunca se envían (Fase 8G).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Estado de las pistas de un reto para el usuario",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.HintState"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/templates/{id}/hints/next": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Revela la siguiente pista (en orden) y la registra. Cada pista revelada antes de resolver resta\npuntos: round(P × (1 − 0,7 × k / N)). Revelarlas después de resolver no penaliza. Un doble clic\nrevela una sola. Con todas reveladas no cambia nada.\nEn un reto bloqueado para el usuario (Fase 8H) responde 403 sin revelar ni penalizar.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Revelar la siguiente pista",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.HintState"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/labs/templates/{id}/solution": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Solo para quien lo resolvió, su autor o un admin; a cualquier otro, 403.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Labs"
+                ],
+                "summary": "Guía de resolución de un reto",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la plantilla",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/labs.SolutionResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2684,13 +4127,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_labs.LogsResponse"
+                            "$ref": "#/definitions/labs.LogsResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2718,7 +4161,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_news.Latest"
+                            "$ref": "#/definitions/news.Latest"
                         }
                     }
                 }
@@ -2742,7 +4185,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_news.Latest"
+                            "$ref": "#/definitions/news.Latest"
                         }
                     }
                 }
@@ -2772,7 +4215,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.CheckoutRequest"
+                            "$ref": "#/definitions/payments.CheckoutRequest"
                         }
                     }
                 ],
@@ -2780,7 +4223,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.CheckoutResponse"
+                            "$ref": "#/definitions/payments.CheckoutResponse"
                         }
                     }
                 }
@@ -2813,13 +4256,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/internal_payments.ConfirmResponse"
+                            "$ref": "#/definitions/payments.ConfirmResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2845,7 +4288,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/ctf-platform_backend_internal_models.MockPayment"
+                                "$ref": "#/definitions/models.MockPayment"
                             }
                         }
                     }
@@ -2872,7 +4315,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_payments.Plan"
+                                "$ref": "#/definitions/payments.Plan"
                             }
                         }
                     }
@@ -2887,13 +4330,23 @@ const docTemplate = `{
                 "tags": [
                     "Ranking"
                 ],
-                "summary": "Obtener el ranking global (público)",
+                "summary": "Obtener el ranking global (público): por defecto el del mes en curso",
                 "parameters": [
                     {
                         "type": "integer",
                         "default": 50,
                         "description": "Máximo de filas (1-500)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "month",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "month (por defecto: puntos del mes, hora de Quito) o all (históricos)",
+                        "name": "period",
                         "in": "query"
                     }
                 ],
@@ -2903,8 +4356,247 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_ranking.Entry"
+                                "$ref": "#/definitions/ranking.Entry"
                             }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Abrir un ticket de soporte (máx. 3 cada 10 minutos)",
+                "parameters": [
+                    {
+                        "description": "Ticket",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.CreateInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Mine"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Mis tickets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/tickets.Mine"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/unread": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Cuántos de mis tickets tienen una respuesta sin abrir",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Un ticket propio con las respuestas de los administradores (sin notas internas)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Mine"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}/messages/{mid}/image": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Imagen adjunta a una respuesta de un ticket propio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "ID de la respuesta",
+                        "name": "mid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}/seen": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Marcar como leídas las respuestas de un ticket propio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2935,7 +4627,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2969,7 +4661,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/ctf-platform_backend_internal_httpx.ErrorBody"
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2982,7 +4674,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Indica si el servicio VPN de la plataforma está disponible.",
+                "description": "Indica si el servicio VPN está disponible y si el usuario tiene un túnel activo (con la IP que le asignó el servidor). Los laboratorios con contenedor solo se pueden iniciar y alcanzar con el túnel activo.",
                 "produces": [
                     "application/json"
                 ],
@@ -2994,10 +4686,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "boolean"
-                            }
+                            "$ref": "#/definitions/vpn.StatusResponse"
                         }
                     }
                 }
@@ -3005,688 +4694,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "ctf-platform_backend_internal_db.JSONText": {
-            "type": "object",
-            "properties": {
-                "raw": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                }
-            }
-        },
-        "ctf-platform_backend_internal_httpx.ErrorBody": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "Bad Request"
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Bad Request"
-                },
-                "statusCode": {
-                    "type": "integer",
-                    "example": 400
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2026-01-01T00:00:00.000Z"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_labs.InstanceWithRelations": {
-            "type": "object",
-            "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
-                    "type": "string"
-                },
-                "container_id": {
-                    "description": "ID del contenedor de la máquina objetivo",
-                    "type": "string"
-                },
-                "expires_at": {
-                    "type": "string"
-                },
-                "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "network_id": {
-                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
-                    "type": "string"
-                },
-                "started_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "vpn_ip": {
-                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
-                    "type": "string",
-                    "example": "172.20.1.2"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_labs.TemplatePatch": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard",
-                        "insane"
-                    ]
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_llm.Health": {
-            "type": "object",
-            "properties": {
-                "model": {
-                    "type": "string"
-                },
-                "ok": {
-                    "type": "boolean"
-                },
-                "provider": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.AuthorRef": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.BitacoraEntry": {
-            "type": "object",
-            "properties": {
-                "commands_executed": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "entry_type": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "lab_instance_id": {
-                    "type": "string"
-                },
-                "lab_template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
-                },
-                "lab_template_id": {
-                    "type": "string"
-                },
-                "phase": {
-                    "type": "string"
-                },
-                "screenshots": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "tools_used": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.CommunityComment": {
-            "type": "object",
-            "properties": {
-                "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
-                },
-                "author_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.CommunityTag": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.Event": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "ends_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "starts_at": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.Flag": {
-            "type": "object",
-            "properties": {
-                "flag_hash": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "points": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.GenerationJob": {
-            "type": "object",
-            "properties": {
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "cve_context": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "error": {
-                    "type": "string"
-                },
-                "generated_slug": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "llm_prompt": {
-                    "type": "string"
-                },
-                "llm_response": {
-                    "type": "string"
-                },
-                "retry_count": {
-                    "type": "integer"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.KothArena": {
-            "type": "object",
-            "properties": {
-                "controller_since": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "current_controller_user_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "points_per_interval": {
-                    "type": "integer"
-                },
-                "score_interval_seconds": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabInstance": {
-            "type": "object",
-            "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
-                    "type": "string"
-                },
-                "container_id": {
-                    "description": "ID del contenedor de la máquina objetivo",
-                    "type": "string"
-                },
-                "expires_at": {
-                    "type": "string"
-                },
-                "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "network_id": {
-                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
-                    "type": "string"
-                },
-                "started_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "vpn_ip": {
-                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
-                    "type": "string",
-                    "example": "172.20.1.2"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabTemplate": {
-            "type": "object",
-            "properties": {
-                "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "artifact_prefix": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "cve_references": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "generated_by": {
-                    "type": "string"
-                },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "os_type": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                },
-                "solution_md": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.LabTemplateView": {
-            "type": "object",
-            "properties": {
-                "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "artifact_prefix": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "challenge_type": {
-                    "type": "string"
-                },
-                "cpu_limit": {
-                    "type": "number"
-                },
-                "cve_references": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "delivery_mode": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "difficulty": {
-                    "type": "string"
-                },
-                "docker_context": {
-                    "type": "string"
-                },
-                "docker_image": {
-                    "type": "string"
-                },
-                "flags": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.PublicFlag"
-                    }
-                },
-                "generated_by": {
-                    "type": "string"
-                },
-                "hints": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "max_time_minutes": {
-                    "type": "integer"
-                },
-                "memory_limit": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "os_type": {
-                    "type": "string"
-                },
-                "ports": {
-                    "type": "string"
-                },
-                "solution_md": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.MockPayment": {
-            "type": "object",
-            "properties": {
-                "amount_usd": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "credits": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "plan_id": {
-                    "type": "string"
-                },
-                "provider": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.PublicFlag": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "points": {
-                    "type": "integer"
-                },
-                "template_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.TagRef": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.TemplateReview": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "filename": {
-                    "type": "string"
-                },
-                "findings": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "job_id": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "progress": {
-                    "type": "integer"
-                },
-                "reviewed_at": {
-                    "type": "string"
-                },
-                "score": {
-                    "type": "integer"
-                },
-                "stage": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "verdict": {
-                    "type": "string"
-                }
-            }
-        },
-        "ctf-platform_backend_internal_models.UserSummary": {
+        "admin.AdminUser": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -3700,47 +4708,53 @@ const docTemplate = `{
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "nickname": {
+                    "type": "string"
                 },
                 "role": {
                     "type": "string"
                 }
             }
         },
-        "ctf-platform_backend_internal_review.SubmitResponse": {
-            "type": "object",
-            "properties": {
-                "jobId": {
-                    "type": "string"
-                },
-                "review": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.TemplateReview"
-                }
-            }
-        },
-        "internal_admin.AuditEntry": {
+        "admin.AuditEntry": {
             "type": "object",
             "properties": {
                 "action": {
+                    "type": "string"
+                },
+                "actor_role": {
+                    "description": "ActorRole is the role the user had when it happened (\"admin\" marks an admin action); Module is the\narea (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.",
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
                 "metadata": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "description": "Nickname is the user's public name (\"\" when they have none).",
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
                 },
                 "timestamp": {
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.UserSummary"
+                    "$ref": "#/definitions/models.UserSummary"
                 },
                 "user_id": {
                     "type": "string"
                 }
             }
         },
-        "internal_admin.CreateFlagRequest": {
+        "admin.CreateFlagRequest": {
             "type": "object",
             "required": [
                 "flag",
@@ -3762,7 +4776,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.CreateTemplateRequest": {
+        "admin.CreateTemplateRequest": {
             "type": "object",
             "required": [
                 "difficulty",
@@ -3827,7 +4841,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.ToggleResponse": {
+        "admin.ToggleResponse": {
             "type": "object",
             "properties": {
                 "id": {
@@ -3838,7 +4852,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_admin.UploadMachineResponse": {
+        "admin.UploadMachineResponse": {
             "type": "object",
             "properties": {
                 "contextPath": {
@@ -3851,51 +4865,29 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                    "$ref": "#/definitions/models.LabTemplate"
                 }
             }
         },
-        "internal_auth.AuthResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/internal_auth.AuthUser"
-                }
-            }
-        },
-        "internal_auth.AuthUser": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "role": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_auth.LoginRequest": {
+        "auth.LoginRequest": {
             "type": "object",
             "required": [
-                "email",
+                "identifier",
                 "password"
             ],
             "properties": {
-                "email": {
-                    "type": "string"
+                "identifier": {
+                    "description": "Correo electrónico o nombre de usuario",
+                    "type": "string",
+                    "maxLength": 254
                 },
                 "password": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 256
                 }
             }
         },
-        "internal_auth.MessageResponse": {
+        "auth.MessageResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -3903,7 +4895,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_auth.Profile": {
+        "auth.Profile": {
             "type": "object",
             "properties": {
                 "box_credits": {
@@ -3921,28 +4913,81 @@ const docTemplate = `{
                 "is_active": {
                     "type": "boolean"
                 },
+                "nickname": {
+                    "type": "string"
+                },
+                "reduce_motion": {
+                    "description": "Phase 9A: the \"menos animaciones\" setting.",
+                    "type": "boolean"
+                },
                 "role": {
                     "type": "string"
                 }
             }
         },
-        "internal_auth.RegisterRequest": {
+        "auth.RefreshRequest": {
+            "type": "object",
+            "required": [
+                "refresh_token"
+            ],
+            "properties": {
+                "refresh_token": {
+                    "type": "string",
+                    "maxLength": 4096
+                }
+            }
+        },
+        "auth.RegisterRequest": {
             "type": "object",
             "required": [
                 "email",
+                "nickname",
                 "password"
             ],
             "properties": {
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "nickname": {
+                    "description": "Public display name: 3-20 characters, ASCII letters, digits, \"_\" and \"-\".",
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 3
                 },
                 "password": {
                     "type": "string",
+                    "maxLength": 256,
                     "minLength": 8
                 }
             }
         },
-        "internal_bitacora.CreateEntry": {
+        "auth.SessionResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/auth.Profile"
+                }
+            }
+        },
+        "auth.SettingsRequest": {
+            "type": "object",
+            "properties": {
+                "reduce_motion": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "bitacora.CreateEntry": {
             "type": "object",
             "properties": {
                 "commands_executed": {
@@ -3996,13 +5041,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_bitacora.Export": {
+        "bitacora.Export": {
             "type": "object",
             "properties": {
                 "entries": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.BitacoraEntry"
+                        "$ref": "#/definitions/models.BitacoraEntry"
                     }
                 },
                 "exported_at": {
@@ -4012,14 +5057,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "stats": {
-                    "$ref": "#/definitions/internal_bitacora.Stats"
+                    "$ref": "#/definitions/bitacora.Stats"
                 },
                 "user_id": {
                     "type": "string"
                 }
             }
         },
-        "internal_bitacora.Stats": {
+        "bitacora.Stats": {
             "type": "object",
             "properties": {
                 "flags_captured": {
@@ -4045,7 +5090,24 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.CreateCommentRequest": {
+        "community.ActiveAdmin": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                }
+            }
+        },
+        "community.CreateCommentRequest": {
             "type": "object",
             "required": [
                 "content"
@@ -4059,16 +5121,15 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.CreatePostRequest": {
+        "community.CreatePostRequest": {
             "type": "object",
             "required": [
-                "content",
-                "title"
+                "content"
             ],
             "properties": {
                 "content": {
                     "type": "string",
-                    "maxLength": 8000,
+                    "maxLength": 1000,
                     "minLength": 10,
                     "example": "Comparto hallazgos sobre validación insegura en JWT..."
                 },
@@ -4084,6 +5145,7 @@ const docTemplate = `{
                     ]
                 },
                 "title": {
+                    "description": "Title is optional: without one it is taken from the first line of the content.",
                     "type": "string",
                     "maxLength": 140,
                     "minLength": 5,
@@ -4091,11 +5153,11 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostDetail": {
+        "community.PostDetail": {
             "type": "object",
             "properties": {
                 "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
+                    "$ref": "#/definitions/models.AuthorRef"
                 },
                 "author_id": {
                     "type": "string"
@@ -4103,7 +5165,7 @@ const docTemplate = `{
                 "comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.CommunityComment"
+                        "$ref": "#/definitions/models.CommunityComment"
                     }
                 },
                 "commentsCount": {
@@ -4114,6 +5176,10 @@ const docTemplate = `{
                 },
                 "created_at": {
                     "type": "string"
+                },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
@@ -4127,10 +5193,23 @@ const docTemplate = `{
                 "likesCount": {
                     "type": "integer"
                 },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
                 "tags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.TagRef"
+                        "$ref": "#/definitions/models.TagRef"
                     }
                 },
                 "title": {
@@ -4144,11 +5223,11 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostOut": {
+        "community.PostOut": {
             "type": "object",
             "properties": {
                 "author": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.AuthorRef"
+                    "$ref": "#/definitions/models.AuthorRef"
                 },
                 "author_id": {
                     "type": "string"
@@ -4162,6 +5241,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -4174,10 +5257,23 @@ const docTemplate = `{
                 "likesCount": {
                     "type": "integer"
                 },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
                 "tags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.TagRef"
+                        "$ref": "#/definitions/models.TagRef"
                     }
                 },
                 "title": {
@@ -4191,13 +5287,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_community.PostPage": {
+        "community.PostPage": {
             "type": "object",
             "properties": {
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_community.PostOut"
+                        "$ref": "#/definitions/community.PostOut"
                     }
                 },
                 "limit": {
@@ -4214,13 +5310,117 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_events.CreateRequest": {
+        "community.TopAuthor": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "postsCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "cosmetics.EquipRequest": {
+            "type": "object",
+            "required": [
+                "category"
+            ],
+            "properties": {
+                "category": {
+                    "description": "One of banner, badge, avatar, nickname.",
+                    "type": "string",
+                    "enum": [
+                        "banner",
+                        "badge",
+                        "avatar",
+                        "nickname"
+                    ]
+                },
+                "id": {
+                    "description": "The cosmetic to wear; null (or absent) takes the category off.",
+                    "type": "string"
+                }
+            }
+        },
+        "cosmetics.State": {
+            "type": "object",
+            "properties": {
+                "equipped": {
+                    "description": "Equipped maps a category to the id worn in it (a category with nothing worn is absent).",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "owned": {
+                    "description": "Owned are the ids the player has: the defaults, the Creador badge while they have the status,\nand what they obtained.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "db.JSONText": {
+            "type": "object",
+            "properties": {
+                "raw": {
+                    "type": "object"
+                }
+            }
+        },
+        "events.ClaimResult": {
+            "type": "object",
+            "properties": {
+                "chests": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "claimed": {
+                    "description": "Claimed lists the tasks (index) this call collected.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "eventCompleted": {
+                    "description": "EventCompleted is true when this call collected the last pending task: all 3 are now claimed.",
+                    "type": "boolean"
+                },
+                "points": {
+                    "description": "Points paid by this claim, and the chests it gave (\"common\" / \"special\"), one per claimed task.",
+                    "type": "integer"
+                },
+                "progress": {
+                    "$ref": "#/definitions/events.PlayerProgress"
+                }
+            }
+        },
+        "events.CreateRequest": {
             "type": "object",
             "required": [
                 "starts_at",
                 "title"
             ],
             "properties": {
+                "banner": {
+                    "description": "Banner is the id of the calendar artwork (the frontend maps it to an image; an id it does not\nknow shows the classic one). Letters and digits only, so it can never carry a path or markup;\nleft out, the event keeps no banner (NULL), which also reads as the classic one.",
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "radar"
+                },
                 "category": {
                     "type": "string",
                     "example": "forense"
@@ -4238,15 +5438,122 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-09-10T20:00:00.000Z"
                 },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see models.EventTask). Left out, the event gets the default\nthree (web, forensics, crypto; 1 challenge, 100 points, mystery chest).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string",
                     "example": "CTF nocturno — forense en vivo"
                 }
             }
         },
-        "internal_events.UpdateRequest": {
+        "events.PlayerProgress": {
             "type": "object",
             "properties": {
+                "allClaimed": {
+                    "type": "boolean"
+                },
+                "claimed": {
+                    "type": "integer"
+                },
+                "completed": {
+                    "type": "integer"
+                },
+                "eventId": {
+                    "type": "string"
+                },
+                "live": {
+                    "type": "boolean"
+                },
+                "pointsClaimed": {
+                    "type": "integer"
+                },
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/events.PlayerTask"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "events.PlayerTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "chest": {
+                    "description": "Chest is the chest the claim gave (\"common\" or \"special\"); empty until claimed or without chest.",
+                    "type": "string"
+                },
+                "claimed": {
+                    "type": "boolean"
+                },
+                "completed": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "solved": {
+                    "description": "Solved is how many challenges count so far (never above Required).",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
+                }
+            }
+        },
+        "events.UpdateRequest": {
+            "type": "object",
+            "properties": {
+                "banner": {
+                    "type": "string",
+                    "maxLength": 32
+                },
                 "category": {
                     "type": "string"
                 },
@@ -4262,12 +5569,19 @@ const docTemplate = `{
                 "starts_at": {
                     "type": "string"
                 },
+                "tasks": {
+                    "description": "Tasks replaces the 3 tasks; refused once a player has claimed a reward of the event.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string"
                 }
             }
         },
-        "internal_flags.Progress": {
+        "flags.Progress": {
             "type": "object",
             "properties": {
                 "solvedCount": {
@@ -4276,7 +5590,7 @@ const docTemplate = `{
                 "submissions": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_flags.Submission"
+                        "$ref": "#/definitions/flags.Submission"
                     }
                 },
                 "totalPoints": {
@@ -4284,7 +5598,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.Submission": {
+        "flags.Submission": {
             "type": "object",
             "properties": {
                 "flagId": {
@@ -4304,7 +5618,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.SubmitRequest": {
+        "flags.SubmitRequest": {
             "type": "object",
             "required": [
                 "flag",
@@ -4321,20 +5635,30 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_flags.SubmitResponse": {
+        "flags.SubmitResponse": {
             "type": "object",
             "properties": {
                 "message": {
                     "type": "string",
                     "example": "Correct flag!"
                 },
+                "chest": {
+                    "description": "Chest is the mystery chest earned (\"common\" or \"special\") when this submission reached the full\npoints of the challenge; absent otherwise.",
+                    "type": "string",
+                    "enum": [
+                        "common",
+                        "special"
+                    ],
+                    "example": "common"
+                },
                 "points": {
+                    "description": "Points credited by THIS submission: the full award the first time, only the improvement later.",
                     "type": "integer",
                     "example": 100
                 }
             }
         },
-        "internal_generator.CategoriesResponse": {
+        "generator.CategoriesResponse": {
             "type": "object",
             "properties": {
                 "ctf": {
@@ -4363,7 +5687,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.ChatRequest": {
+        "generator.ChatRequest": {
             "type": "object",
             "required": [
                 "message"
@@ -4376,7 +5700,7 @@ const docTemplate = `{
                 "history": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_generator.ChatTurn"
+                        "$ref": "#/definitions/generator.ChatTurn"
                     }
                 },
                 "message": {
@@ -4385,24 +5709,24 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.ChatResponse": {
+        "generator.ChatResponse": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string"
                 },
                 "job": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.GenerationJob"
+                    "$ref": "#/definitions/models.GenerationJob"
                 },
                 "reply": {
                     "type": "string"
                 },
                 "suggested_generation": {
-                    "$ref": "#/definitions/internal_generator.SuggestedGeneration"
+                    "$ref": "#/definitions/generator.SuggestedGeneration"
                 }
             }
         },
-        "internal_generator.ChatTurn": {
+        "generator.ChatTurn": {
             "type": "object",
             "required": [
                 "content",
@@ -4421,7 +5745,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.CveEntry": {
+        "generator.CveEntry": {
             "type": "object",
             "properties": {
                 "attackVector": {
@@ -4453,7 +5777,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.GenerateRequest": {
+        "generator.GenerateRequest": {
             "type": "object",
             "required": [
                 "category",
@@ -4507,7 +5831,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_generator.SuggestedGeneration": {
+        "generator.SuggestedGeneration": {
             "type": "object",
             "properties": {
                 "category": {
@@ -4527,18 +5851,39 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.ArenaMessage": {
+        "httpx.ErrorBody": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "Bad Request"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Bad Request"
+                },
+                "statusCode": {
+                    "type": "integer",
+                    "example": 400
+                },
+                "timestamp": {
+                    "type": "string",
+                    "example": "2026-01-01T00:00:00.000Z"
+                }
+            }
+        },
+        "koth.ArenaMessage": {
             "type": "object",
             "properties": {
                 "arena": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.KothArena"
+                    "$ref": "#/definitions/models.KothArena"
                 },
                 "message": {
                     "type": "string"
                 }
             }
         },
-        "internal_koth.CreateArenaRequest": {
+        "koth.CreateArenaRequest": {
             "type": "object",
             "required": [
                 "name"
@@ -4564,7 +5909,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.LeaderboardEntry": {
+        "koth.LeaderboardEntry": {
             "type": "object",
             "properties": {
                 "holdSeconds": {
@@ -4584,7 +5929,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.MyStatus": {
+        "koth.MyStatus": {
             "type": "object",
             "properties": {
                 "arenaId": {
@@ -4607,7 +5952,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.VerifyFlagRequest": {
+        "koth.VerifyFlagRequest": {
             "type": "object",
             "required": [
                 "flag"
@@ -4619,7 +5964,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_koth.VerifyResponse": {
+        "koth.VerifyResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -4633,48 +5978,231 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.CrateStatus": {
+        "labs.CommunityLab": {
             "type": "object",
             "properties": {
-                "availableBoxes": {
-                    "type": "integer"
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
                 },
-                "bonusCredits": {
-                    "type": "integer"
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
                 },
-                "crateCosts": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "integer"
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 },
-                "earnedBoxes": {
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PublicFlag"
+                    }
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "published_at": {
+                    "description": "PublishedAt: when its review approved it (nil for uploads older than Phase 8D's bookkeeping).",
+                    "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "labs.CrateStatus": {
+            "type": "object",
+            "properties": {
+                "common": {
                     "type": "integer"
                 },
                 "lockedLabs": {
                     "type": "integer"
                 },
-                "openedBoxes": {
+                "costs": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "opened": {
                     "type": "integer"
                 },
-                "solvedCount": {
+                "points": {
                     "type": "integer"
                 },
-                "spentBoxes": {
-                    "type": "integer"
-                },
-                "totalPoints": {
+                "special": {
                     "type": "integer"
                 }
             }
         },
-        "internal_labs.InstanceWithTemplate": {
+        "labs.DeleteResult": {
             "type": "object",
             "properties": {
-                "attacker_container_id": {
-                    "description": "ID del contenedor atacante (Kali) en la misma red; usado por la terminal web",
+                "already_deleted": {
+                    "type": "boolean"
+                },
+                "kept_files": {
+                    "description": "still used by another template",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
                     "type": "string"
                 },
+                "removed_files": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "stopped_instances": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "labs.HintState": {
+            "type": "object",
+            "properties": {
+                "points": {
+                    "description": "Points: the challenge's full points.",
+                    "type": "integer",
+                    "example": 200
+                },
+                "points_next": {
+                    "description": "PointsNext: what solving it would give after revealing one more hint (= PointsNow when none is\nleft or the challenge is solved: hints opened after solving cost nothing).",
+                    "type": "integer",
+                    "example": 107
+                },
+                "points_now": {
+                    "description": "PointsNow: what solving it now would give (after solving: what it gave).",
+                    "type": "integer",
+                    "example": 153
+                },
+                "revealed": {
+                    "description": "Revealed: the hints this user has opened, in order (their texts).",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "solved": {
+                    "description": "Solved: the user already solved it (the writeup is then available).",
+                    "type": "boolean"
+                },
+                "total": {
+                    "description": "Total number of hints of the challenge.",
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "labs.InstanceWithRelations": {
+            "type": "object",
+            "properties": {
                 "container_id": {
                     "description": "ID del contenedor de la máquina objetivo",
                     "type": "string"
@@ -4683,10 +6211,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "host_port": {
-                    "description": "Puerto publicado en el host (acceso directo sin VPN)",
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
                     "type": "integer"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
                     "type": "string"
                 },
                 "network_id": {
@@ -4700,7 +6232,57 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "template": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_models.LabTemplate"
+                    "$ref": "#/definitions/models.LabTemplate"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/models.UserSummary"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "vpn_ip": {
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
+                }
+            }
+        },
+        "labs.InstanceWithTemplate": {
+            "type": "object",
+            "properties": {
+                "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "host_port": {
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
+                    "type": "string"
+                },
+                "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template": {
+                    "$ref": "#/definitions/models.LabTemplate"
                 },
                 "template_id": {
                     "type": "string"
@@ -4715,7 +6297,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.LogsResponse": {
+        "labs.LogsResponse": {
             "type": "object",
             "properties": {
                 "containerId": {
@@ -4732,35 +6314,42 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.OpenCrateRequest": {
+        "labs.OpenCrateRequest": {
             "type": "object",
             "properties": {
                 "type": {
                     "type": "string",
                     "enum": [
-                        "bronze",
-                        "silver",
-                        "elite"
+                        "common",
+                        "special"
                     ],
-                    "example": "bronze"
+                    "example": "common"
                 }
             }
         },
-        "internal_labs.OpenCrateResponse": {
+        "labs.OpenCrateResponse": {
             "type": "object",
             "properties": {
                 "message": {
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/internal_labs.CrateStatus"
+                    "$ref": "#/definitions/labs.CrateStatus"
                 },
                 "unlocked": {
-                    "$ref": "#/definitions/internal_labs.UnlockedLab"
+                    "$ref": "#/definitions/labs.UnlockedLab"
                 }
             }
         },
-        "internal_labs.StartRequest": {
+        "labs.SolutionResponse": {
+            "type": "object",
+            "properties": {
+                "solution_md": {
+                    "type": "string"
+                }
+            }
+        },
+        "labs.StartRequest": {
             "type": "object",
             "required": [
                 "templateId"
@@ -4772,11 +6361,618 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_labs.TemplateUnlock": {
+        "labs.TemplatePatch": {
             "type": "object",
             "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard",
+                        "insane"
+                    ]
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "security_profile": {
+                    "description": "Hardening (see effectiveProfile). Only for templates the scanner does not manage\n(uploaded/reviewed ones): repo labs take it from their ctf.* labels at every boot.",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
+                "shared": {
+                    "type": "boolean"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "labs.TemplateUnlock": {
+            "type": "object",
+            "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
                 "artifact_manifest": {
-                    "$ref": "#/definitions/ctf-platform_backend_internal_db.JSONText"
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PublicFlag"
+                    }
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "points_awarded": {
+                    "description": "PointsAwarded: what solving it gave (after the hint penalty); null if not solved.",
+                    "type": "integer"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "solved": {
+                    "description": "Solved: the caller has a correct submission on it (same definition as GET …/hints ` + "`" + `solved` + "`" + `).",
+                    "type": "boolean"
+                },
+                "solved_at": {
+                    "description": "SolvedAt: when it was solved (first correct submission); null if not solved.",
+                    "type": "string"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "unlock_source": {
+                    "description": "UnlockSource says why it is open (see TemplatesWithUnlocks): admin, root (a branch root, or a tree\nnode whose prerequisites are all disabled or deleted), tree (a prerequisite solved), box (opened\nwith a crate), community, starter (an easy challenge that is not on the tree, or a manual grant),\nsolved (solved before and not open otherwise), or locked.",
+                    "type": "string",
+                    "enum": [
+                        "admin",
+                        "root",
+                        "tree",
+                        "box",
+                        "community",
+                        "starter",
+                        "solved",
+                        "locked"
+                    ]
+                },
+                "unlocked": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "labs.UnlockedLab": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "llm.Health": {
+            "type": "object",
+            "properties": {
+                "model": {
+                    "type": "string"
+                },
+                "ok": {
+                    "type": "boolean"
+                },
+                "provider": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.AuthorRef": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "description": "Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to\nits artwork and draw the default circle / no badge otherwise.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BitacoraEntry": {
+            "type": "object",
+            "properties": {
+                "commands_executed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "entry_type": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lab_instance_id": {
+                    "type": "string"
+                },
+                "lab_template": {
+                    "$ref": "#/definitions/models.LabTemplate"
+                },
+                "lab_template_id": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "screenshots": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tools_used": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CommunityComment": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "$ref": "#/definitions/models.AuthorRef"
+                },
+                "author_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CommunityTag": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.Event": {
+            "type": "object",
+            "properties": {
+                "banner": {
+                    "description": "Banner is the calendar artwork picked for the event; nil is the classic one.",
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see EventTask).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.EventTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
+                }
+            }
+        },
+        "models.Flag": {
+            "type": "object",
+            "properties": {
+                "flag_hash": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.GenerationJob": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "cve_context": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "generated_slug": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "llm_prompt": {
+                    "type": "string"
+                },
+                "llm_response": {
+                    "type": "string"
+                },
+                "retry_count": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.KothArena": {
+            "type": "object",
+            "properties": {
+                "controller_since": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "current_controller_user_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "points_per_interval": {
+                    "type": "integer"
+                },
+                "score_interval_seconds": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.LabInstance": {
+            "type": "object",
+            "properties": {
+                "container_id": {
+                    "description": "ID del contenedor de la máquina objetivo",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "host_port": {
+                    "description": "Obsoleto: los labs ya no se publican en el host (solo por VPN); siempre null",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "description": "Última señal de actividad del usuario (latido del frontend, envío de flag o tráfico VPN)",
+                    "type": "string"
+                },
+                "network_id": {
+                    "description": "Red Docker del lab (subred 172.20.N.0/24) conectada a los nodos VPN",
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "vpn_ip": {
+                    "description": "IP de la máquina objetivo; alcanzable con la VPN conectada",
+                    "type": "string",
+                    "example": "172.20.1.2"
+                }
+            }
+        },
+        "models.LabTemplate": {
+            "type": "object",
+            "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
                 },
                 "artifact_prefix": {
                     "type": "string"
@@ -4796,6 +6992,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
                 "delivery_mode": {
                     "type": "string"
                 },
@@ -4811,26 +7011,36 @@ const docTemplate = `{
                 "docker_image": {
                     "type": "string"
                 },
-                "flags": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/ctf-platform_backend_internal_models.PublicFlag"
-                    }
-                },
-                "generated_by": {
-                    "type": "string"
-                },
-                "hints": {
+                "extra_caps": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
                 },
                 "max_time_minutes": {
                     "type": "integer"
@@ -4841,47 +7051,289 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
                 "os_type": {
                     "type": "string"
                 },
                 "ports": {
                     "type": "string"
                 },
-                "solution_md": {
-                    "type": "string"
-                },
-                "unlock_source": {
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
                     "type": "string",
                     "enum": [
-                        "admin",
-                        "starter",
-                        "box",
-                        "locked"
+                        "standard",
+                        "strict"
                     ]
                 },
-                "unlocked": {
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
                     "type": "boolean"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
-        "internal_labs.UnlockedLab": {
+        "models.LabTemplateView": {
             "type": "object",
             "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled: an admin switched the template off; the lab scanner keeps it off (Phase 8C).",
+                    "type": "boolean"
+                },
+                "artifact_manifest": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "artifact_prefix": {
+                    "type": "string"
+                },
+                "author": {
+                    "description": "Author: nickname of who uploaded it (\"anónimo\" without one); nil for platform challenges.",
+                    "type": "string"
+                },
                 "category": {
+                    "type": "string"
+                },
+                "challenge_type": {
+                    "type": "string"
+                },
+                "cpu_limit": {
+                    "type": "number"
+                },
+                "cve_references": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "deleted_at": {
+                    "description": "DeletedAt: logical delete. Deleted templates are never listed nor served (Phase 8C).",
+                    "type": "string"
+                },
+                "delivery_mode": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "difficulty": {
                     "type": "string"
                 },
+                "docker_context": {
+                    "type": "string"
+                },
+                "docker_image": {
+                    "type": "string"
+                },
+                "extra_caps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "flag_mode": {
+                    "description": "FlagMode \"static\" (one flag for everybody) or \"dynamic\" (a new flag per container, see flags.Generate).",
+                    "type": "string",
+                    "enum": [
+                        "static",
+                        "dynamic"
+                    ]
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PublicFlag"
+                    }
+                },
+                "generated_by": {
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Icon: key of the artwork the author chose for the node on the community map (labs.ChallengeIcons); \"\" = none.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "description": "Key is a stable public name for the lab (its docker image, or the folder name of a downloadable\nlab), so clients can refer to a lab without the per-install UUID. Never stored: see labs.attachFlags.",
+                    "type": "string"
+                },
+                "max_time_minutes": {
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "no_new_privileges": {
+                    "type": "boolean"
+                },
+                "os_type": {
+                    "type": "string"
+                },
+                "ports": {
+                    "type": "string"
+                },
+                "security_profile": {
+                    "description": "Container hardening (see labs.effectiveProfile). Shared labs ignore these and run \"strict\".",
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "strict"
+                    ]
+                },
+                "shared": {
+                    "description": "Shared: un único contenedor atiende a todos los usuarios que resuelven el reto (solo retos sin estado/RCE)",
+                    "type": "boolean"
+                },
+                "tmpfs_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "models.MockPayment": {
+            "type": "object",
+            "properties": {
+                "amount_usd": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "credits": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.PublicFlag": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TagRef": {
+            "type": "object",
+            "properties": {
                 "id": {
                     "type": "string"
                 },
                 "name": {
                     "type": "string"
+                },
+                "slug": {
+                    "type": "string"
                 }
             }
         },
-        "internal_news.Item": {
+        "models.TemplateReview": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "findings": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "job_id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "progress": {
+                    "type": "integer"
+                },
+                "request": {
+                    "$ref": "#/definitions/db.JSONText"
+                },
+                "reviewed_at": {
+                    "type": "string"
+                },
+                "score": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "verdict": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.UserSummary": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "news.Item": {
             "type": "object",
             "properties": {
                 "id": {
@@ -4911,13 +7363,13 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_news.Latest": {
+        "news.Latest": {
             "type": "object",
             "properties": {
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_news.Item"
+                        "$ref": "#/definitions/news.Item"
                     }
                 },
                 "lastRefreshAt": {
@@ -4925,7 +7377,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.CheckoutRequest": {
+        "payments.CheckoutRequest": {
             "type": "object",
             "required": [
                 "planId"
@@ -4942,7 +7394,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.CheckoutResponse": {
+        "payments.CheckoutResponse": {
             "type": "object",
             "properties": {
                 "amountUsd": {
@@ -4968,7 +7420,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.ConfirmResponse": {
+        "payments.ConfirmResponse": {
             "type": "object",
             "properties": {
                 "creditsAdded": {
@@ -4985,7 +7437,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_payments.Plan": {
+        "payments.Plan": {
             "type": "object",
             "properties": {
                 "amountUsd": {
@@ -5002,19 +7454,485 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_ranking.Entry": {
+        "ranking.Entry": {
             "type": "object",
             "properties": {
-                "email": {
+                "apodo": {
+                    "type": "string"
+                },
+                "avatar": {
+                    "description": "What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that\ncategory. The screens map an id to its artwork; without an avatar they draw the default circle.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "banner": {
+                    "type": "string"
+                },
+                "monthlyPoints": {
+                    "type": "integer"
+                },
+                "nickname": {
+                    "description": "Nickname is the public name (\"anónimo\" without one). The email is never sent: this endpoint is\npublic (finding F5, fixed in Phase 8D).",
                     "type": "string"
                 },
                 "solvedCount": {
                     "type": "integer"
                 },
                 "totalPoints": {
+                    "description": "TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is\nwhat they earned in the current month (Quito time): the ranking (\"TOP X MENSUAL\") orders by it.\nNeither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance\nof /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).",
                     "type": "integer"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "review.Eligibility": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "type": "boolean"
+                },
+                "allowed": {
+                    "type": "boolean"
+                },
+                "in_progress": {
+                    "type": "integer"
+                },
+                "max_in_progress": {
+                    "type": "integer"
+                },
+                "max_per_day": {
+                    "type": "integer"
+                },
+                "max_points": {
+                    "type": "integer"
+                },
+                "max_uploaded": {
+                    "type": "integer"
+                },
+                "min_points": {
+                    "type": "integer"
+                },
+                "min_solved": {
+                    "type": "integer"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "solved": {
+                    "type": "integer"
+                },
+                "today": {
+                    "type": "integer"
+                },
+                "uploaded": {
+                    "description": "Phase 9A: challenges that count towards the per-user quota (see countUploaded) and the quota\n(0: no limit).",
+                    "type": "integer"
+                }
+            }
+        },
+        "review.MyChallenge": {
+            "type": "object",
+            "properties": {
+                "can_delete": {
+                    "type": "boolean"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "counts": {
+                    "type": "boolean"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the template id for publicado/deshabilitado (the id DELETE takes) and empty otherwise.",
+                    "type": "string"
+                },
+                "job_id": {
+                    "description": "JobID is the review job for en_revision/rechazado/fallido.",
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "progress": {
+                    "type": "integer"
+                },
+                "published_at": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string",
+                    "enum": [
+                        "en_revision",
+                        "publicado",
+                        "deshabilitado",
+                        "rechazado",
+                        "fallido"
+                    ]
+                },
+                "submitted_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "review.MyChallenges": {
+            "type": "object",
+            "properties": {
+                "allowed": {
+                    "type": "boolean"
+                },
+                "challenges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/review.MyChallenge"
+                    }
+                },
+                "max_uploaded": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "uploaded": {
+                    "type": "integer"
+                }
+            }
+        },
+        "review.SubmitResponse": {
+            "type": "object",
+            "properties": {
+                "jobId": {
+                    "type": "string"
+                },
+                "review": {
+                    "$ref": "#/definitions/models.TemplateReview"
+                }
+            }
+        },
+        "tickets.CreateInput": {
+            "type": "object",
+            "required": [
+                "category",
+                "description",
+                "module",
+                "subject"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "maxLength": 30
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 4000
+                },
+                "module": {
+                    "type": "string",
+                    "maxLength": 20
+                },
+                "path": {
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "refId": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "refLabel": {
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "subject": {
+                    "type": "string",
+                    "maxLength": 400
+                }
+            }
+        },
+        "tickets.Detail": {
+            "type": "object",
+            "properties": {
+                "assignee": {
+                    "type": "string"
+                },
+                "assigneeId": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Message"
+                    }
+                },
+                "module": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Note"
+                    }
+                },
+                "notesCount": {
+                    "type": "integer"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "refId": {
+                    "type": "string"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "requester": {
+                    "type": "string"
+                },
+                "requesterId": {
+                    "type": "string"
+                },
+                "requesterTickets": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Message": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "type": "string"
+                },
+                "authorId": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "hasImage": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Mine": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "replies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Message"
+                    }
+                },
+                "replyCount": {
+                    "description": "ReplyCount is how many admin answers there are; Unread says some of them were never opened by the player.",
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "unread": {
+                    "type": "boolean"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Note": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "type": "string"
+                },
+                "authorId": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Summary": {
+            "type": "object",
+            "properties": {
+                "assignee": {
+                    "type": "string"
+                },
+                "assigneeId": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "notesCount": {
+                    "type": "integer"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "refId": {
+                    "type": "string"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "requester": {
+                    "type": "string"
+                },
+                "requesterId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.assignInput": {
+            "type": "object",
+            "properties": {
+                "adminId": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.priorityInput": {
+            "type": "object",
+            "required": [
+                "priority"
+            ],
+            "properties": {
+                "priority": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.statusInput": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.textInput": {
+            "type": "object",
+            "required": [
+                "body"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 10000
+                }
+            }
+        },
+        "vpn.StatusResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "connected": {
+                    "type": "boolean"
+                },
+                "tunnel_ip": {
                     "type": "string"
                 }
             }

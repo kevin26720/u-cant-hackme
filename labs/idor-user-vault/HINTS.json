@@ -1,0 +1,5 @@
+[
+  "Entra con la cuenta de invitado que muestra la página de login y mira cómo se cargan tus notas.",
+  "La API /api/notes recibe el número de usuario en el parámetro user_id. ¿Comprueba que ese usuario eres tú?",
+  "Con tu sesión de invitado, pide /api/notes?user_id=1: el usuario 1 es el administrador."
+]

@@ -1,5 +1,5 @@
 [
-  "The Caesar cipher is a type of substitution cipher where each letter in the plaintext is 'shifted' a certain number of places down the alphabet.",
-  "The shift used in this cipher is relatively small. Try using a brute force approach to find the shift.",
-  "The decrypted message will contain the flag in the format CTF{...}."
+  "Cifra unas cuantas letras tuyas con el formulario y compáralas con lo que escribiste.",
+  "Todas las letras se mueven el mismo número de posiciones en el alfabeto; los dígitos y los símbolos no cambian.",
+  "Mueve hacia atrás cada letra del mensaje cifrado la misma cantidad (13 posiciones es una elección muy conocida: ROT13)."
 ]

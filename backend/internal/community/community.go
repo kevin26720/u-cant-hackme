@@ -25,8 +25,9 @@ import (
 )
 
 type CreatePostRequest struct {
-	Title   string   `json:"title" validate:"required,min=5,max=140" example:"Nueva técnica de bypass JWT en laboratorios CTF"`
-	Content string   `json:"content" validate:"required,min=10,max=8000" example:"Comparto hallazgos sobre validación insegura en JWT..."`
+	// Title is optional: without one it is taken from the first line of the content.
+	Title   string   `json:"title" validate:"omitempty,min=5,max=140" example:"Nueva técnica de bypass JWT en laboratorios CTF"`
+	Content string   `json:"content" validate:"required,min=10,max=1000" example:"Comparto hallazgos sobre validación insegura en JWT..."`
 	Tags    []string `json:"tags" example:"jwt,web,auth"`
 }
 
@@ -39,6 +40,9 @@ type PostOut struct {
 	LikesCount    int  `json:"likesCount"`
 	CommentsCount int  `json:"commentsCount"`
 	LikedByMe     bool `json:"likedByMe"`
+	// Reactions counts the extra reactions ("meh", "laugh"); MyReactions are the ones the caller has pressed.
+	Reactions   map[string]int `json:"reactions"`
+	MyReactions []string       `json:"myReactions"`
 }
 
 type PostDetail struct {
@@ -59,22 +63,37 @@ type Service struct{ db *sqlx.DB }
 func NewService(d *sqlx.DB) *Service { return &Service{db: d} }
 
 type postRow struct {
-	ID         string    `db:"id"`
-	AuthorID   string    `db:"author_id"`
-	Title      string    `db:"title"`
-	Content    string    `db:"content"`
-	IsPinned   bool      `db:"is_pinned"`
-	ViewsCount int       `db:"views_count"`
-	CreatedAt  time.Time `db:"created_at"`
-	UpdatedAt  time.Time `db:"updated_at"`
-	AuthorMail string    `db:"author_email"`
+	ID           string    `db:"id"`
+	AuthorID     string    `db:"author_id"`
+	Title        string    `db:"title"`
+	Content      string    `db:"content"`
+	IsPinned     bool      `db:"is_pinned"`
+	ViewsCount   int       `db:"views_count"`
+	CreatedAt    time.Time `db:"created_at"`
+	UpdatedAt    time.Time `db:"updated_at"`
+	AuthorNick   string    `db:"author_nickname"`
+	AuthorAvatar *string   `db:"author_avatar"`
+	AuthorBadge  *string   `db:"author_badge"`
+	HasImage     bool      `db:"has_image"`
 }
+
+// equipped is the SQL for the cosmetic id an author has equipped in one category.
+func equipped(userCol, category, alias string) string {
+	return "(SELECT cosmetic_id FROM user_equipped_cosmetics q WHERE q.user_id = " + userCol + " AND q.category = '" + category + "') AS " + alias
+}
+
+// postCols is the SELECT list shared by the feed and the single-post query (needs p = posts, a = users).
+var postCols = `p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at,
+	COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS author_nickname, ` +
+	equipped("a.id", "avatar", "author_avatar") + `, ` + equipped("a.id", "badge", "author_badge") + `,
+	EXISTS (SELECT 1 FROM community_post_images i WHERE i.post_id = p.id) AS has_image`
 
 func (r postRow) toModel() models.CommunityPost {
 	return models.CommunityPost{
 		ID: r.ID, AuthorID: r.AuthorID, Title: r.Title, Content: r.Content, IsPinned: r.IsPinned,
 		ViewsCount: r.ViewsCount, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-		Author: models.AuthorRef{ID: r.AuthorID, Email: r.AuthorMail}, Tags: []models.TagRef{},
+		Author: models.AuthorRef{ID: r.AuthorID, Nickname: r.AuthorNick, Avatar: r.AuthorAvatar, Badge: r.AuthorBadge},
+		Tags:   []models.TagRef{}, HasImage: r.HasImage,
 	}
 }
 
@@ -111,9 +130,9 @@ func (s *Service) Posts(ctx context.Context, q PostQuery, currentUser string) (*
 	args = append(args, q.Limit, (q.Page-1)*q.Limit)
 	var rows []postRow
 	err := s.db.SelectContext(ctx, &rows, fmt.Sprintf(`
-		SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, a.email AS author_email
+		SELECT %s
 		FROM community_posts p JOIN users a ON a.id = p.author_id
-		WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, cond, order, len(args)-1, len(args)), args...)
+		WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, postCols, cond, order, len(args)-1, len(args)), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +181,34 @@ func (s *Service) decorate(ctx context.Context, rows []postRow, currentUser stri
 			liked[id] = true
 		}
 	}
+	rc := map[string]map[string]int{}
+	var reacts []struct {
+		PostID string `db:"post_id"`
+		Kind   string `db:"kind"`
+		Count  int    `db:"c"`
+	}
+	if err := s.db.SelectContext(ctx, &reacts, `SELECT post_id::text AS post_id, kind, COUNT(1)::int AS c FROM community_reactions WHERE post_id::text = ANY($1) GROUP BY post_id, kind`, ids); err != nil {
+		return nil, err
+	}
+	for _, x := range reacts {
+		if rc[x.PostID] == nil {
+			rc[x.PostID] = map[string]int{}
+		}
+		rc[x.PostID][x.Kind] = x.Count
+	}
+	mine := map[string][]string{}
+	if currentUser != "" {
+		var mr []struct {
+			PostID string `db:"post_id"`
+			Kind   string `db:"kind"`
+		}
+		if err := s.db.SelectContext(ctx, &mr, `SELECT post_id::text AS post_id, kind FROM community_reactions WHERE user_id::text = $1 AND post_id::text = ANY($2)`, currentUser, ids); err != nil {
+			return nil, err
+		}
+		for _, x := range mr {
+			mine[x.PostID] = append(mine[x.PostID], x.Kind)
+		}
+	}
 	type tagRow struct {
 		PostID string `db:"post_id"`
 		ID     string `db:"id"`
@@ -182,7 +229,13 @@ func (s *Service) decorate(ctx context.Context, rows []postRow, currentUser stri
 		if t, ok := tm[r.ID]; ok {
 			m.Tags = t
 		}
-		out = append(out, PostOut{CommunityPost: m, LikesCount: lm[r.ID], CommentsCount: cm[r.ID], LikedByMe: liked[r.ID]})
+		reactions := map[string]int{"meh": rc[r.ID]["meh"], "laugh": rc[r.ID]["laugh"]}
+		my := mine[r.ID]
+		if my == nil {
+			my = []string{}
+		}
+		out = append(out, PostOut{CommunityPost: m, LikesCount: lm[r.ID], CommentsCount: cm[r.ID], LikedByMe: liked[r.ID],
+			Reactions: reactions, MyReactions: my})
 	}
 	return out, nil
 }
@@ -195,17 +248,20 @@ func (s *Service) comments(ctx context.Context, postID string) ([]models.Communi
 		Content   string    `db:"content"`
 		CreatedAt time.Time `db:"created_at"`
 		UpdatedAt time.Time `db:"updated_at"`
-		Email     string    `db:"email"`
+		Nickname  string    `db:"nickname"`
+		Avatar    *string   `db:"avatar"`
+		Badge     *string   `db:"badge"`
 	}
 	var rows []row
-	if err := s.db.SelectContext(ctx, &rows, `SELECT c.id, c.post_id, c.author_id, c.content, c.created_at, c.updated_at, a.email
+	if err := s.db.SelectContext(ctx, &rows, `SELECT c.id, c.post_id, c.author_id, c.content, c.created_at, c.updated_at, COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS nickname,
+		`+equipped("a.id", "avatar", "avatar")+`, `+equipped("a.id", "badge", "badge")+`
 		FROM community_comments c JOIN users a ON a.id = c.author_id WHERE c.post_id::text = $1 ORDER BY c.created_at ASC`, postID); err != nil {
 		return nil, err
 	}
 	out := make([]models.CommunityComment, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, models.CommunityComment{ID: r.ID, PostID: r.PostID, AuthorID: r.AuthorID, Content: r.Content,
-			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Author: models.AuthorRef{ID: r.AuthorID, Email: r.Email}})
+			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Author: models.AuthorRef{ID: r.AuthorID, Nickname: r.Nickname, Avatar: r.Avatar, Badge: r.Badge}})
 	}
 	return out, nil
 }
@@ -217,7 +273,7 @@ func (s *Service) Post(ctx context.Context, id, currentUser string, incViews boo
 		}
 	}
 	var row postRow
-	err := s.db.GetContext(ctx, &row, `SELECT p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at, a.email AS author_email
+	err := s.db.GetContext(ctx, &row, `SELECT `+postCols+`
 		FROM community_posts p JOIN users a ON a.id = p.author_id WHERE p.id::text = $1`, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, httpx.NotFound("Post not found")
@@ -300,9 +356,14 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req CreatePostR
 	if err != nil {
 		return nil, err
 	}
+	content := strings.TrimSpace(req.Content)
+	title := strings.TrimSpace(req.Title)
+	if title == "" {
+		title = deriveTitle(content)
+	}
 	var id string
 	if err := tx.GetContext(ctx, &id, `INSERT INTO community_posts (author_id, title, content) VALUES ($1,$2,$3) RETURNING id`,
-		userID, strings.TrimSpace(req.Title), strings.TrimSpace(req.Content)); err != nil {
+		userID, title, content); err != nil {
 		return nil, err
 	}
 	for _, tid := range tagIDs {
@@ -314,6 +375,23 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req CreatePostR
 		return nil, err
 	}
 	return s.Post(ctx, id, userID, false)
+}
+
+// deriveTitle builds a 5–140 character title from the first non-empty line of a post's content.
+func deriveTitle(content string) string {
+	line := content
+	if i := strings.IndexAny(line, "\r\n"); i >= 0 {
+		line = line[:i]
+	}
+	r := []rune(strings.TrimSpace(line))
+	if len(r) > 60 {
+		r = append(r[:57], '.', '.', '.')
+	}
+	t := string(r)
+	if len([]rune(t)) < 5 {
+		t = "Publicación: " + t
+	}
+	return t
 }
 
 func (s *Service) postExists(ctx context.Context, id string) error {
@@ -379,6 +457,13 @@ func (h *Handler) Routes(r chi.Router) {
 	a.Post("/posts/{id}/like", httpx.H(h.like))
 	a.Delete("/posts/{id}/like", httpx.H(h.unlike))
 	r.Get("/tags", httpx.H(h.tags))
+	a.Post("/posts/{id}/reactions/{kind}", httpx.H(h.react(true)))
+	a.Delete("/posts/{id}/reactions/{kind}", httpx.H(h.react(false)))
+	r.Get("/top-authors", httpx.H(h.topAuthors))
+	r.Get("/active-admins", httpx.H(h.activeAdmins))
+	a.Post("/presence", httpx.H(h.presence))
+	a.Post("/posts/{id}/image", httpx.H(h.uploadImage))
+	r.Get("/posts/{id}/image", httpx.H(h.image))
 }
 
 // createPost godoc

@@ -1,0 +1,48 @@
+ok   los dos usuarios de prueba existen como jugadores
+== 1. jugador nuevo: 0 cofres y solo las 3 raíces (F7)
+ok   box_credits = 0 en la base de datos
+ok   GET /labs/crates/status: earnedBoxes 0, availableBoxes 0
+ok   abrir un cofre bronze sin cofres -> 400
+ok   abiertos del árbol = las 3 raíces (basic-web=root tree-cadena-de-custodia=root tree-fundamentos-de-cifrado=root )
+== 2. ajuste "menos animaciones" en la cuenta
+ok   GET /auth/me trae reduce_motion=false
+ok   PATCH sin token -> 401
+ok   PATCH {} -> 400
+ok   PATCH con un campo extra (role) -> 400
+ok   PATCH {reduce_motion:true} -> 200
+ok   GET /auth/me trae reduce_motion=true
+ok   el otro usuario sigue con reduce_motion=false
+ok   el rol no cambió
+== 3. cupo de 5 retos de la comunidad
+ok   con 300 puntos y 0 retos: allowed, uploaded 0, max_uploaded 5
+ok   con 5 retos (uno deshabilitado): allowed=false, uploaded 5
+ok   el motivo dice 5/5 y pide borrar uno
+ok   POST /labs/community/review con 5/5 -> 403 en la puerta
+ok   POST /labs/community/metadata con 5/5 -> 403
+ok   no se creó ninguna revisión (no se gastó IA)
+== 4. mis retos
+ok   mine: cupo 5/5 y no permitido
+ok   mine: las 4 rechazadas aparecen (rechazado, no cuentan, no se borran)
+ok   mine: las 3 fallidas aparecen (fallido, no cuentan, no se borran)
+ok   mine: 5 retos, todos cuentan y se pueden borrar
+ok   mine: e2e-quota-5 aparece como deshabilitado
+ok   mine: los otros 4 como publicado
+ok   mine: no muestra el reto del otro usuario
+ok   mine: sin emails ni flags en la respuesta
+ok   mine del otro usuario: solo su reto (1/5)
+== 5. borrar solo los propios
+ok   DELETE del reto de otro usuario -> 404
+ok   el reto del otro usuario sigue sin borrar
+ok   DELETE de un id inexistente -> 404
+ok   DELETE de un id mal formado -> 404
+ok   DELETE de una plantilla oficial (no de la comunidad) -> 404
+ok   DELETE sin token -> 401
+ok   DELETE del propio reto deshabilitado -> 200
+ok   queda borrado lógicamente (deleted_at) y conserva su flag
+ok   fila de auditoría community.delete
+ok   borrarlo otra vez -> 404
+ok   tras borrar: uploaded 4 y allowed=true
+ok   mine lista 4 retos
+ok   la lista pública de la comunidad trae los 4 publicados
+
+41 ok, 0 fallaron

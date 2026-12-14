@@ -1,0 +1,231 @@
+[
+    {
+        "Id": "82312a6627f78ff311614502749f3a08fb9aaaffef05a21e4ec246ee09f41b39",
+        "Created": "2026-11-14T22:40:22.474781867Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "node",
+            "server.js"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 6206,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-14T22:40:22.541811817Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:5124a13cf2d86200be5001be7be008eb14b04729799d35f40fa69cc7cf27205d",
+        "ResolvConfPath": "/var/lib/docker/containers/82312a6627f78ff311614502749f3a08fb9aaaffef05a21e4ec246ee09f41b39/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/82312a6627f78ff311614502749f3a08fb9aaaffef05a21e4ec246ee09f41b39/hostname",
+        "HostsPath": "/var/lib/docker/containers/82312a6627f78ff311614502749f3a08fb9aaaffef05a21e4ec246ee09f41b39/hosts",
+        "LogPath": "",
+        "Name": "/lab_249eeeb2_1794696022241",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "caeaf8865839b2d32bd57bb08589fa3979b61d75a2cd748ba7a9d3f39c056426",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": [
+                "CAP_NET_BIND_SERVICE"
+            ],
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": [
+                "no-new-privileges:true"
+            ],
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 268435456,
+            "NanoCpus": 500000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 268435456,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 512,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [],
+        "Config": {
+            "Hostname": "82312a6627f7",
+            "Domainname": "",
+            "User": "node",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=20.18.3",
+                "YARN_VERSION=1.22.22"
+            ],
+            "Cmd": [
+                "node",
+                "server.js"
+            ],
+            "Image": "ctf-lab-security-headers-audit:b9203092e120",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "ctf.category": "web",
+                "ctf.challenge_type": "ctf",
+                "ctf.cpu": "0.5",
+                "ctf.cve_refs": "CWE-1004;CWE-614;CWE-693",
+                "ctf.description": "Panel de empresa ficticia con ausencia de cabeceras de seguridad y cookie de rol manipulable. Audita las respuestas HTTP y escala a admin.",
+                "ctf.difficulty": "easy",
+                "ctf.flag_hash": "8c111a9330382014575a32ac3003f25315d9c297d2b3fe1eccb4a3f0aab28e1b",
+                "ctf.generated_by": "ai",
+                "ctf.hints": "Revisa las cabeceras HTTP de la respuesta del servidor. ¿Faltan algunas de seguridad?|La cookie que se establece al iniciar sesión no tiene HttpOnly. ¿Puedes modificarla desde la consola del navegador?|Cambia el valor de la cookie 'role' de 'guest' a 'admin' y accede a /admin.",
+                "ctf.lab": "true",
+                "ctf.memory": "256m",
+                "ctf.name": "Cabeceras y cookies",
+                "ctf.points": "100",
+                "ctf.ports": "80",
+                "ctf.slug": "security-headers-audit",
+                "ctf.stack": "express",
+                "ctf.template": "0fd8820e-a5c8-4521-9563-b3f0fd0853ae",
+                "ctf.time_limit": "20"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "d3ea5c803cbabea986d0e49839409ff841fc24b2feb93add1f6f27fcb997da9f",
+            "SandboxKey": "/var/run/docker/netns/d3ea5c803cba",
+            "Ports": {
+                "80/tcp": null
+            },
+            "Networks": {
+                "lab_net_249eeeb2_1794696022241": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "caeaf8865839b2d32bd57bb08589fa3979b61d75a2cd748ba7a9d3f39c056426",
+                    "EndpointID": "5d49a01244b99e27d4dc522849fcb620e9eecba77ec65b394a25467d18587faa",
+                    "Gateway": "",
+                    "IPAddress": "172.20.28.5",
+                    "MacAddress": "92:fe:09:d9:05:c6",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lab_249eeeb2_1794696022241",
+                        "82312a6627f7"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:5124a13cf2d86200be5001be7be008eb14b04729799d35f40fa69cc7cf27205d",
+            "size": 2485,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

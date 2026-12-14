@@ -1,20 +1,11 @@
-import { X, Lock, Clock, Gauge, Play } from 'lucide-react';
+import { X, Lock, Play, Smile, Timer, Gift } from 'lucide-react';
 import type { SkillNode } from './types';
-import { toFlagToken, challengeLevel, type ChallengeLevel } from './data';
+import { toFlagToken, challengeLevel, challengePoints, challengeDuration, EXTRA_COLOR } from './data';
 import { Typewriter } from './typewriter';
-import { withAlpha } from '@/lib/skill-tree-theme';
-
-// Console chrome (border, ASCII corners, title bar) reads as a neutral
-// off-white terminal frame — not tinted green like the accent color, which
-// looked too matrix-y for the window frame itself.
-const CONSOLE_CHROME = '#e5e9f0';
-
-const DURATION_BY_LEVEL: Record<ChallengeLevel, string> = {
-  'básico': '15 min',
-  intermedio: '25 min',
-  avanzado: '35 min',
-  experto: '50 min',
-};
+import { useAuth } from '@/lib/auth';
+import { useHintState } from './use-hint-state';
+import { unlockHint } from './unlock-hint';
+import { ChestReward } from './chest-reward';
 
 export function SkillNodeDetailPanel({
   node,
@@ -27,73 +18,68 @@ export function SkillNodeDetailPanel({
   onClose: () => void;
   onStart: (node: SkillNode) => void;
 }) {
-  const missing = node.prerequisiteIds
-    .map((id) => allNodes.find((n) => n.id === id))
-    .filter((n): n is SkillNode => n != null && n.status !== 'completed');
+  // Real level, points and duration of the node's lab (resolve-templates.ts / community.ts); the
+  // illustrative fallbacks in data.ts only apply while the lab is not loaded.
   const level = challengeLevel(node);
-  const duration = DURATION_BY_LEVEL[level];
+  const duration = challengeDuration(node);
+  // Points after the hint penalty for a signed-in user (Phase 8G); the template's points otherwise.
+  const { user } = useAuth();
+  const hints = useHintState(node.templateId, !!user && node.status !== 'locked');
+  const reward = hints.state?.points_now ?? challengePoints(node);
+  // Points credited so far on this challenge: 0 until solved, then what it gave (later attempts only add
+  // the improvement, so it never passes the challenge's full points).
+  const earnedPoints = hints.state?.solved ? hints.state.points_now : node.status === 'completed' ? node.pointsAwarded ?? 0 : 0;
+
+  // Extras are never locked by their old prerequisite: it is only a suggestion, shown while that
+  // challenge is still unsolved, and it does not stop the player from trying the extra.
+  // Like the tree's own rule, solving ANY of them is enough.
+  const prereqs = node.isExtra
+    ? node.prerequisiteIds.map((id) => allNodes.find((n) => n.id === id)).filter((n): n is SkillNode => n != null)
+    : [];
+  const suggested = prereqs.some((n) => n.status === 'completed') ? [] : prereqs;
 
   return (
-    // Keyed by node id so switching selection remounts everything below —
-    // the typewriter effect restarts from zero for the newly picked node
-    // instead of jumping straight to its final text.
-    <div key={node.id} className="h-full overflow-y-auto p-4 font-terminal">
-      {/* Same vintage bash/xterm chrome as the login screen's terminal
-          ticker — ASCII box-drawing corners, a real "bash — user@host: ~"
-          title, a faint scanline texture, an actual shell prompt — instead
-          of the generic macOS three-dot window this used to borrow. */}
-      <div className="relative border bg-black" style={{ borderColor: withAlpha(CONSOLE_CHROME, 0.4) }}>
-        <span aria-hidden="true" className="absolute -top-[10px] -left-[8px] text-sm" style={{ color: withAlpha(CONSOLE_CHROME, 0.6) }}>┌</span>
-        <span aria-hidden="true" className="absolute -top-[10px] -right-[8px] text-sm" style={{ color: withAlpha(CONSOLE_CHROME, 0.6) }}>┐</span>
-        <span aria-hidden="true" className="absolute -bottom-[10px] -left-[8px] text-sm" style={{ color: withAlpha(CONSOLE_CHROME, 0.6) }}>└</span>
-        <span aria-hidden="true" className="absolute -bottom-[10px] -right-[8px] text-sm" style={{ color: withAlpha(CONSOLE_CHROME, 0.6) }}>┘</span>
-
-        {/* Faint scanlines — texture, not glow. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(0deg, #fff 0px, #fff 1px, transparent 1px, transparent 3px)',
-          }}
-        />
-
-        <div
-          className="relative flex items-center justify-between border-b px-4 py-1.5 text-[10px] uppercase tracking-widest"
-          style={{ borderColor: withAlpha(CONSOLE_CHROME, 0.25), color: withAlpha(CONSOLE_CHROME, 0.7) }}
-        >
-          <span>bash — root@cibersistema: ~</span>
+    <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">
+      {/* Terminal window from the "Retos Hover (Mapa)" frame: traffic-light
+          dots + close "x" in the title bar, black body with the "$ título"
+          prompt and the description underneath. */}
+      <div className="overflow-hidden border border-white/10 bg-black">
+        <div className="flex items-center justify-between px-3 py-3" style={{ background: '#3A3D4A' }}>
+          <span className="flex items-center gap-2" aria-hidden="true">
+            <span className="h-3 w-3 rounded-full" style={{ background: '#FF5F57' }} />
+            <span className="h-3 w-3 rounded-full" style={{ background: '#FEBC2E' }} />
+            <span className="h-3 w-3 rounded-full" style={{ background: '#28C840' }} />
+          </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="cerrar"
-            className="shrink-0 normal-case tracking-normal"
-            style={{ color: withAlpha(CONSOLE_CHROME, 0.7) }}
+            className="shrink-0 text-[11px] leading-none"
+            style={{ color: '#9CA3AF' }}
           >
             <X size={12} />
           </button>
         </div>
-        <div className="relative p-3">
-          <p className="text-sm font-semibold normal-case tracking-wide" style={{ color: node.color }}>
-            <span style={{ color: 'var(--st-accent)' }}>root@cibersistema:~# </span>
+        <div className="min-h-36 p-3">
+          <p className="text-[11px] font-semibold normal-case tracking-wide" style={{ color: node.color }}>
+            <span style={{ color: '#9BE801' }}>$ </span>
             <Typewriter text={node.title} speedMs={32} />
           </p>
-          <p className="mt-2 text-xs leading-relaxed" style={{ color: '#8fb98f' }}>
+          <p className="mt-3 text-[11px] leading-relaxed text-white">
             <Typewriter text={node.description} speedMs={15} />
           </p>
+          {node.isExtra && (
+            <p className="mt-3 text-[10px] tracking-wide" style={{ color: EXTRA_COLOR }}>
+              reto extra · desbloqueado con un cofre
+            </p>
+          )}
+          {node.author && (
+            <p className="mt-3 text-[10px] tracking-wide" style={{ color: '#9CA3AF' }}>
+              reto de la comunidad · por {node.author}
+            </p>
+          )}
         </div>
       </div>
-
-      {/* Feedback strip, right under the console — a different animated gif
-          per state (locked vs actually playable). Both files are cropped to
-          the exact same 698×133 box so the panel doesn't jump in height
-          switching between them. */}
-      <img
-        src={node.status === 'locked' ? '/reto-bloqueado.gif' : '/reto-disponible.gif'}
-        alt=""
-        aria-hidden="true"
-        className="mt-3 block h-auto w-full opacity-80"
-      />
 
       {/* Primary action — disabled + relabeled while locked instead of
           just hidden, so the button itself confirms why nothing happens. */}
@@ -101,57 +87,78 @@ export function SkillNodeDetailPanel({
         type="button"
         disabled={node.status === 'locked'}
         onClick={() => onStart(node)}
-        className="mt-3 flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full py-2 text-xs font-bold tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
         style={
           node.status === 'locked'
             ? { background: 'var(--st-locked-fill)', color: 'var(--st-text-secondary)' }
-            : { background: node.color, color: 'var(--st-bg-base)' }
+            : { background: '#9BE801', color: '#0C1222' }
         }
       >
         {node.status === 'locked' ? (
           <>
             <Lock size={13} strokeWidth={2.2} />
-            bloqueado
+            Bloqueado
           </>
         ) : (
           <>
-            <Play size={13} strokeWidth={2.2} fill="currentColor" />
-            {node.status === 'completed' ? 'repasar reto' : node.status === 'in_progress' ? 'continuar reto' : 'empezar reto'}
+            <Play size={13} strokeWidth={2.2} />
+            {node.status === 'completed' ? 'Volver a jugar' : 'Intentar'}
           </>
         )}
       </button>
 
-      {/* Reto info — level and duration, derived from the node's own size
-          so it stays consistent with how "important" it already reads on
-          the map, instead of being a separate value to author per node. */}
-      <div className="mt-3 flex items-center gap-4 border-t pt-3" style={{ borderColor: 'var(--st-border)' }}>
-        <span className="flex items-center gap-1.5 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          <Gauge size={13} style={{ color: node.color }} />
-          nivel: <span style={{ color: 'var(--st-text-primary)' }}>{level}</span>
-        </span>
-        <span className="flex items-center gap-1.5 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          <Clock size={13} style={{ color: node.color }} />
-          duración: <span style={{ color: 'var(--st-text-primary)' }}>{duration}</span>
-        </span>
-      </div>
+      {/* Reto info — level, duration (the lab's time limit) and reward (its
+          flag's points), taken from the node's real template. */}
+      <ul className="mt-5 flex flex-col gap-4">
+        <li className="flex items-center gap-3 text-sm" style={{ color: '#7B8194' }}>
+          <Smile size={26} style={{ color: '#9BE801' }} aria-hidden="true" />
+          <span>
+            Dificultad: <span className="font-semibold text-white">{level}</span>
+          </span>
+        </li>
+        <li className="flex items-center gap-3 text-sm" style={{ color: '#7B8194' }}>
+          <Timer size={26} style={{ color: '#9BE801' }} aria-hidden="true" />
+          <span>
+            Duración: <span className="font-semibold text-white">{duration}</span>
+          </span>
+        </li>
+        <li className="flex items-center gap-3 text-sm" style={{ color: '#7B8194' }}>
+          <Gift size={26} className="shrink-0" style={{ color: '#9BE801' }} aria-hidden="true" />
+          <span>
+            Recompensa: <span className="font-semibold text-white">{reward} ptos</span>
+          </span>
+        </li>
+        {/* Points credited out of the full points; full score earns a mystery chest (see lib/chest-odds.ts). */}
+        <li className="pl-[38px]">
+          <ChestReward earned={earnedPoints} max={hints.state?.points ?? challengePoints(node)} />
+        </li>
+      </ul>
 
-      {node.progress && (
-        <p className="mt-2 font-mono text-xs" style={{ color: node.color }}>
-          $ {toFlagToken(node.title)} --progreso={node.progress.current}/{node.progress.total}
+      {node.status === 'completed' && (
+        <p className="mt-4 font-mono text-xs" style={{ color: node.color }}>
+          $ {toFlagToken(node.title)} --resuelto{node.pointsAwarded != null ? ` (+${node.pointsAwarded} ptos)` : ''}
+        </p>
+      )}
+
+      {suggested.length > 0 && node.status !== 'locked' && (
+        <p
+          className="mt-4 border-l-2 pl-2 text-[11px] leading-snug"
+          style={{ borderColor: EXTRA_COLOR, color: '#7B8194' }}
+          data-testid="extra-suggestion"
+        >
+          Sugerencia: te conviene resolver antes{' '}
+          <span className="font-semibold text-white">{suggested.map((n) => n.title).join(' o ')}</span> para
+          entender mejor el contexto. No es obligatorio.
         </p>
       )}
 
       {node.status === 'locked' && (
         <div
-          className="mt-3 flex items-start gap-2 border border-dashed p-2 text-xs"
+          className="mt-4 flex items-start gap-2 border border-dashed p-2 text-xs"
           style={{ borderColor: 'var(--st-locked-border)', color: 'var(--st-text-secondary)' }}
         >
           <Lock size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {missing.length > 0
-              ? `requiere completar: ${missing.map((n) => n.title).join(', ')}.`
-              : 'requisito pendiente.'}
-          </span>
+          <span>{unlockHint(node, allNodes)}</span>
         </div>
       )}
     </div>

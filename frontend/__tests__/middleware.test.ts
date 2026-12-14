@@ -2,88 +2,84 @@
  * @jest-environment node
  */
 import { NextRequest } from 'next/server';
-import { middleware } from '@/middleware';
+import { middleware, config } from '@/middleware';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helper: build a NextRequest with optional auth cookie
-// ─────────────────────────────────────────────────────────────────────────────
-function makeRequest(pathname: string, token?: string): NextRequest {
-  const url = `http://localhost${pathname}`;
-  const headers = new Headers();
-  if (token) headers.set('cookie', `token=${token}`);
-  return new NextRequest(url, { headers });
+function makeRequest(pathname: string, cookie?: string): NextRequest {
+  return new NextRequest(`http://localhost${pathname}`, cookie ? { headers: { cookie } } : undefined);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Public routes — accessible without a token
-// ─────────────────────────────────────────────────────────────────────────────
+const SIGNED_IN = 'ctf_at=access-token';
+const CAN_REFRESH = 'ctf_rt=refresh-token';
+
 describe('middleware — public routes', () => {
-  it.each(['/', '/login', '/register', '/ranking'])(
-    'allows %s without a token',
-    (path) => {
-      const req = makeRequest(path);
-      const res = middleware(req);
-      expect(res.status).not.toBe(307);
-    },
-  );
-
-  it('allows /login with a token (no redirect loop)', () => {
-    const req = makeRequest('/login', 'some-token');
-    const res = middleware(req);
+  it.each(['/', '/mapa', '/eventos', '/recompensas'])('allows %s without a session', async (path) => {
+    const res = await middleware(makeRequest(path));
     expect(res.status).not.toBe(307);
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Protected routes — redirect when no token
-// ─────────────────────────────────────────────────────────────────────────────
-describe('middleware — protected routes redirect', () => {
-  it.each(['/labs', '/dashboard', '/profile', '/admin'])(
-    'redirects %s → /login when no token',
-    (path) => {
-      const req = makeRequest(path);
-      const res = middleware(req);
-      expect(res.status).toBe(307);
-      const location = res.headers.get('location') ?? '';
-      expect(location).toContain('/login');
-    },
-  );
+describe('middleware — the platform login and register screens', () => {
+  it.each(['/login', '/register'])('shows %s to someone without a session', async (path) => {
+    const res = await middleware(makeRequest(path));
+    expect(res.status).not.toBe(307);
+  });
 
-  it('includes redirect param with original pathname', () => {
-    const req = makeRequest('/labs/some-id');
-    const res = middleware(req);
-    const location = res.headers.get('location') ?? '';
-    expect(location).toContain('redirect=%2Flabs%2Fsome-id');
+  it.each(['/login', '/register'])('sends a signed-in user from %s to the map', async (path) => {
+    const res = await middleware(makeRequest(path, SIGNED_IN));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location') ?? '').pathname).toBe('/mapa');
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Protected routes — pass-through with valid token
-// ─────────────────────────────────────────────────────────────────────────────
+describe('middleware — protected routes redirect to the platform login', () => {
+  it.each(['/labs', '/dashboard', '/profile', '/admin'])('redirects %s when signed out', async (path) => {
+    const res = await middleware(makeRequest(path));
+    expect(res.status).toBe(307);
+    const location = new URL(res.headers.get('location') ?? '');
+    expect(location.pathname).toBe('/login');
+    expect(location.searchParams.get('redirect')).toBe(path);
+  });
+
+  it('never redirects out to an identity provider', async () => {
+    const res = await middleware(makeRequest('/labs'));
+    expect(new URL(res.headers.get('location') ?? '').origin).toBe('http://localhost');
+  });
+
+  it('keeps the original path and query in the redirect param', async () => {
+    const res = await middleware(makeRequest('/labs/some-id?tab=1'));
+    const location = new URL(res.headers.get('location') ?? '');
+    expect(location.searchParams.get('redirect')).toBe('/labs/some-id?tab=1');
+  });
+});
+
 describe('middleware — authenticated requests', () => {
-  it('does not redirect /labs when token is present', () => {
-    const req = makeRequest('/labs', 'valid-jwt');
-    const res = middleware(req);
+  it.each(['/labs', '/admin'])('does not redirect %s with an access token', async (path) => {
+    const res = await middleware(makeRequest(path, SIGNED_IN));
     expect(res.status).not.toBe(307);
   });
 
-  it('does not redirect /admin when token is present', () => {
-    const req = makeRequest('/admin', 'valid-jwt');
-    const res = middleware(req);
+  it('lets a request through when only the refresh token is left (the proxy renews the session)', async () => {
+    const res = await middleware(makeRequest('/labs', CAN_REFRESH));
     expect(res.status).not.toBe(307);
+  });
+
+  it('an unrelated "token" cookie is not a session', async () => {
+    const res = await middleware(makeRequest('/labs', 'token=forged'));
+    expect(res.status).toBe(307);
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Static / API paths — excluded from matcher (no redirect)
-// ─────────────────────────────────────────────────────────────────────────────
 describe('middleware — config.matcher exclusions', () => {
-  it('matcher regex excludes _next/static paths', () => {
-    // The middleware's config.matcher should NOT match these
-    const { config } = require('@/middleware') as typeof import('@/middleware');
-    const pattern = new RegExp(config.matcher[0].replace('((?!', '').replace(').*)',''));
-    // Paths that should be excluded (NOT matched):
-    expect('/_next/static/file.js').toMatch(/^\/_next\/static/);
-    expect('/_next/image/opt').toMatch(/^\/_next\/image/);
+  const pattern = new RegExp(`^${config.matcher[0]}$`);
+
+  it.each(['/api/auth/login', '/api/labs/templates', '/_next/static/file.js', '/logo.png'])(
+    'does not run on %s',
+    (path) => {
+      expect(pattern.test(path)).toBe(false);
+    },
+  );
+
+  it('runs on app pages', () => {
+    expect(pattern.test('/labs')).toBe(true);
   });
 });

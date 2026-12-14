@@ -1,11 +1,15 @@
 # Pipeline de U can't hackme: pruebas + despliegue en el servidor.
 # Corre en un runner self-hosted instalado en el servidor (etiquetas: self-hosted, ucanthackme).
-# Solo despliega al hacer push a hardening/vpn-openvpn-haproxy (o a mano con "Run workflow").
+# Ramas: master integra (solo pruebas); produccion es la que se despliega. Ver docs/plan-despliegue.md.
+# Pruebas: push a master o produccion, y PR hacia ellas. Deploy: solo push a produccion
+# (o "Run workflow" a mano sobre produccion). Checklist del servidor: docs/hardening-despliegue.md.
 name: ci-deploy
 
 on:
   push:
-    branches: [hardening/vpn-openvpn-haproxy]
+    branches: [master, produccion]
+  pull_request:
+    branches: [master, produccion]
   workflow_dispatch:
 
 concurrency:
@@ -27,7 +31,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/hardening/vpn-openvpn-haproxy'
+    if: github.ref == 'refs/heads/produccion' && github.event_name != 'pull_request'
     runs-on: [self-hosted, ucanthackme]
     timeout-minutes: 45
     steps:

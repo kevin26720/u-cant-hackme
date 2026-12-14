@@ -1,0 +1,88 @@
+=== vpn-security-test.sh  2026-12-13 12:37:35 ===
+Docker: 29.7.2 | OpenVPN 2.6.20 x86_64-alpine-linux-musl 
+[2026-12-13 12:37:37] RAM libre 3298 MB (minimo 1536) antes de: preparacion
+--- credenciales: validas (CA real), de otra CA, expirada ---
+
+
+
+* /rogue/pki/ca.crt
+
+
+
+
+
+[PASS] B-pre2 se genero una llave tls-crypt distinta de la real
+expirada: notAfter=Jan  2 00:00:00 2020 GMT 
+[PASS] B-pre credenciales de prueba correctas: validas verifican; la expirada esta expirada; la ajena no verifica con la CA real 
+[2026-12-13 12:38:00] RAM libre 3279 MB (minimo 1536) antes de: nodo y clientes
+[PASS] B0 control: un cliente con certificado valido conecta (10.8.9.2)
+--- B1-B3, B6: credenciales o parametros invalidos (se espera el rechazo en el log del nodo, hasta 60 s) ---
+[PASS] B1 certificado de otra CA: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+[PASS] B2 certificado expirado: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+[PASS] B3 cliente sin tls-crypt: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+[PASS] B6b llave tls-crypt equivocada: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+[PASS] B6a cliente limitado a TLS 1.1: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+[PASS] B6c certificado de servidor usado como cliente: openvpn del cliente activo, sin tunel (tun0='ninguno', en status del nodo: 0)
+--- evidencia (linea del log del nodo que corresponde a cada cliente) ---
+B1: 2026-12-13 17:38:04 172.30.0.12:58708 VERIFY ERROR: depth=0, error=unable to get local issuer certificate: CN=d0d0d0d0-0000-4000-8000-000000000003, serial=131837517674471685971684490280410899294
+[PASS] B1e el nodo rechaza el certificado del CN ajeno por cadena de confianza
+B2: 2026-12-13 17:38:05 172.30.0.13:45006 VERIFY ERROR: depth=0, error=certificate has expired: CN=e0e0e0e0-0000-4000-8000-000000000004, serial=156379116956161790722716161146509773814
+[PASS] B2e el nodo rechaza el certificado del CN expirado por 'certificate has expired'
+B3 (IP del cliente 172.30.0.14): 2026-12-13 17:38:06 172.30.0.14:60362 tls-crypt unwrap error: packet too short
+[PASS] B3e el nodo descarta los paquetes de ESE cliente sin tls-crypt valido
+B6b (IP 172.30.0.16): 2026-12-13 17:38:07 172.30.0.16:47266 tls-crypt unwrap error: packet authentication failed
+[PASS] B6be el nodo descarta los paquetes de ESE cliente con otra llave tls-crypt (fallo de autenticacion HMAC, no solo de longitud)
+B6a (IP 172.30.0.15): 2026-12-13 17:38:07 172.30.0.15:58308 Sent fatal SSL alert: protocol version
+[PASS] B6ae el nodo registra el fallo de negociacion TLS del cliente limitado a 1.1
+B6c (IP 172.30.0.17): 2026-12-13 17:38:08 172.30.0.17:54028 VERIFY ERROR: depth=0, error=unsuitable certificate purpose: CN=server-node1, serial=205970361490016544096096201655400849696
+[PASS] B6ce el nodo rechaza el certificado de servidor usado como cliente (remote-cert-tls client)
+[PASS] B0b el cliente valido sigue conectado mientras los otros fallan
+cifrado negociado por el cliente valido: 2026-12-13 17:38:02 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519 2026-12-13 17:38:02 Data Channel: cipher 'AES-256-GCM', peer-id: 0 
+[PASS] B6d el cliente valido negocia TLS 1.2 o 1.3 y AES-256-GCM
+--- el tunel no alcanza servicios del propio nodo (INPUT en DROP salvo ICMP desde tun+) ---
+desde tun0 hacia 10.8.9.1: 1194 sin respuesta; 7505 sin respuesta
+[PASS] B6e un cliente VPN no alcanza 1194 ni 7505 del nodo por el tunel (y el ICMP permitido si responde: control)
+--- B4: ACL por usuario hacia un lab simulado (172.20.250.0/24) ---
+[PASS] B4pre el cliente B conecta (sin esto B4 no significa nada): 10.8.9.3
+[PASS] B4net red y destino del lab simulado creados y el nodo conectado a ella
+[PASS] B4a sin regla en LAB_ACL: ni A (10.8.9.2) ni B (10.8.9.3) alcanzan el lab
+[PASS] B4b con regla solo para A: A alcanza su lab y B no
+[PASS] B4b2 con regla solo para B (control simetrico): B alcanza su lab y A no
+[PASS] B4c al vaciar LAB_ACL: ni A ni B alcanzan el lab con conexiones NUEVAS y A sigue conectado (el corte es del acceso, no del tunel)
+OBSERVACION B4d (informativa, no es PASS/FAIL): una conexion TCP abierta por A antes de vaciar LAB_ACL entrego al lab: 'antes despues '. La conexion ESTABLECIDA sobrevive al vaciado de la ACL (FORWARD acepta ESTABLISHED,RELATED antes de LAB_ACL): el corte efectivo de una conexion en curso depende de cerrar el lab o la sesion.
+--- B5: exposicion y privilegios del cluster REAL (solo lectura) ---
+cibersistema-openvpn-node1: 0|false|true|[ALL]|[CAP_NET_ADMIN CAP_SETGID CAP_SETUID]|[no-new-privileges:true]|268435456
+[PASS] B5-n1 node1: sin puertos publicados, sin privilegios, rootfs de solo lectura, cap_drop ALL, no-new-privileges:true, limite de memoria
+[PASS] B5-c1 node1: capacidades anadidas = solo NET_ADMIN, SETUID, SETGID (tiene: [CAP_NET_ADMIN CAP_SETGID CAP_SETUID])
+cibersistema-openvpn-node1: uid del proceso openvpn=65534 (nobody=65534); PKI RW=false; 'nobody' no-lee la llave de la CA
+[PASS] B5-u1 node1: openvpn corre como nobody, la PKI esta montada solo-lectura y nobody no puede leer la llave de la CA
+cibersistema-openvpn-node1: escucha en el 7505 -> 127.0.0.1:7505 
+[PASS] B5-l1 node1: la gestion 7505 escucha unicamente en 127.0.0.1
+[PASS] B5-m1 node1 (172.30.0.4): el 1194 es alcanzable y la gestion 7505 NO lo es desde la red interna
+cibersistema-openvpn-node2: 0|false|true|[ALL]|[CAP_NET_ADMIN CAP_SETGID CAP_SETUID]|[no-new-privileges:true]|268435456
+[PASS] B5-n2 node2: sin puertos publicados, sin privilegios, rootfs de solo lectura, cap_drop ALL, no-new-privileges:true, limite de memoria
+[PASS] B5-c2 node2: capacidades anadidas = solo NET_ADMIN, SETUID, SETGID (tiene: [CAP_NET_ADMIN CAP_SETGID CAP_SETUID])
+cibersistema-openvpn-node2: uid del proceso openvpn=65534 (nobody=65534); PKI RW=false; 'nobody' no-lee la llave de la CA
+[PASS] B5-u2 node2: openvpn corre como nobody, la PKI esta montada solo-lectura y nobody no puede leer la llave de la CA
+cibersistema-openvpn-node2: escucha en el 7505 -> 127.0.0.1:7505 
+[PASS] B5-l2 node2: la gestion 7505 escucha unicamente en 127.0.0.1
+[PASS] B5-m2 node2 (172.30.0.3): el 1194 es alcanzable y la gestion 7505 NO lo es desde la red interna
+cibersistema-openvpn-node3: 0|false|true|[ALL]|[CAP_NET_ADMIN CAP_SETGID CAP_SETUID]|[no-new-privileges:true]|268435456
+[PASS] B5-n3 node3: sin puertos publicados, sin privilegios, rootfs de solo lectura, cap_drop ALL, no-new-privileges:true, limite de memoria
+[PASS] B5-c3 node3: capacidades anadidas = solo NET_ADMIN, SETUID, SETGID (tiene: [CAP_NET_ADMIN CAP_SETGID CAP_SETUID])
+cibersistema-openvpn-node3: uid del proceso openvpn=65534 (nobody=65534); PKI RW=false; 'nobody' no-lee la llave de la CA
+[PASS] B5-u3 node3: openvpn corre como nobody, la PKI esta montada solo-lectura y nobody no puede leer la llave de la CA
+cibersistema-openvpn-node3: escucha en el 7505 -> 127.0.0.1:7505 
+[PASS] B5-l3 node3: la gestion 7505 escucha unicamente en 127.0.0.1
+[PASS] B5-m3 node3 (172.30.0.2): el 1194 es alcanzable y la gestion 7505 NO lo es desde la red interna
+cibersistema-haproxy-lb publica: 1194/tcp->0.0.0.0:1194 1194/tcp->:::1194 
+[PASS] B5-h HAProxy publica unicamente 1194/tcp (todas sus publicaciones)
+OBSERVACION B5-h2 (informativa): endurecimiento de cibersistema-haproxy-lb -> Privileged=false ReadonlyRootfs=false CapDrop=[] CapAdd=[] SecurityOpt=[no-new-privileges:true] Memory=0 User=haproxy
+  -> HAProxy NO descarta capacidades, no tiene rootfs de solo lectura ni limite de memoria: es un hueco de minimo privilegio (RNF-02) en docker-compose.yml, fuera del alcance de esta prueba de modificar.
+--- B7: paridad de endurecimiento entre los 3 nodos (repo y contenedor en ejecucion) ---
+[PASS] B7-n1 node1 carga todas las directivas de endurecimiento
+[PASS] B7-n2 node2 carga todas las directivas de endurecimiento
+[PASS] B7-n3 node3 carga todas las directivas de endurecimiento
+=== RESULTADO: 43 cumplen, 0 fallan ===
+[2026-12-13 12:39:59] LIMPIEZA
+[2026-12-13 12:40:02] contenedores, red y volumenes de prueba eliminados

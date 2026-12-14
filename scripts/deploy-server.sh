@@ -26,6 +26,19 @@ cd "$DEPLOY_DIR"
 echo "[INFO] Comprobando secretos"
 bash scripts/check-prod-secrets.sh .env   # falla el despliegue con secretos por defecto
 
+echo "[INFO] Comprobando la regla del host contra los labs"
+# Sin esta regla un lab llega al host por la IP de su bridge (172.20.N.1). La crea setup-server.sh.
+# Falla si el firewall dice que no existe. Si el usuario no puede consultarla (sudo pide contraseña),
+# avisa: para poder verificarla, ver docs/hardening-despliegue.md (sudoers solo para este comando).
+if out=$(sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP 2>&1); then
+  echo "[INFO] Regla 172.20.0.0/16 DROP presente"
+elif printf '%s' "$out" | grep -qiE 'bad rule|no chain'; then
+  echo "[ERROR] Falta la regla 'iptables -I INPUT -s 172.20.0.0/16 -j DROP' (ver scripts/setup-server.sh)." >&2
+  exit 1
+else
+  echo "[WARN] No se pudo comprobar la regla de iptables ($out). Despliegue sin verificarla." >&2
+fi
+
 echo "[INFO] Construyendo y levantando"
 docker compose up -d --build --remove-orphans
 

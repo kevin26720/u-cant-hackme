@@ -6,16 +6,20 @@ Complementa a `SERVER_DEPLOYMENT.md` (lista de cosas a comprobar en el servidor)
 ## 1. Cómo funciona
 
 ```
-git push → rama hardening/vpn-openvpn-haproxy
+rama de trabajo → PR a master (integración) → PR de master a produccion
+git push → master o produccion
    └─ GitHub Actions (.github/workflows/deploy.yml), runner self-hosted en el servidor
-        ├─ job test:   check-flag-labels.sh, go-test.sh, frontend-test.sh
-        └─ job deploy: scripts/deploy-server.sh
+        ├─ job test:   check-flag-labels.sh, go-test.sh, frontend-test.sh   (master y produccion)
+        └─ job deploy: scripts/deploy-server.sh                              (solo produccion)
 ```
+
+Esquema de ramas (ver `docs/plan-despliegue.md`): `master` integra y solo prueba; `produccion` es la única
+rama que se despliega y solo recibe código de `master`. Ambas se protegen en GitHub (merge solo por PR).
 
 - **Runner self-hosted** `ucanthackme-server`, etiqueta `ucanthackme`, instalado como servicio systemd en
   el servidor (`/home/ctf_server/actions-runner`). Se eligió así porque el servidor tiene IP de LAN
   (172.28.32.26) y GitHub no llega a él, y para no guardar ninguna clave SSH en GitHub.
-- Dispara con `push` a `hardening/vpn-openvpn-haproxy` y con "Run workflow". **No** dispara con
+- Dispara con `push` a `master` y `produccion` y con "Run workflow" (el deploy solo si la rama es `produccion`). **No** dispara con
   `pull_request`: el repositorio es público y un fork no debe poder ejecutar código en el servidor.
   En Settings → Actions → General está activado "Require approval for all external contributors".
 - `concurrency` evita dos despliegues a la vez.
@@ -23,6 +27,8 @@ git push → rama hardening/vpn-openvpn-haproxy
 ### Qué hace `scripts/deploy-server.sh`
 1. Copia el código a `~/u-cant-hackme` (sin `.git`, `.env`, `node_modules`, PKI).
 2. `check-prod-secrets.sh .env`: **bloquea** el despliegue con secretos por defecto o `NODE_ENV` distinto de `production`.
+   Después comprueba la regla de iptables contra los labs (`sudo -n iptables -C`): falla si falta; avisa si
+   no puede consultarla (ver `docs/hardening-despliegue.md`, punto 2).
 3. `docker compose up -d --build --remove-orphans` con `docker-compose.server.yml` (proyecto `ucanthackme`).
 4. `publish-labs.sh` (retos del repositorio → MinIO) y reinicio del backend.
 5. `challenges/tree/publish.sh` (25 retos de descarga del árbol → MinIO/Postgres) y reinicio del backend.
@@ -85,7 +91,7 @@ El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los t
 
 ## 5. Operación
 
-- Desplegar: push a la rama, o Actions → ci-deploy → Run workflow.
-- Ver el estado: `gh run list --branch hardening/vpn-openvpn-haproxy`; runner: `gh api repos/kevin26720/u-cant-hackme/actions/runners`.
+- Desplegar: merge del PR de `master` a `produccion`, o Actions → ci-deploy → Run workflow sobre `produccion`.
+- Ver el estado: `gh run list --branch produccion`; runner: `gh api repos/kevin26720/u-cant-hackme/actions/runners`.
 - En el servidor: `cd ~/u-cant-hackme && COMPOSE_PROJECT_NAME=ucanthackme COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml docker compose ps`.
-- Rollback: volver a la versión anterior en la rama (revert + push) y dejar que el pipeline reconstruya.
+- Rollback: `git revert` del cambio en `produccion` (por PR) y dejar que el pipeline reconstruya.

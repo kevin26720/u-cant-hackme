@@ -7,8 +7,8 @@ Estado: borrador, pendiente de aprobación de Kevin. Nada de esto está aplicado
 - `master` es la rama de integración: aquí se junta el trabajo, pero no se despliega.
 - `produccion` es la rama que se despliega. Solo recibe código de `master`, nunca de ramas de trabajo.
 - Flujo: rama de trabajo → PR a `master` → (cuando Kevin decide publicar) PR de `master` a `produccion` → deploy.
-- En los PR (a `master` o a `produccion`) corre solo `test`. El deploy corre únicamente con el push a `produccion`, es decir, al hacer merge.
-- Ambas ramas protegidas en GitHub (Settings → Branches): merge solo por PR y con `test` en verde. Lo configura Kevin.
+- `test` corre con el push a `master` y a `produccion`. El deploy corre únicamente con el push a `produccion`, es decir, al hacer merge. **No hay trigger `pull_request`**: el repositorio es público y un fork no debe ejecutar código en el runner del servidor (decisión previa, ver `docs/infra-docker/PIPELINE_DESPLIEGUE.md`).
+- Ambas ramas protegidas en GitHub (Settings → Branches): merge solo por PR. No se puede exigir `test` en verde antes del merge porque no corre en PR; corre justo después, en el push. Lo configura Kevin.
 - Para que `produccion` no se desvíe de `master`, el PR de `master` a `produccion` se hace con merge normal o fast-forward; no se commitea directo en `produccion`.
 - Ramas viejas (`gone` en el remoto) se borran en local cuando se acabe el merge.
 
@@ -16,14 +16,14 @@ Estado: borrador, pendiente de aprobación de Kevin. Nada de esto está aplicado
 
 | Hoy | Propuesto |
 |---|---|
-| `push` a `hardening/vpn-openvpn-haproxy` | `push` a `produccion`; `pull_request` hacia `master` y `produccion` |
-| `deploy` con `if: github.ref == 'refs/heads/hardening/vpn-openvpn-haproxy'` | `if: github.ref == 'refs/heads/produccion' && github.event_name == 'push'` |
+| `push` a `hardening/vpn-openvpn-haproxy` | `push` a `master` y `produccion` (sin `pull_request`) |
+| `deploy` con `if: github.ref == 'refs/heads/hardening/vpn-openvpn-haproxy'` | `if: github.ref == 'refs/heads/produccion'` (cubre push y ejecución manual) |
 | `workflow_dispatch` desde cualquier rama (solo prueba) | se mantiene; despliega solo desde `produccion` (sirve para redesplegar) |
 | sin filtro de rutas | opcional: `paths-ignore` para `docs/**` y `*.md` |
 
-`test` corre también en push a `master`, para detectar pronto una integración rota: añadir `master` a la lista de `push`, con el `if` del deploy protegiendo el despliegue.
+`test` corre también en push a `master`, para detectar pronto una integración rota.
 
-Cuidado con `pull_request` en un runner self-hosted: ejecuta el código del PR en el servidor. Mientras el repo sea privado y solo lo toque el equipo no hay problema. Si se abre a terceros, hay que cambiar esto.
+Si algún día se quiere `test` en PR, hay que ejecutarlo en un runner alojado por GitHub y no en el del servidor.
 
 ## 3. Orden de ejecución
 

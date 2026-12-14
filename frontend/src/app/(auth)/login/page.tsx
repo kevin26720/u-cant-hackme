@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -14,6 +14,20 @@ function comingSoon(provider: string) {
   toast.info(`${provider} — aún no está conectado`);
 }
 
+// What the quick-access callback reports through /login?error=<code>.
+const SOCIAL_ERRORS: Record<string, string> = {
+  social_cancelled: 'Cancelaste el acceso con el proveedor.',
+  social_expired: 'La solicitud de acceso caducó. Inténtalo de nuevo.',
+  social_unverified: 'Ya existe una cuenta con ese correo y el proveedor no lo ha verificado. Inicia sesión con tu contraseña primero.',
+  social_rejected: 'No pudimos completar el acceso con ese proveedor. Revisa que comparta un correo verificado.',
+  social_suspended: 'Tu cuenta está suspendida.',
+  social_rate: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+  social_unavailable: 'El acceso con ese proveedor no está disponible por ahora.',
+};
+
+const socialButton =
+  'flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors';
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -23,14 +37,34 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
 
   const redirect = sanitizeRedirect(searchParams.get('redirect'));
+  // Providers with credentials configured on the backend; the others are shown disabled.
+  const [providers, setProviders] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    api.auth.socialProviders().then((r) => setProviders(r.providers)).catch(() => setProviders([]));
+  }, []);
+
+  // A failed quick access comes back here with ?error=<code>.
+  const errorCode = searchParams.get('error');
+  useEffect(() => {
+    if (errorCode && SOCIAL_ERRORS[errorCode]) {
+      toast.error(SOCIAL_ERRORS[errorCode]);
+      window.history.replaceState(null, '', redirect === '/mapa' ? '/login' : `/login?redirect=${encodeURIComponent(redirect)}`);
+    }
+  }, [errorCode, redirect]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
       // The backend signs the user in; the server stores the session in HttpOnly cookies.
-      const { user } = await api.auth.login(email.trim(), password);
-      setUser(user);
+      const result = await api.auth.login(email.trim(), password);
+      if (result.status === 'needs_nickname' || !result.user) {
+        // Old account without a nickname: it must pick one before getting in.
+        router.replace(`/auth/nickname?redirect=${encodeURIComponent(redirect)}`);
+        return;
+      }
+      setUser(result.user);
       toast.success('¡Bienvenido de nuevo!');
       router.replace(redirect === '/' ? '/mapa' : redirect);
     } catch (err) {
@@ -113,30 +147,51 @@ function LoginForm() {
 
       {/* Federated Auth */}
       <div className="flex w-full flex-col gap-6">
+        {/* Quick access: a plain link, so the browser leaves for the provider and comes back through
+            /api/auth/<provider>/callback. Without credentials on the backend the button stays disabled. */}
+        {(['google', 'github'] as const).map((id) => {
+          const enabled = providers?.includes(id) ?? false;
+          const label = id === 'google' ? 'Google' : 'GitHub';
+          const icon = id === 'google' ? <GoogleIcon className="h-10 w-10" /> : <Github className="h-10 w-10" />;
+          return enabled ? (
+            <a key={id} href={`/api/auth/${id}/start?redirect=${encodeURIComponent(redirect)}`} className={socialButton} data-testid={`social-${id}`}>
+              {icon}
+              {label}
+            </a>
+          ) : (
+            <button
+              key={id}
+              type="button"
+              disabled
+              aria-disabled="true"
+              title={providers === null ? 'Cargando…' : `${label} no está configurado`}
+              className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
+              data-testid={`social-${id}`}
+            >
+              {icon}
+              {label}
+            </button>
+          );
+        })}
+        {/* Próximamente: Inicio de sesión único (SSO). Sin proveedor de identidad institucional conectado,
+            el botón se muestra deshabilitado y su lógica queda comentada hasta que exista el IdP. */}
         <button
           type="button"
-          onClick={() => comingSoon('Google')}
-          className="flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors"
-        >
-          <GoogleIcon className="h-10 w-10" />
-          Google
-        </button>
-        <button
-          type="button"
-          onClick={() => comingSoon('GitHub')}
-          className="flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors"
-        >
-          <Github className="h-10 w-10" />
-          GitHub
-        </button>
-        <button
-          type="button"
-          onClick={() => comingSoon('SSO')}
-          className="flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors"
+          disabled
+          aria-disabled="true"
+          title="Próximamente"
+          className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
+          data-testid="social-sso"
         >
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
+        {/* Próximamente: versión activa del botón SSO (se reactiva al conectar el IdP).
+        <button type="button" onClick={() => comingSoon('SSO')} className={socialButton}>
+          <KeyRound className="h-10 w-10" />
+          Inicio de sesión único
+        </button>
+        */}
       </div>
 
       <div className="mt-14 text-center">

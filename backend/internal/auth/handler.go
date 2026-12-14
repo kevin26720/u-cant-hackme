@@ -33,6 +33,9 @@ type Handler struct {
 	// Wrong passwords are throttled per account; registrations per address.
 	loginLimit    *attemptLimiter
 	registerLimit *attemptLimiter
+	// Quick access + nickname onboarding (handler_social.go); nil until WithSocial.
+	social                                 *Social
+	socialLimit, completeLimit, availLimit *attemptLimiter
 }
 
 func NewHandler(svc *Service, creds Credentials) *Handler {
@@ -51,8 +54,12 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/register", httpx.H(h.register))
 	r.Post("/refresh", httpx.H(h.refresh))
 	r.Post("/logout", httpx.H(h.logout))
-	r.With(h.svc.Required).Get("/me", httpx.H(h.me))
+	// /me and the nickname call work without a nickname: they are how the frontend finds out
+	// that one is missing, and how it is set. Everything else needs one (Service.Required).
+	r.With(h.svc.RequiredNoNickname).Get("/me", httpx.H(h.me))
+	r.With(h.svc.RequiredNoNickname).Put("/me/nickname", httpx.H(h.setMyNickname))
 	r.With(h.svc.Required).Patch("/me/settings", httpx.H(h.settings))
+	h.socialRoutes(r)
 }
 
 // LoginRequest is the body of POST /auth/login.
@@ -136,6 +143,19 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	// An account from before nicknames existed cannot enter without one: drop the session
+	// we just opened and hand out a ticket to pick it (nickname.go / nicknameComplete).
+	if h.social != nil && (res.User.Nickname == nil || strings.TrimSpace(*res.User.Nickname) == "") {
+		h.creds.Revoke(r.Context(), tokens.RefreshToken)
+		lid, err := h.svc.logtoIDOf(r.Context(), res.User.ID)
+		if err != nil {
+			return err
+		}
+		if ident, gerr := h.social.ident.GetUser(r.Context(), lid); gerr != nil || ident.PrimaryEmail == nil {
+			return httpx.BadRequest("Tu cuenta necesita un correo asociado para completar el nickname. Contacta con soporte.")
+		}
+		return httpx.OK(w, h.needsNickname(h.social.signTicket(lid)))
+	}
 	return httpx.OK(w, res)
 }
 
@@ -163,8 +183,8 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 	// Validate the nickname and make sure it is free BEFORE creating the Logto
 	// identity, so a rejected nickname never leaves an orphan account behind.
 	nickname := strings.TrimSpace(in.Nickname)
-	if len([]rune(nickname)) < 3 || !nicknamePattern.MatchString(nickname) {
-		return httpx.BadRequest("El nickname solo admite letras (sin tildes), números, guion y guion bajo (3 a 20 caracteres)")
+	if err := checkNickname(nickname); err != nil {
+		return err
 	}
 	if taken, err := h.svc.NicknameTaken(r.Context(), nickname); err != nil {
 		return err

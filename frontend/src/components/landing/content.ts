@@ -32,7 +32,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     navModules: 'Módulos',
     navHow: 'Cómo funciona',
     signIn: 'Iniciar sesión',
-    getStarted: 'Comenzar',
+    getStarted: 'Registrarse',
     heroTag: 'CYBER RANGE · SEGURIDAD OFENSIVA',
     heroTitle: ['U CAN’T', 'HACK ME'],
     heroBody:
@@ -68,7 +68,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     navModules: 'Modules',
     navHow: 'How it works',
     signIn: 'Sign in',
-    getStarted: 'Get started',
+    getStarted: 'Sign up',
     heroTag: 'CYBER RANGE · OFFENSIVE SECURITY',
     heroTitle: ['U CAN’T', 'HACK ME'],
     heroBody:

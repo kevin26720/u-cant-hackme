@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { REFRESH_COOKIE } from '@/lib/session-cookies';
-import { backendAuth, clearSessionCookies } from '@/lib/server-session';
+import { backendAuth, clearSessionCookies, publicUrl } from '@/lib/server-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 // GET so a plain link works (it lands on the login screen).
 export async function GET(request: NextRequest) {
   await signOut(request);
-  const res = NextResponse.redirect(new URL('/login', request.nextUrl.origin));
+  const res = NextResponse.redirect(publicUrl(request, '/login'));
   clearSessionCookies(res);
   return res;
 }

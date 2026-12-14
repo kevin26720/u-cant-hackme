@@ -63,6 +63,18 @@ func (s *Service) userByLogtoID(ctx context.Context, logtoID string) (*models.Us
 	return &u, err
 }
 
+// logtoIDOf returns the Logto identity of a local user.
+func (s *Service) logtoIDOf(ctx context.Context, userID string) (string, error) {
+	var id sql.NullString
+	if err := s.db.GetContext(ctx, &id, `SELECT logto_id FROM users WHERE id = $1`, userID); err != nil {
+		return "", err
+	}
+	if !id.Valid || id.String == "" {
+		return "", httpx.Unauthorized("Unauthorized")
+	}
+	return id.String, nil
+}
+
 func (s *Service) generateCertAsync(userID string) {
 	if s.vpn == nil {
 		return
@@ -247,7 +259,14 @@ func BearerToken(header string) (string, bool) {
 }
 
 // Required validates the Bearer access token, loads the user and rejects inactive ones.
-func (s *Service) Required(next http.Handler) http.Handler {
+// An account without a nickname gets 403 NICKNAME_REQUIRED: the nickname is mandatory
+// before using the platform (the frontend sends those users to /auth/nickname).
+func (s *Service) Required(next http.Handler) http.Handler { return s.guard(next, true) }
+
+// RequiredNoNickname is Required for the few calls a nickname-less account must be able to make.
+func (s *Service) RequiredNoNickname(next http.Handler) http.Handler { return s.guard(next, false) }
+
+func (s *Service) guard(next http.Handler, needNickname bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token, ok := BearerToken(r.Header.Get("Authorization"))
 		if !ok || token == "" {
@@ -259,6 +278,10 @@ func (s *Service) Required(next http.Handler) http.Handler {
 		u, err := s.Authenticate(r.Context(), token)
 		if err != nil {
 			httpx.WriteError(w, err)
+			return
+		}
+		if needNickname && (u.Nickname == nil || strings.TrimSpace(*u.Nickname) == "") {
+			httpx.WriteError(w, httpx.Forbidden(NicknameRequiredMessage))
 			return
 		}
 		ctx := httpx.WithUser(r.Context(), httpx.User{ID: u.ID, Email: u.Email, Role: u.Role})

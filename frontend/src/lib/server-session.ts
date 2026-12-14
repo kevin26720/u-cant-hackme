@@ -21,6 +21,22 @@ export async function backendAuth(path: string, body: unknown): Promise<Response
   });
 }
 
+/**
+ * Absolute URL of `path` on the site the BROWSER is using. Inside the container `request.url` carries the
+ * container's own hostname (HOSTNAME, e.g. "cc84bc628a6f:3000"), which the browser cannot resolve, so a redirect
+ * built from it is a dead end. The public host is the one the browser asked for (Host / X-Forwarded-Host);
+ * FRONTEND_URL, when the frontend has it, takes precedence.
+ */
+export function publicUrl(request: NextRequest, path: string): URL {
+  const fixed = process.env.FRONTEND_URL;
+  if (fixed) return new URL(path, fixed);
+  const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').split(',')[0].trim();
+  const proto = (request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '')).split(',')[0].trim();
+  // A Host that is not a plain host[:port] is ignored rather than trusted.
+  if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host)) return new URL(path, request.url);
+  return new URL(path, `${proto === 'https' ? 'https' : 'http'}://${host}`);
+}
+
 function isSecure(request: NextRequest): boolean {
   const proto = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '');
   return proto.split(',')[0].trim() === 'https';

@@ -208,7 +208,9 @@ func run() error {
 			r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
 		}
 
-		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).Routes)
+		// Quick access with Google / GitHub (phase 13A): only the providers with credentials are offered.
+		socialSvc := auth.NewSocial(authSvc, database, logtoSvc, auth.SocialProviders(cfg), cfg.LogtoM2MAppSecret)
+		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).WithSocial(socialSvc).Routes)
 		r.Route("/labs", func(lr chi.Router) {
 			labs.NewHandler(labsSvc, required).Routes(lr)
 			// Community uploads (Phase 8D); in review, which already imports labs.

@@ -9,7 +9,7 @@ import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, Ti
 const API_BASE = '';
 
 // Sign-in/up are the only calls where a 401 means "wrong credentials", not "session gone".
-const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register', '/auth/nickname']);
 
 export class ApiError extends Error {
   constructor(
@@ -48,6 +48,15 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
       ? body.message.join(', ')
       : body?.message || body?.error || 'Request failed';
 
+    // The account has no nickname yet: it must pick one before using anything (the backend enforces it).
+    if (res.status === 403 && body?.message === 'NICKNAME_REQUIRED' && typeof window !== 'undefined') {
+      if (window.location.pathname !== '/auth/nickname') {
+        const back = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/auth/nickname?redirect=${encodeURIComponent(back)}`;
+      }
+      throw new ApiError(res.status, 'Elige tu nickname para continuar.', body);
+    }
+
     if (res.status === 401 && typeof window !== 'undefined' && !AUTH_ENDPOINTS.has(endpoint)) {
       await endSession();
       throw new ApiError(res.status, 'Sesion expirada. Inicia sesion nuevamente.', body);
@@ -81,7 +90,15 @@ export const api = {
       request<SessionUser>('/auth/me/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
     /** Signs in through the backend; the session is stored in HttpOnly cookies by the server. */
     login: (identifier: string, password: string) =>
-      request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+      request<{ user?: SessionUser; status?: 'needs_nickname' }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+    /** Quick-access providers that have credentials configured (the others are shown disabled). */
+    socialProviders: () => request<{ providers: string[] }>('/auth/social/providers'),
+    /** Whether a nickname is valid and free (public, rate limited). */
+    nicknameAvailable: (nickname: string) =>
+      request<{ available: boolean; message?: string }>(`/auth/nickname/available?nickname=${encodeURIComponent(nickname)}`),
+    /** Saves the mandatory nickname: with the onboarding ticket (HttpOnly cookie) or the open session. */
+    setNickname: (nickname: string) =>
+      request<{ user: SessionUser }>('/auth/nickname', { method: 'POST', body: JSON.stringify({ nickname }) }),
     /** Creates the account and leaves the user signed in. */
     register: (email: string, password: string, nickname: string) =>
       request<{ user: SessionUser }>('/auth/register', {

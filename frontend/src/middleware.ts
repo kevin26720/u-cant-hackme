@@ -13,6 +13,9 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const signedIn = hasSession((name) => request.cookies.get(name));
 
+  // The nickname step is reached with a ticket cookie (no session yet) or with a session (legacy account).
+  if (pathname === '/auth/nickname') return NextResponse.next();
+
   if (authPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     // Someone who already has a session has nothing to do on the sign-in screens.
     return signedIn ? NextResponse.redirect(new URL('/mapa', request.url)) : NextResponse.next();

@@ -497,3 +497,22 @@ CREATE INDEX IF NOT EXISTS ticket_notes_ticket_idx ON ticket_notes (ticket_id, c
 -- Phase 12G: when the player last read the answers of their ticket. An answer newer than this is "unread"
 -- (the red "!" on AJUSTES); NULL = never read.
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS user_seen_at timestamptz;
+
+-- Phase 13A: quick access with Google / GitHub. The OAuth handshake is run by the backend; this keeps the
+-- one-time state (CSRF + PKCE) between the redirect out and the callback, and which provider account
+-- belongs to which Logto identity. logto_id (not users.id) because a first sign-in may be waiting for its
+-- nickname, before the local row exists.
+CREATE TABLE IF NOT EXISTS social_states (
+  state varchar(64) PRIMARY KEY,
+  provider varchar(20) NOT NULL,
+  verifier varchar(128) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS user_identities (
+  provider varchar(20) NOT NULL,
+  provider_user_id varchar(128) NOT NULL,
+  logto_id varchar(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, provider_user_id)
+);
+CREATE INDEX IF NOT EXISTS user_identities_logto_idx ON user_identities (logto_id);

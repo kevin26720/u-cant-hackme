@@ -144,6 +144,33 @@ definitions:
       message:
         type: string
     type: object
+  auth.NicknameAvailability:
+    properties:
+      available:
+        type: boolean
+      message:
+        type: string
+    type: object
+  auth.NicknameCompleteRequest:
+    properties:
+      nickname:
+        maxLength: 64
+        type: string
+      ticket:
+        maxLength: 1024
+        type: string
+    required:
+    - nickname
+    - ticket
+    type: object
+  auth.NicknameRequest:
+    properties:
+      nickname:
+        maxLength: 64
+        type: string
+    required:
+    - nickname
+    type: object
   auth.Profile:
     properties:
       box_credits:
@@ -163,6 +190,13 @@ definitions:
         type: boolean
       role:
         type: string
+    type: object
+  auth.ProvidersResponse:
+    properties:
+      providers:
+        items:
+          type: string
+        type: array
     type: object
   auth.RefreshRequest:
     properties:
@@ -207,6 +241,37 @@ definitions:
     properties:
       reduce_motion:
         type: boolean
+    type: object
+  auth.SocialCallbackRequest:
+    properties:
+      code:
+        maxLength: 2048
+        type: string
+      provider:
+        maxLength: 20
+        type: string
+      state:
+        maxLength: 128
+        type: string
+    required:
+    - code
+    - provider
+    - state
+    type: object
+  auth.SocialStartRequest:
+    properties:
+      provider:
+        maxLength: 20
+        type: string
+    required:
+    - provider
+    type: object
+  auth.SocialStartResponse:
+    properties:
+      authorize_url:
+        type: string
+      state:
+        type: string
     type: object
   bitacora.CreateEntry:
     properties:
@@ -3317,6 +3382,39 @@ paths:
       summary: Obtener el perfil del usuario autenticado (token de acceso de Logto)
       tags:
       - Auth
+  /auth/me/nickname:
+    put:
+      consumes:
+      - application/json
+      description: Solo para cuentas que todavía no tienen nickname (cuentas antiguas
+        con la sesión ya iniciada). Una vez fijado no se puede cambiar por aquí.
+      parameters:
+      - description: Nickname
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.NicknameRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.Profile'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Elegir el nickname de la cuenta con sesión abierta
+      tags:
+      - Auth
   /auth/me/settings:
     patch:
       consumes:
@@ -3346,6 +3444,68 @@ paths:
       security:
       - BearerAuth: []
       summary: Guardar los ajustes del usuario autenticado ("menos animaciones")
+      tags:
+      - Auth
+  /auth/nickname/available:
+    get:
+      parameters:
+      - description: Nickname a comprobar
+        in: query
+        name: nickname
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.NicknameAvailability'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Comprobar si un nickname es válido y está libre
+      tags:
+      - Auth
+  /auth/nickname/complete:
+    post:
+      consumes:
+      - application/json
+      description: Con el ticket de acceso rápido (o de un inicio de sesión de una
+        cuenta antigua sin nickname) valida y guarda el nickname y, solo entonces,
+        entrega la sesión.
+      parameters:
+      - description: Ticket y nickname
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.NicknameCompleteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SessionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Elegir el nickname obligatorio y entrar
       tags:
       - Auth
   /auth/refresh:
@@ -3402,6 +3562,90 @@ paths:
           schema:
             $ref: '#/definitions/httpx.ErrorBody'
       summary: Crear una cuenta e iniciar sesión
+      tags:
+      - Auth
+  /auth/social/callback:
+    post:
+      consumes:
+      - application/json
+      description: 'Intercambia el código por el perfil del proveedor y resuelve la
+        cuenta: enlaza por correo SOLO si el proveedor lo verificó, crea la cuenta
+        si no existe, y si la cuenta aún no tiene nickname devuelve un ticket (status
+        needs_nickname) en lugar de la sesión.'
+      parameters:
+      - description: Código y estado devueltos por el proveedor
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SocialCallbackRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SessionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Terminar el acceso rápido (código del proveedor)
+      tags:
+      - Auth
+  /auth/social/providers:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.ProvidersResponse'
+      summary: Proveedores de acceso rápido configurados (Google, GitHub)
+      tags:
+      - Auth
+  /auth/social/start:
+    post:
+      consumes:
+      - application/json
+      description: Guarda un estado de un solo uso (CSRF + PKCE) y devuelve la URL
+        del proveedor a la que el frontend redirige el navegador.
+      parameters:
+      - description: Proveedor (google | github)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SocialStartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SocialStartResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Iniciar el acceso rápido con un proveedor
       tags:
       - Auth
   /bitacora/entries:

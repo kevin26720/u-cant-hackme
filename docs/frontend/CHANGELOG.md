@@ -486,3 +486,57 @@ same icon + small uppercase heading as the other tabs.
 - jest +1 (the rail carries `font-terminal`), 417/417 (`jest-12h.txt`).
 - The content audit is in the answer to the owner; nothing inside the modules was changed.
 
+## Phase 13A — quick access (Google / GitHub) and the mandatory nickname
+
+- **Buttons** (`/login` only; `/register` is unchanged). Google and GitHub are plain links to
+  `/api/auth/<provider>/start`; a provider without credentials on the backend is shown disabled
+  (`GET /auth/social/providers`). **"Inicio de sesión único" (SSO)** is visually disabled (`title="Próximamente"`)
+  and its working version is commented out, with a "Próximamente" note at the start of each block.
+- **How it works.** The backend runs the OAuth handshake itself (no Logto connectors): `start` stores a one-time
+  state (CSRF + PKCE for Google) and returns the provider URL; the browser comes back to
+  `<FRONTEND_URL>/api/auth/<provider>/callback`, a Next route that checks the state against an HttpOnly cookie and
+  hands the code to the backend. The backend reads the profile (Google `userinfo`; GitHub primary e-mail from
+  `/user/emails`) and signs the account in to Logto with a **one-time token** (Management API + Experience API),
+  so the session has access and refresh tokens like a password sign-in. Secrets never reach the browser.
+- **Account rules.** A linked provider account signs in to its account. Otherwise the e-mail decides:
+  an existing account is linked **only if the provider says the e-mail is verified** (otherwise 409 "inicia
+  sesión con tu contraseña primero", nothing linked); no account → one is created, also only with a verified
+  e-mail. Linked accounts: table `user_identities`; one-time states: `social_states` (10 min, single use).
+- **Mandatory nickname.** An account with no nickname never gets a session: the callback (new quick-access
+  accounts) and the password login (old accounts) answer `needs_nickname` plus a 10-minute **signed ticket**
+  kept in an HttpOnly cookie. `/auth/nickname` (new, inside the auth layout) validates as the user types
+  (3–20, letters/digits/`_`/`-`, reserved words), asks `GET /auth/nickname/available` (debounced, rate
+  limited) and saves with `POST /api/auth/nickname`; only then does the backend open the session. The ticket is
+  spent once the nickname exists. An old account whose session was already open gets **403 `NICKNAME_REQUIRED`**
+  from every endpoint except `/auth/me` and `PUT /auth/me/nickname`, and the api client sends it to the page.
+- Nickname rules are one function on the backend (`checkNickname`), also used by `/register` (now rejects the
+  reserved words `admin`, `root`, `soporte`, …). The frontend mirrors them for instant feedback only.
+- **Configuration.** `GOOGLE_CLIENT_ID/SECRET/CALLBACK_URL`, `GITHUB_CLIENT_ID/SECRET/CALLBACK_URL` (callbacks
+  default to `<FRONTEND_URL>/api/auth/<provider>/callback` and must equal what is registered at the provider).
+- Effect to know: the bootstrap admin has no nickname, so its next sign-in goes through the nickname step.
+
+### Checks
+
+- Go: `auth/social_test.go` (new: provider stubs, state single-use/expiry, verified vs unverified e-mail,
+  existing-account link, ticket tamper/expiry, guard, self-service nickname, legacy login) + `auth_test.go`
+  adjusted; whole suite, 23 packages ok (`go-test-13a.txt`). Swagger: 6 paths + 7 schemas, additions only.
+- Live against Logto: legacy login → ticket → `complete` → session with refresh token (refresh = 200), reused
+  ticket = 409, reserved word = 400, forged ticket = 401.
+- jest: `social-routes.test.ts` + `social-login.test.tsx` (new) and the middleware test; 451/451
+  (`jest-13a.txt`); build OK (`frontend-build-13a.txt`).
+- Browser: `scripts/infra-tests/ui-13a.sh` 10 ok, 0 failed (`ui-13a.txt`, screenshots in `ui-13a/`); `ui-12e`,
+  `ui-12f`, `ui-12g` still pass. The providers are stubbed at the first redirect, so no one signs in to Google.
+- **Found while testing:** Google answered `redirect_uri_mismatch` for
+  `http://localhost:3000/api/auth/google/callback`: that URI is not registered in the Google OAuth client.
+
+### 13A fix — redirects pointed at the container hostname
+
+- **Bug (found in the first real Google test):** the callback redirected to `http://<container id>:3000/auth/nickname`
+  (`DNS_PROBE_FINISHED_NXDOMAIN`). Cause: the Next route handlers built the redirect from `request.url`, which
+  inside Docker carries the container's own hostname (the backend was not involved).
+- **Fix:** `publicUrl()` (`lib/server-session.ts`) builds it from the host the browser used (`X-Forwarded-Host` /
+  `Host`; `FRONTEND_URL` wins if the frontend has it; a malformed host is ignored). Used by the `start` and
+  `callback` routes and by `sign-out`, which had the same pattern. Checked live: `Host: localhost:3000` →
+  `http://localhost:3000/...`, `127.0.0.1:3000` → `http://127.0.0.1:3000/...`.
+- jest +5 (a request whose URL carries the container id still redirects to localhost; proxy headers; junk Host);
+  456/456 (`jest-13a.txt`).

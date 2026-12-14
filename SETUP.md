@@ -95,7 +95,7 @@ No hace falta crear ninguna aplicación web en Logto: el backend crea por sí mi
 1. Abre <http://localhost:3000/login> y entra con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. (El administrador ve todos
    los retos; un usuario normal desbloquea los retos abriendo cajas.)
 2. Los retos de contenedor **solo son accesibles por la VPN**: en el mapa, abre la ventana de VPN, descarga tu
-   `.ovpn` y conéctate (`sudo openvpn --config cibersistema.ovpn`, o importa el archivo en el cliente de Windows).
+   `.ovpn` y conéctate (`sudo openvpn --config uchm.ovpn`, o importa el archivo en el cliente de Windows).
 3. Inicia un reto desde el mapa. Te mostrará su IP (rango `172.20.x.x`); atácalo desde tu propia consola.
 
 ## 7. Trabajar día a día

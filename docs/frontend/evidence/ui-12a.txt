@@ -1,0 +1,32 @@
+     login 200
+     empty state=1 lorem=0 destacados=1 moderadores=1 sidebar-empty=2
+     box publish=1 counter=0/1000 maxlength=1000
+     bad-type alert=Formato no permitido
+     too-big alert=La imagen supera el 
+     published posts=1 image-loaded=yes share=0
+     no-badge badge=0 initial=E
+     destacados row=e2e_ui12a 1 post
+     moderadores before=none
+     reaction laugh=1 after-reload=1
+     comment count=1 after-reload=1
+     moderadores after=e2e_ui12b user-listed=0
+     equip 200
+     equipped badge=1
+     errors 0
+ok   login
+ok   empty feed: empty state, no burned-in data, both sidebar titles kept
+ok   the PUBLICAR button and the character counter exist; textarea capped at 1000
+ok   a GIF is refused with a clear message
+ok   an image over 2 MB is refused with a clear message
+ok   publishing with a valid picture shows the post, the picture loads and there is no share button
+ok   without a badge equipped the avatar shows no badge (green initial circle)
+ok   USUARIOS DESTACADOS shows the real count
+ok   reactions persist after a reload
+ok   a comment is saved and counted
+ok   the equipped badge shows on the post (and only then)
+ok   no active admin until one is on the platform
+ok   an admin on the platform appears in MODERADORES ACTIVOS (a normal user does not)
+ok   no page errors
+     screenshots: /tmp/tmp.No1UxikpPr/ui-12a
+
+14 ok, 0 fallaron

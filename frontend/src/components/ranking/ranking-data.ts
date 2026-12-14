@@ -1,34 +1,26 @@
 import type { CSSProperties } from 'react';
 
-/** One leaderboard entry. This is the shape the backend should return — the
- *  screen only ever reads `mockRanking`, so wiring it up later means swapping
- *  that array for the API response (see `RankingScreen`). */
+/** One leaderboard entry, built from GET /ranking (see ranking-model.ts). */
 export interface RankingPlayer {
-  id: number;
+  id: string;
+  /** Public nickname, uppercased as the design shows it. */
   name: string;
-  alias: string;
+  /** Equipped apodo ("PANTERA"); absent when the player wears none: nothing is drawn under the name. */
+  alias?: string;
+  /** Points earned this month (the ranking is monthly). */
   points: number;
   /** 1-based position. */
   rank: number;
-  /** Optional per-player artwork; falls back to the default avatar. */
+  /** Equipped avatar artwork; without one the green circle with the initial is shown. */
   avatarUrl?: string;
+  /** Equipped estandarte, drawn as the card's background; without one the card keeps its plain dark fill. */
+  bannerUrl?: string;
 }
 
 /** Leaderboard places shown on screen (podium + list). */
 export const RANKING_SIZE = 10;
 
-// Mock data: only the Top 1 is filled in. Places 2–10 are left out on purpose
-// — the screen renders an empty slot for every missing place, so the real
-// backend response (any number of entries, up to RANKING_SIZE) drops straight in.
-export const mockRanking: RankingPlayer[] = [
-  { id: 1, name: 'KREIGHNER', alias: 'PANTERA', points: 5000, rank: 1 },
-];
-
 export const RANKING_ASSETS = {
-  rowBackground: '/ranking/fondo-fila.png',
-  avatarPodium: '/ranking/avatar-podio.png',
-  avatarFeatured: '/ranking/avatar-fila-grande.png',
-  avatarRow: '/ranking/avatar-fila.png',
   medals: {
     1: '/ranking/medalla-oro.png',
     2: '/ranking/medalla-plata.png',

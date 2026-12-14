@@ -137,6 +137,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   timestamp timestamp NOT NULL DEFAULT now()
 );
 
+-- Audit trail extras (Phase 12C): the actor's role when it happened, the module (retos, eventos, comunidad,
+-- recompensas, ajustes, admin) and the HTTP status of the request.
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS actor_role varchar;
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS module varchar;
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS status integer;
+CREATE INDEX IF NOT EXISTS audit_logs_ts_idx ON audit_logs (timestamp DESC);
+
 CREATE TABLE IF NOT EXISTS mock_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -175,6 +182,20 @@ CREATE TABLE IF NOT EXISTS community_posts (
   updated_at timestamp NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS community_posts_author_idx ON community_posts (author_id);
+-- Optional picture of a post (PNG/JPEG/WEBP, validated by content and size in the API).
+CREATE TABLE IF NOT EXISTS community_post_images (
+  post_id uuid PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
+  mime varchar NOT NULL,
+  data bytea NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+-- Presence signal: refreshed by POST /community/presence; "active" admins are those seen in the last minutes.
+CREATE TABLE IF NOT EXISTS user_presence (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_seen_at timestamp NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS community_tags (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name varchar NOT NULL UNIQUE,
@@ -205,6 +226,15 @@ CREATE TABLE IF NOT EXISTS community_likes (
   UNIQUE (post_id, user_id)
 );
 
+-- Extra reactions of a post besides the like ("me gusta"): kind is 'meh' or 'laugh' (checked by the API).
+CREATE TABLE IF NOT EXISTS community_reactions (
+  post_id uuid NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind varchar(16) NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, user_id, kind)
+);
+
 CREATE TABLE IF NOT EXISTS events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title varchar NOT NULL,
@@ -215,6 +245,46 @@ CREATE TABLE IF NOT EXISTS events (
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamp NOT NULL DEFAULT now()
 );
+-- Banner that represents the event on the calendar (an id the frontend knows: clasico, radar, bandera...).
+-- NULL = the classic one, so events created before this column keep looking the same.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS banner varchar(32);
+
+-- Phase 10C: event tasks. Every event carries exactly 3 tasks (events.tasks, a JSON array; each one:
+-- kind, category, source, required, points, reward; see models.EventTask). Events made before this
+-- column get the default three (web, forensics, crypto; 1 challenge, 100 points, mystery chest).
+ALTER TABLE events ADD COLUMN IF NOT EXISTS tasks jsonb NOT NULL DEFAULT '[]';
+UPDATE events SET tasks = '[{"kind":"solve_challenges","category":"web","source":"any","required":1,"points":100,"reward":"mystery"},{"kind":"solve_challenges","category":"forensics","source":"any","required":1,"points":100,"reward":"mystery"},{"kind":"solve_challenges","category":"crypto","source":"any","required":1,"points":100,"reward":"mystery"}]'::jsonb
+  WHERE tasks = '[]'::jsonb;
+-- event_task_progress: TEMPORARY and BOUNDED. One row per challenge a player solved while the event was
+-- live and that counts for one of its tasks (never more rows than the tasks ask for; a challenge counts
+-- for one task only). It is deleted as soon as the event ends or is switched off (events.CleanupEnded),
+-- and with the event or the user. Nothing here changes how the map or the ranking work.
+CREATE TABLE IF NOT EXISTS event_task_progress (
+  event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  task_idx smallint NOT NULL,
+  solved_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id, template_id)
+);
+CREATE INDEX IF NOT EXISTS event_task_progress_user_idx ON event_task_progress (event_id, user_id);
+-- The chest kind type is created here (before its first use); the later declaration is a harmless no-op.
+DO $$ BEGIN CREATE TYPE chest_kind_enum AS ENUM ('common','special'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- event_task_claims: PERMANENT. The reward a player collected for a task: the UNIQUE makes a double claim
+-- impossible. Its points count for the ranking and for the redeemable balance (they are never taken
+-- back when chests are redeemed); the chest it granted is a row of user_chests (source 'event').
+-- event_id becomes NULL if the event is deleted, so the points stay.
+CREATE TABLE IF NOT EXISTS event_task_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid REFERENCES events(id) ON DELETE SET NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_idx smallint NOT NULL,
+  points integer NOT NULL CHECK (points >= 0),
+  chest chest_kind_enum,
+  claimed_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (event_id, user_id, task_idx)
+);
+CREATE INDEX IF NOT EXISTS event_task_claims_user_idx ON event_task_claims (user_id);
 
 CREATE TABLE IF NOT EXISTS generation_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -360,3 +430,70 @@ UPDATE user_lab_unlocks SET box_type = CASE box_type WHEN 'bronze' THEN 'common'
 ALTER TABLE user_chests ALTER COLUMN template_id DROP NOT NULL;
 ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS source varchar NOT NULL DEFAULT 'challenge';
 ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS cost integer NOT NULL DEFAULT 0;
+
+-- Phase 11C: cosmetics (estandarte, insignia, avatar, apodo). The catalog lives in code
+-- (internal/cosmetics); these tables only hold what a player has and what they wear.
+-- user_cosmetics: cosmetics OBTAINED (from chests, later). The defaults ("Pantera" apodo) and the
+-- Creador badge are not stored: they are derived (always / while the player has the status).
+CREATE TABLE IF NOT EXISTS user_cosmetics (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cosmetic_id varchar(40) NOT NULL,
+  source varchar(20) NOT NULL DEFAULT 'chest',
+  obtained_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, cosmetic_id)
+);
+-- user_equipped_cosmetics: at most one worn cosmetic per category; unequipping deletes the row.
+CREATE TABLE IF NOT EXISTS user_equipped_cosmetics (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category varchar(10) NOT NULL CHECK (category IN ('banner','badge','avatar','nickname')),
+  cosmetic_id varchar(40) NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, category)
+);
+
+-- Phase 12F: support tickets. A player files one from a "reportar" point (module + optional challenge/event);
+-- admins triage them (priority, assignee, open/closed), answer them and keep internal notes that the player
+-- never sees. `number` is the short code shown in lists ("Ticket 12").
+CREATE TABLE IF NOT EXISTS tickets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  number serial NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  module varchar(20) NOT NULL,
+  ref_id varchar(100),
+  ref_label varchar(200),
+  category varchar(30) NOT NULL,
+  subject varchar(100) NOT NULL,
+  description text NOT NULL,
+  path varchar(200) NOT NULL DEFAULT '',
+  status varchar(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+  priority varchar(10) NOT NULL DEFAULT 'media' CHECK (priority IN ('alta','media','baja')),
+  assigned_to uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS tickets_user_idx ON tickets (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS tickets_updated_idx ON tickets (updated_at DESC);
+-- Admin answers (the conversation under the player's description). An answer may carry one picture.
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL REFERENCES users(id),
+  body text NOT NULL,
+  image_mime varchar,
+  image_data bytea,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ticket_messages_ticket_idx ON ticket_messages (ticket_id, created_at);
+-- Internal notes between admins; no endpoint outside /admin ever returns them.
+CREATE TABLE IF NOT EXISTS ticket_notes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL REFERENCES users(id),
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ticket_notes_ticket_idx ON ticket_notes (ticket_id, created_at);
+-- Phase 12G: when the player last read the answers of their ticket. An answer newer than this is "unread"
+-- (the red "!" on AJUSTES); NULL = never read.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS user_seen_at timestamptz;

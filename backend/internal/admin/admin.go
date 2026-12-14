@@ -256,9 +256,16 @@ func (s *Service) UploadMachine(ctx context.Context, req UploadMachineRequest, d
 	return &UploadMachineResponse{Message: "Machine template uploaded successfully.", Template: t, ContextPath: slug, FilesWritten: len(machine) + 1}, nil
 }
 
-func (s *Service) Users(ctx context.Context) ([]models.UserSummary, error) {
-	users := []models.UserSummary{}
-	err := s.db.SelectContext(ctx, &users, `SELECT id, email, role, is_active, created_at FROM users ORDER BY created_at DESC`)
+// AdminUser is a row of the users tab: the summary plus the public nickname ("" when there is none).
+type AdminUser struct {
+	models.UserSummary
+	Nickname string `db:"nickname" json:"nickname"`
+}
+
+func (s *Service) Users(ctx context.Context) ([]AdminUser, error) {
+	users := []AdminUser{}
+	err := s.db.SelectContext(ctx, &users, `SELECT id, email, role, is_active, created_at, COALESCE(NULLIF(trim(nickname), ''), '') AS nickname
+		FROM users ORDER BY created_at DESC`)
 	return users, err
 }
 
@@ -267,7 +274,12 @@ type ToggleResponse struct {
 	IsActive bool   `db:"is_active" json:"is_active"`
 }
 
-func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, error) {
+// ToggleUser switches a user on or off. Nobody can switch off their own account (an admin who did would lock
+// themselves out of the panel): the caller is `actorID`.
+func (s *Service) ToggleUser(ctx context.Context, actorID, id string) (*ToggleResponse, error) {
+	if actorID != "" && actorID == id {
+		return nil, httpx.BadRequest("No puedes desactivar tu propia cuenta")
+	}
 	var res ToggleResponse
 	err := s.db.GetContext(ctx, &res, `UPDATE users SET is_active = NOT is_active WHERE id::text = $1 RETURNING id, is_active`, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -289,25 +301,59 @@ func (s *Service) ToggleUser(ctx context.Context, id string) (*ToggleResponse, e
 type AuditEntry struct {
 	models.AuditLog
 	User *models.UserSummary `json:"user"`
+	// Nickname is the user's public name ("" when they have none).
+	Nickname string `json:"nickname"`
 }
 
-func (s *Service) Audit(ctx context.Context, limit int) ([]AuditEntry, error) {
-	var logs []models.AuditLog
-	if err := s.db.SelectContext(ctx, &logs, `SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT $1`, limit); err != nil {
+// AuditFilter narrows the audit trail: a module (retos, eventos, comunidad, recompensas, ajustes, admin),
+// "admin" to keep only what admins did, and how many rows (1–500, default 100).
+type AuditFilter struct {
+	Module string
+	Role   string
+	Limit  int
+}
+
+func (s *Service) Audit(ctx context.Context, f AuditFilter) ([]AuditEntry, error) {
+	if f.Limit < 1 || f.Limit > 500 {
+		f.Limit = 100
+	}
+	type row struct {
+		models.AuditLog
+		Nickname string     `db:"nickname"`
+		Email    *string    `db:"email"`
+		Role     *string    `db:"role"`
+		Active   *bool      `db:"is_active"`
+		Created  *time.Time `db:"u_created_at"`
+	}
+	var rows []row
+	err := s.db.SelectContext(ctx, &rows, `
+		SELECT al.*, COALESCE(NULLIF(trim(u.nickname), ''), '') AS nickname, u.email, u.role::text AS role,
+			u.is_active, u.created_at AS u_created_at
+		FROM audit_logs al LEFT JOIN users u ON u.id = al.user_id
+		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2)
+		ORDER BY al.timestamp DESC LIMIT $3`, f.Module, f.Role, f.Limit)
+	if err != nil {
 		return nil, err
 	}
-	out := make([]AuditEntry, 0, len(logs))
-	for _, l := range logs {
-		e := AuditEntry{AuditLog: l}
-		if l.UserID != nil {
-			var u models.UserSummary
-			if err := s.db.GetContext(ctx, &u, `SELECT id, email, role, is_active, created_at FROM users WHERE id::text = $1`, *l.UserID); err == nil {
-				e.User = &u
+	out := make([]AuditEntry, 0, len(rows))
+	for _, r := range rows {
+		e := AuditEntry{AuditLog: r.AuditLog, Nickname: r.Nickname}
+		if r.UserID != nil && r.Email != nil {
+			e.User = &models.UserSummary{ID: *r.UserID, Email: *r.Email, Role: derefStr(r.Role), IsActive: r.Active != nil && *r.Active}
+			if r.Created != nil {
+				e.User.CreatedAt = *r.Created
 			}
 		}
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+func derefStr(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
 }
 
 // LogAction writes one audit_logs row. A failure is logged, never returned: the action already happened.
@@ -316,7 +362,8 @@ func (s *Service) LogAction(ctx context.Context, userID, action string, meta map
 	if userID != "" {
 		uid = userID
 	}
-	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, $2, $3)`,
+	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata, actor_role, module, status)
+		VALUES ($1, $2, $3, (SELECT role::text FROM users WHERE id = $1), 'admin', 200)`,
 		uid, action, db.NewJSON(meta)); err != nil {
 		slog.Error("audit log failed", "action", action, "err", err)
 	}
@@ -544,14 +591,19 @@ func (h *Handler) updateTemplate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	u, _ := httpx.UserFrom(r.Context())
+	action := "template.update"
 	if p.IsActive != nil {
-		u, _ := httpx.UserFrom(r.Context())
-		action := "template.enable"
+		action = "template.enable"
 		if !*p.IsActive {
 			action = "template.disable"
 		}
-		h.svc.LogAction(r.Context(), u.ID, action, map[string]any{"template_id": t.ID, "name": t.Name})
 	}
+	meta := map[string]any{"template_id": t.ID, "name": t.Name}
+	if p.Shared != nil {
+		meta["shared"] = *p.Shared
+	}
+	h.svc.LogAction(r.Context(), u.ID, action, meta)
 	return httpx.OK(w, t)
 }
 
@@ -647,7 +699,7 @@ func (h *Handler) destroyInstance(w http.ResponseWriter, r *http.Request) error 
 //	@Tags		Admin
 //	@Security	BearerAuth
 //	@Produce	json
-//	@Success	200	{array}	models.UserSummary
+//	@Success	200	{array}	AdminUser
 //	@Router		/admin/users [get]
 func (h *Handler) users(w http.ResponseWriter, r *http.Request) error {
 	u, err := h.svc.Users(r.Context())
@@ -665,10 +717,12 @@ func (h *Handler) users(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	json
 //	@Param		id	path		string	true	"ID del usuario"
 //	@Success	200	{object}	ToggleResponse
+//	@Failure	400	{object}	httpx.ErrorBody
 //	@Failure	404	{object}	httpx.ErrorBody
 //	@Router		/admin/users/{id}/toggle-active [patch]
 func (h *Handler) toggleUser(w http.ResponseWriter, r *http.Request) error {
-	res, err := h.svc.ToggleUser(r.Context(), chi.URLParam(r, "id"))
+	actor, _ := httpx.UserFrom(r.Context())
+	res, err := h.svc.ToggleUser(r.Context(), actor.ID, chi.URLParam(r, "id"))
 	if err != nil {
 		return err
 	}
@@ -702,14 +756,18 @@ func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 
 // audit godoc
 //
-//	@Summary	Consultar los registros de auditoría (últimos 100)
+//	@Summary	Consultar los registros de auditoría (últimos 100 por defecto)
 //	@Tags		Admin
 //	@Security	BearerAuth
 //	@Produce	json
+//	@Param		module	query	string	false	"Módulo"	Enums(retos, eventos, comunidad, recompensas, ajustes, admin)
+//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, admin)
+//	@Param		limit	query	int		false	"Máximo de filas (1-500)"	default(100)
 //	@Success	200	{array}	AuditEntry
 //	@Router		/admin/audit [get]
 func (h *Handler) audit(w http.ResponseWriter, r *http.Request) error {
-	res, err := h.svc.Audit(r.Context(), 100)
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	res, err := h.svc.Audit(r.Context(), AuditFilter{Module: r.URL.Query().Get("module"), Role: r.URL.Query().Get("role"), Limit: limit})
 	if err != nil {
 		return err
 	}

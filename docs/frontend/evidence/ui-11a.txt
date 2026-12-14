@@ -1,0 +1,30 @@
+     login 200
+     counts0 common=3 special=3
+     common-charge dialog=abriendo caja line=1
+     common-reveal yes rays=0
+     common-closed counts common=2 special=3 dialogs=0
+     special-charge dialog=abriendo caja rings=3
+     special-reveal yes rays=1
+     special-closed counts common=2 special=2 dialogs=0
+     skip-click revealed=yes
+     common-left 2
+     open-all queue=2 first=CAJA 1 DE 2
+     open-all-closed common=0
+     reduced dialog-revealed=yes charge=0 animations=0
+     errors 0
+ok   login
+ok   the screen starts with 3 common and 3 special chests
+ok   common: the opening dialog appears while the chest charges
+ok   common: the reward is revealed after the charge
+ok   common: the counter dropped by one and the dialog closes
+ok   special: charges with rings, longer than the common one
+ok   special: reveal with the crown of rays and the bigger burst
+ok   special: counter dropped by one
+ok   a click skips the charge
+ok   open all plays the queue (2 of 2 common chests)
+ok   after open all the common counter is 0
+ok   reduced motion: no charge stage, straight to the reward
+ok   no page errors
+     screenshots: /tmp/tmp.oS5wjqgL08/ui-11a
+
+13 ok, 0 fallaron

@@ -163,4 +163,11 @@ describe('AppSidebar', () => {
     await user.click(btn);
     expect(onNavigate).toHaveBeenCalledWith('ajustes');
   });
+
+  it('sets its own typeface (JetBrains Mono) instead of inheriting it from the screen that hosts it', () => {
+    // /mapa sets font-terminal on its root and the other screens do not: the rail must look the same everywhere.
+    render(<AppSidebar active="eventos" isAdmin={false} onNavigate={jest.fn()} />);
+    const rail = screen.getByRole('button', { name: /retos/ }).closest('aside');
+    expect(rail).toHaveClass('font-terminal');
+  });
 });

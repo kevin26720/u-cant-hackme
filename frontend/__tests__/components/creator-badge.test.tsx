@@ -31,7 +31,7 @@ describe('CreatorBadgeArt', () => {
 });
 
 describe('Creador badge in the INSIGNIAS slot', () => {
-  it('RoundRewardItem renders the vector art with its caption and the selected check', () => {
+  it('RoundRewardItem renders the vector art with its caption and the neon-green outline when equipped', () => {
     render(
       <RoundRewardItem
         item={{ id: 'bd-creador', imageUrl: '', label: 'CREADOR', sublabel: 'RETOS PROPIOS' }}
@@ -42,7 +42,8 @@ describe('Creador badge in the INSIGNIAS slot', () => {
     );
     expect(screen.getByRole('img', { name: 'insignia de Creador' })).toBeInTheDocument();
     expect(screen.getByText(/RETOS PROPIOS/)).toBeInTheDocument();
-    expect(screen.getByAltText('Seleccionado')).toBeInTheDocument();
+    expect(screen.queryByAltText('Seleccionado')).not.toBeInTheDocument(); // the check is gone
+    expect(document.querySelector('.inv-equipped')).not.toBeNull();
     // no <img> of an empty url was rendered
     expect(document.querySelector('img[src=""]')).toBeNull();
   });

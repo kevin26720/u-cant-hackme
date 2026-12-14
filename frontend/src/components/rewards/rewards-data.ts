@@ -30,12 +30,13 @@ export interface LootboxDef {
 }
 
 export const LOOTBOXES: LootboxDef[] = [
-  { kind: 'common', label: 'Caja misteriosa común', imageUrl: '/recompensas/lootbox-comun.png', redeemCost: 1000 },
-  { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 5000 },
+  { kind: 'common', label: 'Caja misteriosa común', imageUrl: '/recompensas/lootbox-comun.png', redeemCost: 300 },
+  { kind: 'special', label: 'Caja misteriosa especial', imageUrl: '/recompensas/lootbox-especial.png', redeemCost: 500 },
 ];
 
-// ── Inventory. RETOS EXTRAS is real (use-extra-challenges.ts); the other sections still run on the mock
-// data below: ONE example per category, the rest are empty slots. ──
+// ── Inventory. RETOS EXTRAS is real (use-extra-challenges.ts). The cosmetics (estandartes, insignias,
+// avatares, apodos) come from the catalog in cosmetics-catalog.ts: nobody starts with any, except the
+// default "Pantera" nickname and the Creador badge (see inventory.ts). ──
 
 /** One extra challenge the player owns, built from its map node (see extra-challenge-reward in
  *  rewards-screen.tsx). */
@@ -66,13 +67,6 @@ export interface NicknameReward {
   id: string;
   label: string;
 }
-
-export const BANNERS: BannerReward[] = [{ id: 'bn-1', imageUrl: '/recompensas/estandarte.png' }];
-export const BADGES: RoundReward[] = [
-  { id: 'bd-1', imageUrl: '/recompensas/insignia-top1.png', label: 'TOP 1', sublabel: 'ENERO 2026' },
-];
-export const AVATARS: RoundReward[] = [{ id: 'av-1', imageUrl: '/recompensas/avatar-1.png', label: 'Hacker' }];
-export const NICKNAMES: NicknameReward[] = [{ id: 'nk-1', label: 'PANTERA' }];
 
 /** How many slots each inventory section lays out (filled + empty). */
 export const SLOT_COUNTS = {

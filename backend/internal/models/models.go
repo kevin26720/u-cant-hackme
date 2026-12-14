@@ -165,6 +165,11 @@ type AuditLog struct {
 	Action    string      `db:"action" json:"action"`
 	Metadata  db.JSONText `db:"metadata" json:"metadata"`
 	Timestamp time.Time   `db:"timestamp" json:"timestamp"`
+	// ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+	// area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
+	ActorRole *string `db:"actor_role" json:"actor_role"`
+	Module    *string `db:"module" json:"module"`
+	Status    *int    `db:"status" json:"status"`
 }
 
 type MockPayment struct {
@@ -213,6 +218,10 @@ type TagRef struct {
 type AuthorRef struct {
 	ID       string `json:"id"`
 	Nickname string `json:"nickname"`
+	// Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+	// its artwork and draw the default circle / no badge otherwise.
+	Avatar *string `json:"avatar"`
+	Badge  *string `json:"badge"`
 }
 
 type CommunityPost struct {
@@ -226,6 +235,8 @@ type CommunityPost struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 	Author     AuthorRef `json:"author"`
 	Tags       []TagRef  `json:"tags"`
+	// HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.
+	HasImage bool `json:"hasImage"`
 }
 
 type CommunityComment struct {
@@ -246,7 +257,11 @@ type Event struct {
 	StartsAt    time.Time  `db:"starts_at" json:"starts_at"`
 	EndsAt      *time.Time `db:"ends_at" json:"ends_at"`
 	IsActive    bool       `db:"is_active" json:"is_active"`
-	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
+	// Banner is the calendar artwork picked for the event; nil is the classic one.
+	Banner    *string   `db:"banner" json:"banner"`
+	// Tasks are the 3 tasks of the event (see EventTask).
+	Tasks     EventTasks `db:"tasks" json:"tasks"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
 type GenerationJob struct {

@@ -1,0 +1,20 @@
+     login player=200 admin=200
+     badges start ajustes=0 recompensas=0
+     history button=yes corner=yes
+     empty=yes
+     badge after reply ajustes=1 new-marker=yes
+     answer=yes image=yes note-leak=no
+     badge cleared=yes reload=0
+     chest badge on=1 off=0
+     errors 0
+ok   both logins
+ok   AJUSTES has no badge and RECOMPENSAS has none either (no chests; points do not count)
+ok   the soporte card has 'Historial de Tickets' at its bottom-right corner
+ok   the empty history says so
+ok   after an admin answers, AJUSTES shows the red '!' (and the history marks the ticket as new)
+ok   opening the ticket shows the answer and its picture, never the internal note
+ok   reading it clears the badge, also after a reload
+ok   RECOMPENSAS lights up with a chest to open and goes out when there is none
+ok   no page errors
+
+9 ok, 0 fallaron

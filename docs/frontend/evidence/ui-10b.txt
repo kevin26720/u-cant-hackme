@@ -1,0 +1,42 @@
+     login 200
+     browserZone Asia/Tokyo
+     picker {"values": ["clasico", "radar", "bandera"], "checked": "clasico"}
+     create 0 201
+     create 1 201
+     create 2 201
+     pickerAfterCreate clasico
+     adminListQuito [true, true, true]
+     stored '[ui-10b] Radar en curso' banner=radar expected=radar startOK=True endOK=True
+     stored '[ui-10b] Bandera proxima' banner=bandera expected=bandera startOK=True endOK=True
+     stored '[ui-10b] Clasico sin fin' banner=clasico expected=clasico startOK=True endOK=True
+     calendar banners=3
+     banner '[ui-10b] Radar en curso' src=/eventos/banners/radar.svg labelOK=True text='[ui-10b] Radar en curso |  | 11-12 08:00 - 13-12 20:00'
+     banner '[ui-10b] Bandera proxima' src=/eventos/banners/bandera.svg labelOK=True text='[ui-10b] Bandera proxima |  | 13-12 09:30 - 14-12 17:00 |  | (bloqueado)'
+     banner '[ui-10b] Clasico sin fin' src=/evento-banner-activo.png labelOK=True text='[ui-10b] Clasico sin fin |  | 12-12 19:13'
+     calendar gap=6 tall=True overflow=False
+     columns [["[ui-10b] Radar en curso", "5 / span 3"], ["[ui-10b] Clasico sin fin", "6 / span 1"], ["[ui-10b] Bandera proxima (bloqueado)", "7 / span 1"]]
+     columnsOK=True got={"[ui-10b] Radar en curso": "5 / span 3", "[ui-10b] Bandera proxima": "7 / span 1", "[ui-10b] Clasico sin fin": "6 / span 1"} expected={"[ui-10b] Radar en curso": "5 / span 3", "[ui-10b] Bandera proxima": "7 / span 1", "[ui-10b] Clasico sin fin": "6 / span 1"}
+     detail {"heroSrc": "/eventos/banners/radar.svg", "clock": ["El evento terminará en:", "23h 46m 33s"], "h1": "[UI-10B] RADAR EN CURSO"}
+     errors 0
+ok   login as the admin
+ok   the browser is not on Quito time (Tokyo)
+ok   the picker offers clasico, radar and bandera, the classic one chosen
+ok   event 0 created (201)
+ok   event 1 created (201)
+ok   event 2 created (201)
+ok   the picker goes back to the classic banner after creating
+ok   the admin's list shows the three dates in Quito time
+ok   stored: radar event, banner and Quito dates
+ok   stored: flag event, banner and Quito dates
+ok   stored: classic event, banner and no end
+ok   /eventos draws the three banners
+ok   radar banner on the calendar, label in Quito time
+ok   flag banner on the calendar, label in Quito time, bloqueado
+ok   classic banner on the calendar, label in Quito time
+ok   each banner sits in its days' columns
+ok   columns reach the bottom, no overflow
+ok   detail: hero with the radar banner and a real clock
+ok   no page error
+     screenshots: /tmp/ui-10b
+
+19 ok, 0 fallaron

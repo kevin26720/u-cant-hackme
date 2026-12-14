@@ -711,7 +711,7 @@ func (s *Service) checkUnlocked(ctx context.Context, userID, role, templateID st
 }
 
 // Points a chest costs when redeemed (Recompensas screen). The only use of points besides the ranking.
-var chestCosts = map[string]int{flags.ChestCommon: 1000, flags.ChestSpecial: 5000}
+var chestCosts = map[string]int{flags.ChestCommon: 300, flags.ChestSpecial: 500}
 
 // CrateStatus is what a player holds: the mystery chests not opened yet, by kind (only "common" and
 // "special" exist; earned by solving challenges with their full points or redeemed with points), the
@@ -732,6 +732,12 @@ func redeemablePoints(ctx context.Context, q sqlx.QueryerContext, userID string)
 		FROM user_flags uf JOIN flags f ON f.id = uf.flag_id WHERE uf.user_id::text = $1`, userID); err != nil {
 		return 0, err
 	}
+	// Rewards collected from event tasks add to the balance (Phase 10C); the ranking counts them too.
+	var fromEvents int
+	if err := sqlx.GetContext(ctx, q, &fromEvents, `SELECT COALESCE(SUM(points),0)::int FROM event_task_claims WHERE user_id::text = $1`, userID); err != nil {
+		return 0, err
+	}
+	earned += fromEvents
 	if err := sqlx.GetContext(ctx, q, &spent, `SELECT COALESCE(SUM(cost),0)::int FROM user_chests WHERE user_id::text = $1`, userID); err != nil {
 		return 0, err
 	}

@@ -1,7 +1,8 @@
 import type {
-  CommunityLab, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventItem, HintState, LabTemplate,
-  MyChallenges, SolutionResponse, TemplateReview, UploadEligibility,
+  CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
+import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
 // Empty string = relative path, proxied through Next.js to the backend.
 // Works on localhost, ngrok, any origin — no CORS issues.
@@ -143,7 +144,7 @@ export const api = {
     /** The writeup: only after solving (or for an admin / the author); 403 otherwise. */
     solution: (templateId: string) => request<SolutionResponse>(`/labs/templates/${templateId}/solution`),
     crateStatus: () => request<CrateStatus>('/labs/crates/status'),
-    /** Buys one chest with points (common 1000, special 5000); answers with the new status. */
+    /** Buys one chest with points (common 300, special 500); answers with the new status. */
     redeemCrate: (type: CrateType) =>
       request<CrateStatus>('/labs/crates/redeem', { method: 'POST', body: JSON.stringify({ type }) }),
     openCrate: (type: CrateType = 'common') =>
@@ -172,7 +173,16 @@ export const api = {
   },
 
   ranking: {
-    get: (limit = 50) => request<any[]>(`/ranking?limit=${limit}`),
+    /** `month` (default): points of the current month, Quito time; `all`: lifetime points. */
+    get: (limit = 50, period: 'month' | 'all' = 'month') => request<RankingEntry[]>(`/ranking?limit=${limit}&period=${period}`),
+  },
+
+  // What the player owns and wears of the cosmetic catalog (estandarte, insignia, avatar, apodo).
+  cosmetics: {
+    get: () => request<CosmeticsState>('/cosmetics/me'),
+    /** Wears `id` in `category`; id null takes the category off. Answers the new state. */
+    equip: (category: CosmeticCategory, id: string | null) =>
+      request<CosmeticsState>('/cosmetics/me/equipped', { method: 'PUT', body: JSON.stringify({ category, id }) }),
   },
 
   community: {
@@ -186,8 +196,12 @@ export const api = {
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       return request<any>(`/community/posts${suffix}`);
     },
+    /** The feed with the caller's own reactions marked (needs a session). */
+    feed: (limit = 50) => request<any>(`/community/posts/me?limit=${limit}&sort=recent`),
+    /** One post with its comments, the caller's reactions marked. */
+    postForMe: (id: string) => request<any>(`/community/posts/${id}/me`),
     post: (id: string) => request<any>(`/community/posts/${id}`),
-    createPost: (data: { title: string; content: string; tags?: string[] }) =>
+    createPost: (data: { title?: string; content: string; tags?: string[] }) =>
       request<any>('/community/posts', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -202,6 +216,49 @@ export const api = {
     unlikePost: (postId: string) =>
       request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
     tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+    /** Adds or removes the caller's "meh" / "laugh" reaction (the like has its own calls above). */
+    react: (postId: string, kind: 'meh' | 'laugh', on: boolean) =>
+      request<{ ok: boolean }>(`/community/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
+    /** Attaches a picture (PNG/JPG/WEBP, max 2 MB; the server checks both again) to the caller's own post. */
+    uploadImage: (postId: string, file: File) => {
+      const form = new FormData();
+      form.append('image', file);
+      return formRequest<{ ok: boolean }>(`/community/posts/${postId}/image`, form, 'No se pudo subir la imagen');
+    },
+    /** The 10 players with the most posts, most first. */
+    topAuthors: () => request<CommunityAuthorStat[]>('/community/top-authors'),
+    /** Admins seen in the last minutes. */
+    activeAdmins: () => request<CommunityAdminStat[]>('/community/active-admins'),
+    /** Presence heartbeat of the signed-in user. */
+    presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
+  },
+
+  /** Support tickets from the player's side (the desk itself is under `admin.tickets`). */
+  tickets: {
+    /** Files a ticket. The server trims, validates and limits it to 3 per 10 minutes per player. */
+    create: (input: TicketInput & { path: string }) =>
+      request<MyTicket>('/tickets', {
+        method: 'POST',
+        body: JSON.stringify({
+          module: input.context.module,
+          refId: input.context.refId ?? '',
+          refLabel: input.context.refLabel ?? '',
+          category: input.category,
+          subject: input.subject,
+          description: input.description,
+          path: input.path,
+        }),
+      }),
+    /** The player's own tickets, newest first (ready for the history screen; not shown anywhere yet). */
+    mine: () => request<MyTicket[]>('/tickets/mine'),
+    /** One own ticket with the admins' answers (never the internal notes). */
+    get: (id: string) => request<MyTicket>(`/tickets/mine/${id}`),
+    /** How many own tickets have an answer the player has not opened (the red "!" on AJUSTES). */
+    unread: () => request<{ count: number }>('/tickets/mine/unread'),
+    /** The player has read the answers of one own ticket. */
+    markSeen: (id: string) => request<{ ok: boolean }>(`/tickets/mine/${id}/seen`, { method: 'POST' }),
+    /** Picture an admin attached to an answer of an own ticket. */
+    imageUrl: (id: string, messageId: string) => `/api/tickets/mine/${id}/messages/${messageId}/image`,
   },
 
   payments: {
@@ -292,6 +349,27 @@ export const api = {
   },
 
   admin: {
+    tickets: {
+      list: () => request<TicketSummary[]>('/admin/tickets'),
+      get: (id: string) => request<TicketDetail>(`/admin/tickets/${id}`),
+      setPriority: (id: string, priority: TicketPriority) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/priority`, { method: 'PATCH', body: JSON.stringify({ priority }) }),
+      setStatus: (id: string, status: TicketStatus) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+      /** adminId '' leaves the ticket unassigned. */
+      assign: (id: string, adminId: string) =>
+        request<{ ok: boolean }>(`/admin/tickets/${id}/assign`, { method: 'PATCH', body: JSON.stringify({ adminId }) }),
+      /** Answers a ticket; the picture is optional (PNG/JPG/WEBP, max 2 MB) and only admins can attach one. */
+      reply: (id: string, body: string, image?: File | null) => {
+        const form = new FormData();
+        form.append('body', body);
+        if (image) form.append('image', image);
+        return formRequest<TicketMessage>(`/admin/tickets/${id}/messages`, form, 'No se pudo enviar la respuesta');
+      },
+      addNote: (id: string, body: string) =>
+        request<TicketNote>(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
+      imageUrl: (id: string, messageId: string) => `/api/admin/tickets/${id}/messages/${messageId}/image`,
+    },
     inferTemplateMetadata: (formData: FormData) =>
       formRequest<Record<string, any>>('/admin/templates/review/metadata', formData, 'No se pudieron detectar los datos del reto'),
     reviewTemplate: (formData: FormData) =>
@@ -343,13 +421,34 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ templateId, flag, points }),
       }),
-    auditLogs: () => request<any[]>('/admin/audit'),
+    /** The audit trail, newest first; `module` narrows it to one area, `role: 'admin'` to what admins did. */
+    auditLogs: (params?: { module?: string; role?: string; limit?: number }) => {
+      const qs = new URLSearchParams();
+      if (params?.module) qs.set('module', params.module);
+      if (params?.role) qs.set('role', params.role);
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<any[]>(`/admin/audit${qs.toString() ? `?${qs}` : ''}`);
+    },
   },
 
   events: {
     list: () => request<EventItem[]>('/events'),
-    create: (data: { title: string; description?: string; category?: string; starts_at: string; ends_at?: string }) =>
-      request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    create: (data: {
+      title: string;
+      description?: string;
+      category?: string;
+      starts_at: string;
+      ends_at?: string;
+      banner?: string;
+      tasks?: EventTaskConfig[];
+    }) => request<EventItem>('/events', { method: 'POST', body: JSON.stringify(data) }),
+    /** The signed-in player's progress on the tasks of an event. */
+    progress: (id: string) => request<EventProgress>(`/events/${id}/progress`),
+    /** Collect the reward of one task. */
+    claim: (id: string, index: number) =>
+      request<EventClaimResult>(`/events/${id}/tasks/${index}/claim`, { method: 'POST' }),
+    /** Collect every completed, unclaimed reward at once. */
+    claimAll: (id: string) => request<EventClaimResult>(`/events/${id}/claim-all`, { method: 'POST' }),
     remove: (id: string) => request<{ message: string }>(`/events/${id}`, { method: 'DELETE' }),
   },
 };

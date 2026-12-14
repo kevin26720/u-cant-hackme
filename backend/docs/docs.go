@@ -28,7 +28,40 @@ const docTemplate = `{
                 "tags": [
                     "Admin"
                 ],
-                "summary": "Consultar los registros de auditoría (últimos 100)",
+                "summary": "Consultar los registros de auditoría (últimos 100 por defecto)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "retos",
+                            "eventos",
+                            "comunidad",
+                            "recompensas",
+                            "ajustes",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Módulo",
+                        "name": "module",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "user",
+                            "admin"
+                        ],
+                        "type": "string",
+                        "description": "Solo acciones de este rol",
+                        "name": "role",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Máximo de filas (1-500)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1014,6 +1047,358 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/tickets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Tickets de soporte (administradores)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/tickets.Summary"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Detalle de un ticket con respuestas y notas internas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Detail"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/assign": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Asignar un ticket a otro administrador (adminId vacío = sin asignar)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Administrador",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.assignInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/messages": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Responder un ticket (texto y, opcionalmente, una imagen PNG/JPG/WEBP de máx. 2 MB)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Texto de la respuesta",
+                        "name": "body",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Imagen de apoyo",
+                        "name": "image",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Message"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/messages/{mid}/image": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Imagen adjunta a una respuesta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "ID de la respuesta",
+                        "name": "mid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/notes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Añadir una nota interna (solo la ven los administradores)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Nota",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.textInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Note"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/priority": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Cambiar la prioridad de un ticket (alta, media o baja)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Prioridad",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.priorityInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/tickets/{id}/status": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Cerrar o reabrir un ticket (open | closed)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Estado",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.statusInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users": {
             "get": {
                 "security": [
@@ -1034,7 +1419,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/models.UserSummary"
+                                "$ref": "#/definitions/admin.AdminUser"
                             }
                         }
                     }
@@ -1069,6 +1454,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/admin.ToggleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     },
                     "404": {
@@ -1542,6 +1933,28 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/active-admins": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Administradores activos ahora mismo (visto en los últimos 5 minutos)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.ActiveAdmin"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/community/posts": {
             "get": {
                 "security": [
@@ -1878,6 +2291,98 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/posts/{id}/image": {
+            "get": {
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Imagen de una publicación (público)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Imagen",
+                        "name": "image",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/community/posts/{id}/like": {
             "post": {
                 "security": [
@@ -1996,6 +2501,86 @@ const docTemplate = `{
                 }
             }
         },
+        "/community/posts/{id}/reactions/{kind}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una publicación",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID de la publicación",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "meh",
+                            "laugh"
+                        ],
+                        "type": "string",
+                        "description": "Reacción",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/community/presence": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Latido de presencia del usuario autenticado",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/community/tags": {
             "get": {
                 "produces": [
@@ -2013,6 +2598,114 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/models.CommunityTag"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/community/top-authors": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Top 10 de usuarios con más publicaciones (público)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.TopAuthor"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/cosmetics/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Cosméticos del usuario: lo que tiene y lo que lleva puesto",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/cosmetics/me/equipped": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cosmetics"
+                ],
+                "summary": "Equipar o desequipar un cosmético (id null = quitar el de esa categoría)",
+                "parameters": [
+                    {
+                        "description": "Categoría y cosmético",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.EquipRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cosmetics.State"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -2160,6 +2853,130 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/claim-all": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar de golpe las recompensas de todas las tareas completadas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/progress": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Progreso del jugador en las tareas de un evento",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.PlayerProgress"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/tasks/{idx}/claim": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Reclamar la recompensa de una tarea completada (puntos + cofre)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del evento",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Índice de la tarea (0-2)",
+                        "name": "idx",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/events.ClaimResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
                         }
@@ -2829,7 +3646,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)",
+                "summary": "Canjear puntos por un cofre (común 300 pts, especial 500 pts)",
                 "parameters": [
                     {
                         "description": "Tipo de cofre",
@@ -3513,13 +4330,23 @@ const docTemplate = `{
                 "tags": [
                     "Ranking"
                 ],
-                "summary": "Obtener el ranking global (público)",
+                "summary": "Obtener el ranking global (público): por defecto el del mes en curso",
                 "parameters": [
                     {
                         "type": "integer",
                         "default": 50,
                         "description": "Máximo de filas (1-500)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "month",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "month (por defecto: puntos del mes, hora de Quito) o all (históricos)",
+                        "name": "period",
                         "in": "query"
                     }
                 ],
@@ -3531,6 +4358,245 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/ranking.Entry"
                             }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Abrir un ticket de soporte (máx. 3 cada 10 minutos)",
+                "parameters": [
+                    {
+                        "description": "Ticket",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tickets.CreateInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Mine"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Mis tickets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/tickets.Mine"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/unread": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Cuántos de mis tickets tienen una respuesta sin abrir",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Un ticket propio con las respuestas de los administradores (sin notas internas)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tickets.Mine"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}/messages/{mid}/image": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Imagen adjunta a una respuesta de un ticket propio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "ID de la respuesta",
+                        "name": "mid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/mine/{id}/seen": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tickets"
+                ],
+                "summary": "Marcar como leídas las respuestas de un ticket propio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del ticket",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
                         }
                     }
                 }
@@ -3628,10 +4694,37 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "admin.AdminUser": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
         "admin.AuditEntry": {
             "type": "object",
             "properties": {
                 "action": {
+                    "type": "string"
+                },
+                "actor_role": {
+                    "description": "ActorRole is the role the user had when it happened (\"admin\" marks an admin action); Module is the\narea (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.",
                     "type": "string"
                 },
                 "id": {
@@ -3639,6 +4732,16 @@ const docTemplate = `{
                 },
                 "metadata": {
                     "$ref": "#/definitions/db.JSONText"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "description": "Nickname is the user's public name (\"\" when they have none).",
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
                 },
                 "timestamp": {
                     "type": "string"
@@ -3987,6 +5090,23 @@ const docTemplate = `{
                 }
             }
         },
+        "community.ActiveAdmin": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                }
+            }
+        },
         "community.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -4004,13 +5124,12 @@ const docTemplate = `{
         "community.CreatePostRequest": {
             "type": "object",
             "required": [
-                "content",
-                "title"
+                "content"
             ],
             "properties": {
                 "content": {
                     "type": "string",
-                    "maxLength": 8000,
+                    "maxLength": 1000,
                     "minLength": 10,
                     "example": "Comparto hallazgos sobre validación insegura en JWT..."
                 },
@@ -4026,6 +5145,7 @@ const docTemplate = `{
                     ]
                 },
                 "title": {
+                    "description": "Title is optional: without one it is taken from the first line of the content.",
                     "type": "string",
                     "maxLength": 140,
                     "minLength": 5,
@@ -4057,6 +5177,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -4068,6 +5192,19 @@ const docTemplate = `{
                 },
                 "likesCount": {
                     "type": "integer"
+                },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
                 },
                 "tags": {
                     "type": "array",
@@ -4104,6 +5241,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "hasImage": {
+                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -4115,6 +5256,19 @@ const docTemplate = `{
                 },
                 "likesCount": {
                     "type": "integer"
+                },
+                "myReactions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reactions": {
+                    "description": "Reactions counts the extra reactions (\"meh\", \"laugh\"); MyReactions are the ones the caller has pressed.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
                 },
                 "tags": {
                     "type": "array",
@@ -4156,11 +5310,101 @@ const docTemplate = `{
                 }
             }
         },
+        "community.TopAuthor": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "postsCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "cosmetics.EquipRequest": {
+            "type": "object",
+            "required": [
+                "category"
+            ],
+            "properties": {
+                "category": {
+                    "description": "One of banner, badge, avatar, nickname.",
+                    "type": "string",
+                    "enum": [
+                        "banner",
+                        "badge",
+                        "avatar",
+                        "nickname"
+                    ]
+                },
+                "id": {
+                    "description": "The cosmetic to wear; null (or absent) takes the category off.",
+                    "type": "string"
+                }
+            }
+        },
+        "cosmetics.State": {
+            "type": "object",
+            "properties": {
+                "equipped": {
+                    "description": "Equipped maps a category to the id worn in it (a category with nothing worn is absent).",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "owned": {
+                    "description": "Owned are the ids the player has: the defaults, the Creador badge while they have the status,\nand what they obtained.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "db.JSONText": {
             "type": "object",
             "properties": {
                 "raw": {
                     "type": "object"
+                }
+            }
+        },
+        "events.ClaimResult": {
+            "type": "object",
+            "properties": {
+                "chests": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "claimed": {
+                    "description": "Claimed lists the tasks (index) this call collected.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "eventCompleted": {
+                    "description": "EventCompleted is true when this call collected the last pending task: all 3 are now claimed.",
+                    "type": "boolean"
+                },
+                "points": {
+                    "description": "Points paid by this claim, and the chests it gave (\"common\" / \"special\"), one per claimed task.",
+                    "type": "integer"
+                },
+                "progress": {
+                    "$ref": "#/definitions/events.PlayerProgress"
                 }
             }
         },
@@ -4171,6 +5415,12 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "banner": {
+                    "description": "Banner is the id of the calendar artwork (the frontend maps it to an image; an id it does not\nknow shows the classic one). Letters and digits only, so it can never carry a path or markup;\nleft out, the event keeps no banner (NULL), which also reads as the classic one.",
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "radar"
+                },
                 "category": {
                     "type": "string",
                     "example": "forense"
@@ -4188,15 +5438,122 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-09-10T20:00:00.000Z"
                 },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see models.EventTask). Left out, the event gets the default\nthree (web, forensics, crypto; 1 challenge, 100 points, mystery chest).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string",
                     "example": "CTF nocturno — forense en vivo"
                 }
             }
         },
+        "events.PlayerProgress": {
+            "type": "object",
+            "properties": {
+                "allClaimed": {
+                    "type": "boolean"
+                },
+                "claimed": {
+                    "type": "integer"
+                },
+                "completed": {
+                    "type": "integer"
+                },
+                "eventId": {
+                    "type": "string"
+                },
+                "live": {
+                    "type": "boolean"
+                },
+                "pointsClaimed": {
+                    "type": "integer"
+                },
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/events.PlayerTask"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "events.PlayerTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "chest": {
+                    "description": "Chest is the chest the claim gave (\"common\" or \"special\"); empty until claimed or without chest.",
+                    "type": "string"
+                },
+                "claimed": {
+                    "type": "boolean"
+                },
+                "completed": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "solved": {
+                    "description": "Solved is how many challenges count so far (never above Required).",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
+                }
+            }
+        },
         "events.UpdateRequest": {
             "type": "object",
             "properties": {
+                "banner": {
+                    "type": "string",
+                    "maxLength": 32
+                },
                 "category": {
                     "type": "string"
                 },
@@ -4211,6 +5568,13 @@ const docTemplate = `{
                 },
                 "starts_at": {
                     "type": "string"
+                },
+                "tasks": {
+                    "description": "Tasks replaces the 3 tasks; refused once a player has claimed a reward of the event.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
                 },
                 "title": {
                     "type": "string"
@@ -5259,6 +6623,13 @@ const docTemplate = `{
         "models.AuthorRef": {
             "type": "object",
             "properties": {
+                "avatar": {
+                    "description": "Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to\nits artwork and draw the default circle / no badge otherwise.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5369,6 +6740,10 @@ const docTemplate = `{
         "models.Event": {
             "type": "object",
             "properties": {
+                "banner": {
+                    "description": "Banner is the calendar artwork picked for the event; nil is the classic one.",
+                    "type": "string"
+                },
                 "category": {
                     "type": "string"
                 },
@@ -5390,8 +6765,62 @@ const docTemplate = `{
                 "starts_at": {
                     "type": "string"
                 },
+                "tasks": {
+                    "description": "Tasks are the 3 tasks of the event (see EventTask).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.EventTask"
+                    }
+                },
                 "title": {
                     "type": "string"
+                }
+            }
+        },
+        "models.EventTask": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "web",
+                        "forensics",
+                        "crypto"
+                    ],
+                    "example": "web"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "solve_challenges"
+                    ],
+                    "example": "solve_challenges"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "required": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reward": {
+                    "type": "string",
+                    "enum": [
+                        "mystery",
+                        "common",
+                        "special"
+                    ],
+                    "example": "mystery"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "official",
+                        "community",
+                        "any"
+                    ],
+                    "example": "any"
                 }
             }
         },
@@ -6028,6 +7457,22 @@ const docTemplate = `{
         "ranking.Entry": {
             "type": "object",
             "properties": {
+                "apodo": {
+                    "type": "string"
+                },
+                "avatar": {
+                    "description": "What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that\ncategory. The screens map an id to its artwork; without an avatar they draw the default circle.",
+                    "type": "string"
+                },
+                "badge": {
+                    "type": "string"
+                },
+                "banner": {
+                    "type": "string"
+                },
+                "monthlyPoints": {
+                    "type": "integer"
+                },
                 "nickname": {
                     "description": "Nickname is the public name (\"anónimo\" without one). The email is never sent: this endpoint is\npublic (finding F5, fixed in Phase 8D).",
                     "type": "string"
@@ -6036,6 +7481,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "totalPoints": {
+                    "description": "TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is\nwhat they earned in the current month (Quito time): the ranking (\"TOP X MENSUAL\") orders by it.\nNeither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance\nof /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).",
                     "type": "integer"
                 },
                 "userId": {
@@ -6175,6 +7621,305 @@ const docTemplate = `{
                 },
                 "review": {
                     "$ref": "#/definitions/models.TemplateReview"
+                }
+            }
+        },
+        "tickets.CreateInput": {
+            "type": "object",
+            "required": [
+                "category",
+                "description",
+                "module",
+                "subject"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "maxLength": 30
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 4000
+                },
+                "module": {
+                    "type": "string",
+                    "maxLength": 20
+                },
+                "path": {
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "refId": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "refLabel": {
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "subject": {
+                    "type": "string",
+                    "maxLength": 400
+                }
+            }
+        },
+        "tickets.Detail": {
+            "type": "object",
+            "properties": {
+                "assignee": {
+                    "type": "string"
+                },
+                "assigneeId": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Message"
+                    }
+                },
+                "module": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Note"
+                    }
+                },
+                "notesCount": {
+                    "type": "integer"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "refId": {
+                    "type": "string"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "requester": {
+                    "type": "string"
+                },
+                "requesterId": {
+                    "type": "string"
+                },
+                "requesterTickets": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Message": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "type": "string"
+                },
+                "authorId": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "hasImage": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Mine": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "replies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tickets.Message"
+                    }
+                },
+                "replyCount": {
+                    "description": "ReplyCount is how many admin answers there are; Unread says some of them were never opened by the player.",
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "unread": {
+                    "type": "boolean"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Note": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "type": "string"
+                },
+                "authorId": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.Summary": {
+            "type": "object",
+            "properties": {
+                "assignee": {
+                    "type": "string"
+                },
+                "assigneeId": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "notesCount": {
+                    "type": "integer"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "refId": {
+                    "type": "string"
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "requester": {
+                    "type": "string"
+                },
+                "requesterId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.assignInput": {
+            "type": "object",
+            "properties": {
+                "adminId": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.priorityInput": {
+            "type": "object",
+            "required": [
+                "priority"
+            ],
+            "properties": {
+                "priority": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.statusInput": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "tickets.textInput": {
+            "type": "object",
+            "required": [
+                "body"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 10000
                 }
             }
         },

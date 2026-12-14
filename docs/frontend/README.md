@@ -24,7 +24,8 @@ No Node on the host: everything runs in containers, from the repository root, in
 
 - Jest: `bash scripts/infra-tests/frontend-test.sh` (add jest arguments to run one file).
 - Production build: `BUILD=1 bash scripts/infra-tests/frontend-test.sh`.
-- Browser checks (Playwright, headless Chromium, stack up): `scripts/infra-tests/ui-9b.sh` (creates and
+- Browser checks (Playwright, headless Chromium, stack up): `scripts/infra-tests/ui-10a.sh`, `ui-10b.sh`, `ui-10c.sh` and `ui-11a.sh` (the chest opening animations) (the eventos screen, the admin form and the event tasks
+  screen; creates and removes its own player and events), `scripts/infra-tests/ui-9b.sh` (creates and
   removes its own throw-away player), and the earlier `ui-8e.sh`, `ui-8f.sh`, `ui-8g.sh`, `ui-8h.sh`.
 - Cited paths in these documents: `bash scripts/infra-tests/check-report-links.sh` (checks
   `docs/frontend/*.md` and `docs/infra-docker/*.md`).

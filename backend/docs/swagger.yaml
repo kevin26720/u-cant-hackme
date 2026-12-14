@@ -1,13 +1,40 @@
 basePath: /api
 definitions:
+  admin.AdminUser:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      nickname:
+        type: string
+      role:
+        type: string
+    type: object
   admin.AuditEntry:
     properties:
       action:
+        type: string
+      actor_role:
+        description: |-
+          ActorRole is the role the user had when it happened ("admin" marks an admin action); Module is the
+          area (retos, eventos, comunidad, recompensas, ajustes, admin); Status the HTTP status, when known.
         type: string
       id:
         type: string
       metadata:
         $ref: '#/definitions/db.JSONText'
+      module:
+        type: string
+      nickname:
+        description: Nickname is the user's public name ("" when they have none).
+        type: string
+      status:
+        type: integer
       timestamp:
         type: string
       user:
@@ -253,6 +280,17 @@ definitions:
       total_entries:
         type: integer
     type: object
+  community.ActiveAdmin:
+    properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+    type: object
   community.CreateCommentRequest:
     properties:
       content:
@@ -267,7 +305,7 @@ definitions:
     properties:
       content:
         example: Comparto hallazgos sobre validación insegura en JWT...
-        maxLength: 8000
+        maxLength: 1000
         minLength: 10
         type: string
       tags:
@@ -279,13 +317,14 @@ definitions:
           type: string
         type: array
       title:
+        description: 'Title is optional: without one it is taken from the first line
+          of the content.'
         example: Nueva técnica de bypass JWT en laboratorios CTF
         maxLength: 140
         minLength: 5
         type: string
     required:
     - content
-    - title
     type: object
   community.PostDetail:
     properties:
@@ -303,6 +342,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -311,6 +354,16 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
           $ref: '#/definitions/models.TagRef'
@@ -334,6 +387,10 @@ definitions:
         type: string
       created_at:
         type: string
+      hasImage:
+        description: HasImage tells whether GET /community/posts/{id}/image serves
+          a picture for this post.
+        type: boolean
       id:
         type: string
       is_pinned:
@@ -342,6 +399,16 @@ definitions:
         type: boolean
       likesCount:
         type: integer
+      myReactions:
+        items:
+          type: string
+        type: array
+      reactions:
+        additionalProperties:
+          type: integer
+        description: Reactions counts the extra reactions ("meh", "laugh"); MyReactions
+          are the ones the caller has pressed.
+        type: object
       tags:
         items:
           $ref: '#/definitions/models.TagRef'
@@ -368,13 +435,88 @@ definitions:
       total:
         type: integer
     type: object
+  community.TopAuthor:
+    properties:
+      avatar:
+        type: string
+      badge:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+      postsCount:
+        type: integer
+    type: object
+  cosmetics.EquipRequest:
+    properties:
+      category:
+        description: One of banner, badge, avatar, nickname.
+        enum:
+        - banner
+        - badge
+        - avatar
+        - nickname
+        type: string
+      id:
+        description: The cosmetic to wear; null (or absent) takes the category off.
+        type: string
+    required:
+    - category
+    type: object
+  cosmetics.State:
+    properties:
+      equipped:
+        additionalProperties:
+          type: string
+        description: Equipped maps a category to the id worn in it (a category with
+          nothing worn is absent).
+        type: object
+      owned:
+        description: |-
+          Owned are the ids the player has: the defaults, the Creador badge while they have the status,
+          and what they obtained.
+        items:
+          type: string
+        type: array
+    type: object
   db.JSONText:
     properties:
       raw:
         type: object
     type: object
+  events.ClaimResult:
+    properties:
+      chests:
+        items:
+          type: string
+        type: array
+      claimed:
+        description: Claimed lists the tasks (index) this call collected.
+        items:
+          type: integer
+        type: array
+      eventCompleted:
+        description: 'EventCompleted is true when this call collected the last pending
+          task: all 3 are now claimed.'
+        type: boolean
+      points:
+        description: Points paid by this claim, and the chests it gave ("common" /
+          "special"), one per claimed task.
+        type: integer
+      progress:
+        $ref: '#/definitions/events.PlayerProgress'
+    type: object
   events.CreateRequest:
     properties:
+      banner:
+        description: |-
+          Banner is the id of the calendar artwork (the frontend maps it to an image; an id it does not
+          know shows the classic one). Letters and digits only, so it can never carry a path or markup;
+          left out, the event keeps no banner (NULL), which also reads as the classic one.
+        example: radar
+        maxLength: 32
+        type: string
       category:
         example: forense
         type: string
@@ -387,6 +529,13 @@ definitions:
       starts_at:
         example: "2026-09-10T20:00:00.000Z"
         type: string
+      tasks:
+        description: |-
+          Tasks are the 3 tasks of the event (see models.EventTask). Left out, the event gets the default
+          three (web, forensics, crypto; 1 challenge, 100 points, mystery chest).
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
       title:
         example: CTF nocturno — forense en vivo
         type: string
@@ -394,8 +543,80 @@ definitions:
     - starts_at
     - title
     type: object
+  events.PlayerProgress:
+    properties:
+      allClaimed:
+        type: boolean
+      claimed:
+        type: integer
+      completed:
+        type: integer
+      eventId:
+        type: string
+      live:
+        type: boolean
+      pointsClaimed:
+        type: integer
+      tasks:
+        items:
+          $ref: '#/definitions/events.PlayerTask'
+        type: array
+      total:
+        type: integer
+    type: object
+  events.PlayerTask:
+    properties:
+      category:
+        enum:
+        - web
+        - forensics
+        - crypto
+        example: web
+        type: string
+      chest:
+        description: Chest is the chest the claim gave ("common" or "special"); empty
+          until claimed or without chest.
+        type: string
+      claimed:
+        type: boolean
+      completed:
+        type: boolean
+      index:
+        type: integer
+      kind:
+        enum:
+        - solve_challenges
+        example: solve_challenges
+        type: string
+      points:
+        example: 100
+        type: integer
+      required:
+        example: 1
+        type: integer
+      reward:
+        enum:
+        - mystery
+        - common
+        - special
+        example: mystery
+        type: string
+      solved:
+        description: Solved is how many challenges count so far (never above Required).
+        type: integer
+      source:
+        enum:
+        - official
+        - community
+        - any
+        example: any
+        type: string
+    type: object
   events.UpdateRequest:
     properties:
+      banner:
+        maxLength: 32
+        type: string
       category:
         type: string
       description:
@@ -406,6 +627,12 @@ definitions:
         type: boolean
       starts_at:
         type: string
+      tasks:
+        description: Tasks replaces the 3 tasks; refused once a player has claimed
+          a reward of the event.
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
       title:
         type: string
     type: object
@@ -1166,6 +1393,13 @@ definitions:
     type: object
   models.AuthorRef:
     properties:
+      avatar:
+        description: |-
+          Avatar and Badge are the cosmetic ids the author has equipped (nil when none); the screens map an id to
+          its artwork and draw the default circle / no badge otherwise.
+        type: string
+      badge:
+        type: string
       id:
         type: string
       nickname:
@@ -1238,6 +1472,10 @@ definitions:
     type: object
   models.Event:
     properties:
+      banner:
+        description: Banner is the calendar artwork picked for the event; nil is the
+          classic one.
+        type: string
       category:
         type: string
       created_at:
@@ -1252,7 +1490,47 @@ definitions:
         type: boolean
       starts_at:
         type: string
+      tasks:
+        description: Tasks are the 3 tasks of the event (see EventTask).
+        items:
+          $ref: '#/definitions/models.EventTask'
+        type: array
       title:
+        type: string
+    type: object
+  models.EventTask:
+    properties:
+      category:
+        enum:
+        - web
+        - forensics
+        - crypto
+        example: web
+        type: string
+      kind:
+        enum:
+        - solve_challenges
+        example: solve_challenges
+        type: string
+      points:
+        example: 100
+        type: integer
+      required:
+        example: 1
+        type: integer
+      reward:
+        enum:
+        - mystery
+        - common
+        - special
+        example: mystery
+        type: string
+      source:
+        enum:
+        - official
+        - community
+        - any
+        example: any
         type: string
     type: object
   models.Flag:
@@ -1700,6 +1978,19 @@ definitions:
     type: object
   ranking.Entry:
     properties:
+      apodo:
+        type: string
+      avatar:
+        description: |-
+          What the player wears (Phase 11C): ids of the cosmetic catalog, null when nothing is worn in that
+          category. The screens map an id to its artwork; without an avatar they draw the default circle.
+        type: string
+      badge:
+        type: string
+      banner:
+        type: string
+      monthlyPoints:
+        type: integer
       nickname:
         description: |-
           Nickname is the public name ("anónimo" without one). The email is never sent: this endpoint is
@@ -1708,6 +1999,11 @@ definitions:
       solvedCount:
         type: integer
       totalPoints:
+        description: |-
+          TotalPoints is everything the player has ever earned (challenges + event tasks). MonthlyPoints is
+          what they earned in the current month (Quito time): the ranking ("TOP X MENSUAL") orders by it.
+          Neither one is ever reduced when chests are redeemed: spending only lowers the redeemable balance
+          of /recompensas (labs.redeemablePoints, which reads user_chests.cost; this file never does).
         type: integer
       userId:
         type: string
@@ -1806,6 +2102,207 @@ definitions:
       review:
         $ref: '#/definitions/models.TemplateReview'
     type: object
+  tickets.CreateInput:
+    properties:
+      category:
+        maxLength: 30
+        type: string
+      description:
+        maxLength: 4000
+        type: string
+      module:
+        maxLength: 20
+        type: string
+      path:
+        maxLength: 200
+        type: string
+      refId:
+        maxLength: 100
+        type: string
+      refLabel:
+        maxLength: 200
+        type: string
+      subject:
+        maxLength: 400
+        type: string
+    required:
+    - category
+    - description
+    - module
+    - subject
+    type: object
+  tickets.Detail:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      messages:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      module:
+        type: string
+      notes:
+        items:
+          $ref: '#/definitions/tickets.Note'
+        type: array
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      path:
+        type: string
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      requesterTickets:
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.Message:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      hasImage:
+        type: boolean
+      id:
+        type: string
+    type: object
+  tickets.Mine:
+    properties:
+      category:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      number:
+        type: integer
+      refLabel:
+        type: string
+      replies:
+        items:
+          $ref: '#/definitions/tickets.Message'
+        type: array
+      replyCount:
+        description: ReplyCount is how many admin answers there are; Unread says some
+          of them were never opened by the player.
+        type: integer
+      status:
+        type: string
+      subject:
+        type: string
+      unread:
+        type: boolean
+      updatedAt:
+        type: string
+    type: object
+  tickets.Note:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+    type: object
+  tickets.Summary:
+    properties:
+      assignee:
+        type: string
+      assigneeId:
+        type: string
+      category:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+      notesCount:
+        type: integer
+      number:
+        type: integer
+      priority:
+        type: string
+      refId:
+        type: string
+      refLabel:
+        type: string
+      requester:
+        type: string
+      requesterId:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  tickets.assignInput:
+    properties:
+      adminId:
+        type: string
+    type: object
+  tickets.priorityInput:
+    properties:
+      priority:
+        type: string
+    required:
+    - priority
+    type: object
+  tickets.statusInput:
+    properties:
+      status:
+        type: string
+    required:
+    - status
+    type: object
+  tickets.textInput:
+    properties:
+      body:
+        maxLength: 10000
+        type: string
+    required:
+    - body
+    type: object
   vpn.StatusResponse:
     properties:
       available:
@@ -1826,6 +2323,30 @@ info:
 paths:
   /admin/audit:
     get:
+      parameters:
+      - description: Módulo
+        enum:
+        - retos
+        - eventos
+        - comunidad
+        - recompensas
+        - ajustes
+        - admin
+        in: query
+        name: module
+        type: string
+      - description: Solo acciones de este rol
+        enum:
+        - user
+        - admin
+        in: query
+        name: role
+        type: string
+      - default: 100
+        description: Máximo de filas (1-500)
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -1837,7 +2358,7 @@ paths:
             type: array
       security:
       - BearerAuth: []
-      summary: Consultar los registros de auditoría (últimos 100)
+      summary: Consultar los registros de auditoría (últimos 100 por defecto)
       tags:
       - Admin
   /admin/flags:
@@ -2460,6 +2981,227 @@ paths:
       summary: Subir una plantilla de máquina (Dockerfile + archivos)
       tags:
       - Admin
+  /admin/tickets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Summary'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Tickets de soporte (administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Detail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Detalle de un ticket con respuestas y notas internas
+      tags:
+      - Admin
+  /admin/tickets/{id}/assign:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Administrador
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.assignInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Asignar un ticket a otro administrador (adminId vacío = sin asignar)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Texto de la respuesta
+        in: formData
+        name: body
+        required: true
+        type: string
+      - description: Imagen de apoyo
+        in: formData
+        name: image
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Message'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Responder un ticket (texto y, opcionalmente, una imagen PNG/JPG/WEBP
+        de máx. 2 MB)
+      tags:
+      - Admin
+  /admin/tickets/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta
+      tags:
+      - Admin
+  /admin/tickets/{id}/notes:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Nota
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.textInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Note'
+      security:
+      - BearerAuth: []
+      summary: Añadir una nota interna (solo la ven los administradores)
+      tags:
+      - Admin
+  /admin/tickets/{id}/priority:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Prioridad
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.priorityInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cambiar la prioridad de un ticket (alta, media o baja)
+      tags:
+      - Admin
+  /admin/tickets/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Estado
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.statusInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cerrar o reabrir un ticket (open | closed)
+      tags:
+      - Admin
   /admin/users:
     get:
       produces:
@@ -2469,7 +3211,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/models.UserSummary'
+              $ref: '#/definitions/admin.AdminUser'
             type: array
       security:
       - BearerAuth: []
@@ -2491,6 +3233,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/admin.ToggleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
         "404":
           description: Not Found
           schema:
@@ -2792,6 +3538,20 @@ paths:
       summary: Exportar la bitácora completa (JSON + Markdown)
       tags:
       - Bitácora
+  /community/active-admins:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.ActiveAdmin'
+            type: array
+      summary: Administradores activos ahora mismo (visto en los últimos 5 minutos)
+      tags:
+      - Community
   /community/posts:
     get:
       parameters:
@@ -2944,6 +3704,67 @@ paths:
       summary: Comentar una publicación
       tags:
       - Community
+  /community/posts/{id}/image:
+    get:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: Imagen de una publicación (público)
+      tags:
+      - Community
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Imagen
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2
+        MB)
+      tags:
+      - Community
   /community/posts/{id}/like:
     delete:
       parameters:
@@ -3087,6 +3908,57 @@ paths:
       tags:
       - Community
       - Community
+  /community/posts/{id}/reactions/{kind}:
+    post:
+      parameters:
+      - description: ID de la publicación
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reacción
+        enum:
+        - meh
+        - laugh
+        in: path
+        name: kind
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Añadir (POST) o quitar (DELETE) una reacción «meh» o «laugh» a una
+        publicación
+      tags:
+      - Community
+  /community/presence:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Latido de presencia del usuario autenticado
+      tags:
+      - Community
   /community/tags:
     get:
       produces:
@@ -3101,6 +3973,73 @@ paths:
       summary: Listar etiquetas disponibles (público)
       tags:
       - Community
+  /community/top-authors:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.TopAuthor'
+            type: array
+      summary: Top 10 de usuarios con más publicaciones (público)
+      tags:
+      - Community
+  /cosmetics/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cosmetics.State'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: 'Cosméticos del usuario: lo que tiene y lo que lleva puesto'
+      tags:
+      - Cosmetics
+  /cosmetics/me/equipped:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Categoría y cosmético
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/cosmetics.EquipRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cosmetics.State'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Equipar o desequipar un cosmético (id null = quitar el de esa categoría)
+      tags:
+      - Cosmetics
   /events:
     get:
       produces:
@@ -3192,6 +4131,83 @@ paths:
       security:
       - BearerAuth: []
       summary: Actualizar un evento (admin)
+      tags:
+      - Events
+  /events/{id}/claim-all:
+    post:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.ClaimResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Reclamar de golpe las recompensas de todas las tareas completadas
+      tags:
+      - Events
+  /events/{id}/progress:
+    get:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.PlayerProgress'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Progreso del jugador en las tareas de un evento
+      tags:
+      - Events
+  /events/{id}/tasks/{idx}/claim:
+    post:
+      parameters:
+      - description: ID del evento
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Índice de la tarea (0-2)
+        in: path
+        name: idx
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/events.ClaimResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Reclamar la recompensa de una tarea completada (puntos + cofre)
       tags:
       - Events
   /flags/progress:
@@ -3656,7 +4672,7 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Canjear puntos por un cofre (común 1000 pts, especial 5000 pts)
+      summary: Canjear puntos por un cofre (común 300 pts, especial 500 pts)
       tags:
       - Labs
   /labs/crates/status:
@@ -4053,6 +5069,13 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'month (por defecto: puntos del mes, hora de Quito) o all (históricos)'
+        enum:
+        - month
+        - all
+        in: query
+        name: period
+        type: string
       produces:
       - application/json
       responses:
@@ -4062,9 +5085,158 @@ paths:
             items:
               $ref: '#/definitions/ranking.Entry'
             type: array
-      summary: Obtener el ranking global (público)
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      summary: 'Obtener el ranking global (público): por defecto el del mes en curso'
       tags:
       - Ranking
+  /tickets:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ticket
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tickets.CreateInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Abrir un ticket de soporte (máx. 3 cada 10 minutos)
+      tags:
+      - Tickets
+  /tickets/mine:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/tickets.Mine'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Mis tickets
+      tags:
+      - Tickets
+  /tickets/mine/unread:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Cuántos de mis tickets tienen una respuesta sin abrir
+      tags:
+      - Tickets
+  /tickets/mine/{id}:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tickets.Mine'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Un ticket propio con las respuestas de los administradores (sin notas
+        internas)
+      tags:
+      - Tickets
+  /tickets/mine/{id}/messages/{mid}/image:
+    get:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID de la respuesta
+        in: path
+        name: mid
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Imagen adjunta a una respuesta de un ticket propio
+      tags:
+      - Tickets
+  /tickets/mine/{id}/seen:
+    post:
+      parameters:
+      - description: ID del ticket
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Marcar como leídas las respuestas de un ticket propio
+      tags:
+      - Tickets
   /vpn/config:
     get:
       description: Perfil OpenVPN con CA, certificado y llave del usuario. Al conectarte

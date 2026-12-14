@@ -3,22 +3,21 @@
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { RankingPodium } from './ranking-podium';
 import { RankingRow } from './ranking-row';
-import { MONO_BOLD, RANKING_SIZE, cq, mockRanking } from './ranking-data';
+import { MONO_BOLD, RANKING_SIZE, cq } from './ranking-data';
+import { useRanking } from './use-ranking';
+import { ReportButton } from '@/components/support/report-button';
 
 /** /ranking — "Ranking" frame of PROTOTIPOS DE BAJA FIDELIDAD. Standalone like
- *  /mapa. Renders `mockRanking`; to go live, replace that array with the
- *  response of `api.ranking.get()` mapped to `RankingPlayer`. */
+ *  /mapa. The board is the real one of the month (GET /ranking, useRanking), ordered by the points earned
+ *  this month, with what each player wears (avatar, estandarte, apodo). */
 export function RankingScreen() {
   const { isAdmin, userInitial } = useShellUser();
   const navigate = useShellNavigate('ranking');
 
   // One slot per place: the player holding that rank, or null while it's vacant.
-  // Matching by `rank` means the backend can return any number of entries, in
-  // any order, and every place that isn't filled stays an empty slot.
-  const places = Array.from(
-    { length: RANKING_SIZE },
-    (_, i) => mockRanking.find((p) => p.rank === i + 1) ?? null,
-  );
+  // Matching by `rank` means every place that isn't filled stays an empty slot.
+  const { players, error } = useRanking();
+  const places = Array.from({ length: RANKING_SIZE }, (_, i) => players.find((p) => p.rank === i + 1) ?? null);
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>
@@ -28,12 +27,21 @@ export function RankingScreen() {
         <AppSidebar active="ranking" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
-          <h1
-            className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-          >
-            TOP GLOBALES
-          </h1>
+          <div className="flex items-end justify-between gap-4">
+            <h1
+              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
+              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
+            >
+              TOP GLOBALES
+            </h1>
+            <ReportButton scaled className="mb-2 shrink-0" context={{ module: 'ranking', moduleLabel: 'Ranking' }} />
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#ff6b6b' }}>
+              no se pudo cargar el ranking.
+            </p>
+          )}
 
           {/* Below ~820px the layout stops shrinking and scrolls sideways
               instead of squashing the podium. */}

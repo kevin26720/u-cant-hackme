@@ -1,0 +1,57 @@
+     login 200
+     sidebar labels=7 variants=7 family=Inter,JetBrains Mono
+     sidebar style=Inter|12px|600|0.3px|uppercase
+     --- audit
+     eventos :: header=JetBrains Mono:15/Inter:14 ; sidebar=Inter:51 ; main=JetBrains Mono:176
+        headings JetBrains Mono|700|63.936px|CALENDARIO DE EVENTOS
+        non-JetBrains in header: Inter span.text-xl.font-bold.uppercase 20px/700 'status:'
+        non-JetBrains in header: Inter span 20px/700 'online'
+        non-JetBrains in header: Inter button.flex.h-11.w-11 24px/700 'E'
+     ranking :: header=JetBrains Mono:15/Inter:14 ; sidebar=Inter:51 ; main=Inter:77/JetBrains Mono:45
+        headings JetBrains Mono|700|63.936px|TOP GLOBALES
+        non-JetBrains in header: Inter span.text-xl.font-bold.uppercase 20px/700 'status:'
+        non-JetBrains in header: Inter span 20px/700 'online'
+        non-JetBrains in header: Inter button.flex.h-11.w-11 24px/700 'E'
+        non-JetBrains in main: Inter p.absolute.inset-x-0.leading-normal 37px/900 'E2E_UI12M'
+        non-JetBrains in main: Inter p.absolute.leading-normal.text-white 55px/900 'KREIGHNER'
+        non-JetBrains in main: Inter div.absolute.flex.items-center 55px/900 '441 Pts'
+     comunidad :: header=JetBrains Mono:15/Inter:14 ; sidebar=Inter:51 ; main=JetBrains Mono:342
+        headings JetBrains Mono|700|35px|MODERADORES ACTIVOS ; JetBrains Mono|700|35px|USUARIOS DESTACADOS ; JetBrains Mono|700|46px|Kreighner ; JetBrains Mono|700|63.936px|PUBLICACIONES
+        non-JetBrains in header: Inter span.text-xl.font-bold.uppercase 20px/700 'status:'
+        non-JetBrains in header: Inter span 20px/700 'online'
+        non-JetBrains in header: Inter button.flex.h-11.w-11 24px/700 'E'
+     recompensas :: header=JetBrains Mono:15/Inter:14 ; sidebar=Inter:51 ; main=JetBrains Mono:160
+        headings JetBrains Mono|700|36px|APODOS ; JetBrains Mono|700|36px|AVATAR ; JetBrains Mono|700|36px|ESTANDARTES ; JetBrains Mono|700|36px|INSIGNIAS ; JetBrains Mono|700|36px|RETOS EXTRAS ; JetBrains Mono|700|63.936px|INVENTARIO ; JetBrains Mono|700|63.936px|RECOMPENSAS
+        non-JetBrains in header: Inter span.text-xl.font-bold.uppercase 20px/700 'status:'
+        non-JetBrains in header: Inter span 20px/700 'online'
+        non-JetBrains in header: Inter button.flex.h-11.w-11 24px/700 'E'
+     ajustes :: header=JetBrains Mono:15/Inter:14 ; sidebar=Inter:51 ; main=JetBrains Mono:579
+        headings JetBrains Mono|700|36px|menos animaciones ; JetBrains Mono|700|36px|soporte ; JetBrains Mono|700|63.936px|AJUSTES
+        non-JetBrains in header: Inter span.text-xl.font-bold.uppercase 20px/700 'status:'
+        non-JetBrains in header: Inter span 20px/700 'online'
+        non-JetBrains in header: Inter button.flex.h-11.w-11 24px/700 'E'
+     mapa :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:1166
+        headings JetBrains Mono|700|30px|RETOS DISPONIBLES
+     admin/instancias :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:112
+        headings JetBrains Mono|600|14px|INSTANCIAS
+     admin/auditoría :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:1522
+        headings JetBrains Mono|600|14px|AUDITORÍA
+     admin/usuarios :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:203
+        headings JetBrains Mono|600|14px|USUARIOS
+     admin/soporte :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:273
+        headings JetBrains Mono|600|14px|SOPORTE
+     admin/eventos :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:1331
+        headings JetBrains Mono|600|12px|EVENTOS ACTIVOS (0) ; JetBrains Mono|600|14px|NUEVO EVENTO
+     admin/retos :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:2965/Fira Code:1598
+        headings JetBrains Mono|600|12px|RETOS (53)
+        non-JetBrains in main: Fira Code p.truncate.font-mono.text-xs 12px/400 'static-artifact'
+     admin/subir reto :: header=JetBrains Mono:29 ; sidebar=JetBrains Mono:51 ; main=JetBrains Mono:421
+        headings JetBrains Mono|600|14px|SUBIR RETO
+     errors 0
+ok   login
+FAIL every sidebar label has one single typography on all routes (eventos, ranking, comunidad, recompensas, ajustes, mapa, admin tabs)
+FAIL that typography is JetBrains Mono, the one of /mapa
+ok   no page errors
+     screenshots: /tmp/tmp.XWLpe00ZN6/ui-12h
+
+2 ok, 2 fallaron

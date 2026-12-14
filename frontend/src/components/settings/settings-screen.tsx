@@ -5,6 +5,8 @@ import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { osPrefersReducedMotion } from '@/lib/reduced-motion';
+import { ReportButton } from '@/components/support/report-button';
+import { TicketHistoryButton } from '@/components/support/history-button';
 
 const MONO_BOLD = { fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace', fontWeight: 700 } as const;
 
@@ -128,6 +130,37 @@ export function SettingsScreen() {
               {saving && <span style={{ color: FIGMA.muted }}>guardando…</span>}
               {saved && !saving && <span style={{ color: FIGMA.accent }}>guardado.</span>}
               {error && <span style={{ color: '#ff6b6b' }}>{error}</span>}
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="ajustes-soporte"
+            className="mt-8 max-w-[1800px] border-2 p-10 font-terminal"
+            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+          >
+            <div className="flex items-start justify-between gap-12">
+              <div className="space-y-4">
+                <h2 id="ajustes-soporte" className="text-[36px] font-bold lowercase" style={{ color: '#fff' }}>
+                  soporte
+                </h2>
+                <p className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+                  ¿algo no funciona con tu cuenta, un ajuste o la plataforma? cuéntanoslo y el equipo lo revisará.
+                  para problemas de un reto, los eventos, el ranking o las recompensas, usa el enlace
+                  «reportar» de esa pantalla: así llega con su contexto.
+                </p>
+              </div>
+              <div className="shrink-0 pt-2">
+                <ReportButton
+                  variant="solid"
+                  label="reportar un problema"
+                  className="!text-[28px]"
+                  context={{ module: 'ajustes', moduleLabel: 'Ajustes' }}
+                />
+              </div>
+            </div>
+            {/* Bottom-right corner of the card: the player's ticket history (answers from the team). */}
+            <div className="mt-8 flex justify-end">
+              <TicketHistoryButton className="!text-[28px]" />
             </div>
           </section>
         </main>

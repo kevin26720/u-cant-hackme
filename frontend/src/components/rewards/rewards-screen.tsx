@@ -3,22 +3,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useCosmetics } from '@/lib/cosmetics-store';
 import { useExtraChallenges } from '@/components/skill-tree/use-extra-challenges';
+import { CREATOR_BADGE } from './cosmetics-catalog';
 import { CreatorBadgeArt } from '@/components/creator-unlock/creator-badge';
 import { useCreatorStatus } from '@/components/creator-unlock/use-creator-status';
 import { ICON_IMAGES } from '@/components/skill-tree/skill-node';
-import type { CrateStatus } from '@/lib/types';
+import type { CrateOpenResult, CrateStatus } from '@/lib/types';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
+import { useNotices } from '@/lib/notices.store';
 import { LootboxCard } from './lootbox-card';
+import { CrateOpeningOverlay } from './opening/crate-opening-overlay';
+import { loadExtraNodeLookup, rewardFromOpenResult } from './opening/opening-rewards';
+import type { OpeningReward } from './opening/opening-types';
 import { InventorySection, InventorySlot } from './inventory-section';
 import { BannerItem, ExtraChallengeItem, NicknameItem, RoundRewardItem } from './inventory-items';
+import { buildInventory, CATEGORY_OF, equippedFromServer, toggleEquipped, type Equipped } from './inventory';
+import { ReportButton } from '@/components/support/report-button';
 import {
-  AVATARS,
-  BADGES,
-  BANNERS,
   LOOTBOXES,
   MONO_BOLD,
-  NICKNAMES,
   SLOT_COUNTS,
   TEXT_24,
   TEXT_64,
@@ -31,8 +35,9 @@ const emptySlots = (total: number, filled: number) => Array.from({ length: Math.
 const PAGE_TITLE_STYLE = { ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' } as const;
 
 /** /recompensas — "Recompensas" frame of PROTOTIPOS DE BAJA FIDELIDAD.
- *  Standalone like /mapa. Chests and points are real (labs.crateStatus / redeemCrate / openCrate); the
- *  inventory below still runs on the mock data in rewards-data.ts. */
+ *  Standalone like /mapa. Chests and points are real (labs.crateStatus / redeemCrate / openCrate). The
+ *  inventory shows what the player owns (inventory.ts): extra challenges from the unlock list, the Creador
+ *  badge while they have that status, the default "Pantera" apodo and the cosmetics their chests gave. */
 export function RewardsScreen() {
   const { isAdmin, userInitial } = useShellUser();
 
@@ -42,6 +47,8 @@ export function RewardsScreen() {
   const [status, setStatus] = useState<CrateStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  // The chests being opened right now, for the opening animation (null when none is playing).
+  const [opening, setOpening] = useState<{ kind: LootboxKind; rewards: OpeningReward[] } | null>(null);
   // RETOS EXTRAS: the secret challenges a chest unlocked for this player (the same unlock list the
   // /mapa tree reads, so a challenge shows up here and on the map together).
   const extras = useExtraChallenges(!!user);
@@ -54,7 +61,6 @@ export function RewardsScreen() {
   }));
   // INSIGNIAS: the Creador badge shows once the player has the status (300 points or 3 solved challenges).
   const isCreator = useCreatorStatus(!!user);
-  const CREATOR_BADGE_ID = 'bd-creador';
   const refresh = useCallback(() => {
     api.labs.crateStatus().then(setStatus).catch(() => {});
   }, []);
@@ -62,10 +68,23 @@ export function RewardsScreen() {
     if (user) refresh();
   }, [user, refresh]);
 
-  // Currently equipped cosmetic of each kind.
-  const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(BADGES[0]?.id ?? null);
-  const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(AVATARS[0]?.id ?? null);
-  const [selectedNicknameId, setSelectedNicknameId] = useState<string | null>(NICKNAMES[0]?.id ?? null);
+  // What the player owns and wears comes from the shared cosmetics store (GET /cosmetics/me), the same
+  // copy /ranking draws from. Clicking the equipped cosmetic again unequips it; the store shows the
+  // change at once, saves it with PUT /cosmetics/me/equipped and goes back if the server refuses.
+  const cosmetics = useCosmetics((st) => st.state);
+  const equipped = equippedFromServer(cosmetics);
+  useEffect(() => {
+    if (user) useCosmetics.getState().load(user.id).catch(() => {});
+  }, [user]);
+  const inventory = buildInventory({ isCreator, ownedIds: cosmetics?.owned });
+  const toggle = (kind: keyof Equipped, id: string) => {
+    useCosmetics.getState().equip(CATEGORY_OF[kind], toggleEquipped(equipped[kind], id)).catch(fail);
+  };
+
+  // The sidebar's red "!" counts only chests still to open: tell it the moment the status changes (load, redeem, open).
+  useEffect(() => {
+    if (status) useNotices.getState().setChests(status.common + status.special);
+  }, [status]);
 
   const points = status?.points ?? 0;
   const counts: Record<LootboxKind, number> = { common: status?.common ?? 0, special: status?.special ?? 0 };
@@ -80,16 +99,27 @@ export function RewardsScreen() {
     setNotice(null);
     try {
       const names: string[] = [];
+      const results: CrateOpenResult[] = [];
+      let message: string | null = null;
       for (let i = 0; i < times; i++) {
         const res = await api.labs.openCrate(kind);
         setStatus(res.status);
-        if (res.unlocked) names.push(res.unlocked.name);
-        else {
-          setNotice({ ok: true, text: res.message });
-          return;
+        if (res.unlocked) {
+          names.push(res.unlocked.name);
+          results.push(res);
+        } else {
+          message = res.message;
+          break;
         }
       }
-      setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
+      // What the chests gave plays as the opening animation; the server's message still shows when a chest was empty.
+      if (results.length > 0) {
+        const lookup = await loadExtraNodeLookup();
+        const rewards = results.map((r) => rewardFromOpenResult(r, lookup)).filter((r): r is OpeningReward => r !== null);
+        setOpening({ kind, rewards });
+      }
+      if (message) setNotice({ ok: true, text: message });
+      else setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
     } catch (err) {
       fail(err);
     } finally {
@@ -126,14 +156,16 @@ export function RewardsScreen() {
             <h1 className={TEXT_64} style={PAGE_TITLE_STYLE}>
               RECOMPENSAS
             </h1>
-            <p
-              role="status"
-              aria-live="polite"
-              className={`${TEXT_24} pb-1 text-white`}
-              style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
-            >
-              {points} pts disponibles
-            </p>
+            <div className="flex flex-wrap items-end gap-x-[clamp(12px,1.6vw,32px)]">
+              <p
+                role="status"
+                aria-live="polite"
+                className={`${TEXT_24} pb-1 text-white`}
+                style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
+              >
+                {points} pts disponibles
+              </p>
+            </div>
           </div>
 
           {notice && (
@@ -160,9 +192,13 @@ export function RewardsScreen() {
           </div>
 
           {/* ── Inventory ── */}
-          <h2 className={`${TEXT_64} mt-[clamp(16px,2.6vw,50px)]`} style={PAGE_TITLE_STYLE}>
-            INVENTARIO
-          </h2>
+          {/* One general point for lootboxes and inventory, on the INVENTARIO title row (right). */}
+          <div className="mt-[clamp(16px,2.6vw,50px)] flex items-end justify-between gap-4">
+            <h2 className={TEXT_64} style={PAGE_TITLE_STYLE}>
+              INVENTARIO
+            </h2>
+            <ReportButton scaled className="mb-1.5" context={{ module: 'recompensas', moduleLabel: 'Recompensas' }} />
+          </div>
 
           <div className="mt-[clamp(8px,1vw,20px)] flex flex-col gap-[clamp(14px,2vw,38px)]">
             <InventorySection title="RETOS EXTRAS">
@@ -178,10 +214,10 @@ export function RewardsScreen() {
 
             <InventorySection title="ESTANDARTES">
               <div className="flex flex-col gap-[clamp(8px,1.4vw,26px)]">
-                {BANNERS.map((item) => (
-                  <BannerItem key={item.id} item={item} />
+                {inventory.banners.map((item) => (
+                  <BannerItem key={item.id} item={item} isSelected={item.id === equipped.banners} onSelect={() => toggle('banners', item.id)} />
                 ))}
-                {emptySlots(SLOT_COUNTS.banners, BANNERS.length).map((i) => (
+                {emptySlots(SLOT_COUNTS.banners, inventory.banners.length).map((i) => (
                   <InventorySlot key={i} label="Estandarte" className="aspect-[1562/251] rounded-[clamp(28px,4.7vw,90px)]" />
                 ))}
               </div>
@@ -189,23 +225,16 @@ export function RewardsScreen() {
 
             <InventorySection title="INSIGNIAS">
               <div className="grid grid-cols-5 gap-[clamp(8px,2vw,40px)] px-[clamp(8px,2vw,40px)]">
-                {BADGES.map((item) => (
+                {inventory.badges.map((item) => (
                   <RoundRewardItem
                     key={item.id}
                     item={item}
-                    isSelected={item.id === selectedBadgeId}
-                    onSelect={() => setSelectedBadgeId(item.id)}
+                    art={item.id === CREATOR_BADGE.id ? <CreatorBadgeArt className="h-full w-full" /> : undefined}
+                    isSelected={item.id === equipped.badges}
+                    onSelect={() => toggle('badges', item.id)}
                   />
                 ))}
-                {isCreator && (
-                  <RoundRewardItem
-                    item={{ id: CREATOR_BADGE_ID, imageUrl: '', label: 'CREADOR', sublabel: 'RETOS PROPIOS' }}
-                    art={<CreatorBadgeArt className="h-full w-full" />}
-                    isSelected={selectedBadgeId === CREATOR_BADGE_ID}
-                    onSelect={() => setSelectedBadgeId(CREATOR_BADGE_ID)}
-                  />
-                )}
-                {emptySlots(SLOT_COUNTS.badges, BADGES.length + (isCreator ? 1 : 0)).map((i) => (
+                {emptySlots(SLOT_COUNTS.badges, inventory.badges.length).map((i) => (
                   <InventorySlot key={i} label="Insignia" className="aspect-square rounded-full" />
                 ))}
               </div>
@@ -213,16 +242,16 @@ export function RewardsScreen() {
 
             <InventorySection title="AVATAR">
               <div className="grid grid-cols-5 gap-[clamp(8px,2vw,40px)] px-[clamp(8px,2vw,40px)]">
-                {AVATARS.map((item) => (
+                {inventory.avatars.map((item) => (
                   <RoundRewardItem
                     key={item.id}
                     item={item}
                     framed
-                    isSelected={item.id === selectedAvatarId}
-                    onSelect={() => setSelectedAvatarId(item.id)}
+                    isSelected={item.id === equipped.avatars}
+                    onSelect={() => toggle('avatars', item.id)}
                   />
                 ))}
-                {emptySlots(SLOT_COUNTS.avatars, AVATARS.length).map((i) => (
+                {emptySlots(SLOT_COUNTS.avatars, inventory.avatars.length).map((i) => (
                   <InventorySlot key={i} label="Avatar" className="aspect-square rounded-full" />
                 ))}
               </div>
@@ -230,16 +259,12 @@ export function RewardsScreen() {
 
             <InventorySection title="APODOS">
               <div className="grid grid-cols-2 gap-x-[clamp(8px,2vw,40px)] gap-y-[clamp(6px,1vw,20px)] px-[clamp(8px,2vw,40px)] sm:grid-cols-4">
-                {NICKNAMES.map((item) => (
+                {inventory.nicknames.map((item) => (
                   <div key={item.id} className="h-[clamp(40px,4.4vw,84px)]">
-                    <NicknameItem
-                      item={item}
-                      isSelected={item.id === selectedNicknameId}
-                      onSelect={() => setSelectedNicknameId(item.id)}
-                    />
+                    <NicknameItem item={item} isSelected={item.id === equipped.nicknames} onSelect={() => toggle('nicknames', item.id)} />
                   </div>
                 ))}
-                {emptySlots(SLOT_COUNTS.nicknames, NICKNAMES.length).map((i) => (
+                {emptySlots(SLOT_COUNTS.nicknames, inventory.nicknames.length).map((i) => (
                   <div key={i} className="h-[clamp(40px,4.4vw,84px)]">
                     <div
                       role="img"
@@ -253,6 +278,7 @@ export function RewardsScreen() {
           </div>
         </main>
       </div>
+      {opening && <CrateOpeningOverlay kind={opening.kind} rewards={opening.rewards} onClose={() => setOpening(null)} />}
     </div>
   );
 }

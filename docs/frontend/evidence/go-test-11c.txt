@@ -1,0 +1,22 @@
+=== RUN   TestANewPlayerOwnsOnlyPanteraAndWearsNothing
+--- PASS: TestANewPlayerOwnsOnlyPanteraAndWearsNothing (0.04s)
+=== RUN   TestEquipSwitchAndUnequipPersist
+--- PASS: TestEquipSwitchAndUnequipPersist (0.03s)
+=== RUN   TestEquipRules
+--- PASS: TestEquipRules (0.02s)
+=== RUN   TestCreatorBadgeFollowsTheStatusAndCannotBeGranted
+--- PASS: TestCreatorBadgeFollowsTheStatusAndCannotBeGranted (0.03s)
+=== RUN   TestGrantIsIdempotentAndPerPlayer
+--- PASS: TestGrantIsIdempotentAndPerPlayer (0.03s)
+=== RUN   TestHTTPEquipAndUnequip
+--- PASS: TestHTTPEquipAndUnequip (0.03s)
+PASS
+ok  	ctf-platform/backend/internal/cosmetics	0.180s
+=== RUN   TestRankingUsesAwardedPoints
+--- PASS: TestRankingUsesAwardedPoints (0.04s)
+=== RUN   TestRankingCountsEventTaskPoints
+--- PASS: TestRankingCountsEventTaskPoints (0.04s)
+=== RUN   TestRankingExposesEquippedCosmetics
+--- PASS: TestRankingExposesEquippedCosmetics (0.03s)
+PASS
+ok  	ctf-platform/backend/internal/ranking	0.113s

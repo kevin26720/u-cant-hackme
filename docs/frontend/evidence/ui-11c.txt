@@ -1,0 +1,25 @@
+     login 200
+     start owned=av-1,bn-1,nk-pantera equipped={}
+     inventory banners=1 avatars=1
+     equipped-ui 3 server=avatar,banner,nickname
+     after-reload pressed=3 outline=3
+     new-session server=avatar,banner,nickname
+     unequip-avatar ui=2 server=banner,nickname
+     after-reload2 pressed=2
+     not-owned 403
+     bad-id 400 bad-category 400
+     errors 0
+ok   login
+ok   a new account owns Pantera plus what it obtained, wears nothing
+ok   the inventory shows the two obtained cosmetics
+ok   equip apodo + avatar + estandarte: 3 outlined, 3 saved by the server
+ok   after a reload the 3 are still worn (saved)
+ok   a brand-new browser session of the same user sees them too
+ok   clicking the equipped avatar unequips it, and the server forgets it
+ok   after a reload the avatar stays off
+ok   wearing a cosmetic the player does not own is refused
+ok   an unknown cosmetic and a wrong category are refused
+ok   no page errors
+     screenshots: /tmp/tmp.3xM8pq1k6K/ui-11c
+
+11 ok, 0 fallaron

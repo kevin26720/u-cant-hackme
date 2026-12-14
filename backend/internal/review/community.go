@@ -320,7 +320,8 @@ func (s *Service) DeleteOwn(ctx context.Context, u httpx.User, id string) (*labs
 	if err != nil {
 		meta["error"] = err.Error()
 	}
-	if _, aerr := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, $2, $3)`,
+	if _, aerr := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata, actor_role, module, status)
+		VALUES ($1, $2, $3, (SELECT role::text FROM users WHERE id = $1), 'retos', 200)`,
 		u.ID, "community.delete", db.NewJSON(meta)); aerr != nil {
 		slog.Error("audit log failed", "action", "community.delete", "err", aerr)
 	}

@@ -28,10 +28,12 @@ import (
 	"github.com/swaggo/swag"
 
 	"ctf-platform/backend/internal/admin"
+	"ctf-platform/backend/internal/audit"
 	"ctf-platform/backend/internal/auth"
 	"ctf-platform/backend/internal/bitacora"
 	"ctf-platform/backend/internal/community"
 	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/events"
@@ -51,6 +53,7 @@ import (
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/scanner"
 	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/tickets"
 	"ctf-platform/backend/internal/vpn"
 	"ctf-platform/backend/internal/ws"
 
@@ -118,7 +121,18 @@ func run() error {
 	labsSvc.SetLabFiles(labStore)
 	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
 	flagsSvc.SetLockCheck(labsSvc.Locked)
+	eventsSvc := events.NewService(database)
+	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)
+	// Cosmetics: the Creador badge is worn only while the player has the status (the milestone that opens
+	// challenge uploads), read from the same eligibility the upload form uses.
+	cosmeticsSvc := cosmetics.NewService(database, func(ctx context.Context, userID, role string) (bool, error) {
+		e, err := reviewSvc.Eligibility(ctx, userID, role)
+		if err != nil || e.Admin {
+			return false, err
+		}
+		return e.Points >= e.MinPoints || e.Solved >= e.MinSolved, nil
+	})
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
@@ -159,6 +173,7 @@ func run() error {
 	root.Handle("/socket.io", wsServer.Handler())
 
 	root.Route("/api", func(r chi.Router) {
+		r.Use(audit.Middleware(database))
 		r.Use(cors.Handler(cors.Options{
 			AllowOriginFunc: func(_ *http.Request, origin string) bool {
 				if len(cfg.CORSOrigins) == 0 {
@@ -201,6 +216,7 @@ func run() error {
 		})
 		r.Route("/flags", flags.NewHandler(flagsSvc, required).Routes)
 		r.Route("/ranking", ranking.NewHandler(database).Routes)
+		r.Route("/cosmetics", cosmetics.NewHandler(cosmeticsSvc, required).Routes)
 		r.Route("/bitacora", func(br chi.Router) {
 			br.Use(required)
 			bitacora.NewHandler(bitacoraSvc).Routes(br)
@@ -209,11 +225,14 @@ func run() error {
 		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
 		r.Route("/news", news.NewHandler(newsSvc, required, adminOnly).Routes)
 		r.Route("/events", events.NewHandler(database, required, adminOnly).Routes)
+		ticketsH := tickets.NewHandler(tickets.NewService(database), required)
+		r.Route("/tickets", ticketsH.Routes)
 		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
 		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
 		r.Route("/admin", func(ar chi.Router) {
 			ar.Use(required, adminOnly)
 			admin.NewHandler(adminSvc, labsSvc, reviewSvc).Routes(ar)
+			ar.Route("/tickets", ticketsH.AdminRoutes)
 			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
 		})
 	})
@@ -229,6 +248,7 @@ func run() error {
 	go labsSvc.RunACLSync(ctx)
 	go labsSvc.RunCapacitySampler(ctx)
 	go kothSvc.Run(ctx)
+	go eventsSvc.Run(ctx)
 	go newsSvc.Run(ctx)
 	if c, err := genSvc.ScheduleAuto(cfg.AutoGenerateCron); err != nil {
 		slog.Error("invalid AUTO_GENERATE_CRON", "err", err)

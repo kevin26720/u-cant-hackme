@@ -1,0 +1,47 @@
+
+> ctf-frontend@1.0.0 build
+> next build
+
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+   ▲ Next.js 15.5.14
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 12.1s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    49.2 kB         163 kB
+├ ○ /_not-found                            991 B         103 kB
+├ ○ /ajustes                             5.95 kB         117 kB
+├ ƒ /api/[...path]                         136 B         102 kB
+├ ƒ /api/auth/login                        136 B         102 kB
+├ ƒ /api/auth/register                     136 B         102 kB
+├ ƒ /api/auth/sign-out                     136 B         102 kB
+├ ƒ /api/auth/token                        136 B         102 kB
+├ ○ /comunidad                           6.98 kB         123 kB
+├ ○ /eventos                             9.54 kB         134 kB
+├ ○ /login                               5.51 kB         128 kB
+├ ○ /mapa                                51.4 kB         180 kB
+├ ○ /ranking                              3.3 kB         119 kB
+├ ○ /recompensas                         12.2 kB         130 kB
+└ ○ /register                            2.99 kB         122 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-38b49df12a94ee57.js         46 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.94 kB
+
+
+ƒ Middleware                             34.4 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

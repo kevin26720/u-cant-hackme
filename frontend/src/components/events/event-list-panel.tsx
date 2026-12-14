@@ -3,6 +3,8 @@ import type { CalendarEvent } from './events-data';
 import { EVENT_COLORS, EVENT_TEXT, MONO_BOLD } from './events-data';
 
 const CARD = 'flex h-[clamp(60px,12.9vh,140px)] shrink-0 items-center justify-center px-3 text-center transition-colors';
+/** A long title is cut at three lines instead of growing the card. */
+const TITLE = 'line-clamp-3 break-words';
 
 const ACTIVE_STYLE = { ...MONO_BOLD, background: FIGMA.accent, color: FIGMA.base };
 const IDLE_STYLE = { ...MONO_BOLD, background: EVENT_COLORS.panel, color: EVENT_COLORS.muted };
@@ -14,10 +16,13 @@ export function EventListPanel({
   events,
   selectedId,
   onSelect,
+  emptyNote,
 }: {
   events: CalendarEvent[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** What to say under the calendar card while there is no event to list. */
+  emptyNote: string;
 }) {
   return (
     <div className="flex min-h-0 w-[14.2%] min-w-[150px] shrink-0 flex-col gap-[clamp(6px,1.1vh,12px)] overflow-y-auto">
@@ -34,7 +39,7 @@ export function EventListPanel({
         CALENDARIO DE EVENTOS
       </button>
 
-      {events.map((event, i) => {
+      {events.map((event) => {
         const active = event.id === selectedId;
         return (
           <button
@@ -45,10 +50,16 @@ export function EventListPanel({
             className={`${CARD} ${EVENT_TEXT} ${active ? '' : 'hover:brightness-125'}`}
             style={active ? ACTIVE_STYLE : IDLE_STYLE}
           >
-            TITULO EVENTO {i + 1}
+            <span className={TITLE}>{event.title.toUpperCase()}</span>
           </button>
         );
       })}
+
+      {events.length === 0 && (
+        <p className={`px-2 text-center ${EVENT_TEXT}`} style={{ ...MONO_BOLD, color: EVENT_COLORS.muted }}>
+          {emptyNote}
+        </p>
+      )}
     </div>
   );
 }

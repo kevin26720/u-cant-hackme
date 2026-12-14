@@ -1,0 +1,23 @@
+     login 200
+     inventory banners=0 badges=0 avatars=0
+     nicknames [PANTERA]
+     equipped-start 0
+     nick-equipped pressed=true outline=1 checks=0
+     outline-css rgb(155, 232, 1)
+     nick-unequipped pressed=false outline=0
+     ranking-avatar K bg rgb(155, 232, 1)
+     community-avatars all-initial 6
+     errors 0
+ok   login
+ok   a brand-new player has no banner, badge or avatar in the inventory
+ok   the only apodo a new player has is PANTERA
+ok   nothing is equipped to start with
+ok   clicking PANTERA equips it, with the neon-green outline and no check
+ok   the outline is a green glow around the card
+ok   clicking it again unequips it
+ok   the ranking shows the green circle with the initial of the name
+ok   the community shows green circles with the initial
+ok   no page errors
+     screenshots: /tmp/tmp.IwNx18bpTx/ui-11b
+
+10 ok, 0 fallaron

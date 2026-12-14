@@ -1,9 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
+import { ProfileAvatar } from '@/components/profile-avatar';
 import {
   INTER_BLACK,
   INTER_ITALIC,
   MONO_BOLD,
-  RANKING_ASSETS,
   RANKING_COLORS,
   cq,
   fs,
@@ -55,12 +55,14 @@ export function RankingRow({ rank, player }: { rank: number; player: RankingPlay
       >
         {!empty && (
           <>
-            <img
-              src={RANKING_ASSETS.rowBackground}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover object-right"
-            />
+            {/* The equipped estandarte is the card's background (under a scrim so the text reads);
+                without one the card keeps its plain dark fill. */}
+            {player.bannerUrl && (
+              <>
+                <img src={player.bannerUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+                <div aria-hidden="true" className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.4)' }} />
+              </>
+            )}
 
             <p
               className="absolute leading-normal text-white"
@@ -68,12 +70,14 @@ export function RankingRow({ rank, player }: { rank: number; player: RankingPlay
             >
               {player.name}
             </p>
-            <p
-              className="absolute leading-normal text-white"
-              style={{ ...INTER_ITALIC, left: cq(297), top: cq(82), fontSize: fs(40) }}
-            >
-              {player.alias}
-            </p>
+            {player.alias && (
+              <p
+                className="absolute leading-normal text-white"
+                style={{ ...INTER_ITALIC, left: cq(297), top: cq(82), fontSize: fs(40) }}
+              >
+                {player.alias}
+              </p>
+            )}
             {featured && (
               <p
                 className="absolute leading-normal text-white"
@@ -113,10 +117,10 @@ export function RankingRow({ rank, player }: { rank: number; player: RankingPlay
           style={{ left: cq(135), width: cq(g.avatarW), height: cq(g.height) }}
         />
       ) : (
-        <img
-          src={player.avatarUrl ?? (featured ? RANKING_ASSETS.avatarFeatured : RANKING_ASSETS.avatarRow)}
-          alt={`Avatar de ${player.name}`}
-          className="absolute top-0 z-10 rounded-full border-[4px] object-cover"
+        <ProfileAvatar
+          name={player.name}
+          src={player.avatarUrl}
+          className="absolute top-0 z-10 border-[4px]"
           style={{ left: cq(135), width: cq(g.avatarW), height: cq(g.height), borderColor: color }}
         />
       )}

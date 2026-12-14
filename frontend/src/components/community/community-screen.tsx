@@ -4,16 +4,18 @@ import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/
 import { CommunitySidebar } from './community-sidebar';
 import { CreatePostBox } from './create-post-box';
 import { PostFeedCard } from './post-feed-card';
-import { COMMUNITY_COLORS, MONO_BOLD, cq, mockFeaturedUsers, mockModerators, mockPosts } from './community-data';
+import { COMMUNITY_COLORS, MONO_BOLD, cq, fs } from './community-data';
+import { useCommunity } from './use-community';
 
 /** /comunidad — "Comunidad" frame of PROTOTIPOS DE BAJA FIDELIDAD. Standalone
- *  like /mapa. Runs on the mock data in community-data.ts.
+ *  like /mapa. Everything shown comes from the API (see use-community.ts).
  *
  *  Layout: app sidebar | feed (~75%) | community panel (~23%). Below `lg` the
  *  community panel stacks under the feed instead of squeezing beside it. */
 export function CommunityScreen() {
   const { isAdmin, userInitial } = useShellUser();
   const navigate = useShellNavigate('comunidad');
+  const { posts, featured, moderators, error, publish, toggleReaction, loadComments, comment } = useCommunity();
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>
@@ -36,14 +38,34 @@ export function CommunityScreen() {
               style={{ gap: cq(25) }}
             >
               <div className="flex min-w-0 flex-col" style={{ rowGap: cq(15) }}>
-                <CreatePostBox />
-                {mockPosts.map((post, i) => (
-                  <PostFeedCard key={post.id} post={post} index={i} />
+                <CreatePostBox onPublish={publish} />
+                {posts?.map((post) => (
+                  <PostFeedCard
+                    key={post.id}
+                    post={post}
+                    onToggleReaction={toggleReaction}
+                    loadComments={loadComments}
+                    onComment={comment}
+                  />
                 ))}
+                {posts && posts.length === 0 && (
+                  <p
+                    role="status"
+                    className="text-center"
+                    style={{ ...MONO_BOLD, background: COMMUNITY_COLORS.panel, color: COMMUNITY_COLORS.muted, fontSize: fs(26, 13), padding: `${cq(40)} ${cq(20)}` }}
+                  >
+                    Aún no hay publicaciones. ¡Sé el primero en compartir algo!
+                  </p>
+                )}
+                {error && (
+                  <p role="alert" style={{ ...MONO_BOLD, color: '#FF6B6B', fontSize: fs(22, 12) }}>
+                    No se pudieron cargar las publicaciones. Se reintentará en unos segundos.
+                  </p>
+                )}
               </div>
 
               <div className="min-w-0 lg:sticky lg:top-0">
-                <CommunitySidebar featuredUsers={mockFeaturedUsers} moderators={mockModerators} />
+                <CommunitySidebar featuredUsers={featured} moderators={moderators} />
               </div>
             </div>
           </div>

@@ -14,6 +14,7 @@ import { VpnStatusIndicator } from './vpn-status-indicator';
 import { HintsBlock, SolutionBlock } from './challenge-guides';
 import { unlockHint } from './unlock-hint';
 import { labAddress } from './lab-address';
+import { ReportButton } from '@/components/support/report-button';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -78,15 +79,17 @@ export function ChallengeBriefingCard({
     // pr-2: room for the briefing's corner glyphs (┐ ┘ sit 8px outside its box); without it the view
     // scrolled 7px sideways (found by ui-8g.sh, older than Phase 8G).
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-2">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-4 flex w-fit shrink-0 items-center gap-1.5 text-xs lowercase tracking-wide transition-colors hover:opacity-80"
-        style={{ color: 'var(--st-text-secondary)' }}
-      >
-        <ArrowLeft size={14} />
-        {node.author ? 'volver a la comunidad' : 'volver al mapa'}
-      </button>
+      <div className="mb-4 flex shrink-0 items-center">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex w-fit items-center gap-1.5 text-xs lowercase tracking-wide transition-colors hover:opacity-80"
+          style={{ color: 'var(--st-text-secondary)' }}
+        >
+          <ArrowLeft size={14} />
+          {node.author ? 'volver a la comunidad' : 'volver al mapa'}
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -295,6 +298,13 @@ export function ChallengeBriefingCard({
           este nodo del mapa todavía no tiene un laboratorio real asignado.
         </p>
       )}
+
+      {/* Report link: bottom-right corner of the card (mt-auto), out of the way of VPN / iniciar / verificar. */}
+      <div className="mt-auto flex shrink-0 justify-end pt-4">
+        <ReportButton
+          context={{ module: 'retos', moduleLabel: 'Retos', refId: node.templateId ?? node.id, refLabel: node.title }}
+        />
+      </div>
     </div>
   );
 }

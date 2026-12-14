@@ -1,0 +1,17 @@
+     login 200
+     tabs instancias,auditoría,usuarios,eventos,retos,subir reto
+     instances row=1 ip=yes
+     audit row=1 meta=yes
+     other-tabs ok
+     legacy 404 404 404
+     errors 0
+ok   login
+ok   the admin panel starts on instancias and the tab order is instancias, auditoría, usuarios, eventos, retos, subir reto
+ok   instancias lists the running lab with its player and IP
+ok   auditoría lists the action with its details
+ok   usuarios, eventos and retos still open
+ok   the legacy pages /users, /instances and /audit no longer exist (404)
+ok   no page errors
+     screenshots: /tmp/tmp.Y5Vkd7iSUb/ui-12b
+
+7 ok, 0 fallaron

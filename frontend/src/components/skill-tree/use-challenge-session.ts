@@ -4,6 +4,7 @@ import {
 } from './data';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { isStaff } from '@/lib/roles';
 import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
 import { useHintState } from './use-hint-state';
@@ -38,7 +39,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   const [stopping, setStopping] = useState(false);
   // Hints and their penalty (Phase 8G): signed-in users only, and not on a locked node.
   const hints = useHintState(node?.templateId, !!user && node?.status !== 'locked');
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaff(user);
 
   useEffect(() => {
     setRealTemplate(null);

@@ -9,6 +9,9 @@ interface AuthUser {
   nickname?: string | null;
   /** "Menos animaciones" (Phase 9A/9B), stored in the account. */
   reduce_motion?: boolean;
+  has_password?: boolean;
+  has_recovery_code?: boolean;
+  linked_providers?: string[];
 }
 
 interface AuthState {

@@ -8,8 +8,15 @@ import (
 	"ctf-platform/backend/internal/db"
 )
 
+// IsStaff tells whether role runs the administration module: moderador or admin.
+func IsStaff(role string) bool { return role == RoleModerador || role == RoleAdmin }
+
 const (
-	RoleUser  = "user"
+	RoleUser = "user"
+	// RoleModerador is the operational staff role (what "admin" meant until Phase 13C): it runs the
+	// administration module but never touches infrastructure or the login-problem reports.
+	RoleModerador = "moderador"
+	// RoleAdmin is the top level: everything a moderador does plus infrastructure and access reports.
 	RoleAdmin = "admin"
 
 	LabRunning = "running"

@@ -7,7 +7,7 @@ import { hasSession } from '@/lib/session-cookies';
 // behind auth once it's ready to be the real logged-in app screen.
 const publicPaths = ['/mapa', '/eventos', '/ranking', '/comunidad', '/recompensas'];
 // The platform's own sign-in / sign-up screens.
-const authPaths = ['/login', '/register'];
+const authPaths = ['/login', '/register', '/forgot-password'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

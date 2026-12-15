@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCelebrationGate } from '@/lib/celebration-gate';
 import { PROGRESS_EVENT } from '@/lib/progress-events';
+import { isStaff } from '@/lib/roles';
 import { decideCreatorUnlock, meetsCreatorThreshold, readCreatorMark, writeCreatorMark } from './creator-unlock-logic';
 import { CreatorUnlockOverlay } from './creator-unlock-overlay';
 
@@ -32,7 +33,7 @@ export function CreatorUnlockHost() {
   const checking = useRef(false);
   const again = useRef(false);
   const userId = user?.id;
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaff(user);
 
   const check = useCallback(async () => {
     if (!userId || isAdmin) return;

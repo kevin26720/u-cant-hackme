@@ -93,24 +93,27 @@ describe('auditoría', () => {
     admin.auditLogs.mockResolvedValue([
       { id: 'a1', timestamp: '2026-12-13T10:00:00Z', action: 'admin.event_create', module: 'admin', actor_role: 'admin', status: 201, nickname: 'root', metadata: {} },
       { id: 'a2', timestamp: '2026-12-13T09:00:00Z', action: 'comunidad.like', module: 'comunidad', actor_role: 'user', status: 200, nickname: 'ana', metadata: {} },
+      { id: 'a4', timestamp: '2026-12-13T09:30:00Z', action: 'admin.instance_destroy', module: 'admin', actor_role: 'moderador', status: 201, nickname: 'modi', metadata: {} },
       { id: 'a3', timestamp: '2026-12-13T08:00:00Z', action: 'admin.instance_destroy', module: 'admin', actor_role: 'user', status: 403, nickname: 'eve', metadata: {} },
     ]);
     const { container } = render(<AdminAuditTab />);
     await screen.findByText('creó un evento');
     const adminRows = container.querySelectorAll('[data-admin="true"]');
-    expect(adminRows).toHaveLength(1);
+    expect(adminRows).toHaveLength(2);
     expect(adminRows[0]).toHaveTextContent('root');
     expect(adminRows[0]).toHaveTextContent('admin');
+    expect(adminRows[1]).toHaveTextContent('modi');
+    expect(adminRows[1]).toHaveTextContent('mod');
     expect(screen.getByText('denegado')).toBeInTheDocument();
     expect(screen.getByText('dio me gusta').closest('[data-admin]')).toBeNull();
   });
-  it('filters by module and by admins only through the API', async () => {
+  it('filters by module and by staff (moderador + admin) only through the API', async () => {
     render(<AdminAuditTab />);
     await screen.findByText(/aún no hay acciones/);
     await userEvent.click(screen.getByRole('button', { name: 'comunidad' }));
     await waitFor(() => expect(admin.auditLogs).toHaveBeenLastCalledWith({ module: 'comunidad', role: undefined, limit: 200 }));
-    await userEvent.click(screen.getByRole('button', { name: 'solo admins' }));
-    await waitFor(() => expect(admin.auditLogs).toHaveBeenLastCalledWith({ module: 'comunidad', role: 'admin', limit: 200 }));
+    await userEvent.click(screen.getByRole('button', { name: 'solo personal' }));
+    await waitFor(() => expect(admin.auditLogs).toHaveBeenLastCalledWith({ module: 'comunidad', role: 'staff', limit: 200 }));
   });
   it('shows the error when the log cannot be read', async () => {
     admin.auditLogs.mockRejectedValue(new Error('Forbidden resource'));

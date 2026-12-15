@@ -540,3 +540,96 @@ same icon + small uppercase heading as the other tabs.
   `http://localhost:3000/...`, `127.0.0.1:3000` → `http://127.0.0.1:3000/...`.
 - jest +5 (a request whose URL carries the container id still redirects to localhost; proxy headers; junk Host);
   456/456 (`jest-13a.txt`).
+
+## Phase 13B — password recovery without e-mail, anti pre-hijacking, login-problem reports, user deletion
+
+Decisions (user): no SMTP and no own domain (internal university server), so **no e-mail is ever sent**. Manual
+sign-up stays without e-mail verification. The e-mail-based options of the earlier analysis were dropped.
+
+### Recovery without e-mail
+- **Recovery code**: shown ONCE at sign-up (`RecoveryCodeModal`: copy, download .txt, the "continue" button stays off until
+  the person ticks "ya lo guardé"; Escape does not close it). Stored only as an HMAC (`account_security.recovery_hash`),
+  80 bits, shape `XXXX-XXXX-XXXX-XXXX` (no 0/O/1/I), typed in any case / with spaces.
+- **/forgot-password**: e-mail + code + new password (+ confirmation, show/hide). On success the password is set in Logto
+  (`PATCH /api/users/{id}/password`), **every session is closed** (grants + sessions) and a **new code** is shown (the used one
+  is dead). Every failure — unknown e-mail, wrong code, no code yet, administrator, provider-only account, suspended —
+  returns the SAME 400 sentence (`ResetFailedMessage`), so the form cannot be used to list who is registered. Limits:
+  20 / 15 min per IP and 6 / 15 min per e-mail (also throttles a right code: no brute-force oracle). Audit rows
+  `auth.password_reset` / `auth.password_reset_failed` (never a password or code).
+- **Settings → seguridad** (`SecuritySection`): change password (asks the current one, closes the other sessions, the open
+  browser gets a fresh session through `/api/auth/password`), regenerate the code (asks the password; the old one dies),
+  linked providers. Blocks hide when they do not apply: provider-only accounts have no password forms; administrators have
+  no recovery code (their password is reset from Logto).
+- **Operational reset**: `scripts/logto-reset-password.sh <correo|usuario>` (Logto Management API: random temporary password,
+  closes sessions, printed once) or the Logto console. This is the path for administrators and for people who lost the code.
+
+### Pre-hijacking
+- An account created with e-mail + password is **never linked automatically** by a provider sign-in, verified e-mail or not
+  (the platform does not verify those e-mails). The callback answers 409 `ACCOUNT_EXISTS_PASSWORD:<email>`; the login screen
+  shows a notice ("inicia sesión con tu contraseña y vincula el proveedor desde Ajustes") with the discreet link
+  **"¿No creaste tú una cuenta con este correo? Contacta a soporte"**. Only an account that itself came from a provider
+  (`account_security.password_known = false`) may gain a second provider, and only with a verified e-mail.
+- **Link from Settings**: `/api/auth/<provider>/start?link=1` → `POST /auth/social/link/start` (needs the session; the OAuth
+  state remembers who) → the callback links only for that same user, one provider account per user, one per provider.
+
+### Login-problem reports (public form → private module)
+- `AccessReportModal` (same dark dialog as "reportar"): the typed payload `AccessReportInput` / `AccessReportPayload`
+  (`lib/access-reports.ts`) carries `kind` (`linked_account_email` | `lost_recovery_code`), the affected e-mail (locked when the
+  opener knows it), provider, description (10-1000) and at least one contact (e-mail and/or phone). Opened from the login
+  notice and from "No tengo mi código" on /forgot-password.
+- Backend package `internal/accessreports`: `POST /auth/access-reports` (no session; validated before it counts against the
+  limits of 30 / h per address and 3 / day per affected e-mail) and, under `/api/admin`, `GET /admin/access-reports[?status=]`
+  and `PATCH /admin/access-reports/{id}` (`pending → reviewing → resolved | dismissed` + internal note, records who/when).
+- **Private module** `/admin/accesos` (`AccessReportsScreen`): lists description, contact e-mail/phone, affected e-mail,
+  provider, date/time and state with filters and the marking buttons. It renders nothing (and loads nothing) for anyone who
+  is not an administrator and sends them to /mapa; the API refuses them with 403 anyway. The rule lives in ONE place,
+  `lib/roles.ts` (`canViewLoginReports`), and on the server in the `/admin` group guard: the future role scheme only changes
+  those two spots. The link ("reportes de acceso") shows in the admin panel only for administrators.
+
+### User deletion
+- `DELETE /admin/users/{id}` + "eliminar" button in the users tab (confirmation naming the consequences). Destroys running labs,
+  revokes the VPN certificate, deletes the account and, through `ON DELETE CASCADE` (`user_flags` and `lab_instances` now
+  cascade too), everything it did; also KotH rows, prompt-injection progress, provider links, recovery code and the **Logto
+  identity**. Challenges the user uploaded stay (without author). The audit trail keeps its rows (`audit_logs.user_id` is now
+  `ON DELETE SET NULL`) and gets `admin.user_delete` with who deleted whom (id, e-mail, nickname). Nobody can delete
+  themselves or an administrator.
+
+### Checks
+- Go: whole suite green (`go-test-13b.txt`): recovery (code shape/hash, reset rotates the code and closes sessions, indistinguishable
+  failures incl. admin / provider-only / no-code, per-e-mail throttle, audit without secrets, change password, regenerate, admin
+  refused), social (password account never auto-linked, provider-born account + verified e-mail linked, link from Settings with
+  wrong/no session and already-linked provider), access reports (validation, limits, admin-only, mark), user deletion (cascade,
+  Logto, audit, self/admin refused).
+- jest 487/487, 42 suites (`jest-13b.txt`); production build OK (`frontend-build-13b.txt`).
+- Browser `ui-13b.sh`: 15 ok, 0 failed (`ui-13b.txt`, `ui-13b/`); `ui-13a` 10 ok and `ui-12f` 11 ok re-run after the login/ajustes changes.
+- Swagger: new paths/definitions merged into `backend/docs` as additions (+ `auth.Profile` fields).
+
+## Phase 13C — three roles: user / moderador / admin
+
+- **moderador** is the former administrative role renamed: same permissions (the whole administration module, labs/community
+  review rights, tickets, events, news, koth, audit), but it can no longer see or open **Reportes de acceso**.
+- **admin** is the new top level: everything a moderador does plus the login reports. Existing `role='admin'` rows keep that
+  value, so they are the new top level (e.g. the infrastructure account); the DB enum gained `'moderador'` (idempotent
+  `ALTER TYPE ... ADD VALUE IF NOT EXISTS`). Moderadores are assigned by hand in the database for now.
+- Backend: `models.RoleModerador` + `models.IsStaff`; `/admin`, koth, news, events guarded by `staffOnly` (moderador+admin);
+  `/admin/access-reports` additionally behind `adminOnly`. Labs/hints/solution/community-review permission checks, ticket
+  auto-assignment and "active moderators" use `IsStaff`. Staff accounts cannot use recovery codes nor be deleted from the panel.
+  Audit filter `role=staff` = moderador + admin.
+- Frontend: `lib/roles.ts` is the single place (`isStaff`, `isTopAdmin`, `canViewLoginReports` = admin only); sidebar/admin view,
+  challenge session, creator unlock, security section, users/audit tabs and ticket assignee list use it.
+- Checks: Go suite green (`go-test-13c.txt`); jest 488/488 (`jest-13c.txt`); build OK (`frontend-build-13c.txt`);
+  browser `ui-13c.sh` 5 ok, 0 failed (`ui-13c.txt`, `ui-13c/`).
+
+## Phase 13D — moderador restrictions and the reserved @uchm.com domain
+
+- **No password change for a moderador:** `POST /auth/me/password` answers 403 to that role; Settings shows a notice instead of
+  the form. Passwords of users and moderadores are managed by an admin (Logto console / `scripts/logto-reset-password.sh`).
+  Admins and players are unchanged.
+- **No Google/GitHub for a moderador:** `POST /auth/social/link/start` 403, linking from the callback 403, and signing in through a
+  provider into a moderador account 403 (`Social.finish`). Settings shows a notice instead of the link buttons.
+- **`@uchm.com` reserved for moderadores:** public registration (frontend validation + backend 400) and provider sign-ups with that
+  domain are refused, so the identifier cannot be simulated. Moderadores are still created by admins (Logto + database); the
+  existing moderador account was moved to `modErick@uchm.com`.
+- Single backend place: `backend/internal/auth/staffpolicy.go`; frontend: `lib/roles.ts` (`isStaffEmail`, `canChangeOwnPassword`,
+  `canLinkProviders`). "Reportes de acceso" stays admin-only.
+- Checks: Go suite green (`go-test-13d.txt`); jest 492/492 (`jest-13d.txt`); build OK; `ui-13d.sh` 6 ok (`ui-13d.txt`, `ui-13d/`); `ui-13c` re-run.

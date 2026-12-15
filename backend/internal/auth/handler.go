@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -36,6 +37,10 @@ type Handler struct {
 	// Quick access + nickname onboarding (handler_social.go); nil until WithSocial.
 	social                                 *Social
 	socialLimit, completeLimit, availLimit *attemptLimiter
+	// Password recovery without e-mail (handler_recovery.go); nil until WithRecovery.
+	recovery                              *Recovery
+	resetIPLimit, resetMailLimit, pwLimit *attemptLimiter
+	mounts                                []func(chi.Router)
 }
 
 func NewHandler(svc *Service, creds Credentials) *Handler {
@@ -60,6 +65,10 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.svc.RequiredNoNickname).Put("/me/nickname", httpx.H(h.setMyNickname))
 	r.With(h.svc.Required).Patch("/me/settings", httpx.H(h.settings))
 	h.socialRoutes(r)
+	h.recoveryRoutes(r)
+	for _, m := range h.mounts {
+		m(r)
+	}
 }
 
 // LoginRequest is the body of POST /auth/login.
@@ -85,6 +94,12 @@ var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 // RefreshRequest is the body of POST /auth/refresh and POST /auth/logout.
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required,max=4096"`
+}
+
+// RegisterResponse is the session of a new account plus its recovery code, shown ONCE.
+type RegisterResponse struct {
+	SessionResponse
+	RecoveryCode string `json:"recovery_code,omitempty"`
 }
 
 // SessionResponse is returned after a sign-in, registration or refresh.
@@ -167,7 +182,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		RegisterRequest	true	"Datos de la cuenta"
-//	@Success		201		{object}	SessionResponse
+//	@Success		201		{object}	RegisterResponse
 //	@Failure		409		{object}	httpx.ErrorBody
 //	@Failure		429		{object}	httpx.ErrorBody
 //	@Router			/auth/register [post]
@@ -177,6 +192,9 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	in.Email = strings.TrimSpace(in.Email)
+	if IsStaffEmail(in.Email) {
+		return errReservedEmail()
+	}
 	if !h.registerLimit.allow(r.RemoteAddr) || !h.registerLimit.allow(in.Email) {
 		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
 	}
@@ -206,7 +224,20 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	res.User.Nickname = &nickname
-	return httpx.Created(w, res)
+	out := RegisterResponse{SessionResponse: *res}
+	if h.recovery != nil {
+		lid, err := h.svc.logtoIDOf(r.Context(), res.User.ID)
+		if err != nil {
+			return err
+		}
+		// A failure here must not undo the registration: the code can be generated from Settings.
+		if out.RecoveryCode, err = h.recovery.Issue(r.Context(), lid); err != nil {
+			slog.Error("could not issue the recovery code at sign-up", "user", res.User.ID, "err", err)
+		} else {
+			res.User.HasRecoveryCode, out.User.HasRecoveryCode = true, true
+		}
+	}
+	return httpx.Created(w, out)
 }
 
 // refresh godoc

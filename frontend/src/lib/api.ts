@@ -2,6 +2,7 @@ import type {
   CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
+import type { AccessReport, AccessReportPayload, AccessReportStatus } from './access-reports';
 import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
 // Empty string = relative path, proxied through Next.js to the backend.
@@ -9,7 +10,7 @@ import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, Ti
 const API_BASE = '';
 
 // Sign-in/up are the only calls where a 401 means "wrong credentials", not "session gone".
-const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register', '/auth/nickname']);
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register', '/auth/nickname', '/auth/forgot-password/reset', '/auth/access-reports']);
 
 export class ApiError extends Error {
   constructor(
@@ -27,7 +28,7 @@ export class ApiError extends Error {
  * the user straight back — then go to the login screen and return here afterwards.
  */
 async function endSession(): Promise<void> {
-  if (/^\/(login|register)(\/|$)/.test(window.location.pathname)) return;
+  if (/^\/(login|register|forgot-password)(\/|$)/.test(window.location.pathname)) return;
   await fetch('/api/auth/sign-out', { method: 'POST' }).catch(() => {});
   const redirect = `${window.location.pathname}${window.location.search}`;
   window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
@@ -80,7 +81,14 @@ async function formRequest<T>(endpoint: string, formData: FormData, fallback: st
   return body as T;
 }
 
-type SessionUser = { id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean };
+type SessionUser = {
+  id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean;
+  /** false for accounts created through Google/GitHub (nobody knows their password). */
+  has_password?: boolean;
+  has_recovery_code?: boolean;
+  /** Quick-access providers already linked ('google' | 'github'). */
+  linked_providers?: string[];
+};
 
 export const api = {
   auth: {
@@ -101,10 +109,29 @@ export const api = {
       request<{ user: SessionUser }>('/auth/nickname', { method: 'POST', body: JSON.stringify({ nickname }) }),
     /** Creates the account and leaves the user signed in. */
     register: (email: string, password: string, nickname: string) =>
-      request<{ user: SessionUser }>('/auth/register', {
+      request<{ user: SessionUser; recovery_code?: string }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ email, password, nickname }),
       }),
+    /** Forgot password WITHOUT e-mail: the account's e-mail + its one-time recovery code set a new password.
+     *  Answers with a NEW recovery code (the used one is dead). Every failure has the same message. */
+    resetPassword: (email: string, recoveryCode: string, newPassword: string) =>
+      request<{ message: string; recovery_code: string }>('/auth/forgot-password/reset', {
+        method: 'POST',
+        body: JSON.stringify({ email, recovery_code: recoveryCode, new_password: newPassword }),
+      }),
+    /** Changes the password with the session open; the server swaps the cookies for a fresh session. */
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<{ user: SessionUser }>('/auth/password', {
+        method: 'POST',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      }),
+    /** A new recovery code (shown once); the previous one stops working. Asks for the password. */
+    regenerateRecoveryCode: (password: string) =>
+      request<{ recovery_code: string }>('/auth/me/recovery-code', { method: 'POST', body: JSON.stringify({ password }) }),
+    /** Login-problem report: no session needed. Only administrators read it (api.admin.accessReports). */
+    reportAccessProblem: (payload: AccessReportPayload) =>
+      request<{ id: string; message: string }>('/auth/access-reports', { method: 'POST', body: JSON.stringify(payload) }),
     logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
     /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
     socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),
@@ -431,6 +458,15 @@ export const api = {
     destroyInstance: (id: string) =>
       request<any>(`/admin/instances/${id}`, { method: 'DELETE' }),
     users: () => request<any[]>('/admin/users'),
+    /** Deletes a player and everything they did (the audit trail records it). */
+    deleteUser: (id: string) => request<{ id: string; email: string }>(`/admin/users/${id}`, { method: 'DELETE' }),
+    /** Login-problem reports (private module of administrators). */
+    accessReports: {
+      list: (status?: AccessReportStatus) =>
+        request<{ pending: number; items: AccessReport[] }>(`/admin/access-reports${status ? `?status=${status}` : ''}`),
+      update: (id: string, status: AccessReportStatus, note: string) =>
+        request<AccessReport>(`/admin/access-reports/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) }),
+    },
     toggleUser: (id: string) =>
       request<any>(`/admin/users/${id}/toggle-active`, { method: 'PATCH' }),
     createFlag: (templateId: string, flag: string, points: number) =>
@@ -438,7 +474,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ templateId, flag, points }),
       }),
-    /** The audit trail, newest first; `module` narrows it to one area, `role: 'admin'` to what admins did. */
+    /** The audit trail, newest first; `module` narrows it to one area, `role: 'staff'` to what moderadores and admins did. */
     auditLogs: (params?: { module?: string; role?: string; limit?: number }) => {
       const qs = new URLSearchParams();
       if (params?.module) qs.set('module', params.module);

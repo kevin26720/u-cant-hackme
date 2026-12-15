@@ -37,9 +37,32 @@ func TestCheckNickname(t *testing.T) {
 
 // fakeIdent plays Logto: users by id, sessions are "tok-<id>" access tokens.
 type fakeIdent struct {
-	mu    sync.Mutex
-	users map[string]string // id -> primary e-mail
-	made  []string
+	mu     sync.Mutex
+	users  map[string]string // id -> primary e-mail
+	made   []string
+	pw     map[string]string // id -> password (recovery tests)
+	killed []string          // ids whose sessions were revoked
+}
+
+func (f *fakeIdent) SetPassword(_ context.Context, id, password string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.pw == nil {
+		f.pw = map[string]string{}
+	}
+	f.pw[id] = password
+	return nil
+}
+func (f *fakeIdent) VerifyPassword(_ context.Context, id, password string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.pw[id] == password, nil
+}
+func (f *fakeIdent) RevokeSessions(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.killed = append(f.killed, id)
+	return nil
 }
 
 func (f *fakeIdent) FindUserByEmail(_ context.Context, email string) (*logto.User, error) {
@@ -62,11 +85,15 @@ func (f *fakeIdent) GetUser(_ context.Context, id string) (*logto.User, error) {
 	}
 	return &logto.User{ID: id, PrimaryEmail: &e}, nil
 }
-func (f *fakeIdent) CreateUser(_ context.Context, email, _ string) (string, error) {
+func (f *fakeIdent) CreateUser(_ context.Context, email, password string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	id := "lg-" + uuid.NewString()[:12]
 	f.users[id] = email
+	if f.pw == nil {
+		f.pw = map[string]string{}
+	}
+	f.pw[id] = password
 	f.made = append(f.made, id)
 	return id, nil
 }
@@ -156,11 +183,14 @@ func newSocialEnv(t *testing.T, kind string) *socialEnv {
 	svc := NewService(conn, nil, tokVerifier{}, ident)
 	soc := NewSocial(svc, conn, ident, provs, "test-secret")
 	r := chi.NewRouter()
-	NewHandler(svc, ident).WithSocial(soc).Routes(r)
+	rec := NewRecovery(svc, conn, ident, "test-secret")
+	NewHandler(svc, ident).WithSocial(soc).WithRecovery(rec).Routes(r)
 	t.Cleanup(func() {
 		conn.Exec(`DELETE FROM user_identities WHERE provider_user_id LIKE 'p-%'`)
 		for id := range ident.users {
 			conn.Exec(`DELETE FROM users WHERE logto_id = $1`, id)
+			conn.Exec(`DELETE FROM account_security WHERE logto_id = $1`, id)
+			conn.Exec(`DELETE FROM user_identities WHERE logto_id = $1`, id)
 		}
 	})
 	return &socialEnv{conn: conn, ident: ident, soc: soc, h: r, prof: prof}
@@ -261,35 +291,56 @@ func TestSocialNewUserMustPickNicknameBeforeAccess(t *testing.T) {
 	}
 }
 
-func TestSocialLinksExistingAccountOnlyWithVerifiedEmail(t *testing.T) {
+// Anti pre-hijacking: an account made with e-mail + password is never linked by a provider sign-in, verified
+// e-mail or not. The 409 carries the e-mail so the frontend can offer the support report.
+func TestSocialNeverLinksAPasswordAccountAutomatically(t *testing.T) {
 	e := newSocialEnv(t, "github")
 	email := "mine-" + uuid.NewString()[:8] + "@test.io"
 	e.ident.users["lg-existing"] = email
 	e.prof.sub, e.prof.email = "424242", email
 
-	e.prof.verified = false
-	rec := e.run(t, "github")
-	if rec.Code != 409 || !strings.Contains(rec.Body.String(), "contraseña") {
-		t.Fatalf("unverified e-mail of an existing account: want 409 asking for the password, got %d %s", rec.Code, rec.Body)
+	for _, verified := range []bool{false, true} {
+		e.prof.verified = verified
+		rec := e.run(t, "github")
+		if rec.Code != 409 || !strings.Contains(rec.Body.String(), AccountExistsPrefix+email) {
+			t.Fatalf("verified=%v: want 409 %s<email>, got %d %s", verified, AccountExistsPrefix, rec.Code, rec.Body)
+		}
 	}
 	var n int
 	e.conn.Get(&n, `SELECT count(*) FROM user_identities WHERE provider = 'github' AND provider_user_id = '424242'`)
 	if n != 0 {
-		t.Fatal("an unverified e-mail must never create the link")
-	}
-
-	e.prof.verified = true
-	if rec := e.run(t, "github"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "needs_nickname") {
-		t.Fatalf("verified e-mail: want link + ticket (account has no nickname), got %d %s", rec.Code, rec.Body)
+		t.Fatal("a password account must never get a provider link from a sign-in")
 	}
 	if len(e.ident.made) != 0 {
-		t.Error("the existing identity must be reused, not duplicated")
+		t.Error("no duplicate identity may be created")
 	}
-	e.conn.Get(&n, `SELECT count(*) FROM user_identities WHERE provider = 'github' AND provider_user_id = '424242' AND logto_id = 'lg-existing'`)
+}
+
+// An account that itself came from a provider (nobody knows its password) may gain a second provider, but
+// only when that provider vouches for the e-mail.
+func TestSocialOnlyAccountCanGainASecondVerifiedProvider(t *testing.T) {
+	e := newSocialEnv(t, "github")
+	email := "viaprov-" + uuid.NewString()[:8] + "@test.io"
+	e.ident.users["lg-social"] = email
+	if err := markSocialOnly(context.Background(), e.conn, "lg-social"); err != nil {
+		t.Fatal(err)
+	}
+	e.prof.sub, e.prof.email = "434343", email
+
+	e.prof.verified = false
+	if rec := e.run(t, "github"); rec.Code != 409 {
+		t.Fatalf("unverified e-mail: want 409, got %d %s", rec.Code, rec.Body)
+	}
+	e.prof.verified = true
+	if rec := e.run(t, "github"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "needs_nickname") {
+		t.Fatalf("verified e-mail on a provider-born account: want link + ticket, got %d %s", rec.Code, rec.Body)
+	}
+	var n int
+	e.conn.Get(&n, `SELECT count(*) FROM user_identities WHERE provider = 'github' AND provider_user_id = '434343' AND logto_id = 'lg-social'`)
 	if n != 1 {
-		t.Fatal("verified e-mail should link the provider account to the existing identity")
+		t.Fatal("the second provider should be linked")
 	}
-	e.conn.Exec(`DELETE FROM user_identities WHERE provider_user_id = '424242'`)
+	e.conn.Exec(`DELETE FROM user_identities WHERE provider_user_id = '434343'`)
 }
 
 func TestSocialRefusesToCreateAccountWithUnverifiedOrMissingEmail(t *testing.T) {

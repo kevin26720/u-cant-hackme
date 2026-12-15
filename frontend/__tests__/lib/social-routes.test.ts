@@ -200,3 +200,42 @@ describe('POST /api/auth/login with an account that has no nickname', () => {
     expect(c).not.toMatch(/ctf_at=[^;]/);
   });
 });
+
+describe('Phase 13B — account exists (pre-hijacking) and link from Settings', () => {
+  it('callback: 409 "ACCOUNT_EXISTS_PASSWORD:<email>" goes to the login notice with the e-mail and provider', async () => {
+    fetchMock.mockResolvedValue(json({ message: 'ACCOUNT_EXISTS_PASSWORD:victima@mail.com' }, 409));
+    const res = await callback(req('/api/auth/google/callback?code=c&state=s', { headers: { cookie: 'ctf_oauth_state=s' } }), params('google'));
+    const to = location(res);
+    expect(to.pathname).toBe('/login');
+    expect(to.searchParams.get('error')).toBe('social_account_exists');
+    expect(to.searchParams.get('email')).toBe('victima@mail.com');
+    expect(to.searchParams.get('provider')).toBe('google');
+  });
+
+  it('start in link mode needs the session, asks the backend with it and marks the browser', async () => {
+    const noSession = await start(req('/api/auth/github/start?link=1'), params('github'));
+    expect(location(noSession).pathname).toBe('/login');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue(json({ authorize_url: 'https://github.com/login/oauth/authorize?x=1', state: 'st-L' }));
+    const res = await start(req('/api/auth/github/start?link=1', { headers: { cookie: 'ctf_at=AT' } }), params('github'));
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/auth\/social\/link\/start$/);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer AT');
+    expect(cookies(res)).toMatch(/ctf_oauth_link=1/);
+  });
+
+  it('callback in link mode comes back to Settings: linked, or the reason it failed', async () => {
+    const headers = { cookie: 'ctf_oauth_state=s; ctf_oauth_link=1; ctf_at=AT' };
+    fetchMock.mockResolvedValue(json({ status: 'linked', provider: 'github' }));
+    const ok = await callback(req('/api/auth/github/callback?code=c&state=s', { headers }), params('github'));
+    expect(location(ok).pathname).toBe('/ajustes');
+    expect(location(ok).searchParams.get('linked')).toBe('github');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer AT');
+    expect(cookies(ok)).not.toMatch(/ctf_at=/); // no session cookie is touched
+
+    fetchMock.mockResolvedValue(json({ message: 'Esa cuenta del proveedor ya está vinculada a otro usuario.' }, 409));
+    const taken = await callback(req('/api/auth/github/callback?code=c&state=s', { headers }), params('github'));
+    expect(location(taken).pathname).toBe('/ajustes');
+    expect(location(taken).searchParams.get('link_error')).toBe('social_link_taken');
+  });
+});

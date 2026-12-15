@@ -1,7 +1,7 @@
 export interface User {
   id: string;
   email: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'moderador' | 'admin';
   is_active: boolean;
   box_credits?: number;
   created_at: string;

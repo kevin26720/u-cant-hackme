@@ -632,7 +632,7 @@ func (s *Service) TemplatesWithUnlocks(ctx context.Context, userID, role string)
 		onTree := tree.has(key)
 		src := UnlockLocked
 		switch {
-		case role == models.RoleAdmin:
+		case models.IsStaff(role):
 			src = UnlockAdmin
 		case onTree && !tree.isExtra(key) && noneLive(tree.requires[key], live):
 			src = UnlockRoot
@@ -683,7 +683,7 @@ func anyOf(keys []string, set map[string]bool) bool {
 // can be locked: an unknown, disabled or deleted one is left to the caller's own checks (a disabled
 // challenge still accepts the flag of whoever was solving it, Phase 8C).
 func (s *Service) Locked(ctx context.Context, userID, role, templateID string) (bool, error) {
-	if role == models.RoleAdmin {
+	if models.IsStaff(role) {
 		return false, nil
 	}
 	list, err := s.TemplatesWithUnlocks(ctx, userID, role)

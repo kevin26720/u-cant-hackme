@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { UserCog, ShieldCheck, ShieldOff, Loader2, RefreshCw } from 'lucide-react';
+import { UserCog, ShieldCheck, ShieldOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { User } from '@/lib/types';
@@ -9,7 +9,12 @@ import { withAlpha } from '@/lib/skill-tree-theme';
 
 /** What the confirmation says before switching an admin account off. */
 export function deactivateAdminText(u: Pick<User, 'email' | 'nickname'>): string {
-  return `¿Desactivar la cuenta de administrador de ${u.nickname || u.email}? Perderá el acceso a la plataforma y a este panel.`;
+  return `¿Desactivar la cuenta de personal (moderador/administrador) de ${u.nickname || u.email}? Perderá el acceso a la plataforma y a este panel.`;
+}
+
+/** What the confirmation says before deleting an account for good. */
+export function deleteUserText(u: Pick<User, 'email' | 'nickname'>): string {
+  return `¿Eliminar a ${u.nickname || u.email}? Se borran su cuenta y TODA su actividad (retos, notas, comunidad, tickets, recompensas). No se puede deshacer. Quedará constancia en Auditoría.`;
 }
 
 /**
@@ -23,6 +28,7 @@ export function AdminUsersTab() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api.admin
@@ -40,7 +46,7 @@ export function AdminUsersTab() {
 
   async function handleToggle(u: User) {
     if (u.id === me?.id) return;
-    if (u.is_active && u.role === 'admin' && !window.confirm(deactivateAdminText(u))) return;
+    if (u.is_active && u.role !== 'user' && !window.confirm(deactivateAdminText(u))) return;
     setTogglingId(u.id);
     setActionError(null);
     try {
@@ -50,6 +56,21 @@ export function AdminUsersTab() {
       setActionError(err instanceof Error ? err.message : 'No se pudo cambiar el estado de la cuenta');
     } finally {
       setTogglingId(null);
+    }
+  }
+
+  async function handleDelete(u: User) {
+    if (u.id === me?.id || u.role !== 'user') return;
+    if (!window.confirm(deleteUserText(u))) return;
+    setDeletingId(u.id);
+    setActionError(null);
+    try {
+      await api.admin.deleteUser(u.id);
+      load();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'No se pudo eliminar la cuenta');
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -117,9 +138,9 @@ export function AdminUsersTab() {
                     <span
                       className="rounded-full px-1.5 py-0.5 text-[10px] uppercase tracking-wide"
                       style={{
-                        background: u.role === 'admin' ? withAlpha('#8b5cf6', 0.15) : 'transparent',
-                        color: u.role === 'admin' ? '#8b5cf6' : 'var(--st-text-secondary)',
-                        border: u.role === 'admin' ? 'none' : '1px solid var(--st-border)',
+                        background: u.role !== 'user' ? withAlpha(u.role === 'admin' ? '#8b5cf6' : '#0ea5e9', 0.15) : 'transparent',
+                        color: u.role !== 'user' ? (u.role === 'admin' ? '#8b5cf6' : '#0ea5e9') : 'var(--st-text-secondary)',
+                        border: u.role !== 'user' ? 'none' : '1px solid var(--st-border)',
                       }}
                     >
                       {u.role}
@@ -127,6 +148,20 @@ export function AdminUsersTab() {
                     {u.is_active ? 'activo' : 'desactivado'}
                   </p>
                 </div>
+                <div className="flex shrink-0 items-center gap-2">
+                {!isMe && u.role === 'user' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(u)}
+                    disabled={deletingId === u.id}
+                    aria-label={`eliminar ${u.nickname || u.email}`}
+                    className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold lowercase tracking-wide disabled:cursor-wait disabled:opacity-60"
+                    style={{ border: '1px solid #ef4444', color: '#ef4444' }}
+                  >
+                    {deletingId === u.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                    eliminar
+                  </button>
+                )}
                 {!isMe && (
                   <button
                     type="button"
@@ -150,6 +185,7 @@ export function AdminUsersTab() {
                     {u.is_active ? 'desactivar' : 'activar'}
                   </button>
                 )}
+                </div>
               </div>
             );
           })}

@@ -12,10 +12,10 @@ export interface BackendSession {
 }
 
 /** Calls the backend's auth endpoints (server to server). */
-export async function backendAuth(path: string, body: unknown): Promise<Response> {
+export async function backendAuth(path: string, body: unknown, token?: string | null): Promise<Response> {
   return fetch(`${BACKEND_URL}/api/auth/${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
     cache: 'no-store',
   });

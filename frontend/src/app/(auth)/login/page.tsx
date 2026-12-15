@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { AccessReportModal } from '@/components/support/access-report-modal';
 import { GoogleIcon } from '@/components/icons/google-icon';
 import { Github, KeyRound, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
@@ -19,6 +20,7 @@ const SOCIAL_ERRORS: Record<string, string> = {
   social_cancelled: 'Cancelaste el acceso con el proveedor.',
   social_expired: 'La solicitud de acceso caducó. Inténtalo de nuevo.',
   social_unverified: 'Ya existe una cuenta con ese correo y el proveedor no lo ha verificado. Inicia sesión con tu contraseña primero.',
+  social_account_exists: '', // has its own notice with the support link (below)
   social_rejected: 'No pudimos completar el acceso con ese proveedor. Revisa que comparta un correo verificado.',
   social_suspended: 'Tu cuenta está suspendida.',
   social_rate: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
@@ -37,6 +39,9 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
 
   const redirect = sanitizeRedirect(searchParams.get('redirect'));
+  // A provider sign-in found an account made with a password for that e-mail: it is not linked automatically.
+  const [existing, setExisting] = useState<{ email: string; provider: 'google' | 'github' | undefined } | null>(null);
+  const [reporting, setReporting] = useState(false);
   // Providers with credentials configured on the backend; the others are shown disabled.
   const [providers, setProviders] = useState<string[] | null>(null);
 
@@ -46,12 +51,19 @@ function LoginForm() {
 
   // A failed quick access comes back here with ?error=<code>.
   const errorCode = searchParams.get('error');
+  const errorEmail = searchParams.get('email');
+  const errorProvider = searchParams.get('provider');
   useEffect(() => {
-    if (errorCode && SOCIAL_ERRORS[errorCode]) {
+    if (!errorCode) return;
+    if (errorCode === 'social_account_exists' && errorEmail) {
+      setExisting({ email: errorEmail, provider: errorProvider === 'google' || errorProvider === 'github' ? errorProvider : undefined });
+      setEmail(errorEmail);
+    } else if (SOCIAL_ERRORS[errorCode]) {
       toast.error(SOCIAL_ERRORS[errorCode]);
-      window.history.replaceState(null, '', redirect === '/mapa' ? '/login' : `/login?redirect=${encodeURIComponent(redirect)}`);
-    }
-  }, [errorCode, redirect]);
+    } else return;
+    // The address is not kept in the URL / history.
+    window.history.replaceState(null, '', redirect === '/mapa' ? '/login' : `/login?redirect=${encodeURIComponent(redirect)}`);
+  }, [errorCode, errorEmail, errorProvider, redirect]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,6 +92,32 @@ function LoginForm() {
       <h1 className="mb-14 text-[40px] font-bold text-black text-center">
         Iniciar Sesión
       </h1>
+
+      {existing && (
+        <div role="alert" data-testid="account-exists-notice" className="mb-10 w-full border-2 border-[#0C1222] bg-[#0C1222]/5 p-6 text-black">
+          <p className="text-[24px] font-bold">Ya existe una cuenta con {existing.email}.</p>
+          <p className="mt-2 text-[22px] leading-snug">
+            Por seguridad no la vinculamos automáticamente con {existing.provider === 'github' ? 'GitHub' : existing.provider === 'google' ? 'Google' : 'tu proveedor'}.
+            Inicia sesión con tu contraseña y vincula el proveedor desde <strong>Ajustes</strong>.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReporting(true)}
+            className="mt-3 text-[20px] text-black/60 underline underline-offset-4 hover:text-black"
+            data-testid="account-exists-support"
+          >
+            ¿No creaste tú una cuenta con este correo? Contacta a soporte
+          </button>
+        </div>
+      )}
+      {reporting && existing && (
+        <AccessReportModal
+          kind="linked_account_email"
+          affectedEmail={existing.email}
+          provider={existing.provider}
+          onClose={() => setReporting(false)}
+        />
+      )}
 
       <form onSubmit={handleSubmit} className="w-full flex flex-col gap-10">
         
@@ -118,13 +156,9 @@ function LoginForm() {
         </div>
 
         <div className="text-center w-full">
-          <button
-            type="button"
-            onClick={() => comingSoon('Recuperación de contraseña')}
-            className="text-[24px] text-black/50 hover:text-black transition-colors"
-          >
+          <Link href="/forgot-password" className="text-[24px] text-black/50 hover:text-black transition-colors">
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         </div>
 
         {/* Ingresar Button */}

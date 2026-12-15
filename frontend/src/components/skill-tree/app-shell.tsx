@@ -7,6 +7,7 @@ import { Award, Calendar, LogOut, Map, Settings, ShieldCheck, Trophy, Users } fr
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { nicknameInitial } from '@/lib/nickname';
+import { isStaff } from '@/lib/roles';
 import { NOTICES_POLL_MS, useNotices } from '@/lib/notices.store';
 import { withAlpha } from '@/lib/skill-tree-theme';
 
@@ -80,7 +81,8 @@ function AlertBadge({ label }: { label: string }) {
  *  visitors and accounts created before nicknames existed. */
 export function userShellInfo(user: { role?: string; nickname?: string | null } | null) {
   return {
-    isAdmin: user?.role === 'admin',
+    // `isAdmin` keeps its name through the shell, but it means "staff": moderador and admin both get the Admin entry.
+    isAdmin: isStaff(user),
     userInitial: nicknameInitial(user?.nickname),
   };
 }

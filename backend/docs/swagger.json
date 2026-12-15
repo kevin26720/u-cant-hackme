@@ -8,6 +8,101 @@
     },
     "basePath": "/api",
     "paths": {
+        "/admin/access-reports": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Listar los reportes de problemas de acceso (solo administradores)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "reviewing",
+                            "resolved",
+                            "dismissed"
+                        ],
+                        "type": "string",
+                        "description": "Filtrar por estado",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.ListResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/access-reports/{id}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Marcar un reporte de acceso (en revisión, resuelto, descartado)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del reporte",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Estado y nota",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.UpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.Report"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/audit": {
             "get": {
                 "security": [
@@ -40,7 +135,9 @@
                     {
                         "enum": [
                             "user",
-                            "admin"
+                            "moderador",
+                            "admin",
+                            "staff"
                         ],
                         "type": "string",
                         "description": "Solo acciones de este rol",
@@ -1419,6 +1516,58 @@
                 }
             }
         },
+        "/admin/users/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Borra la cuenta, su identidad en Logto y, en cascada, todo lo que hizo (retos, notas, comunidad, tickets, recompensas...). Registra el evento en Auditoría. No se puede eliminar la propia cuenta ni una de administrador.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Eliminar un usuario y toda su actividad",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del usuario",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.DeleteUserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/{id}/toggle-active": {
             "patch": {
                 "security": [
@@ -1459,6 +1608,98 @@
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/access-reports": {
+            "post": {
+                "description": "Lo usa quien no puede entrar a su cuenta (ya existe una con su correo, perdió su código de recuperación). Requiere un correo o teléfono de contacto. Solo lo leen los administradores.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Enviar un reporte de problema de acceso (sin sesión)",
+                "parameters": [
+                    {
+                        "description": "Reporte",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.CreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.CreatedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/forgot-password/reset": {
+            "post": {
+                "description": "Con el correo de la cuenta y su código de recuperación de un solo uso fija una contraseña nueva, cierra todas las sesiones y devuelve un código NUEVO. Todo fallo (correo desconocido, código incorrecto, cuenta de administrador o de Google/GitHub) devuelve el mismo mensaje, para no revelar quién está registrado.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Restablecer la contraseña con el código de recuperación (sin correo)",
+                "parameters": [
+                    {
+                        "description": "Correo, código y contraseña nueva",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ResetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ResetPasswordResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -1619,6 +1860,114 @@
                         "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/password": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Pide la contraseña actual, fija la nueva, cierra todas las demás sesiones y devuelve una sesión nueva (el frontend reemplaza sus cookies).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Cambiar la contraseña con la sesión abierta",
+                "parameters": [
+                    {
+                        "description": "Contraseña actual y nueva",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/recovery-code": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Pide la contraseña, emite un código nuevo (se muestra una sola vez) y deja de valer el anterior. Las cuentas de administrador no usan código.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Generar un código de recuperación nuevo",
+                "parameters": [
+                    {
+                        "description": "Contraseña actual",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RegenerateCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.RecoveryCodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -1833,19 +2182,19 @@
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/auth.SessionResponse"
+                            "$ref": "#/definitions/auth.RegisterResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict",
                         "schema": {
-                            "$ref": "#/definitions/httpx.ErrorBody"
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     },
                     "429": {
                         "description": "Too Many Requests",
                         "schema": {
-                            "$ref": "#/definitions/httpx.ErrorBody"
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -1904,6 +2253,57 @@
                         "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/social/link/start": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Como /auth/social/start pero para un usuario con sesión: el estado recuerda quién vincula, y el callback solo vincula para ese mismo usuario.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Empezar a vincular Google/GitHub desde Ajustes",
+                "parameters": [
+                    {
+                        "description": "Proveedor (google | github)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -4953,6 +5353,135 @@
         }
     },
     "definitions": {
+        "accessreports.CreateRequest": {
+            "type": "object",
+            "required": [
+                "affected_email",
+                "description",
+                "kind"
+            ],
+            "properties": {
+                "affected_email": {
+                    "description": "The e-mail of the account the person cannot enter.",
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "contact_email": {
+                    "description": "At least one of the two contacts is required.",
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "contact_phone": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 10
+                },
+                "kind": {
+                    "description": "linked_account_email | lost_recovery_code",
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "provider": {
+                    "description": "google | github, when the problem came from a quick-access sign-in.",
+                    "type": "string",
+                    "enum": [
+                        "google",
+                        "github"
+                    ]
+                }
+            }
+        },
+        "accessreports.CreatedResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "accessreports.ListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/accessreports.Report"
+                    }
+                },
+                "pending": {
+                    "type": "integer"
+                }
+            }
+        },
+        "accessreports.Report": {
+            "type": "object",
+            "properties": {
+                "admin_note": {
+                    "type": "string"
+                },
+                "affected_email": {
+                    "type": "string"
+                },
+                "contact_email": {
+                    "type": "string"
+                },
+                "contact_phone": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "reviewed_at": {
+                    "type": "string"
+                },
+                "reviewed_by": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "accessreports.UpdateRequest": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "reviewing",
+                        "resolved",
+                        "dismissed"
+                    ]
+                }
+            }
+        },
         "admin.AdminUser": {
             "type": "object",
             "properties": {
@@ -5100,6 +5629,17 @@
                 }
             }
         },
+        "admin.DeleteUserResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
         "admin.ToggleResponse": {
             "type": "object",
             "properties": {
@@ -5125,6 +5665,24 @@
                 },
                 "template": {
                     "$ref": "#/definitions/models.LabTemplate"
+                }
+            }
+        },
+        "auth.ChangePasswordRequest": {
+            "type": "object",
+            "required": [
+                "current_password",
+                "new_password"
+            ],
+            "properties": {
+                "current_password": {
+                    "type": "string",
+                    "maxLength": 256
+                },
+                "new_password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 8
                 }
             }
         },
@@ -5206,11 +5764,24 @@
                 "email": {
                     "type": "string"
                 },
+                "has_password": {
+                    "description": "Phase 13B: what Settings needs to offer. HasPassword is false for accounts created through Google/GitHub\n(nobody knows their password); HasRecoveryCode says whether a recovery code exists; LinkedProviders lists\nthe quick-access providers already linked.",
+                    "type": "boolean"
+                },
+                "has_recovery_code": {
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "linked_providers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "nickname": {
                     "type": "string"
@@ -5235,6 +5806,14 @@
                 }
             }
         },
+        "auth.RecoveryCodeResponse": {
+            "type": "object",
+            "properties": {
+                "recovery_code": {
+                    "type": "string"
+                }
+            }
+        },
         "auth.RefreshRequest": {
             "type": "object",
             "required": [
@@ -5244,6 +5823,18 @@
                 "refresh_token": {
                     "type": "string",
                     "maxLength": 4096
+                }
+            }
+        },
+        "auth.RegenerateCodeRequest": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string",
+                    "maxLength": 256
                 }
             }
         },
@@ -5269,6 +5860,61 @@
                     "type": "string",
                     "maxLength": 256,
                     "minLength": 8
+                }
+            }
+        },
+        "auth.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "recovery_code": {
+                    "type": "string"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/auth.Profile"
+                }
+            }
+        },
+        "auth.ResetPasswordRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "new_password",
+                "recovery_code"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "new_password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 8
+                },
+                "recovery_code": {
+                    "type": "string",
+                    "maxLength": 64
+                }
+            }
+        },
+        "auth.ResetPasswordResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "recovery_code": {
+                    "description": "Empty only if it could not be stored: generate one from Settings after signing in.",
+                    "type": "string"
                 }
             }
         },

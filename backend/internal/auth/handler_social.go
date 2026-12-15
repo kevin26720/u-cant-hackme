@@ -24,6 +24,7 @@ func (h *Handler) socialRoutes(r chi.Router) {
 	r.Get("/social/providers", httpx.H(h.socialProviders))
 	r.Post("/social/start", httpx.H(h.socialStart))
 	r.Post("/social/callback", httpx.H(h.socialCallback))
+	r.With(h.svc.Required).Post("/social/link/start", httpx.H(h.socialLinkStart))
 	r.Post("/nickname/complete", httpx.H(h.nicknameComplete))
 	r.Get("/nickname/available", httpx.H(h.nicknameAvailable))
 }
@@ -73,6 +74,55 @@ type NicknameRequest struct {
 type NicknameAvailability struct {
 	Available bool   `json:"available"`
 	Message   string `json:"message,omitempty"`
+}
+
+// LinkedResponse is returned instead of a session when a provider was linked from Settings.
+type LinkedResponse struct {
+	Status   string `json:"status"` // always "linked"
+	Provider string `json:"provider"`
+}
+
+// socialLinkStart godoc
+//
+//	@Summary		Empezar a vincular Google/GitHub desde Ajustes
+//	@Description	Como /auth/social/start pero para un usuario con sesión: el estado recuerda quién vincula, y el callback solo vincula para ese mismo usuario.
+//	@Tags			Auth
+//	@Security		BearerAuth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		SocialStartRequest	true	"Proveedor (google | github)"
+//	@Success		200		{object}	SocialStartResponse
+//	@Failure		404		{object}	httpx.ErrorBody
+//	@Failure		429		{object}	httpx.ErrorBody
+//	@Router			/auth/social/link/start [post]
+func (h *Handler) socialLinkStart(w http.ResponseWriter, r *http.Request) error {
+	s, err := h.needSocial()
+	if err != nil {
+		return err
+	}
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	if isModerador(u.Role) {
+		return errModeradorRestricted("vincular Google ni GitHub")
+	}
+	var in SocialStartRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if !h.socialLimit.allow(r.RemoteAddr) {
+		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
+	}
+	lid, err := h.svc.logtoIDOf(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	url, state, err := s.StartLink(r.Context(), in.Provider, lid)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, SocialStartResponse{AuthorizeURL: url, State: state})
 }
 
 func (h *Handler) needSocial() (*Social, error) {
@@ -157,9 +207,19 @@ func (h *Handler) socialCallback(w http.ResponseWriter, r *http.Request) error {
 	if !h.socialLimit.allow(r.RemoteAddr) {
 		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
 	}
-	res, err := s.Callback(r.Context(), in.Provider, in.Code, in.State)
+	// A session is optional here: only the "link from Settings" states need it (and check it).
+	actor := ""
+	if bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); bearer != "" && bearer != r.Header.Get("Authorization") {
+		if u, aerr := h.svc.Authenticate(r.Context(), bearer); aerr == nil {
+			actor, _ = h.svc.logtoIDOf(r.Context(), u.ID)
+		}
+	}
+	res, err := s.Callback(r.Context(), in.Provider, in.Code, in.State, actor)
 	if err != nil {
 		return err
+	}
+	if res.Linked != "" {
+		return httpx.OK(w, LinkedResponse{Status: "linked", Provider: res.Linked})
 	}
 	if res.Ticket != "" {
 		return httpx.OK(w, h.needsNickname(res.Ticket))

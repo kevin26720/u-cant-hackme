@@ -18,6 +18,8 @@ export const OAUTH_NEXT_COOKIE = 'ctf_oauth_next';
 /** Signed ticket that lets this browser pick the nickname of an account that has none (10 minutes). */
 export const NICKNAME_TICKET_COOKIE = 'ctf_nick_ticket';
 export const NICKNAME_TICKET_MAX_AGE_SECONDS = 10 * 60;
+/** Set while the quick access in progress is a LINK from Settings (not a sign-in). */
+export const OAUTH_LINK_COOKIE = 'ctf_oauth_link';
 export const OAUTH_PROVIDERS = ['google', 'github'] as const;
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
 

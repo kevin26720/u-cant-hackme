@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy } from 'lucide-react';
+import Link from 'next/link';
+import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy, KeyRound } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { canViewLoginReports } from '@/lib/roles';
 import { GlowCard } from '@/components/ui/glow-card';
 import { AdminInstancesTab } from './admin-instances-tab';
 import { AdminAuditTab } from './admin-audit-tab';
@@ -28,6 +31,7 @@ type TabId = (typeof TABS)[number]['id'];
  *  users, support tickets, events, challenges and their upload. */
 export function AdminView() {
   const [tab, setTab] = useState<TabId>('instancias');
+  const user = useAuth((s) => s.user);
 
   return (
     <GlowCard className="!rounded-none flex min-h-0 flex-1 flex-col">
@@ -51,6 +55,18 @@ export function AdminView() {
             </button>
           );
         })}
+        {/* Login-problem reports live in their own module (route), not in a tab: only administrators get the link. */}
+        {canViewLoginReports(user) && (
+          <Link
+            href="/admin/accesos"
+            data-testid="admin-access-link"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 font-terminal text-xs font-semibold lowercase tracking-wide transition-colors duration-200"
+            style={{ color: 'var(--st-text-secondary)', border: '1px solid var(--st-border)' }}
+          >
+            <KeyRound size={13} />
+            reportes de acceso
+          </Link>
+        )}
       </div>
 
       {tab === 'instancias' && <AdminInstancesTab />}

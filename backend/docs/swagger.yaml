@@ -1,5 +1,95 @@
 basePath: /api
 definitions:
+  accessreports.CreateRequest:
+    properties:
+      affected_email:
+        description: The e-mail of the account the person cannot enter.
+        maxLength: 254
+        type: string
+      contact_email:
+        description: At least one of the two contacts is required.
+        maxLength: 254
+        type: string
+      contact_phone:
+        maxLength: 32
+        type: string
+      description:
+        maxLength: 1000
+        minLength: 10
+        type: string
+      kind:
+        description: linked_account_email | lost_recovery_code
+        maxLength: 32
+        type: string
+      provider:
+        description: google | github, when the problem came from a quick-access sign-in.
+        enum:
+        - google
+        - github
+        type: string
+    required:
+    - affected_email
+    - description
+    - kind
+    type: object
+  accessreports.CreatedResponse:
+    properties:
+      id:
+        type: string
+      message:
+        type: string
+    type: object
+  accessreports.ListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/accessreports.Report'
+        type: array
+      pending:
+        type: integer
+    type: object
+  accessreports.Report:
+    properties:
+      admin_note:
+        type: string
+      affected_email:
+        type: string
+      contact_email:
+        type: string
+      contact_phone:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      provider:
+        type: string
+      reviewed_at:
+        type: string
+      reviewed_by:
+        type: string
+      status:
+        type: string
+    type: object
+  accessreports.UpdateRequest:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+      status:
+        enum:
+        - pending
+        - reviewing
+        - resolved
+        - dismissed
+        type: string
+    required:
+    - status
+    type: object
   admin.AdminUser:
     properties:
       created_at:
@@ -108,6 +198,13 @@ definitions:
     - max_time_minutes
     - name
     type: object
+  admin.DeleteUserResponse:
+    properties:
+      email:
+        type: string
+      id:
+        type: string
+    type: object
   admin.ToggleResponse:
     properties:
       id:
@@ -125,6 +222,19 @@ definitions:
         type: string
       template:
         $ref: '#/definitions/models.LabTemplate'
+    type: object
+  auth.ChangePasswordRequest:
+    properties:
+      current_password:
+        maxLength: 256
+        type: string
+      new_password:
+        maxLength: 256
+        minLength: 8
+        type: string
+    required:
+    - current_password
+    - new_password
     type: object
   auth.LoginRequest:
     properties:
@@ -179,10 +289,22 @@ definitions:
         type: string
       email:
         type: string
+      has_password:
+        description: |-
+          Phase 13B: what Settings needs to offer. HasPassword is false for accounts created through Google/GitHub
+          (nobody knows their password); HasRecoveryCode says whether a recovery code exists; LinkedProviders lists
+          the quick-access providers already linked.
+        type: boolean
+      has_recovery_code:
+        type: boolean
       id:
         type: string
       is_active:
         type: boolean
+      linked_providers:
+        items:
+          type: string
+        type: array
       nickname:
         type: string
       reduce_motion:
@@ -198,6 +320,11 @@ definitions:
           type: string
         type: array
     type: object
+  auth.RecoveryCodeResponse:
+    properties:
+      recovery_code:
+        type: string
+    type: object
   auth.RefreshRequest:
     properties:
       refresh_token:
@@ -205,6 +332,14 @@ definitions:
         type: string
     required:
     - refresh_token
+    type: object
+  auth.RegenerateCodeRequest:
+    properties:
+      password:
+        maxLength: 256
+        type: string
+    required:
+    - password
     type: object
   auth.RegisterRequest:
     properties:
@@ -225,6 +360,45 @@ definitions:
     - email
     - nickname
     - password
+    type: object
+  auth.RegisterResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      recovery_code:
+        type: string
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/auth.Profile'
+    type: object
+  auth.ResetPasswordRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+      new_password:
+        maxLength: 256
+        minLength: 8
+        type: string
+      recovery_code:
+        maxLength: 64
+        type: string
+    required:
+    - email
+    - new_password
+    - recovery_code
+    type: object
+  auth.ResetPasswordResponse:
+    properties:
+      message:
+        type: string
+      recovery_code:
+        description: 'Empty only if it could not be stored: generate one from Settings
+          after signing in.'
+        type: string
     type: object
   auth.SessionResponse:
     properties:
@@ -2386,6 +2560,66 @@ info:
   title: CTF Platform API
   version: "1.0"
 paths:
+  /admin/access-reports:
+    get:
+      parameters:
+      - description: Filtrar por estado
+        enum:
+        - pending
+        - reviewing
+        - resolved
+        - dismissed
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/accessreports.ListResponse'
+      security:
+      - BearerAuth: []
+      summary: Listar los reportes de problemas de acceso (solo administradores)
+      tags:
+      - Admin
+  /admin/access-reports/{id}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID del reporte
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Estado y nota
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/accessreports.UpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/accessreports.Report'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Marcar un reporte de acceso (en revisión, resuelto, descartado)
+      tags:
+      - Admin
   /admin/audit:
     get:
       parameters:
@@ -2403,7 +2637,9 @@ paths:
       - description: Solo acciones de este rol
         enum:
         - user
+        - moderador
         - admin
+        - staff
         in: query
         name: role
         type: string
@@ -3283,6 +3519,41 @@ paths:
       summary: Listar usuarios
       tags:
       - Admin
+  /admin/users/{id}:
+    delete:
+      description: Borra la cuenta, su identidad en Logto y, en cascada, todo lo que
+        hizo (retos, notas, comunidad, tickets, recompensas...). Registra el evento
+        en Auditoría. No se puede eliminar la propia cuenta ni una de administrador.
+      parameters:
+      - description: ID del usuario
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.DeleteUserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Eliminar un usuario y toda su actividad
+      tags:
+      - Admin
   /admin/users/{id}/toggle-active:
     patch:
       parameters:
@@ -3312,6 +3583,72 @@ paths:
         VPN)
       tags:
       - Admin
+  /auth/access-reports:
+    post:
+      consumes:
+      - application/json
+      description: Lo usa quien no puede entrar a su cuenta (ya existe una con su
+        correo, perdió su código de recuperación). Requiere un correo o teléfono de
+        contacto. Solo lo leen los administradores.
+      parameters:
+      - description: Reporte
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/accessreports.CreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/accessreports.CreatedResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      summary: Enviar un reporte de problema de acceso (sin sesión)
+      tags:
+      - Auth
+  /auth/forgot-password/reset:
+    post:
+      consumes:
+      - application/json
+      description: Con el correo de la cuenta y su código de recuperación de un solo
+        uso fija una contraseña nueva, cierra todas las sesiones y devuelve un código
+        NUEVO. Todo fallo (correo desconocido, código incorrecto, cuenta de administrador
+        o de Google/GitHub) devuelve el mismo mensaje, para no revelar quién está
+        registrado.
+      parameters:
+      - description: Correo, código y contraseña nueva
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ResetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.ResetPasswordResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      summary: Restablecer la contraseña con el código de recuperación (sin correo)
+      tags:
+      - Auth
   /auth/login:
     post:
       consumes:
@@ -3413,6 +3750,76 @@ paths:
       security:
       - BearerAuth: []
       summary: Elegir el nickname de la cuenta con sesión abierta
+      tags:
+      - Auth
+  /auth/me/password:
+    post:
+      consumes:
+      - application/json
+      description: Pide la contraseña actual, fija la nueva, cierra todas las demás
+        sesiones y devuelve una sesión nueva (el frontend reemplaza sus cookies).
+      parameters:
+      - description: Contraseña actual y nueva
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ChangePasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SessionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Cambiar la contraseña con la sesión abierta
+      tags:
+      - Auth
+  /auth/me/recovery-code:
+    post:
+      consumes:
+      - application/json
+      description: Pide la contraseña, emite un código nuevo (se muestra una sola
+        vez) y deja de valer el anterior. Las cuentas de administrador no usan código.
+      parameters:
+      - description: Contraseña actual
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RegenerateCodeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.RecoveryCodeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Generar un código de recuperación nuevo
       tags:
       - Auth
   /auth/me/settings:
@@ -3552,15 +3959,15 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/auth.SessionResponse'
+            $ref: '#/definitions/auth.RegisterResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/httpx.ErrorBody'
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
         "429":
           description: Too Many Requests
           schema:
-            $ref: '#/definitions/httpx.ErrorBody'
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
       summary: Crear una cuenta e iniciar sesión
       tags:
       - Auth
@@ -3603,6 +4010,39 @@ paths:
           schema:
             $ref: '#/definitions/httpx.ErrorBody'
       summary: Terminar el acceso rápido (código del proveedor)
+      tags:
+      - Auth
+  /auth/social/link/start:
+    post:
+      consumes:
+      - application/json
+      description: 'Como /auth/social/start pero para un usuario con sesión: el estado
+        recuerda quién vincula, y el callback solo vincula para ese mismo usuario.'
+      parameters:
+      - description: Proveedor (google | github)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SocialStartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SocialStartResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Empezar a vincular Google/GitHub desde Ajustes
       tags:
       - Auth
   /auth/social/providers:

@@ -2,7 +2,9 @@
 -- so the Go service can run against an existing database or a fresh one.
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-DO $$ BEGIN CREATE TYPE users_role_enum AS ENUM ('user','admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE users_role_enum AS ENUM ('user','moderador','admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Phase 13C: databases created before the moderador role only have ('user','admin'); existing 'admin' rows stay the new top level.
+ALTER TYPE users_role_enum ADD VALUE IF NOT EXISTS 'moderador' BEFORE 'admin';
 DO $$ BEGIN CREATE TYPE lab_templates_difficulty_enum AS ENUM ('easy','medium','hard','insane'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE lab_instances_status_enum AS ENUM ('running','stopped','expired','error'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE user_lab_unlocks_source_enum AS ENUM ('starter','box'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -516,3 +518,43 @@ CREATE TABLE IF NOT EXISTS user_identities (
   PRIMARY KEY (provider, provider_user_id)
 );
 CREATE INDEX IF NOT EXISTS user_identities_logto_idx ON user_identities (logto_id);
+
+-- Phase 13B: password recovery WITHOUT e-mail. One row per Logto identity:
+--   password_known = false for accounts created by Google/GitHub (nobody knows their password),
+--   recovery_hash  = HMAC of the one-time recovery code shown at sign-up (never the code itself).
+CREATE TABLE IF NOT EXISTS account_security (
+  logto_id varchar(64) PRIMARY KEY,
+  password_known boolean NOT NULL DEFAULT true,
+  recovery_hash varchar(128),
+  recovery_created_at timestamptz
+);
+
+-- "Link a provider from Settings": the state remembers WHO is linking (NULL = a normal sign-in).
+ALTER TABLE social_states ADD COLUMN IF NOT EXISTS link_logto_id varchar(64);
+
+-- Deleting a user removes what they did: these two did not cascade; the audit trail keeps its rows (the
+-- user column is emptied) so "who deleted whom" survives.
+ALTER TABLE user_flags DROP CONSTRAINT IF EXISTS user_flags_user_id_fkey;
+ALTER TABLE user_flags ADD CONSTRAINT user_flags_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE lab_instances DROP CONSTRAINT IF EXISTS lab_instances_user_id_fkey;
+ALTER TABLE lab_instances ADD CONSTRAINT lab_instances_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS audit_logs_user_id_fkey;
+ALTER TABLE audit_logs ADD CONSTRAINT audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+-- Login-problem reports (Phase 13B): filed WITHOUT a session (from the "an account with your e-mail already
+-- exists" notice or the forgot-password page) and read only by admins.
+CREATE TABLE IF NOT EXISTS access_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind varchar(32) NOT NULL,
+  affected_email varchar(254) NOT NULL,
+  provider varchar(20),
+  description text NOT NULL,
+  contact_email varchar(254),
+  contact_phone varchar(32),
+  status varchar(16) NOT NULL DEFAULT 'pending',
+  admin_note text,
+  reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS access_reports_status_idx ON access_reports (status, created_at DESC);

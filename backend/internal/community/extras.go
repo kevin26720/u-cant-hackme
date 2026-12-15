@@ -68,7 +68,7 @@ func (s *Service) ActiveAdmins(ctx context.Context) ([]ActiveAdmin, error) {
 		SELECT u.id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname,
 			`+equipped("u.id", "avatar", "avatar")+`, `+equipped("u.id", "badge", "badge")+`
 		FROM users u JOIN user_presence pr ON pr.user_id = u.id
-		WHERE u.role = 'admin' AND u.is_active = true AND pr.last_seen_at > now() - ($1 * interval '1 minute')
+		WHERE u.role IN ('moderador','admin') AND u.is_active = true AND pr.last_seen_at > now() - ($1 * interval '1 minute')
 		ORDER BY pr.last_seen_at DESC LIMIT 20`, ActiveWindowMinutes)
 	return out, err
 }

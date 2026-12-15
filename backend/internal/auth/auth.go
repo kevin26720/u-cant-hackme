@@ -196,6 +196,12 @@ type Profile struct {
 	// Phase 9A: the "menos animaciones" setting.
 	ReduceMotion bool      `json:"reduce_motion"`
 	CreatedAt    time.Time `json:"created_at"`
+	// Phase 13B: what Settings needs to offer. HasPassword is false for accounts created through Google/GitHub
+	// (nobody knows their password); HasRecoveryCode says whether a recovery code exists; LinkedProviders lists
+	// the quick-access providers already linked.
+	HasPassword     bool     `json:"has_password"`
+	HasRecoveryCode bool     `json:"has_recovery_code"`
+	LinkedProviders []string `json:"linked_providers"`
 }
 
 func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) {
@@ -206,8 +212,23 @@ func (s *Service) Profile(ctx context.Context, userID string) (*Profile, error) 
 	if u == nil {
 		return nil, httpx.Unauthorized("Unauthorized")
 	}
-	return &Profile{ID: u.ID, Email: u.Email, Nickname: u.Nickname, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits,
-		ReduceMotion: u.ReduceMotion, CreatedAt: u.CreatedAt}, nil
+	p := &Profile{ID: u.ID, Email: u.Email, Nickname: u.Nickname, Role: u.Role, IsActive: u.IsActive, BoxCredits: u.BoxCredits,
+		ReduceMotion: u.ReduceMotion, CreatedAt: u.CreatedAt, HasPassword: true, LinkedProviders: []string{}}
+	if u.LogtoID != nil && *u.LogtoID != "" {
+		var sec struct {
+			PasswordKnown bool           `db:"password_known"`
+			Hash          sql.NullString `db:"recovery_hash"`
+		}
+		if err := s.db.GetContext(ctx, &sec, `SELECT password_known, recovery_hash FROM account_security WHERE logto_id = $1`, *u.LogtoID); err == nil {
+			p.HasPassword, p.HasRecoveryCode = sec.PasswordKnown, sec.Hash.String != ""
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		if err := s.db.SelectContext(ctx, &p.LinkedProviders, `SELECT provider FROM user_identities WHERE logto_id = $1 ORDER BY provider`, *u.LogtoID); err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
 }
 
 // SettingsRequest is the body of PATCH /auth/me/settings. reduce_motion is required (a pointer, so a

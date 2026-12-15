@@ -14,7 +14,7 @@ import {
 import type { SkillNode } from '@/components/skill-tree/types';
 
 const push = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams() }));
 jest.mock('@/lib/api', () => {
   const actual = jest.requireActual('@/lib/api');
   return {

@@ -1,5 +1,5 @@
 import type {
-  CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  CommunityAdminStat, CommunityCreatorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 import type { SurveyPayload, SurveySummary } from './surveys';
@@ -245,43 +245,48 @@ export const api = {
       if (params?.tag) qs.set('tag', params.tag);
       if (params?.sort) qs.set('sort', params.sort);
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
-      return request<any>(`/community/posts${suffix}`);
+      return request<any>(`/forum/posts${suffix}`);
     },
     /** The feed with the caller's own reactions marked (needs a session). */
-    feed: (limit = 50) => request<any>(`/community/posts/me?limit=${limit}&sort=recent`),
+    feed: (limit = 50) => request<any>(`/forum/posts/me?limit=${limit}&sort=recent`),
     /** One post with its comments, the caller's reactions marked. */
-    postForMe: (id: string) => request<any>(`/community/posts/${id}/me`),
-    post: (id: string) => request<any>(`/community/posts/${id}`),
-    createPost: (data: { title?: string; content: string; tags?: string[] }) =>
-      request<any>('/community/posts', {
+    postForMe: (id: string) => request<any>(`/forum/posts/${id}/me`),
+    post: (id: string) => request<any>(`/forum/posts/${id}`),
+    /** Official post: admins only (the server answers 403 to anybody else); the category is required. */
+    createPost: (data: { title?: string; content: string; tags?: string[]; category?: string }) =>
+      request<any>('/forum/posts', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
     addComment: (postId: string, content: string) =>
-      request<any>(`/community/posts/${postId}/comments`, {
+      request<any>(`/forum/posts/${postId}/comments`, {
         method: 'POST',
         body: JSON.stringify({ content }),
       }),
     likePost: (postId: string) =>
-      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'POST' }),
+      request<{ liked: boolean }>(`/forum/posts/${postId}/like`, { method: 'POST' }),
     unlikePost: (postId: string) =>
-      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
-    tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+      request<{ liked: boolean }>(`/forum/posts/${postId}/like`, { method: 'DELETE' }),
+    tags: () => request<Array<{ id: string; name: string; slug: string }>>('/forum/tags'),
     /** Adds or removes the caller's "meh" / "laugh" reaction (the like has its own calls above). */
     react: (postId: string, kind: 'meh' | 'laugh', on: boolean) =>
-      request<{ ok: boolean }>(`/community/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
+      request<{ ok: boolean }>(`/forum/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
     /** Attaches a picture (PNG/JPG/WEBP, max 2 MB; the server checks both again) to the caller's own post. */
     uploadImage: (postId: string, file: File) => {
       const form = new FormData();
       form.append('image', file);
-      return formRequest<{ ok: boolean }>(`/community/posts/${postId}/image`, form, 'No se pudo subir la imagen');
+      return formRequest<{ ok: boolean }>(`/forum/posts/${postId}/image`, form, 'No se pudo subir la imagen');
     },
-    /** The 10 players with the most posts, most first. */
-    topAuthors: () => request<CommunityAuthorStat[]>('/community/top-authors'),
+    /** The 10 players with the most uploaded challenges, most first. */
+    topCreators: () => request<CommunityCreatorStat[]>('/forum/top-creators'),
+    /** Is there an official or automatic post the caller has not seen? (the red "!" on FORO) */
+    unread: () => request<{ unread: boolean }>('/forum/unread'),
+    /** The caller has just opened the Foro. */
+    markSeen: () => request<{ ok: boolean }>('/forum/seen', { method: 'POST' }),
     /** Admins seen in the last minutes. */
-    activeAdmins: () => request<CommunityAdminStat[]>('/community/active-admins'),
+    activeAdmins: () => request<CommunityAdminStat[]>('/forum/active-admins'),
     /** Presence heartbeat of the signed-in user. */
-    presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
+    presence: () => request<{ ok: boolean }>('/forum/presence', { method: 'POST' }),
   },
 
   /** Support tickets from the player's side (the desk itself is under `admin.tickets`). */

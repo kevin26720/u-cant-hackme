@@ -13,8 +13,8 @@ import (
 	"ctf-platform/backend/internal/httpx"
 )
 
-// MaxImageBytes is the largest picture a post may carry.
-const MaxImageBytes = 2 << 20
+// MaxImageBytes is the largest picture a post may carry (8 MB since Phase 15A: only admins publish pictures).
+const MaxImageBytes = 8 << 20
 
 // ActiveWindowMinutes is how recently an admin must have been seen to count as "active".
 const ActiveWindowMinutes = 5
@@ -23,13 +23,13 @@ const ActiveWindowMinutes = 5
 // client's file name or declared Content-Type.
 var allowedImages = map[string]bool{"image/png": true, "image/jpeg": true, "image/webp": true}
 
-// TopAuthor is one row of "USUARIOS DESTACADOS": a player and how many posts they have published.
-type TopAuthor struct {
-	ID         string  `db:"id" json:"id"`
-	Nickname   string  `db:"nickname" json:"nickname"`
-	PostsCount int     `db:"posts_count" json:"postsCount"`
-	Avatar     *string `db:"avatar" json:"avatar"`
-	Badge      *string `db:"badge" json:"badge"`
+// TopCreator is one row of "USUARIOS DESTACADOS" (Phase 15A): a player and how many challenges they have uploaded.
+type TopCreator struct {
+	ID              string  `db:"id" json:"id"`
+	Nickname        string  `db:"nickname" json:"nickname"`
+	ChallengesCount int     `db:"challenges_count" json:"challengesCount"`
+	Avatar          *string `db:"avatar" json:"avatar"`
+	Badge           *string `db:"badge" json:"badge"`
 }
 
 // ActiveAdmin is an admin seen in the last few minutes.
@@ -40,18 +40,53 @@ type ActiveAdmin struct {
 	Badge    *string `db:"badge" json:"badge"`
 }
 
-// TopAuthors lists the most participative players: most posts first, ties by the older first post.
-func (s *Service) TopAuthors(ctx context.Context, limit int) ([]TopAuthor, error) {
-	out := []TopAuthor{}
+// TopCreators lists the players with most uploaded challenges (published ones, not deleted), ties by nickname.
+func (s *Service) TopCreators(ctx context.Context, limit int) ([]TopCreator, error) {
+	out := []TopCreator{}
 	err := s.db.SelectContext(ctx, &out, `
-		SELECT u.id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname, COUNT(*)::int AS posts_count,
+		SELECT u.id, COALESCE(NULLIF(trim(u.nickname), ''), 'anónimo') AS nickname, COUNT(*)::int AS challenges_count,
 			`+equipped("u.id", "avatar", "avatar")+`, `+equipped("u.id", "badge", "badge")+`
-		FROM community_posts p JOIN users u ON u.id = p.author_id
-		WHERE u.is_active = true
+		FROM lab_templates t JOIN users u ON u.id = t.author_id
+		WHERE t.generated_by = 'review' AND t.deleted_at IS NULL AND u.is_active = true
 		GROUP BY u.id, u.nickname
-		ORDER BY posts_count DESC, MIN(p.created_at) ASC, u.id
+		ORDER BY challenges_count DESC, nickname ASC, u.id
 		LIMIT $1`, limit)
 	return out, err
+}
+
+// AnnounceChallenge creates the automatic Foro post of a challenge that has just been published. Its author is
+// the challenge's creator (the post shows their credits); it is idempotent (one post per challenge) and
+// best-effort for the caller: a failure here must never undo the publication.
+func (s *Service) AnnounceChallenge(ctx context.Context, templateID string) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO community_posts (author_id, title, content, kind, template_id)
+		SELECT t.author_id, 'Nuevo reto: ' || t.name,
+		       COALESCE(NULLIF(trim(t.description), ''), 'Un nuevo reto de la categoría ' || t.category || ' ya está disponible.'),
+		       'auto_challenge', t.id
+		FROM lab_templates t
+		WHERE t.id::text = $1 AND t.author_id IS NOT NULL AND t.generated_by = 'review'
+		ON CONFLICT DO NOTHING`, templateID)
+	return err
+}
+
+// Unread tells whether there is an official or automatic post the user has not seen (and did not write).
+func (s *Service) Unread(ctx context.Context, userID string) (bool, error) {
+	var n bool
+	err := s.db.GetContext(ctx, &n, `
+		SELECT EXISTS (
+			SELECT 1 FROM users u
+			LEFT JOIN user_forum_seen fs ON fs.user_id = u.id
+			JOIN community_posts p ON p.kind IN ('official','auto_challenge') AND p.author_id <> u.id
+			                      AND p.created_at > COALESCE(fs.seen_at, u.created_at)
+			WHERE u.id::text = $1)`, userID)
+	return n, err
+}
+
+// MarkSeen records that the user has just opened the Foro.
+func (s *Service) MarkSeen(ctx context.Context, userID string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO user_forum_seen (user_id, seen_at) VALUES ($1, now())
+		ON CONFLICT (user_id) DO UPDATE SET seen_at = now()`, userID)
+	return err
 }
 
 // Touch records that the user is on the platform right now.
@@ -73,13 +108,13 @@ func (s *Service) ActiveAdmins(ctx context.Context) ([]ActiveAdmin, error) {
 	return out, err
 }
 
-// SetImage stores (or replaces) the picture of a post; only its author may, and only PNG/JPEG/WEBP up to 2 MB.
+// SetImage stores (or replaces) the picture of a post; only its author may, and only PNG/JPEG/WEBP up to 8 MB.
 func (s *Service) SetImage(ctx context.Context, postID, userID string, data []byte) error {
 	if len(data) == 0 {
 		return httpx.BadRequest("La imagen está vacía")
 	}
 	if len(data) > MaxImageBytes {
-		return httpx.BadRequest("La imagen supera el máximo de 2 MB")
+		return httpx.BadRequest("La imagen supera el máximo de 8 MB")
 	}
 	mime := http.DetectContentType(data)
 	if !allowedImages[mime] {
@@ -114,19 +149,58 @@ func (s *Service) Image(ctx context.Context, postID string) (string, []byte, err
 	return row.Mime, row.Data, err
 }
 
-// topAuthors godoc
+// topCreators godoc
 //
-//	@Summary	Top 10 de usuarios con más publicaciones (público)
+//	@Summary	Top 10 de usuarios con más retos subidos (público)
 //	@Tags		Community
 //	@Produce	json
-//	@Success	200	{array}	TopAuthor
-//	@Router		/community/top-authors [get]
-func (h *Handler) topAuthors(w http.ResponseWriter, r *http.Request) error {
-	out, err := h.svc.TopAuthors(r.Context(), 10)
+//	@Success	200	{array}	TopCreator
+//	@Router		/forum/top-creators [get]
+func (h *Handler) topCreators(w http.ResponseWriter, r *http.Request) error {
+	out, err := h.svc.TopCreators(r.Context(), 10)
 	if err != nil {
 		return err
 	}
 	return httpx.OK(w, out)
+}
+
+// unread godoc
+//
+//	@Summary	¿Hay publicaciones oficiales o automáticas sin ver? (el "!" del menú)
+//	@Tags		Community
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{object}	map[string]bool
+//	@Router		/forum/unread [get]
+func (h *Handler) unread(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	n, err := h.svc.Unread(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, map[string]bool{"unread": n})
+}
+
+// markSeen godoc
+//
+//	@Summary	Marcar el Foro como visto
+//	@Tags		Community
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{object}	map[string]bool
+//	@Router		/forum/seen [post]
+func (h *Handler) markSeen(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	if err := h.svc.MarkSeen(r.Context(), u.ID); err != nil {
+		return err
+	}
+	return httpx.OK(w, map[string]bool{"ok": true})
 }
 
 // presence godoc
@@ -136,7 +210,7 @@ func (h *Handler) topAuthors(w http.ResponseWriter, r *http.Request) error {
 //	@Security	BearerAuth
 //	@Produce	json
 //	@Success	200	{object}	map[string]bool
-//	@Router		/community/presence [post]
+//	@Router		/forum/presence [post]
 func (h *Handler) presence(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
@@ -154,7 +228,7 @@ func (h *Handler) presence(w http.ResponseWriter, r *http.Request) error {
 //	@Tags		Community
 //	@Produce	json
 //	@Success	200	{array}	ActiveAdmin
-//	@Router		/community/active-admins [get]
+//	@Router		/forum/active-admins [get]
 func (h *Handler) activeAdmins(w http.ResponseWriter, r *http.Request) error {
 	out, err := h.svc.ActiveAdmins(r.Context())
 	if err != nil {
@@ -165,7 +239,7 @@ func (h *Handler) activeAdmins(w http.ResponseWriter, r *http.Request) error {
 
 // uploadImage godoc
 //
-//	@Summary		Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)
+//	@Summary		Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 8 MB)
 //	@Tags			Community
 //	@Security		BearerAuth
 //	@Accept			mpfd
@@ -175,7 +249,7 @@ func (h *Handler) activeAdmins(w http.ResponseWriter, r *http.Request) error {
 //	@Success		200		{object}	map[string]bool
 //	@Failure		400		{object}	httpx.ErrorBody
 //	@Failure		403		{object}	httpx.ErrorBody
-//	@Router			/community/posts/{id}/image [post]
+//	@Router			/forum/posts/{id}/image [post]
 func (h *Handler) uploadImage(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
@@ -183,7 +257,7 @@ func (h *Handler) uploadImage(w http.ResponseWriter, r *http.Request) error {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, MaxImageBytes+(256<<10))
 	if err := r.ParseMultipartForm(MaxImageBytes + (256 << 10)); err != nil {
-		return httpx.BadRequest("La imagen supera el máximo de 2 MB o la petición no es multipart/form-data")
+		return httpx.BadRequest("La imagen supera el máximo de 8 MB o la petición no es multipart/form-data")
 	}
 	f, _, err := r.FormFile("image")
 	if err != nil {
@@ -208,7 +282,7 @@ func (h *Handler) uploadImage(w http.ResponseWriter, r *http.Request) error {
 //	@Param		id	path	string	true	"ID de la publicación"
 //	@Success	200	{file}	binary
 //	@Failure	404	{object}	httpx.ErrorBody
-//	@Router		/community/posts/{id}/image [get]
+//	@Router		/forum/posts/{id}/image [get]
 func (h *Handler) image(w http.ResponseWriter, r *http.Request) error {
 	mime, data, err := h.svc.Image(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
@@ -252,7 +326,7 @@ func (s *Service) React(ctx context.Context, postID, userID, kind string, on boo
 //	@Param		kind	path		string	true	"Reacción"	Enums(meh, laugh)
 //	@Success	200		{object}	map[string]bool
 //	@Failure	400		{object}	httpx.ErrorBody
-//	@Router		/community/posts/{id}/reactions/{kind} [post]
+//	@Router		/forum/posts/{id}/reactions/{kind} [post]
 func (h *Handler) react(on bool) httpx.Handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		u, err := httpx.MustUser(r)

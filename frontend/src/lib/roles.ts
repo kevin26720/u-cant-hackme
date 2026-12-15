@@ -49,3 +49,8 @@ export function canViewLoginReports(user: RoleSubject | null | undefined): boole
 export function canViewSurveys(user: RoleSubject | null | undefined): boolean {
   return isTopAdmin(user);
 }
+
+/** Official Foro posts: admins only (a moderador or a player reads, reacts and comments). */
+export function canPublishOfficialPosts(user: RoleSubject | null | undefined): boolean {
+  return isTopAdmin(user);
+}

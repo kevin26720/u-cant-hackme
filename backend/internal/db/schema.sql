@@ -578,3 +578,19 @@ CREATE TABLE IF NOT EXISTS challenge_surveys (
   UNIQUE (user_id, template_id)
 );
 CREATE INDEX IF NOT EXISTS challenge_surveys_template_idx ON challenge_surveys (template_id);
+
+-- Foro (Phase 15A). community_posts becomes the Foro feed:
+--   kind 'official'        an admin's announcement (category: news, fix, event, reward, update);
+--   kind 'auto_challenge'  the automatic notice of an uploaded challenge (template_id; its author is the creator);
+--   kind 'user'            the free posts that existed before; they stay readable.
+-- One automatic post per challenge. user_forum_seen holds when each player last opened the Foro: official and
+-- automatic posts newer than that (and not their own) light the red "!" on the sidebar.
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS kind varchar NOT NULL DEFAULT 'user' CHECK (kind IN ('user','official','auto_challenge'));
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS category varchar CHECK (category IS NULL OR category IN ('news','fix','event','reward','update'));
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS template_id uuid REFERENCES lab_templates(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS community_posts_auto_template_idx ON community_posts (template_id) WHERE kind = 'auto_challenge';
+CREATE INDEX IF NOT EXISTS community_posts_kind_created_idx ON community_posts (kind, created_at);
+CREATE TABLE IF NOT EXISTS user_forum_seen (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  seen_at timestamp NOT NULL DEFAULT now()
+);

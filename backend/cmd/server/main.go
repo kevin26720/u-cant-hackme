@@ -232,7 +232,7 @@ func run() error {
 			bitacora.NewHandler(bitacoraSvc).Routes(br)
 		})
 		r.Route("/koth", koth.NewHandler(kothSvc, required, staffOnly).Routes)
-		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
+		r.Route("/forum", community.NewHandler(community.NewService(database), required).Routes)
 		r.Route("/news", news.NewHandler(newsSvc, required, staffOnly).Routes)
 		r.Route("/events", events.NewHandler(database, required, staffOnly).Routes)
 		ticketsH := tickets.NewHandler(tickets.NewService(database), required)

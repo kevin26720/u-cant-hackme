@@ -56,7 +56,7 @@ func TestFeedShowsNicknameNeverEmail(t *testing.T) {
 	}
 }
 
-func TestTopAuthorsActiveAdminsAndImages(t *testing.T) {
+func TestTopCreatorsActiveAdminsAndImages(t *testing.T) {
 	conn := testutil.DB(t)
 	s := NewService(conn)
 	ctx := context.Background()
@@ -79,19 +79,34 @@ func TestTopAuthorsActiveAdminsAndImages(t *testing.T) {
 	if _, err := s.CreatePost(ctx, b, CreatePostRequest{Content: "publicación de b"}); err != nil {
 		t.Fatal(err)
 	}
-	top, err := s.TopAuthors(ctx, 100000)
+	// "Usuarios destacados" (Phase 15A) = most uploaded challenges: a uploads 2, b uploads 1, a deleted one does not count.
+	for _, x := range []struct {
+		author string
+		n      int
+	}{{a, 2}, {b, 1}} {
+		for k := 0; k < x.n; k++ {
+			tpl := testutil.Template(t, conn, "easy", 30)
+			conn.Exec(`UPDATE lab_templates SET generated_by = 'review', author_id = $2 WHERE id = $1`, tpl, x.author)
+		}
+	}
+	gone := testutil.Template(t, conn, "easy", 30)
+	conn.Exec(`UPDATE lab_templates SET generated_by = 'review', author_id = $2, deleted_at = now() WHERE id = $1`, gone, b)
+	top, err := s.TopCreators(ctx, 100000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	pos := map[string]int{}
 	for i, r := range top {
 		pos[r.ID] = i
-		if r.ID == a && r.PostsCount != 2 {
-			t.Fatalf("a should have 2 posts, got %d", r.PostsCount)
+		if r.ID == a && r.ChallengesCount != 2 || r.ID == b && r.ChallengesCount != 1 {
+			t.Fatalf("challenge counts wrong: %+v", r)
 		}
 	}
 	if _, ok := pos[b]; !ok || pos[a] > pos[b] {
-		t.Fatal("author with more posts must come first")
+		t.Fatal("the creator with more challenges must come first")
+	}
+	if _, ok := pos[adm]; ok {
+		t.Fatal("somebody with no uploaded challenge is not listed")
 	}
 
 	// Equipped badge shows on the post author.

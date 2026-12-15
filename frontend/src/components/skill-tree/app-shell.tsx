@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Award, Calendar, LogOut, Map, Settings, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { Award, Calendar, LogOut, Map, MessagesSquare, Settings, ShieldCheck, Trophy } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { nicknameInitial } from '@/lib/nickname';
@@ -27,14 +27,14 @@ export const FIGMA = {
 const SIDEBAR_ITEM =
   'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
-export type NavKey = 'retos' | 'eventos' | 'ranking' | 'comunidad' | 'recompensas' | 'ajustes' | 'admin';
+export type NavKey = 'retos' | 'eventos' | 'ranking' | 'foro' | 'recompensas' | 'ajustes' | 'admin';
 
 /** Route behind each sidebar entry. Admin is an in-page view of /mapa. */
 const NAV_ROUTES: Record<NavKey, string> = {
   retos: '/mapa',
   eventos: '/eventos',
   ranking: '/ranking',
-  comunidad: '/comunidad',
+  foro: '/foro',
   recompensas: '/recompensas',
   ajustes: '/ajustes',
   admin: '/mapa',
@@ -224,6 +224,7 @@ export function AppSidebar({
   // RECOMPENSAS: only chests waiting to be opened (points never light it). AJUSTES: an unread ticket answer.
   const chests = useNotices((s) => s.chests);
   const ticketReplies = useNotices((s) => s.ticketReplies);
+  const forumUnread = useNotices((s) => s.forumUnread);
   const color = (key: NavKey) => (active === key ? FIGMA.accent : FIGMA.muted);
   return (
     // font-terminal (JetBrains Mono) is set here, not inherited: /mapa sets it on its root, the other screens do
@@ -244,9 +245,12 @@ export function AppSidebar({
         <Award size={30} />
         ranking
       </button>
-      <button type="button" onClick={() => onNavigate('comunidad')} className={SIDEBAR_ITEM} style={{ color: color('comunidad') }}>
-        <Users size={30} />
-        comunidad
+      <button type="button" onClick={() => onNavigate('foro')} className={SIDEBAR_ITEM} style={{ color: color('foro') }}>
+        <span className="relative">
+          <MessagesSquare size={30} />
+          {forumUnread && <AlertBadge label="Hay publicaciones nuevas en el Foro" />}
+        </span>
+        foro
       </button>
       <button type="button" onClick={() => onNavigate('recompensas')} className={SIDEBAR_ITEM} style={{ color: color('recompensas') }}>
         <span className="relative">

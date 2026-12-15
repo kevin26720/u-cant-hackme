@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export const COMMUNITY_ASSETS = {
-  addImageIcon: '/comunidad/icono-imagen.svg',
+  addImageIcon: '/foro/icono-imagen.svg',
 } as const;
 
 export const COMMUNITY_COLORS = {

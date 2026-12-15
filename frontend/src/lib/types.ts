@@ -521,11 +521,11 @@ export interface SolutionResponse {
   solution_md: string;
 }
 
-/** A row of "USUARIOS DESTACADOS" (GET /community/top-authors). */
-export interface CommunityAuthorStat {
+/** A row of "USUARIOS DESTACADOS" of the Foro (GET /community/top-creators): who uploaded most challenges. */
+export interface CommunityCreatorStat {
   id: string;
   nickname: string;
-  postsCount: number;
+  challengesCount: number;
   avatar: string | null;
   badge: string | null;
 }

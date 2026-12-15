@@ -2634,7 +2634,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/active-admins": {
+        "/forum/active-admins": {
             "get": {
                 "produces": [
                     "application/json"
@@ -2656,7 +2656,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts": {
+        "/forum/posts": {
             "get": {
                 "security": [
                     {
@@ -2794,7 +2794,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/me": {
+        "/forum/posts/me": {
             "get": {
                 "security": [
                     {
@@ -2896,7 +2896,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}": {
+        "/forum/posts/{id}": {
             "get": {
                 "security": [
                     {
@@ -2944,7 +2944,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}/comments": {
+        "/forum/posts/{id}/comments": {
             "post": {
                 "security": [
                     {
@@ -2992,7 +2992,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}/image": {
+        "/forum/posts/{id}/image": {
             "get": {
                 "produces": [
                     "image/png",
@@ -3084,7 +3084,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}/like": {
+        "/forum/posts/{id}/like": {
             "post": {
                 "security": [
                     {
@@ -3154,7 +3154,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}/me": {
+        "/forum/posts/{id}/me": {
             "get": {
                 "security": [
                     {
@@ -3202,7 +3202,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/posts/{id}/reactions/{kind}": {
+        "/forum/posts/{id}/reactions/{kind}": {
             "post": {
                 "security": [
                     {
@@ -3255,7 +3255,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/presence": {
+        "/forum/presence": {
             "post": {
                 "security": [
                     {
@@ -3282,7 +3282,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/tags": {
+        "/forum/tags": {
             "get": {
                 "produces": [
                     "application/json"
@@ -3304,7 +3304,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/community/top-authors": {
+        "/forum/top-authors": {
             "get": {
                 "produces": [
                     "application/json"
@@ -6304,7 +6304,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {
@@ -6368,7 +6368,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {

@@ -1,5 +1,13 @@
 # Frontend changelog
 
+## Phase 15A — Foro (first part of the restructuring of Comunidad)
+
+- Nav item and icon renamed to **Foro** (route `/comunidad` kept); red `!` while there are unseen official or automatic posts (`GET /community/unread`, cleared by `POST /community/seen` when the Foro opens).
+- Only **admin** publishes official posts (`POST /community/posts` answers 403 otherwise; the composer is hidden for user/moderador). Five categories: news, fix, event, reward, update. Limits raised: 5000 characters, 8 MB per image.
+- **Automatic posts** (`kind=auto_challenge`) are created when a community challenge is published (`community.AnnounceChallenge`, idempotent per template): subtle look, reactions kept, link `/mapa?reto=<id>` and credit to the creator.
+- Right sidebar: "usuarios destacados" now ranks by challenges uploaded (`GET /community/top-creators`); "moderadores activos" kept.
+- Evidence: `jest-15a.txt` (519 passed), `frontend-build-15a.txt`, `go-test-15a.txt`. Browser check (`ui-15a`) and swagger merge still pending.
+
 ## Phase 9B — "mis retos" and the settings page
 
 Backend counterpart: Phase 9A (`docs/infra-docker/TEST_REPORT.md`, section 9.1): the upload quota,

@@ -2627,7 +2627,7 @@
                 }
             }
         },
-        "/community/active-admins": {
+        "/forum/active-admins": {
             "get": {
                 "produces": [
                     "application/json"
@@ -2649,7 +2649,7 @@
                 }
             }
         },
-        "/community/posts": {
+        "/forum/posts": {
             "get": {
                 "security": [
                     {
@@ -2787,7 +2787,7 @@
                 }
             }
         },
-        "/community/posts/me": {
+        "/forum/posts/me": {
             "get": {
                 "security": [
                     {
@@ -2889,7 +2889,7 @@
                 }
             }
         },
-        "/community/posts/{id}": {
+        "/forum/posts/{id}": {
             "get": {
                 "security": [
                     {
@@ -2937,7 +2937,7 @@
                 }
             }
         },
-        "/community/posts/{id}/comments": {
+        "/forum/posts/{id}/comments": {
             "post": {
                 "security": [
                     {
@@ -2985,7 +2985,7 @@
                 }
             }
         },
-        "/community/posts/{id}/image": {
+        "/forum/posts/{id}/image": {
             "get": {
                 "produces": [
                     "image/png",
@@ -3077,7 +3077,7 @@
                 }
             }
         },
-        "/community/posts/{id}/like": {
+        "/forum/posts/{id}/like": {
             "post": {
                 "security": [
                     {
@@ -3147,7 +3147,7 @@
                 }
             }
         },
-        "/community/posts/{id}/me": {
+        "/forum/posts/{id}/me": {
             "get": {
                 "security": [
                     {
@@ -3195,7 +3195,7 @@
                 }
             }
         },
-        "/community/posts/{id}/reactions/{kind}": {
+        "/forum/posts/{id}/reactions/{kind}": {
             "post": {
                 "security": [
                     {
@@ -3248,7 +3248,7 @@
                 }
             }
         },
-        "/community/presence": {
+        "/forum/presence": {
             "post": {
                 "security": [
                     {
@@ -3275,7 +3275,7 @@
                 }
             }
         },
-        "/community/tags": {
+        "/forum/tags": {
             "get": {
                 "produces": [
                     "application/json"
@@ -3297,7 +3297,7 @@
                 }
             }
         },
-        "/community/top-authors": {
+        "/forum/top-authors": {
             "get": {
                 "produces": [
                     "application/json"
@@ -6297,7 +6297,7 @@
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {
@@ -6361,7 +6361,7 @@
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {

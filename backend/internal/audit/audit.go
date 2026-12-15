@@ -71,13 +71,13 @@ var rules = map[string]rule{
 	"PATCH /api/admin/tickets/{id}/assign":              {ModSoporte, "soporte.assign", []string{"adminId"}},
 	"POST /api/admin/tickets/{id}/messages":             {ModSoporte, "soporte.reply", nil},
 	"POST /api/admin/tickets/{id}/notes":                {ModSoporte, "soporte.note", nil},
-	"POST /api/community/posts":                         {ModComunidad, "comunidad.post_create", nil},
-	"POST /api/community/posts/{id}/comments":           {ModComunidad, "comunidad.comment", nil},
-	"POST /api/community/posts/{id}/like":               {ModComunidad, "comunidad.like", nil},
-	"DELETE /api/community/posts/{id}/like":             {ModComunidad, "comunidad.unlike", nil},
-	"POST /api/community/posts/{id}/reactions/{kind}":   {ModComunidad, "comunidad.react", nil},
-	"DELETE /api/community/posts/{id}/reactions/{kind}": {ModComunidad, "comunidad.unreact", nil},
-	"POST /api/community/posts/{id}/image":              {ModComunidad, "comunidad.post_image", nil},
+	"POST /api/forum/posts":                         {ModComunidad, "comunidad.post_create", nil},
+	"POST /api/forum/posts/{id}/comments":           {ModComunidad, "comunidad.comment", nil},
+	"POST /api/forum/posts/{id}/like":               {ModComunidad, "comunidad.like", nil},
+	"DELETE /api/forum/posts/{id}/like":             {ModComunidad, "comunidad.unlike", nil},
+	"POST /api/forum/posts/{id}/reactions/{kind}":   {ModComunidad, "comunidad.react", nil},
+	"DELETE /api/forum/posts/{id}/reactions/{kind}": {ModComunidad, "comunidad.unreact", nil},
+	"POST /api/forum/posts/{id}/image":              {ModComunidad, "comunidad.post_image", nil},
 	// Recompensas
 	"POST /api/labs/crates/redeem":                  {ModRecompensas, "recompensas.chest_redeem", []string{"type"}},
 	"POST /api/labs/crates/open":                    {ModRecompensas, "recompensas.chest_open", []string{"type"}},
@@ -115,7 +115,7 @@ var skipped = map[string]bool{
 	"DELETE /api/labs/community/{id}":      true, // review: community.delete
 	"POST /api/labs/heartbeat":             true,
 	"POST /api/koth/arenas/{id}/heartbeat": true,
-	"POST /api/community/presence":         true,
+	"POST /api/forum/presence":         true,
 	"POST /api/tickets/mine/{id}/seen":     true, // reading, not an action worth a row
 	"POST /api/auth/refresh":               true,
 	"POST /api/auth/logout":                true,
@@ -123,7 +123,7 @@ var skipped = map[string]bool{
 
 var fallbackModule = map[string]string{
 	"labs": ModRetos, "flags": ModRetos, "koth": ModRetos, "bitacora": ModRetos, "vpn": ModRetos,
-	"events": ModEventos, "community": ModComunidad, "cosmetics": ModRecompensas, "payments": ModRecompensas,
+	"events": ModEventos, "forum": ModComunidad, "cosmetics": ModRecompensas, "payments": ModRecompensas,
 	"auth": ModAjustes, "admin": ModAdmin, "tickets": ModSoporte, "news": ModAdmin, "ranking": ModRetos,
 }
 

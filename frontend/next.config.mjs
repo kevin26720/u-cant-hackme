@@ -45,6 +45,10 @@ const nextConfig = {
       },
     ],
   },
+  // The module was called Comunidad before Phase 15A: old bookmarks still land on the Foro.
+  async redirects() {
+    return [{ source: '/comunidad', destination: '/foro', permanent: false }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

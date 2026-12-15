@@ -27,6 +27,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 	"unicode"
 
+	"ctf-platform/backend/internal/community"
 	"ctf-platform/backend/internal/config"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
@@ -271,6 +272,10 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 		}
 		s.unpublish(ctx, in)
 		return err
+	}
+	// Phase 15A: the Foro announces the new challenge (automatic post, credits to its creator). Best effort.
+	if err := community.NewService(s.db).AnnounceChallenge(context.WithoutCancel(ctx), tpl.ID); err != nil {
+		slog.Warn("review: could not announce the challenge in the Foro", "template", tpl.ID, "err", err)
 	}
 	s.update(ctx, jobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100,
 		"message": "Reto aprobado y publicado para los usuarios", "verdict": v.Verdict, "score": v.Score,

@@ -582,7 +582,7 @@ definitions:
       created_at:
         type: string
       hasImage:
-        description: HasImage tells whether GET /community/posts/{id}/image serves
+        description: HasImage tells whether GET /forum/posts/{id}/image serves
           a picture for this post.
         type: boolean
       id:
@@ -627,7 +627,7 @@ definitions:
       created_at:
         type: string
       hasImage:
-        description: HasImage tells whether GET /community/posts/{id}/image serves
+        description: HasImage tells whether GET /forum/posts/{id}/image serves
           a picture for this post.
         type: boolean
       id:
@@ -4373,7 +4373,7 @@ paths:
       summary: Exportar la bitácora completa (JSON + Markdown)
       tags:
       - Bitácora
-  /community/active-admins:
+  /forum/active-admins:
     get:
       produces:
       - application/json
@@ -4387,7 +4387,7 @@ paths:
       summary: Administradores activos ahora mismo (visto en los últimos 5 minutos)
       tags:
       - Community
-  /community/posts:
+  /forum/posts:
     get:
       parameters:
       - description: Texto a buscar
@@ -4478,7 +4478,7 @@ paths:
       summary: Crear una publicación
       tags:
       - Community
-  /community/posts/{id}:
+  /forum/posts/{id}:
     get:
       parameters:
       - description: ID de la publicación
@@ -4509,7 +4509,7 @@ paths:
       tags:
       - Community
       - Community
-  /community/posts/{id}/comments:
+  /forum/posts/{id}/comments:
     post:
       consumes:
       - application/json
@@ -4539,7 +4539,7 @@ paths:
       summary: Comentar una publicación
       tags:
       - Community
-  /community/posts/{id}/image:
+  /forum/posts/{id}/image:
     get:
       parameters:
       - description: ID de la publicación
@@ -4600,7 +4600,7 @@ paths:
         MB)
       tags:
       - Community
-  /community/posts/{id}/like:
+  /forum/posts/{id}/like:
     delete:
       parameters:
       - description: ID de la publicación
@@ -4643,7 +4643,7 @@ paths:
       summary: Dar like a una publicación
       tags:
       - Community
-  /community/posts/{id}/me:
+  /forum/posts/{id}/me:
     get:
       parameters:
       - description: ID de la publicación
@@ -4674,7 +4674,7 @@ paths:
       tags:
       - Community
       - Community
-  /community/posts/me:
+  /forum/posts/me:
     get:
       parameters:
       - description: Texto a buscar
@@ -4743,7 +4743,7 @@ paths:
       tags:
       - Community
       - Community
-  /community/posts/{id}/reactions/{kind}:
+  /forum/posts/{id}/reactions/{kind}:
     post:
       parameters:
       - description: ID de la publicación
@@ -4778,7 +4778,7 @@ paths:
         publicación
       tags:
       - Community
-  /community/presence:
+  /forum/presence:
     post:
       produces:
       - application/json
@@ -4794,7 +4794,7 @@ paths:
       summary: Latido de presencia del usuario autenticado
       tags:
       - Community
-  /community/tags:
+  /forum/tags:
     get:
       produces:
       - application/json
@@ -4808,7 +4808,7 @@ paths:
       summary: Listar etiquetas disponibles (público)
       tags:
       - Community
-  /community/top-authors:
+  /forum/top-authors:
     get:
       produces:
       - application/json

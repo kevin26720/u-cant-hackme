@@ -65,7 +65,7 @@ with sync_playwright() as p:
         return name, page.evaluate(JS)
 
     results = []
-    for name, path in [("eventos", "/eventos"), ("ranking", "/ranking"), ("comunidad", "/comunidad"), ("recompensas", "/recompensas"), ("ajustes", "/ajustes")]:
+    for name, path in [("eventos", "/eventos"), ("ranking", "/ranking"), ("comunidad", "/foro"), ("recompensas", "/recompensas"), ("ajustes", "/ajustes")]:
         page.goto(BASE + path, wait_until="networkidle")
         results.append(measure(name))
         if name == "eventos":

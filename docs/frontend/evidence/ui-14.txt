@@ -1,0 +1,29 @@
+Unable to find image 'node:22-alpine' locally
+22-alpine: Pulling from library/node
+Digest: sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+Status: Downloaded newer image for node:22-alpine
+     banner shown=yes closed=yes after-reload=no
+     celebration=yes survey-during=no
+     survey after=yes questions=yes skip=yes
+     send-disabled=yes sent=yes
+     api pending-after=false
+     skip stored=yes pending-after=false
+     moderador tab=no api=403
+     admin tab=yes kpis=yes charts=yes answered-ok=yes
+     admin filter=yes
+     errors 0
+ok   the intro banner shows once and stays closed
+ok   after the correct flag the celebration comes first; the survey never overlaps it
+ok   the survey opens only after every animation is over, with the 5 questions and a visible skip
+ok   answering needs the closed questions, then thanks
+ok   the answer is stored once (and the player is not asked again on a replay)
+ok   another player can skip: a skip is stored and not asked again
+ok   moderador: no Satisfacción tab and the API says 403
+ok   admin: Satisfacción tab with KPIs and charts
+ok   admin: filter by challenge
+ok   no page errors
+ok   the survey row is in the database
+ok   the skip row is in the database
+     screenshots: /tmp/tmp.U4x7ASi7SU/ui-14
+
+12 ok, 0 fallaron

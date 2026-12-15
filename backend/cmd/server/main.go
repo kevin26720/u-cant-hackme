@@ -54,6 +54,7 @@ import (
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/scanner"
 	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/surveys"
 	"ctf-platform/backend/internal/tickets"
 	"ctf-platform/backend/internal/vpn"
 	"ctf-platform/backend/internal/ws"
@@ -137,6 +138,7 @@ func run() error {
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
 	adminSvc.SetIdentity(logtoSvc)
 	accessReportsH := accessreports.NewHandler(accessreports.NewService(database))
+	surveysH := surveys.NewHandler(surveys.NewService(database))
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
 	cveSvc := generator.NewCveService()
@@ -235,6 +237,10 @@ func run() error {
 		r.Route("/events", events.NewHandler(database, required, staffOnly).Routes)
 		ticketsH := tickets.NewHandler(tickets.NewService(database), required)
 		r.Route("/tickets", ticketsH.Routes)
+		r.Route("/surveys", func(sr chi.Router) {
+			sr.Use(required)
+			surveysH.PlayerRoutes(sr)
+		})
 		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
 		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
 		r.Route("/admin", func(ar chi.Router) {
@@ -243,6 +249,8 @@ func run() error {
 			ar.Route("/tickets", ticketsH.AdminRoutes)
 			// Login-problem reports: top-level admin only (a moderador gets 403), on top of the staff guard above.
 			ar.With(adminOnly).Route("/access-reports", accessReportsH.AdminRoutes)
+			// Satisfaction surveys (Phase 14): same top-level guard as the access reports.
+			ar.With(adminOnly).Route("/surveys", surveysH.AdminRoutes)
 			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
 		})
 	})

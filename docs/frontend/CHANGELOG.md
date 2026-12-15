@@ -633,3 +633,22 @@ sign-up stays without e-mail verification. The e-mail-based options of the earli
 - Single backend place: `backend/internal/auth/staffpolicy.go`; frontend: `lib/roles.ts` (`isStaffEmail`, `canChangeOwnPassword`,
   `canLinkProviders`). "Reportes de acceso" stays admin-only.
 - Checks: Go suite green (`go-test-13d.txt`); jest 492/492 (`jest-13d.txt`); build OK; `ui-13d.sh` 6 ok (`ui-13d.txt`, `ui-13d/`); `ui-13c` re-run.
+
+## Phase 14 — post-challenge satisfaction survey and the admin "Satisfacción" tab
+
+- **Survey (official challenges only):** after a correct flag the player is offered 4 quick questions (stars, difficulty felt vs stated,
+  usefulness of the hints, time vs estimate) and an optional comment (300 chars). "omitir encuesta" / Esc always work and are
+  remembered (a skip is a row), so nobody is asked twice. Community challenges (`generated_by = 'review'`) get none.
+- **Never together with the animations:** `SurveyHost` (root layout) waits until the celebration gate is free (reto completado, chest,
+  creator unlock), waits 1.2 s more (longer than the creator unlock's 0.7 s, so that one goes first), re-checks the gate, asks the
+  server (`GET /surveys/pending`) and only then opens the modal, which holds a gate slot itself. Animations are the shared `cc-*`
+  ones, so "menos animaciones" / OS setting switch them off.
+- **Intro note:** a discreet banner on the map, once per account (`localStorage`), explaining why the feedback matters.
+- **Data:** table `challenge_surveys` (UNIQUE user+template, CHECKed enums, `hints_revealed` snapshot, cascades with user/template).
+  Backend package `internal/surveys`: `GET /surveys/pending`, `POST /surveys` (validates, refuses unsolved/community/answered),
+  `GET /admin/surveys[?template_id=]` behind the top-level admin guard (moderador/user get 403). The summary is anonymous.
+- **Admin tab "satisfacción"** (admins only, hidden for moderador/user like the login reports): KPIs (answered, participation vs
+  skipped, mean, best/worst challenge), stars distribution, hints effectiveness, perceived-vs-assigned difficulty and real-vs-estimated
+  time per difficulty (stacked bars), anonymous comments, and a filter by official challenge.
+- Checks: Go suite green (`go-test-14.txt`, new `surveys` tests); jest 507/507 (`jest-14.txt`); build OK; `ui-14.sh` 12 ok, 0 failed
+  (`ui-14.txt`, `ui-14/`); swagger additions merged.

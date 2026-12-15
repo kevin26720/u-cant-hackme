@@ -2,6 +2,7 @@ import type {
   CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
+import type { SurveyPayload, SurveySummary } from './surveys';
 import type { AccessReport, AccessReportPayload, AccessReportStatus } from './access-reports';
 import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
@@ -135,6 +136,12 @@ export const api = {
     logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
     /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
     socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),
+  },
+
+  /** Post-challenge satisfaction survey (official challenges). */
+  surveys: {
+    pending: (templateId: string) => request<{ eligible: boolean }>(`/surveys/pending?template_id=${encodeURIComponent(templateId)}`),
+    submit: (payload: SurveyPayload) => request<{ ok: boolean }>('/surveys', { method: 'POST', body: JSON.stringify(payload) }),
   },
 
   labs: {
@@ -467,6 +474,9 @@ export const api = {
       update: (id: string, status: AccessReportStatus, note: string) =>
         request<AccessReport>(`/admin/access-reports/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) }),
     },
+    /** Satisfaction survey results (admins only); `templateId` narrows them to one official challenge. */
+    surveys: (templateId?: string) =>
+      request<SurveySummary>(`/admin/surveys${templateId ? `?template_id=${encodeURIComponent(templateId)}` : ''}`),
     toggleUser: (id: string) =>
       request<any>(`/admin/users/${id}/toggle-active`, { method: 'PATCH' }),
     createFlag: (templateId: string, flag: string, points: number) =>

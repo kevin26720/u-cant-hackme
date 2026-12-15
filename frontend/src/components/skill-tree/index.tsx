@@ -1,5 +1,6 @@
 'use client';
 
+import { SurveyIntroBanner } from '@/components/survey/survey-intro-banner';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, FolderOpen, Plus, type LucideIcon } from 'lucide-react';
@@ -243,6 +244,7 @@ export function SkillTreeScreen() {
               same place when switching between "oficiales" and "comunidad"; the controls that differ
               go last. */}
           <div className="flex shrink-0 flex-col gap-3">
+            <SurveyIntroBanner />
             <h1
               className="grid text-2xl font-bold uppercase leading-none tracking-[0.04em] sm:text-3xl"
               style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}

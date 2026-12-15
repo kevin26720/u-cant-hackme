@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy, KeyRound } from 'lucide-react';
+import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy, KeyRound, BarChart3 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { canViewLoginReports } from '@/lib/roles';
+import { canViewLoginReports, canViewSurveys } from '@/lib/roles';
 import { GlowCard } from '@/components/ui/glow-card';
 import { AdminInstancesTab } from './admin-instances-tab';
 import { AdminAuditTab } from './admin-audit-tab';
@@ -13,6 +13,7 @@ import { AdminTicketsTab } from './admin-tickets-tab';
 import { AdminEventsTab } from './admin-events-tab';
 import { AdminUploadTab } from './admin-upload-tab';
 import { AdminTemplatesTab } from './admin-templates-tab';
+import { AdminSurveysTab } from './admin-surveys-tab';
 
 const TABS = [
   { id: 'instancias', label: 'instancias', icon: Boxes },
@@ -22,6 +23,8 @@ const TABS = [
   { id: 'eventos', label: 'eventos', icon: CalendarPlus },
   { id: 'retos', label: 'retos', icon: ListChecks },
   { id: 'subir-reto', label: 'subir reto', icon: UploadCloud },
+  // Top-level admins only (filtered below, like the login reports): the satisfaction surveys.
+  { id: 'satisfaccion', label: 'satisfacción', icon: BarChart3 },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -36,7 +39,7 @@ export function AdminView() {
   return (
     <GlowCard className="!rounded-none flex min-h-0 flex-1 flex-col">
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-2">
-        {TABS.map((t) => {
+        {TABS.filter((t) => t.id !== 'satisfaccion' || canViewSurveys(user)).map((t) => {
           const active = tab === t.id;
           return (
             <button
@@ -76,6 +79,7 @@ export function AdminView() {
       {tab === 'eventos' && <AdminEventsTab />}
       {tab === 'retos' && <AdminTemplatesTab />}
       {tab === 'subir-reto' && <AdminUploadTab />}
+      {tab === 'satisfaccion' && canViewSurveys(user) && <AdminSurveysTab />}
     </GlowCard>
   );
 }

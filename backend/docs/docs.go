@@ -698,6 +698,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/surveys": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Resumen de las encuestas de satisfacción (solo admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filtrar por reto",
+                        "name": "template_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/surveys.Summary"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/templates": {
             "get": {
                 "security": [
@@ -5035,6 +5070,89 @@ const docTemplate = `{
                 }
             }
         },
+        "/surveys": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "surveys"
+                ],
+                "summary": "Responder u omitir la encuesta de un reto oficial resuelto",
+                "parameters": [
+                    {
+                        "description": "Respuestas (o skipped=true)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/surveys.SubmitRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/surveys/pending": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "surveys"
+                ],
+                "summary": "¿Debe ofrecerse la encuesta de este reto?",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reto",
+                        "name": "template_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/surveys.PendingResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/tickets": {
             "post": {
                 "security": [
@@ -8629,6 +8747,204 @@ const docTemplate = `{
                 },
                 "review": {
                     "$ref": "#/definitions/models.TemplateReview"
+                }
+            }
+        },
+        "surveys.CommentRow": {
+            "type": "object",
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "satisfaction": {
+                    "type": "integer"
+                },
+                "template": {
+                    "type": "string"
+                }
+            }
+        },
+        "surveys.DifficultyRow": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "as_stated": {
+                    "type": "integer"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "easier": {
+                    "type": "integer"
+                },
+                "harder": {
+                    "type": "integer"
+                },
+                "time_as_stated": {
+                    "type": "integer"
+                },
+                "time_less": {
+                    "type": "integer"
+                },
+                "time_more": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.Distribution": {
+            "type": "object",
+            "properties": {
+                "as_stated": {
+                    "type": "integer"
+                },
+                "high": {
+                    "type": "integer"
+                },
+                "low": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.HintsDistribution": {
+            "type": "object",
+            "properties": {
+                "none": {
+                    "type": "integer"
+                },
+                "not_useful": {
+                    "type": "integer"
+                },
+                "partial": {
+                    "type": "integer"
+                },
+                "useful": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.PendingResponse": {
+            "type": "object",
+            "properties": {
+                "eligible": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "surveys.SubmitRequest": {
+            "type": "object",
+            "required": [
+                "template_id"
+            ],
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "difficulty_felt": {
+                    "type": "string"
+                },
+                "hints_usefulness": {
+                    "type": "string"
+                },
+                "satisfaction": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "boolean"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "time_felt": {
+                    "type": "string"
+                }
+            }
+        },
+        "surveys.Summary": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "avg_satisfaction": {
+                    "type": "number"
+                },
+                "best": {
+                    "$ref": "#/definitions/surveys.TemplateRow"
+                },
+                "by_difficulty": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.DifficultyRow"
+                    }
+                },
+                "comments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.CommentRow"
+                    }
+                },
+                "difficulty": {
+                    "$ref": "#/definitions/surveys.Distribution"
+                },
+                "hints": {
+                    "$ref": "#/definitions/surveys.HintsDistribution"
+                },
+                "participation": {
+                    "description": "answered / (answered + skipped), 0 when there is nothing",
+                    "type": "number"
+                },
+                "satisfaction": {
+                    "description": "counts for 1..5",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "templates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.TemplateRow"
+                    }
+                },
+                "time": {
+                    "$ref": "#/definitions/surveys.Distribution"
+                },
+                "worst": {
+                    "$ref": "#/definitions/surveys.TemplateRow"
+                }
+            }
+        },
+        "surveys.TemplateRow": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "avg_satisfaction": {
+                    "type": "number"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "skipped": {
+                    "type": "integer"
                 }
             }
         },

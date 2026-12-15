@@ -43,6 +43,7 @@ type rule struct {
 // the module of its first path segment, so a new route is never silently missing from the trail.
 var rules = map[string]rule{
 	// Retos
+	"POST /api/surveys":                        {ModRetos, "retos.survey", nil},
 	"POST /api/labs/start":                     {ModRetos, "retos.start", []string{"templateId"}},
 	"POST /api/labs/stop/{id}":                 {ModRetos, "retos.stop", nil},
 	"POST /api/labs/templates/{id}/hints/next": {ModRetos, "retos.hint", nil},

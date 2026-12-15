@@ -44,3 +44,8 @@ export function canLinkProviders(user: RoleSubject | null | undefined): boolean 
 export function canViewLoginReports(user: RoleSubject | null | undefined): boolean {
   return isTopAdmin(user);
 }
+
+/** Satisfaction surveys tab (admin module): admins only, like the login reports; moderadores and players never see it. */
+export function canViewSurveys(user: RoleSubject | null | undefined): boolean {
+  return isTopAdmin(user);
+}

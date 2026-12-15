@@ -2341,6 +2341,136 @@ definitions:
       review:
         $ref: '#/definitions/models.TemplateReview'
     type: object
+  surveys.CommentRow:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      satisfaction:
+        type: integer
+      template:
+        type: string
+    type: object
+  surveys.DifficultyRow:
+    properties:
+      answered:
+        type: integer
+      as_stated:
+        type: integer
+      difficulty:
+        type: string
+      easier:
+        type: integer
+      harder:
+        type: integer
+      time_as_stated:
+        type: integer
+      time_less:
+        type: integer
+      time_more:
+        type: integer
+    type: object
+  surveys.Distribution:
+    properties:
+      as_stated:
+        type: integer
+      high:
+        type: integer
+      low:
+        type: integer
+    type: object
+  surveys.HintsDistribution:
+    properties:
+      none:
+        type: integer
+      not_useful:
+        type: integer
+      partial:
+        type: integer
+      useful:
+        type: integer
+    type: object
+  surveys.PendingResponse:
+    properties:
+      eligible:
+        type: boolean
+    type: object
+  surveys.SubmitRequest:
+    properties:
+      comment:
+        type: string
+      difficulty_felt:
+        type: string
+      hints_usefulness:
+        type: string
+      satisfaction:
+        type: integer
+      skipped:
+        type: boolean
+      template_id:
+        type: string
+      time_felt:
+        type: string
+    required:
+    - template_id
+    type: object
+  surveys.Summary:
+    properties:
+      answered:
+        type: integer
+      avg_satisfaction:
+        type: number
+      best:
+        $ref: '#/definitions/surveys.TemplateRow'
+      by_difficulty:
+        items:
+          $ref: '#/definitions/surveys.DifficultyRow'
+        type: array
+      comments:
+        items:
+          $ref: '#/definitions/surveys.CommentRow'
+        type: array
+      difficulty:
+        $ref: '#/definitions/surveys.Distribution'
+      hints:
+        $ref: '#/definitions/surveys.HintsDistribution'
+      participation:
+        description: answered / (answered + skipped), 0 when there is nothing
+        type: number
+      satisfaction:
+        description: counts for 1..5
+        items:
+          type: integer
+        type: array
+      skipped:
+        type: integer
+      template_id:
+        type: string
+      templates:
+        items:
+          $ref: '#/definitions/surveys.TemplateRow'
+        type: array
+      time:
+        $ref: '#/definitions/surveys.Distribution'
+      worst:
+        $ref: '#/definitions/surveys.TemplateRow'
+    type: object
+  surveys.TemplateRow:
+    properties:
+      answered:
+        type: integer
+      avg_satisfaction:
+        type: number
+      difficulty:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      skipped:
+        type: integer
+    type: object
   tickets.CreateInput:
     properties:
       category:
@@ -2989,6 +3119,27 @@ paths:
       summary: Forzar la destrucción de una instancia
       tags:
       - Admin
+  /admin/surveys:
+    get:
+      parameters:
+      - description: Filtrar por reto
+        in: query
+        name: template_id
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/surveys.Summary'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Resumen de las encuestas de satisfacción (solo admin)
+      tags:
+      - admin
   /admin/templates:
     get:
       produces:
@@ -5776,6 +5927,57 @@ paths:
       summary: 'Obtener el ranking global (público): por defecto el del mes en curso'
       tags:
       - Ranking
+  /surveys:
+    post:
+      parameters:
+      - description: Respuestas (o skipped=true)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/surveys.SubmitRequest'
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ctf-platform_backend_httpx.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Responder u omitir la encuesta de un reto oficial resuelto
+      tags:
+      - surveys
+  /surveys/pending:
+    get:
+      parameters:
+      - description: Reto
+        in: query
+        name: template_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/surveys.PendingResponse'
+      security:
+      - BearerAuth: []
+      summary: ¿Debe ofrecerse la encuesta de este reto?
+      tags:
+      - surveys
   /tickets:
     post:
       consumes:

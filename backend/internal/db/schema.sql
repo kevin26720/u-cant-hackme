@@ -558,3 +558,23 @@ CREATE TABLE IF NOT EXISTS access_reports (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS access_reports_status_idx ON access_reports (status, created_at DESC);
+
+-- Post-challenge satisfaction survey (Phase 14), OFFICIAL challenges only. One row per player and challenge; a
+-- skip is a row too (skipped = true, answers NULL) so the participation rate is measurable and nobody is asked
+-- twice. hints_revealed is the number of hints the player had opened when answering. Deleting the player or the
+-- challenge deletes its rows; no read exposes who answered.
+CREATE TABLE IF NOT EXISTS challenge_surveys (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  skipped boolean NOT NULL DEFAULT false,
+  satisfaction smallint CHECK (satisfaction BETWEEN 1 AND 5),
+  difficulty_felt varchar CHECK (difficulty_felt IN ('easier','as_stated','harder')),
+  hints_usefulness varchar CHECK (hints_usefulness IN ('none','useful','partial','not_useful')),
+  time_felt varchar CHECK (time_felt IN ('less','as_stated','more')),
+  comment varchar(500),
+  hints_revealed integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, template_id)
+);
+CREATE INDEX IF NOT EXISTS challenge_surveys_template_idx ON challenge_surveys (template_id);

@@ -213,6 +213,11 @@ services:
       # set it to the server's public IP/hostname for remote users (protocol
       # must stay tcp — the nodes listen on tcp 1194, see server-node*.conf).
       VPN_SERVER_URL: ${VPN_SERVER_URL:-tcp://localhost:1194}
+      # Second entry to the VPN cluster (haproxy-alt below), added to the .ovpn as a second
+      # `remote`: same host as VPN_SERVER_URL on VPN_ALT_HOST_PORT. Set VPN_SERVER_URL_ALT to
+      # use another host/port, or to "off" to keep a single-remote profile.
+      VPN_SERVER_URL_ALT: ${VPN_SERVER_URL_ALT:-}
+      VPN_ALT_HOST_PORT: ${VPN_ALT_HOST_PORT:-443}
       LABS_PATH: /labs
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
@@ -337,7 +342,9 @@ services:
 
   # One-shot: creates the CA, server certs, DH, tls-crypt key and CRL inside
   # shared_pki (easy-rsa layout) so the backend can issue client certs and the
-  # OpenVPN nodes can start. Idempotent.
+  # OpenVPN nodes can start. Idempotent. If the PKI is incomplete but user certificates already
+  # exist it ABORTS (exit 1, nothing touched) instead of creating a new CA that would invalidate
+  # them; restore a copy of the volume, or PKI_FORCE_REINIT=1 to start from scratch on purpose.
   pki-init:
     build:
       context: ./openvpn-cluster
@@ -368,6 +375,8 @@ services:
       - "1194:1194"
     environment:
       - LB_ALGORITHM=${LB_ALGORITHM:-leastconn}
+      # Tope de conexiones por IP de origen (RNF-06.4); por que 20: ver el comentario de haproxy/haproxy.cfg.
+      - MAX_CONN_PER_IP=${VPN_MAX_CONN_PER_IP:-20}
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
@@ -375,7 +384,56 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
-    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp      # the command renders /tmp/haproxy.cfg
+      - /run
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g; s/\\$$MAX_CONN_PER_IP/$$MAX_CONN_PER_IP/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
+
+  # Second, independent HAProxy in front of the same 3 nodes (RNF-04 criterion 2 and RNF-11): the
+  # profile lists both entries, so a client keeps access if one HAProxy dies, and port 443 passes
+  # firewalls that only allow web ports. Same image, config and hardening as `haproxy`; it
+  # listens on 1194 inside the container and is published on VPN_ALT_HOST_PORT (default 443).
+  # If that host port is taken (e.g. by a local web server), only this container fails to start:
+  # set VPN_ALT_HOST_PORT in .env. Each HAProxy keeps its own stick-table, so after a switch a
+  # client may land on another node (new tunnel IP; LAB_ACL resyncs within ~10 s).
+  haproxy-alt:
+    image: haproxy:2.8-alpine
+    depends_on:
+      - openvpn-node1
+      - openvpn-node2
+      - openvpn-node3
+    container_name: cibersistema-haproxy-alt
+    ports:
+      - "${VPN_ALT_HOST_PORT:-443}:1194"
+    environment:
+      - LB_ALGORITHM=${LB_ALGORITHM:-leastconn}
+      # Tope de conexiones por IP de origen (RNF-06.4); por que 20: ver el comentario de haproxy/haproxy.cfg.
+      - MAX_CONN_PER_IP=${VPN_MAX_CONN_PER_IP:-20}
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - app_network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g; s/\\$$MAX_CONN_PER_IP/$$MAX_CONN_PER_IP/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
 
   openvpn-node1:
     build:

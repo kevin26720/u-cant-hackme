@@ -22,7 +22,51 @@ type Service struct {
 	cli       *client.Client
 	pkiPath   string
 	serverURL string
+	altURL    string // VPN_SERVER_URL_ALT: segundo extremo explícito, o "off" para desactivarlo
+	altPort   string // VPN_ALT_HOST_PORT: puerto del segundo extremo en el mismo host (por defecto 443)
 	vpnNodes  []string
+}
+
+// WithAlt configura el segundo extremo (`remote`) del perfil: otra vía de entrada al clúster
+// (RNF-04 criterio 2 y RNF-11). Con altURL vacío se usa el mismo host que serverURL y el puerto
+// altPort; con altURL "off" se desactiva. Sin llamar a WithAlt el perfil tiene un solo extremo.
+func (s *Service) WithAlt(altURL, altPort string) *Service {
+	s.altURL, s.altPort = strings.TrimSpace(altURL), strings.TrimSpace(altPort)
+	return s
+}
+
+// parseServerURL separa "proto://host:port" con los valores por defecto del perfil.
+func parseServerURL(u string) (proto, host, port string) {
+	proto, host, port = "tcp", "localhost", "1194"
+	if parts := strings.SplitN(u, "://", 2); len(parts) == 2 {
+		proto = parts[0]
+		hp := strings.SplitN(parts[1], ":", 2)
+		host = hp[0]
+		if len(hp) == 2 && hp[1] != "" {
+			port = hp[1]
+		}
+	}
+	return proto, host, port
+}
+
+// altRemote devuelve el segundo extremo del perfil, o ok=false si no hay (desactivado,
+// sin configurar o igual al principal).
+func (s *Service) altRemote(mainHost, mainPort string) (host, port string, ok bool) {
+	switch strings.ToLower(s.altURL) {
+	case "off", "none", "false", "0":
+		return "", "", false
+	}
+	if s.altURL != "" {
+		_, host, port = parseServerURL(s.altURL)
+	} else if s.altPort != "" {
+		host, port = mainHost, s.altPort
+	} else {
+		return "", "", false
+	}
+	if host == mainHost && port == mainPort {
+		return "", "", false
+	}
+	return host, port, true
 }
 
 func New(cli *client.Client, pkiPath, serverURL string) *Service {
@@ -111,24 +155,29 @@ func (s *Service) OvpnConfig(userID string) (string, error) {
 	if err != nil {
 		return "", errors.New("invalid .ovpn output or missing certificates")
 	}
-	tlsCrypt, _ := read(filepath.Join(s.pkiPath, "tls-crypt.key"), false)
+	// Si la llave tls-crypt existe pero no se puede leer (p. ej. permisos), no se emite un perfil sin ella:
+	// los nodos lo rechazarían y el usuario no sabría por qué. Que no exista sí es válido (se usa ta.key).
+	tlsCryptB, terr := os.ReadFile(filepath.Join(s.pkiPath, "tls-crypt.key"))
+	if terr != nil && !os.IsNotExist(terr) {
+		return "", errors.New("invalid .ovpn output or missing certificates")
+	}
+	tlsCrypt := string(tlsCryptB)
 	ta, _ := read(filepath.Join(s.pkiPath, "ta.key"), false)
 
-	proto, host, port := "tcp", "localhost", "1194"
-	if parts := strings.SplitN(s.serverURL, "://", 2); len(parts) == 2 {
-		proto = parts[0]
-		hp := strings.SplitN(parts[1], ":", 2)
-		host = hp[0]
-		if len(hp) == 2 && hp[1] != "" {
-			port = hp[1]
-		}
+	proto, host, port := parseServerURL(s.serverURL)
+	remotes := fmt.Sprintf("remote %s %s", host, port)
+	if ah, ap, ok := s.altRemote(host, port); ok {
+		remotes += fmt.Sprintf("\nremote %s %s", ah, ap)
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `client
 dev tun
 proto %s
-remote %s %s
+%s
 resolv-retry infinite
+# Reintento de conexión acotado: sin esto OpenVPN 2.6 duplica la espera (1, 2, 4... hasta 300 s) y,
+# con varios nodos caídos, una reconexión tardó 123,7 s. Con 1 s inicial y tope de 5 s no pasa de ~5 s por intento.
+connect-retry 1 5
 nobind
 persist-key
 persist-tun
@@ -146,7 +195,7 @@ verb 3
 <key>
 %s
 </key>
-`, proto, host, port, strings.TrimSpace(ca), strings.TrimSpace(cert), strings.TrimSpace(key))
+`, proto, remotes, strings.TrimSpace(ca), strings.TrimSpace(cert), strings.TrimSpace(key))
 	if tlsCrypt != "" {
 		fmt.Fprintf(&b, "<tls-crypt>\n%s\n</tls-crypt>\n", strings.TrimSpace(tlsCrypt))
 	} else if ta != "" {
@@ -200,7 +249,6 @@ func validCN(cn string) bool {
 	}
 	return true
 }
-
 
 // ConnectNetwork attaches every VPN node to a lab network (best effort).
 func (s *Service) ConnectNetwork(ctx context.Context, networkID string) {

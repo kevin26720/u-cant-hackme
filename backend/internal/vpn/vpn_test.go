@@ -30,7 +30,7 @@ func TestOvpnConfigContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"client", "proto tcp", "remote vpn.example.com 443", "remote-cert-tls server",
+	for _, want := range []string{"client", "proto tcp", "remote vpn.example.com 443", "remote-cert-tls server", "connect-retry 1 5",
 		"<ca>\nCA-DATA\n</ca>", "<cert>\nCERT-DATA\n</cert>", "<key>\nKEY-DATA\n</key>", "<tls-crypt>\nTLS-DATA\n</tls-crypt>"} {
 		if !strings.Contains(cfg, want) {
 			t.Errorf("missing %q in:\n%s", want, cfg)
@@ -46,6 +46,70 @@ func TestOvpnConfigDefaultsAndMissingCert(t *testing.T) {
 	}
 	if _, err := s.OvpnConfig("nobody"); err == nil {
 		t.Fatal("missing certificate must error")
+	}
+}
+
+// remotes devuelve las líneas "remote ..." del perfil.
+func remotes(cfg string) []string {
+	var out []string
+	for _, l := range strings.Split(cfg, "\n") {
+		if strings.HasPrefix(l, "remote ") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func TestOvpnConfigSecondRemote(t *testing.T) {
+	cases := []struct {
+		name string
+		svc  func() *Service
+		want []string
+	}{
+		{"sin WithAlt: un solo remote", func() *Service { return New(nil, pki(t, true), "tcp://vpn.example.com:1194") },
+			[]string{"remote vpn.example.com 1194"}},
+		{"por defecto: mismo host, puerto 443", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:1194").WithAlt("", "443")
+		}, []string{"remote vpn.example.com 1194", "remote vpn.example.com 443"}},
+		{"puerto alterno cambiado", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:1194").WithAlt("", "8443")
+		}, []string{"remote vpn.example.com 1194", "remote vpn.example.com 8443"}},
+		{"URL explícita", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:1194").WithAlt("tcp://otro.example.com:443", "443")
+		}, []string{"remote vpn.example.com 1194", "remote otro.example.com 443"}},
+		{"off lo desactiva", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:1194").WithAlt("off", "443")
+		}, []string{"remote vpn.example.com 1194"}},
+		{"sin puerto alterno configurado", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:1194").WithAlt("", "")
+		}, []string{"remote vpn.example.com 1194"}},
+		{"igual al principal no se repite", func() *Service {
+			return New(nil, pki(t, true), "tcp://vpn.example.com:443").WithAlt("", "443")
+		}, []string{"remote vpn.example.com 443"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg, err := c.svc().OvpnConfig("u1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := remotes(cfg)
+			if strings.Join(got, "|") != strings.Join(c.want, "|") {
+				t.Fatalf("remotes = %v, quería %v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestOvpnConfigFailsIfTLSCryptKeyExistsButIsUnreadable(t *testing.T) {
+	dir := pki(t, false)
+	// Un directorio con ese nombre existe pero no se puede leer como archivo (falla incluso siendo root).
+	if err := os.Mkdir(filepath.Join(dir, "tls-crypt.key"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := New(nil, dir, "tcp://vpn.example.com:443")
+	if cfg, err := s.OvpnConfig("u1"); err == nil {
+		t.Fatalf("debe fallar en vez de emitir un perfil sin tls-crypt:\n%s", cfg)
 	}
 }
 

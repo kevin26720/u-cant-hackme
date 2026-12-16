@@ -19,8 +19,10 @@ type Config struct {
 	DockerHost string
 	LabsPath   string
 
-	VPNServerURL string
-	PKIPath      string
+	VPNServerURL    string
+	VPNServerURLAlt string // segundo extremo del perfil; vacío = mismo host y puerto VPNAltPort; "off" lo desactiva
+	VPNAltPort      string
+	PKIPath         string
 
 	MinioEndpoint, MinioUser, MinioPassword, MinioBucket string
 	MinioPort                                            string
@@ -125,8 +127,10 @@ func Load() *Config {
 		DockerHost: get("DOCKER_HOST", ""),
 		LabsPath:   get("LABS_PATH", "/labs"),
 
-		VPNServerURL: get("VPN_SERVER_URL", "tcp://localhost:1194"),
-		PKIPath:      get("VPN_PKI_PATH", "/etc/openvpn/pki"),
+		VPNServerURL:    get("VPN_SERVER_URL", "tcp://localhost:1194"),
+		VPNServerURLAlt: get("VPN_SERVER_URL_ALT", ""),
+		VPNAltPort:      get("VPN_ALT_HOST_PORT", "443"),
+		PKIPath:         get("VPN_PKI_PATH", "/etc/openvpn/pki"),
 
 		MinioEndpoint: get("MINIO_ENDPOINT", "minio"),
 		MinioPort:     get("MINIO_PORT", "9000"),

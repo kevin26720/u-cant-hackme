@@ -173,9 +173,86 @@ func (s *Service) loginAppID(ctx context.Context) (string, error) {
 	return id, nil
 }
 
+// verifyFn proves who the user is inside an open sign-in interaction and
+// returns the id of the verification record Logto should identify them with.
+type verifyFn func(ctx context.Context, ss *session) (string, error)
+
 // Login signs the user in with an e-mail address or a username and returns
 // Logto tokens for the platform's API resource.
 func (s *Service) Login(ctx context.Context, identifier, password string) (*Tokens, error) {
+	return s.signIn(ctx, func(ctx context.Context, ss *session) (string, error) {
+		idType := "username"
+		if strings.Contains(identifier, "@") {
+			idType = "email"
+		}
+		r, err := ss.postJSON(ctx, "/api/experience/verification/password", map[string]any{
+			"identifier": map[string]string{"type": idType, "value": identifier}, "password": password,
+		})
+		if err != nil {
+			return "", err
+		}
+		if r.status == http.StatusUnprocessableEntity || r.status == http.StatusBadRequest || r.status == http.StatusUnauthorized {
+			return "", ErrInvalidCredentials
+		}
+		var ver struct {
+			VerificationID string `json:"verificationId"`
+		}
+		if r.status >= 300 || json.Unmarshal(r.body, &ver) != nil || ver.VerificationID == "" {
+			return "", loginFailure(r, nil, "verify password")
+		}
+		return ver.VerificationID, nil
+	})
+}
+
+// LoginOneTime signs in the account that owns `email` WITHOUT its password:
+// the backend mints a one-time token for it through the Management API and
+// redeems it in the sign-in interaction. It is how a user whose identity was
+// already proven by Google or GitHub gets a full Logto session (access and
+// refresh tokens). Only call it after that proof; the token lives 60 seconds.
+func (s *Service) LoginOneTime(ctx context.Context, email string) (*Tokens, error) {
+	email = strings.TrimSpace(email)
+	if email == "" {
+		return nil, httpx.BadRequest("La cuenta no tiene un correo asociado")
+	}
+	m2m, err := s.m2mToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	payload, _ := json.Marshal(map[string]any{"email": email, "expiresIn": 60})
+	res, err := s.do(ctx, http.MethodPost, s.endpoint+"/api/one-time-tokens", reqOpts{
+		headers: map[string]string{"Content-Type": "application/json", "Authorization": "Bearer " + m2m},
+		body:    string(payload), host: s.publicHost,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var ott struct {
+		Token string `json:"token"`
+	}
+	if res.status < 200 || res.status > 299 || json.Unmarshal([]byte(res.body), &ott) != nil || ott.Token == "" {
+		slog.Error("could not mint a Logto one-time token", "status", res.status, "body", res.body)
+		return nil, httpx.Internal("No se pudo completar el inicio de sesión")
+	}
+	return s.signIn(ctx, func(ctx context.Context, ss *session) (string, error) {
+		r, err := ss.postJSON(ctx, "/api/experience/verification/one-time-token/verify", map[string]any{
+			"identifier": map[string]string{"type": "email", "value": email}, "token": ott.Token,
+		})
+		if err != nil {
+			return "", err
+		}
+		var ver struct {
+			VerificationID string `json:"verificationId"`
+		}
+		if r.status >= 300 || json.Unmarshal(r.body, &ver) != nil || ver.VerificationID == "" {
+			return "", loginFailure(r, nil, "verify one-time token")
+		}
+		return ver.VerificationID, nil
+	})
+}
+
+// signIn runs the sign-in interaction around `verify` and trades the resulting
+// authorization code (PKCE) for tokens.
+func (s *Service) signIn(ctx context.Context, verify verifyFn) (*Tokens, error) {
 	appID, err := s.loginAppID(ctx)
 	if err != nil {
 		return nil, err
@@ -204,26 +281,12 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (*Toke
 	if r, err := ss.do(ctx, http.MethodPut, "/api/experience", map[string]string{"Content-Type": "application/json"}, `{"interactionEvent":"SignIn"}`); err != nil || r.status >= 300 {
 		return nil, loginFailure(r, err, "start interaction")
 	}
-	idType := "username"
-	if strings.Contains(identifier, "@") {
-		idType = "email"
-	}
-	r, err := ss.postJSON(ctx, "/api/experience/verification/password", map[string]any{
-		"identifier": map[string]string{"type": idType, "value": identifier}, "password": password,
-	})
+	verificationID, err := verify(ctx, ss)
 	if err != nil {
 		return nil, err
 	}
-	if r.status == http.StatusUnprocessableEntity || r.status == http.StatusBadRequest || r.status == http.StatusUnauthorized {
-		return nil, ErrInvalidCredentials
-	}
-	var ver struct {
-		VerificationID string `json:"verificationId"`
-	}
-	if r.status >= 300 || json.Unmarshal(r.body, &ver) != nil || ver.VerificationID == "" {
-		return nil, loginFailure(r, nil, "verify password")
-	}
-	if r, err = ss.postJSON(ctx, "/api/experience/identification", map[string]string{"verificationId": ver.VerificationID}); err != nil {
+	r, err := ss.postJSON(ctx, "/api/experience/identification", map[string]string{"verificationId": verificationID})
+	if err != nil {
 		return nil, err
 	} else if r.status == http.StatusForbidden {
 		return nil, httpx.Forbidden("Tu cuenta está suspendida")

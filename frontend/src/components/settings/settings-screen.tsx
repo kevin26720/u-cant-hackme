@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { osPrefersReducedMotion } from '@/lib/reduced-motion';
 import { ReportButton } from '@/components/support/report-button';
 import { TicketHistoryButton } from '@/components/support/history-button';
+import { SecuritySection } from './security-section';
 
 const MONO_BOLD = { fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace', fontWeight: 700 } as const;
 
@@ -132,6 +133,11 @@ export function SettingsScreen() {
               {error && <span style={{ color: '#ff6b6b' }}>{error}</span>}
             </div>
           </section>
+
+          {/* useSearchParams (result of linking a provider) needs its own Suspense boundary. */}
+          <Suspense fallback={null}>
+            <SecuritySection />
+          </Suspense>
 
           <section
             aria-labelledby="ajustes-soporte"

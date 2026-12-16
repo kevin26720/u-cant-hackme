@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -33,6 +34,13 @@ type Handler struct {
 	// Wrong passwords are throttled per account; registrations per address.
 	loginLimit    *attemptLimiter
 	registerLimit *attemptLimiter
+	// Quick access + nickname onboarding (handler_social.go); nil until WithSocial.
+	social                                 *Social
+	socialLimit, completeLimit, availLimit *attemptLimiter
+	// Password recovery without e-mail (handler_recovery.go); nil until WithRecovery.
+	recovery                              *Recovery
+	resetIPLimit, resetMailLimit, pwLimit *attemptLimiter
+	mounts                                []func(chi.Router)
 }
 
 func NewHandler(svc *Service, creds Credentials) *Handler {
@@ -51,8 +59,16 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/register", httpx.H(h.register))
 	r.Post("/refresh", httpx.H(h.refresh))
 	r.Post("/logout", httpx.H(h.logout))
-	r.With(h.svc.Required).Get("/me", httpx.H(h.me))
+	// /me and the nickname call work without a nickname: they are how the frontend finds out
+	// that one is missing, and how it is set. Everything else needs one (Service.Required).
+	r.With(h.svc.RequiredNoNickname).Get("/me", httpx.H(h.me))
+	r.With(h.svc.RequiredNoNickname).Put("/me/nickname", httpx.H(h.setMyNickname))
 	r.With(h.svc.Required).Patch("/me/settings", httpx.H(h.settings))
+	h.socialRoutes(r)
+	h.recoveryRoutes(r)
+	for _, m := range h.mounts {
+		m(r)
+	}
 }
 
 // LoginRequest is the body of POST /auth/login.
@@ -78,6 +94,12 @@ var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 // RefreshRequest is the body of POST /auth/refresh and POST /auth/logout.
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required,max=4096"`
+}
+
+// RegisterResponse is the session of a new account plus its recovery code, shown ONCE.
+type RegisterResponse struct {
+	SessionResponse
+	RecoveryCode string `json:"recovery_code,omitempty"`
 }
 
 // SessionResponse is returned after a sign-in, registration or refresh.
@@ -136,6 +158,19 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	// An account from before nicknames existed cannot enter without one: drop the session
+	// we just opened and hand out a ticket to pick it (nickname.go / nicknameComplete).
+	if h.social != nil && (res.User.Nickname == nil || strings.TrimSpace(*res.User.Nickname) == "") {
+		h.creds.Revoke(r.Context(), tokens.RefreshToken)
+		lid, err := h.svc.logtoIDOf(r.Context(), res.User.ID)
+		if err != nil {
+			return err
+		}
+		if ident, gerr := h.social.ident.GetUser(r.Context(), lid); gerr != nil || ident.PrimaryEmail == nil {
+			return httpx.BadRequest("Tu cuenta necesita un correo asociado para completar el nickname. Contacta con soporte.")
+		}
+		return httpx.OK(w, h.needsNickname(h.social.signTicket(lid)))
+	}
 	return httpx.OK(w, res)
 }
 
@@ -147,7 +182,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		RegisterRequest	true	"Datos de la cuenta"
-//	@Success		201		{object}	SessionResponse
+//	@Success		201		{object}	RegisterResponse
 //	@Failure		409		{object}	httpx.ErrorBody
 //	@Failure		429		{object}	httpx.ErrorBody
 //	@Router			/auth/register [post]
@@ -157,14 +192,17 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	in.Email = strings.TrimSpace(in.Email)
+	if IsStaffEmail(in.Email) {
+		return errReservedEmail()
+	}
 	if !h.registerLimit.allow(r.RemoteAddr) || !h.registerLimit.allow(in.Email) {
 		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
 	}
 	// Validate the nickname and make sure it is free BEFORE creating the Logto
 	// identity, so a rejected nickname never leaves an orphan account behind.
 	nickname := strings.TrimSpace(in.Nickname)
-	if len([]rune(nickname)) < 3 || !nicknamePattern.MatchString(nickname) {
-		return httpx.BadRequest("El nickname solo admite letras (sin tildes), números, guion y guion bajo (3 a 20 caracteres)")
+	if err := checkNickname(nickname); err != nil {
+		return err
 	}
 	if taken, err := h.svc.NicknameTaken(r.Context(), nickname); err != nil {
 		return err
@@ -186,7 +224,20 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	res.User.Nickname = &nickname
-	return httpx.Created(w, res)
+	out := RegisterResponse{SessionResponse: *res}
+	if h.recovery != nil {
+		lid, err := h.svc.logtoIDOf(r.Context(), res.User.ID)
+		if err != nil {
+			return err
+		}
+		// A failure here must not undo the registration: the code can be generated from Settings.
+		if out.RecoveryCode, err = h.recovery.Issue(r.Context(), lid); err != nil {
+			slog.Error("could not issue the recovery code at sign-up", "user", res.User.ID, "err", err)
+		} else {
+			res.User.HasRecoveryCode, out.User.HasRecoveryCode = true, true
+		}
+	}
+	return httpx.Created(w, out)
 }
 
 // refresh godoc

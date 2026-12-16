@@ -64,6 +64,7 @@ type Service struct {
 	flags *flags.Service
 	vpn   *vpn.Service
 	store *labstore.Store
+	ident IdentityDeleter // Logto; nil in tests
 }
 
 func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service, ls *labstore.Store) *Service {
@@ -330,7 +331,7 @@ func (s *Service) Audit(ctx context.Context, f AuditFilter) ([]AuditEntry, error
 		SELECT al.*, COALESCE(NULLIF(trim(u.nickname), ''), '') AS nickname, u.email, u.role::text AS role,
 			u.is_active, u.created_at AS u_created_at
 		FROM audit_logs al LEFT JOIN users u ON u.id = al.user_id
-		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2)
+		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2 OR ($2 = 'staff' AND al.actor_role IN ('moderador','admin')))
 		ORDER BY al.timestamp DESC LIMIT $3`, f.Module, f.Role, f.Limit)
 	if err != nil {
 		return nil, err
@@ -394,6 +395,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
 	r.Get("/users", httpx.H(h.users))
 	r.Patch("/users/{id}/toggle-active", httpx.H(h.toggleUser))
+	r.Delete("/users/{id}", httpx.H(h.deleteUser))
 	r.Post("/flags", httpx.H(h.createFlag))
 	r.Get("/audit", httpx.H(h.audit))
 }
@@ -761,7 +763,7 @@ func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 //	@Security	BearerAuth
 //	@Produce	json
 //	@Param		module	query	string	false	"Módulo"	Enums(retos, eventos, comunidad, recompensas, ajustes, admin)
-//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, admin)
+//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, moderador, admin, staff)
 //	@Param		limit	query	int		false	"Máximo de filas (1-500)"	default(100)
 //	@Success	200	{array}	AuditEntry
 //	@Router		/admin/audit [get]

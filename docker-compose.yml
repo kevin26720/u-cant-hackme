@@ -208,6 +208,14 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Phase 13A: quick access. Empty = that provider is not offered. The callbacks default to
+      # ${FRONTEND_URL}/api/auth/<provider>/callback and must match what is registered at the provider.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-}
       VPN_CONTAINER_NAME: ctf-openvpn
       # Host the .ovpn tells clients to dial. Defaults to this machine only;
       # set it to the server's public IP/hostname for remote users (protocol

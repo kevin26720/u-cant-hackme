@@ -133,7 +133,7 @@ func (s *Service) Solution(ctx context.Context, userID, role, templateID string)
 	if err != nil {
 		return nil, err
 	}
-	allowed := role == models.RoleAdmin || (g.AuthorID != nil && *g.AuthorID == userID)
+	allowed := models.IsStaff(role) || (g.AuthorID != nil && *g.AuthorID == userID)
 	if !allowed {
 		if err := s.db.GetContext(ctx, &allowed, `SELECT EXISTS(SELECT 1 FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
 			WHERE uf.user_id::text = $1 AND f.template_id::text = $2)`, userID, templateID); err != nil {

@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { RecoveryCodeModal } from '@/components/support/recovery-code-modal';
+import { isStaffEmail } from '@/lib/roles';
 import { NICKNAME_MAX, NICKNAME_MIN, sanitizeNickname, validateNickname } from '@/lib/nickname';
 
 function comingSoon(label: string) {
@@ -24,6 +26,8 @@ function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // The one-time recovery code: shown before leaving the page (the platform sends no e-mail).
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
 
   const nicknameError = validateNickname(nickname);
 
@@ -39,6 +43,11 @@ function RegisterForm() {
       document.getElementById('nickname')?.focus();
       return;
     }
+    if (isStaffEmail(email)) {
+      toast.error('Ese dominio de correo está reservado y no se puede usar para registrarse');
+      document.getElementById('email')?.focus();
+      return;
+    }
     if (password !== confirmPassword) {
       toast.error('Las contraseñas no coinciden');
       return;
@@ -46,10 +55,11 @@ function RegisterForm() {
     setLoading(true);
     try {
       // The backend creates the account and signs the user in.
-      const { user } = await api.auth.register(email.trim(), password, cleanNickname);
+      const { user, recovery_code } = await api.auth.register(email.trim(), password, cleanNickname);
       setUser(user);
       toast.success('¡Cuenta creada! Bienvenido.');
-      router.replace('/mapa');
+      if (recovery_code) setRecoveryCode(recovery_code);
+      else router.replace('/mapa');
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'No se pudo crear la cuenta';
       toast.error(message);
@@ -186,6 +196,10 @@ function RegisterForm() {
           {loading ? 'Creando cuenta…' : 'Ingresar'}
         </button>
       </form>
+
+      {recoveryCode && (
+        <RecoveryCodeModal code={recoveryCode} email={email.trim()} onDone={() => router.replace('/mapa')} />
+      )}
 
       {/* Login Link */}
       <div className="mt-14 flex items-center gap-2">

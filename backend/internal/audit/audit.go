@@ -43,6 +43,7 @@ type rule struct {
 // the module of its first path segment, so a new route is never silently missing from the trail.
 var rules = map[string]rule{
 	// Retos
+	"POST /api/surveys":                        {ModRetos, "retos.survey", nil},
 	"POST /api/labs/start":                     {ModRetos, "retos.start", []string{"templateId"}},
 	"POST /api/labs/stop/{id}":                 {ModRetos, "retos.stop", nil},
 	"POST /api/labs/templates/{id}/hints/next": {ModRetos, "retos.hint", nil},
@@ -70,13 +71,13 @@ var rules = map[string]rule{
 	"PATCH /api/admin/tickets/{id}/assign":              {ModSoporte, "soporte.assign", []string{"adminId"}},
 	"POST /api/admin/tickets/{id}/messages":             {ModSoporte, "soporte.reply", nil},
 	"POST /api/admin/tickets/{id}/notes":                {ModSoporte, "soporte.note", nil},
-	"POST /api/community/posts":                         {ModComunidad, "comunidad.post_create", nil},
-	"POST /api/community/posts/{id}/comments":           {ModComunidad, "comunidad.comment", nil},
-	"POST /api/community/posts/{id}/like":               {ModComunidad, "comunidad.like", nil},
-	"DELETE /api/community/posts/{id}/like":             {ModComunidad, "comunidad.unlike", nil},
-	"POST /api/community/posts/{id}/reactions/{kind}":   {ModComunidad, "comunidad.react", nil},
-	"DELETE /api/community/posts/{id}/reactions/{kind}": {ModComunidad, "comunidad.unreact", nil},
-	"POST /api/community/posts/{id}/image":              {ModComunidad, "comunidad.post_image", nil},
+	"POST /api/forum/posts":                         {ModComunidad, "comunidad.post_create", nil},
+	"POST /api/forum/posts/{id}/comments":           {ModComunidad, "comunidad.comment", nil},
+	"POST /api/forum/posts/{id}/like":               {ModComunidad, "comunidad.like", nil},
+	"DELETE /api/forum/posts/{id}/like":             {ModComunidad, "comunidad.unlike", nil},
+	"POST /api/forum/posts/{id}/reactions/{kind}":   {ModComunidad, "comunidad.react", nil},
+	"DELETE /api/forum/posts/{id}/reactions/{kind}": {ModComunidad, "comunidad.unreact", nil},
+	"POST /api/forum/posts/{id}/image":              {ModComunidad, "comunidad.post_image", nil},
 	// Recompensas
 	"POST /api/labs/crates/redeem":                  {ModRecompensas, "recompensas.chest_redeem", []string{"type"}},
 	"POST /api/labs/crates/open":                    {ModRecompensas, "recompensas.chest_open", []string{"type"}},
@@ -84,7 +85,10 @@ var rules = map[string]rule{
 	"POST /api/payments/mock/checkout":              {ModRecompensas, "recompensas.checkout", []string{"planId"}},
 	"POST /api/payments/mock/checkout/{id}/confirm": {ModRecompensas, "recompensas.checkout_confirm", nil},
 	// Ajustes
-	"PATCH /api/auth/me/settings": {ModAjustes, "ajustes.update", []string{"reduce_motion"}},
+	"POST /api/auth/me/password":       {ModAjustes, "ajustes.password_change", nil},
+	"POST /api/auth/me/recovery-code":  {ModAjustes, "ajustes.recovery_code", nil},
+	"POST /api/auth/social/link/start": {ModAjustes, "ajustes.link_start", []string{"provider"}},
+	"PATCH /api/auth/me/settings":      {ModAjustes, "ajustes.update", []string{"reduce_motion"}},
 	// Admin
 	"POST /api/admin/templates":                 {ModAdmin, "admin.template_create", nil},
 	"POST /api/admin/templates/review":          {ModAdmin, "admin.template_upload", nil},
@@ -92,6 +96,7 @@ var rules = map[string]rule{
 	"POST /api/admin/templates/upload-machine":  {ModAdmin, "admin.template_upload_machine", nil},
 	"DELETE /api/admin/instances/{id}":          {ModAdmin, "admin.instance_destroy", nil},
 	"PATCH /api/admin/users/{id}/toggle-active": {ModAdmin, "admin.user_toggle", nil},
+	"PATCH /api/admin/access-reports/{id}":      {ModAdmin, "admin.access_report", []string{"status"}},
 	"POST /api/admin/flags":                     {ModAdmin, "admin.flag_create", []string{"templateId", "points"}},
 	"POST /api/admin/generate/ctf":              {ModAdmin, "admin.generate", nil},
 	"POST /api/admin/generate/machine":          {ModAdmin, "admin.generate", nil},
@@ -103,12 +108,14 @@ var rules = map[string]rule{
 
 // skipped are logged somewhere else already (with richer data) or are plain keep-alives.
 var skipped = map[string]bool{
+	"DELETE /api/admin/users/{id}":         true, // admin.LogAction (names who was deleted)
+	"POST /api/auth/forgot-password/reset": true, // written by auth (no session here)
 	"PATCH /api/admin/templates/{id}":      true, // admin.LogAction (names the template)
 	"DELETE /api/admin/templates/{id}":     true, // admin.LogAction
 	"DELETE /api/labs/community/{id}":      true, // review: community.delete
 	"POST /api/labs/heartbeat":             true,
 	"POST /api/koth/arenas/{id}/heartbeat": true,
-	"POST /api/community/presence":         true,
+	"POST /api/forum/presence":         true,
 	"POST /api/tickets/mine/{id}/seen":     true, // reading, not an action worth a row
 	"POST /api/auth/refresh":               true,
 	"POST /api/auth/logout":                true,
@@ -116,7 +123,7 @@ var skipped = map[string]bool{
 
 var fallbackModule = map[string]string{
 	"labs": ModRetos, "flags": ModRetos, "koth": ModRetos, "bitacora": ModRetos, "vpn": ModRetos,
-	"events": ModEventos, "community": ModComunidad, "cosmetics": ModRecompensas, "payments": ModRecompensas,
+	"events": ModEventos, "forum": ModComunidad, "cosmetics": ModRecompensas, "payments": ModRecompensas,
 	"auth": ModAjustes, "admin": ModAdmin, "tickets": ModSoporte, "news": ModAdmin, "ranking": ModRetos,
 }
 

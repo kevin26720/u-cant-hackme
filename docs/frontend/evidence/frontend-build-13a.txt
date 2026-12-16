@@ -1,0 +1,54 @@
+
+> ctf-frontend@1.0.0 build
+> next build
+
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+   ▲ Next.js 15.5.14
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 10 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully in 14.0s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/13) ...
+   Generating static pages (3/13) 
+   Generating static pages (6/13) 
+   Generating static pages (9/13) 
+ ✓ Generating static pages (13/13)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    47.4 kB         164 kB
+├ ○ /_not-found                            991 B         103 kB
+├ ○ /ajustes                             7.91 kB         124 kB
+├ ƒ /api/[...path]                         142 B         102 kB
+├ ƒ /api/auth/[provider]/callback          142 B         102 kB
+├ ƒ /api/auth/[provider]/start             142 B         102 kB
+├ ƒ /api/auth/login                        142 B         102 kB
+├ ƒ /api/auth/nickname                     142 B         102 kB
+├ ƒ /api/auth/register                     142 B         102 kB
+├ ƒ /api/auth/sign-out                     142 B         102 kB
+├ ƒ /api/auth/token                        142 B         102 kB
+├ ○ /auth/nickname                       2.78 kB         125 kB
+├ ○ /comunidad                            9.2 kB         123 kB
+├ ○ /eventos                              9.8 kB         139 kB
+├ ○ /login                               3.97 kB         130 kB
+├ ○ /mapa                                54.9 kB         190 kB
+├ ○ /ranking                             3.64 kB         123 kB
+├ ○ /recompensas                           10 kB         135 kB
+└ ○ /register                            3.48 kB         122 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-38b49df12a94ee57.js         46 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.94 kB
+
+
+ƒ Middleware                             34.4 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

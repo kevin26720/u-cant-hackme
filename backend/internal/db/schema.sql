@@ -2,7 +2,9 @@
 -- so the Go service can run against an existing database or a fresh one.
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-DO $$ BEGIN CREATE TYPE users_role_enum AS ENUM ('user','admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE users_role_enum AS ENUM ('user','moderador','admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Phase 13C: databases created before the moderador role only have ('user','admin'); existing 'admin' rows stay the new top level.
+ALTER TYPE users_role_enum ADD VALUE IF NOT EXISTS 'moderador' BEFORE 'admin';
 DO $$ BEGIN CREATE TYPE lab_templates_difficulty_enum AS ENUM ('easy','medium','hard','insane'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE lab_instances_status_enum AS ENUM ('running','stopped','expired','error'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE user_lab_unlocks_source_enum AS ENUM ('starter','box'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -497,3 +499,98 @@ CREATE INDEX IF NOT EXISTS ticket_notes_ticket_idx ON ticket_notes (ticket_id, c
 -- Phase 12G: when the player last read the answers of their ticket. An answer newer than this is "unread"
 -- (the red "!" on AJUSTES); NULL = never read.
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS user_seen_at timestamptz;
+
+-- Phase 13A: quick access with Google / GitHub. The OAuth handshake is run by the backend; this keeps the
+-- one-time state (CSRF + PKCE) between the redirect out and the callback, and which provider account
+-- belongs to which Logto identity. logto_id (not users.id) because a first sign-in may be waiting for its
+-- nickname, before the local row exists.
+CREATE TABLE IF NOT EXISTS social_states (
+  state varchar(64) PRIMARY KEY,
+  provider varchar(20) NOT NULL,
+  verifier varchar(128) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS user_identities (
+  provider varchar(20) NOT NULL,
+  provider_user_id varchar(128) NOT NULL,
+  logto_id varchar(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, provider_user_id)
+);
+CREATE INDEX IF NOT EXISTS user_identities_logto_idx ON user_identities (logto_id);
+
+-- Phase 13B: password recovery WITHOUT e-mail. One row per Logto identity:
+--   password_known = false for accounts created by Google/GitHub (nobody knows their password),
+--   recovery_hash  = HMAC of the one-time recovery code shown at sign-up (never the code itself).
+CREATE TABLE IF NOT EXISTS account_security (
+  logto_id varchar(64) PRIMARY KEY,
+  password_known boolean NOT NULL DEFAULT true,
+  recovery_hash varchar(128),
+  recovery_created_at timestamptz
+);
+
+-- "Link a provider from Settings": the state remembers WHO is linking (NULL = a normal sign-in).
+ALTER TABLE social_states ADD COLUMN IF NOT EXISTS link_logto_id varchar(64);
+
+-- Deleting a user removes what they did: these two did not cascade; the audit trail keeps its rows (the
+-- user column is emptied) so "who deleted whom" survives.
+ALTER TABLE user_flags DROP CONSTRAINT IF EXISTS user_flags_user_id_fkey;
+ALTER TABLE user_flags ADD CONSTRAINT user_flags_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE lab_instances DROP CONSTRAINT IF EXISTS lab_instances_user_id_fkey;
+ALTER TABLE lab_instances ADD CONSTRAINT lab_instances_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS audit_logs_user_id_fkey;
+ALTER TABLE audit_logs ADD CONSTRAINT audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+-- Login-problem reports (Phase 13B): filed WITHOUT a session (from the "an account with your e-mail already
+-- exists" notice or the forgot-password page) and read only by admins.
+CREATE TABLE IF NOT EXISTS access_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind varchar(32) NOT NULL,
+  affected_email varchar(254) NOT NULL,
+  provider varchar(20),
+  description text NOT NULL,
+  contact_email varchar(254),
+  contact_phone varchar(32),
+  status varchar(16) NOT NULL DEFAULT 'pending',
+  admin_note text,
+  reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS access_reports_status_idx ON access_reports (status, created_at DESC);
+
+-- Post-challenge satisfaction survey (Phase 14), OFFICIAL challenges only. One row per player and challenge; a
+-- skip is a row too (skipped = true, answers NULL) so the participation rate is measurable and nobody is asked
+-- twice. hints_revealed is the number of hints the player had opened when answering. Deleting the player or the
+-- challenge deletes its rows; no read exposes who answered.
+CREATE TABLE IF NOT EXISTS challenge_surveys (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id uuid NOT NULL REFERENCES lab_templates(id) ON DELETE CASCADE,
+  skipped boolean NOT NULL DEFAULT false,
+  satisfaction smallint CHECK (satisfaction BETWEEN 1 AND 5),
+  difficulty_felt varchar CHECK (difficulty_felt IN ('easier','as_stated','harder')),
+  hints_usefulness varchar CHECK (hints_usefulness IN ('none','useful','partial','not_useful')),
+  time_felt varchar CHECK (time_felt IN ('less','as_stated','more')),
+  comment varchar(500),
+  hints_revealed integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, template_id)
+);
+CREATE INDEX IF NOT EXISTS challenge_surveys_template_idx ON challenge_surveys (template_id);
+
+-- Foro (Phase 15A). community_posts becomes the Foro feed:
+--   kind 'official'        an admin's announcement (category: news, fix, event, reward, update);
+--   kind 'auto_challenge'  the automatic notice of an uploaded challenge (template_id; its author is the creator);
+--   kind 'user'            the free posts that existed before; they stay readable.
+-- One automatic post per challenge. user_forum_seen holds when each player last opened the Foro: official and
+-- automatic posts newer than that (and not their own) light the red "!" on the sidebar.
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS kind varchar NOT NULL DEFAULT 'user' CHECK (kind IN ('user','official','auto_challenge'));
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS category varchar CHECK (category IS NULL OR category IN ('news','fix','event','reward','update'));
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS template_id uuid REFERENCES lab_templates(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS community_posts_auto_template_idx ON community_posts (template_id) WHERE kind = 'auto_challenge';
+CREATE INDEX IF NOT EXISTS community_posts_kind_created_idx ON community_posts (kind, created_at);
+CREATE TABLE IF NOT EXISTS user_forum_seen (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  seen_at timestamp NOT NULL DEFAULT now()
+);

@@ -5,13 +5,16 @@ import { hasSession } from '@/lib/session-cookies';
 // `/mapa` stays public/no-auth for now — it's being built standalone while
 // there's no backend running to actually authenticate against. Wire it back
 // behind auth once it's ready to be the real logged-in app screen.
-const publicPaths = ['/mapa', '/eventos', '/ranking', '/comunidad', '/recompensas'];
+const publicPaths = ['/mapa', '/eventos', '/ranking', '/foro', '/recompensas'];
 // The platform's own sign-in / sign-up screens.
-const authPaths = ['/login', '/register'];
+const authPaths = ['/login', '/register', '/forgot-password'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const signedIn = hasSession((name) => request.cookies.get(name));
+
+  // The nickname step is reached with a ticket cookie (no session yet) or with a session (legacy account).
+  if (pathname === '/auth/nickname') return NextResponse.next();
 
   if (authPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     // Someone who already has a session has nothing to do on the sign-in screens.

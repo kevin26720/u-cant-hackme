@@ -4,12 +4,14 @@ import {
 } from './data';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { isStaff } from '@/lib/roles';
 import type { LabInstance, LabTemplate } from '@/lib/types';
 import type { SkillNode } from './types';
 import { useHintState } from './use-hint-state';
 import { labAddress } from './lab-address';
 import type { Celebration } from './challenge-complete-overlay';
 import { notifyProgress } from '@/lib/progress-events';
+import { useSurveyStore } from '@/lib/survey-store';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
@@ -38,7 +40,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   const [stopping, setStopping] = useState(false);
   // Hints and their penalty (Phase 8G): signed-in users only, and not on a locked node.
   const hints = useHintState(node?.templateId, !!user && node?.status !== 'locked');
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaff(user);
 
   useEffect(() => {
     setRealTemplate(null);
@@ -158,6 +160,12 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
       onSolved?.();
       notifyProgress(); // points changed: milestones (e.g. the creator unlock) look again
+      // Official challenges only (community ones have no survey): SurveyHost offers it once every animation is over.
+      if (realTemplate?.generated_by !== 'review') {
+        useSurveyStore.getState().request({
+          templateId: node.templateId!, title: node.title, difficulty: realTemplate?.difficulty, minutes: realTemplate?.max_time_minutes,
+        });
+      }
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'no se pudo verificar la flag.';
       setNotice({ kind: 'error', text: message });

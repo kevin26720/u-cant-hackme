@@ -8,8 +8,15 @@ import (
 	"ctf-platform/backend/internal/db"
 )
 
+// IsStaff tells whether role runs the administration module: moderador or admin.
+func IsStaff(role string) bool { return role == RoleModerador || role == RoleAdmin }
+
 const (
-	RoleUser  = "user"
+	RoleUser = "user"
+	// RoleModerador is the operational staff role (what "admin" meant until Phase 13C): it runs the
+	// administration module but never touches infrastructure or the login-problem reports.
+	RoleModerador = "moderador"
+	// RoleAdmin is the top level: everything a moderador does plus infrastructure and access reports.
 	RoleAdmin = "admin"
 
 	LabRunning = "running"
@@ -235,8 +242,23 @@ type CommunityPost struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 	Author     AuthorRef `json:"author"`
 	Tags       []TagRef  `json:"tags"`
-	// HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.
+	// HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.
 	HasImage bool `json:"hasImage"`
+	// Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded
+	// challenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.
+	Kind     string `json:"kind" enums:"user,official,auto_challenge"`
+	Category string `json:"category,omitempty" enums:"news,fix,event,reward,update"`
+	// Challenge is the uploaded challenge an automatic post announces (nil for the other kinds).
+	Challenge *ChallengeRef `json:"challenge,omitempty"`
+}
+
+// ChallengeRef is what an automatic post shows about its challenge. Available is false once the challenge is
+// deleted or disabled: the post stays, the link is not offered.
+type ChallengeRef struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Difficulty string `json:"difficulty"`
+	Available  bool   `json:"available"`
 }
 
 type CommunityComment struct {

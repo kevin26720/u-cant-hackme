@@ -174,7 +174,7 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateInput) (Mi
 		INSERT INTO tickets (user_id, module, ref_id, ref_label, category, subject, description, path, assigned_to)
 		VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), $5, $6, $7, $8,
 			-- random active admin, never the requester themselves; NULL when there is none
-			(SELECT id FROM users WHERE role = 'admin' AND is_active = true AND id <> $1 ORDER BY random() LIMIT 1))
+			(SELECT id FROM users WHERE role IN ('moderador','admin') AND is_active = true AND id <> $1 ORDER BY random() LIMIT 1))
 		RETURNING id::text AS id, number, module, ref_label, category, subject, description, status, created_at, updated_at`,
 		userID, in.Module, in.RefID, in.RefLabel, strings.TrimSpace(in.Category), subject, description, in.Path)
 	out.Replies = []Message{}
@@ -304,7 +304,7 @@ func (s *Service) Assign(ctx context.Context, id, adminID string) error {
 	var target any
 	if adminID != "" {
 		var ok bool
-		if err := s.db.GetContext(ctx, &ok, `SELECT EXISTS (SELECT 1 FROM users WHERE id::text = $1 AND role = 'admin' AND is_active = true)`, adminID); err != nil {
+		if err := s.db.GetContext(ctx, &ok, `SELECT EXISTS (SELECT 1 FROM users WHERE id::text = $1 AND role IN ('moderador','admin') AND is_active = true)`, adminID); err != nil {
 			return err
 		}
 		if !ok {

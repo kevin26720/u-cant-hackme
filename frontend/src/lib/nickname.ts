@@ -16,12 +16,19 @@ export function sanitizeNickname(raw: string): string {
     .slice(0, NICKNAME_MAX);
 }
 
+// Mirrors the backend list: names that would let someone pose as the staff.
+const RESERVED = new Set([
+  'admin', 'administrator', 'administrador', 'root', 'system', 'sistema',
+  'soporte', 'support', 'moderador', 'moderator', 'staff', 'ucanthackme',
+]);
+
 /** Returns a user-facing error, or null when the nickname is valid. */
 export function validateNickname(nickname: string): string | null {
   if (!nickname) return 'El nickname es obligatorio';
   if (nickname.length < NICKNAME_MIN) return `El nickname debe tener al menos ${NICKNAME_MIN} caracteres`;
   if (nickname.length > NICKNAME_MAX) return `El nickname no puede superar los ${NICKNAME_MAX} caracteres`;
   if (!ALLOWED.test(nickname)) return 'Solo se admiten letras (sin tildes), números, guion y guion bajo';
+  if (RESERVED.has(nickname.toLowerCase())) return 'Ese nickname está reservado';
   return null;
 }
 

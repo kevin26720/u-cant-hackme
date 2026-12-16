@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { useNotices } from '@/lib/notices.store';
 import { PROGRESS_EVENT } from '@/lib/progress-events';
 import {
   toComment,
@@ -17,9 +18,10 @@ const REFRESH_MS = 30_000;
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
 /**
- * Everything /comunidad shows, read from the API: the feed, the 10 most participative players and the admins
- * active right now (all re-read every 30 s and when the tab comes back), plus the actions: publish (text +
- * optional picture), react and comment. Reactions are shown at once and rolled back if the server refuses.
+ * Everything the Foro (/foro) shows, read from the API: the feed, the 10 players with most uploaded
+ * challenges and the moderators active right now (all re-read every 30 s and when the tab comes back), plus the
+ * actions: publish an official post (admins; text + category + optional picture), react and comment. Opening the
+ * Foro marks it as seen, which clears the red "!" of the sidebar. Reactions are shown at once and rolled back if the server refuses.
  */
 export function useCommunity() {
   const [posts, setPosts] = useState<CommunityPost[] | null>(null);
@@ -31,7 +33,7 @@ export function useCommunity() {
   const load = useCallback(async () => {
     const [feed, top, admins] = await Promise.allSettled([
       api.community.feed(50),
-      api.community.topAuthors(),
+      api.community.topCreators(),
       api.community.activeAdmins(),
     ]);
     if (!alive.current) return;
@@ -47,6 +49,9 @@ export function useCommunity() {
 
   useEffect(() => {
     alive.current = true;
+    // Opening the Foro is what "sees" the new official / automatic posts: the sidebar's "!" goes away now.
+    useNotices.getState().setForumUnread(false);
+    void api.community.markSeen().catch(() => {});
     load();
     const timer = setInterval(load, REFRESH_MS);
     const onVisible = () => document.visibilityState === 'visible' && load();
@@ -60,12 +65,12 @@ export function useCommunity() {
     };
   }, [load]);
 
-  /** Publishes the text and, when there is one, the picture. Throws a readable Error when something fails. */
+  /** Publishes the official post (text + category) and, when there is one, the picture. Throws a readable Error when something fails. */
   const publish = useCallback(
-    async (text: string, image: File | null) => {
+    async (text: string, image: File | null, category: string) => {
       let created: any;
       try {
-        created = await api.community.createPost({ content: text.trim() });
+        created = await api.community.createPost({ content: text.trim(), category });
       } catch (err) {
         throw new Error(messageOf(err, 'No se pudo publicar. Inténtalo de nuevo.'));
       }

@@ -29,7 +29,10 @@ type Config struct {
 	RabbitMQURL string
 
 	LogtoEndpoint, LogtoAdminEndpoint, LogtoPublicHost, LogtoAdminPublicHost string
-	LogtoM2MAppID, LogtoM2MAppSecret                                         string
+	// Phase 13A: quick access with Google / GitHub. A provider with an empty id or secret is simply not offered.
+	GoogleClientID, GoogleClientSecret, GoogleCallbackURL string
+	GithubClientID, GithubClientSecret, GithubCallbackURL string
+	LogtoM2MAppID, LogtoM2MAppSecret                      string
 	// Access-token verification: issuer (public <endpoint>/oidc), the API
 	// resource indicator tokens must be issued for, and where to fetch the JWKS.
 	LogtoIssuer, LogtoAPIResource, LogtoJWKSURI string
@@ -146,6 +149,13 @@ func Load() *Config {
 		LogtoIssuer:          get("LOGTO_ISSUER", ""),
 		LogtoAPIResource:     get("LOGTO_API_RESOURCE", ""),
 		LogtoJWKSURI:         get("LOGTO_JWKS_URI", ""),
+
+		GoogleClientID:     get("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret: get("GOOGLE_CLIENT_SECRET", ""),
+		GoogleCallbackURL:  get("GOOGLE_CALLBACK_URL", ""),
+		GithubClientID:     get("GITHUB_CLIENT_ID", ""),
+		GithubClientSecret: get("GITHUB_CLIENT_SECRET", ""),
+		GithubCallbackURL:  get("GITHUB_CALLBACK_URL", ""),
 
 		AdminEmail:    get("ADMIN_EMAIL", ""),
 		AdminPassword: get("ADMIN_PASSWORD", ""),

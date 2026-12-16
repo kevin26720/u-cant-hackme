@@ -39,7 +39,7 @@ export function AdminAuditTab() {
 
   const load = useCallback(() => {
     api.admin
-      .auditLogs({ module: module || undefined, role: onlyAdmins ? 'admin' : undefined, limit: 200 })
+      .auditLogs({ module: module || undefined, role: onlyAdmins ? 'staff' : undefined, limit: 200 })
       .then((data) => {
         setRows(data);
         setError(null);
@@ -100,7 +100,7 @@ export function AdminAuditTab() {
             border: `1px solid ${ADMIN_COLOR}`,
           }}
         >
-          solo admins
+          solo personal
         </button>
       </div>
 
@@ -123,7 +123,7 @@ export function AdminAuditTab() {
       ) : (
         <div className="space-y-2">
           {rows?.map((r) => {
-            const isAdmin = r.actor_role === 'admin';
+            const isAdmin = r.actor_role === 'admin' || r.actor_role === 'moderador';
             const outcome = outcomeOf(r.status);
             return (
               <div
@@ -151,7 +151,7 @@ export function AdminAuditTab() {
                       className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                       style={{ background: ADMIN_COLOR, color: '#fff' }}
                     >
-                      admin
+                      {r.actor_role === 'moderador' ? 'mod' : 'admin'}
                     </span>
                   )}
                   {outcome !== 'ok' && (

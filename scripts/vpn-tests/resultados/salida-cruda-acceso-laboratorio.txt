@@ -1,0 +1,24 @@
+=== vpn-lab-access-test.sh (acceso a un laboratorio real; actividad 17)  2026-12-15 21:03:53 ===
+Docker: 29.7.2 | API=http://127.0.0.1:4000/api THRESHOLD_S=60
+RAM libre 5679 MB (minimo 1536)
+sesion iniciada (usuario de la plataforma local; CN del certificado = su id)
+PASS  A0a  sin tunel activo la plataforma rechaza iniciar el laboratorio (412)
+perfil del backend: 175 lineas; remote(s) originales: remote localhost 1194;
+PASS  T0  tunel establecido con el perfil emitido por el backend
+GET /vpn/status (tras 4s): {"available":true,"connected":true,"tunnel_ip":"10.8.3.5"}; nodo atendiendo: node3
+laboratorio iniciado: id=4e477206-c07e-43e4-85c7-b79a1434aa83 ip=172.20.1.5
+PASS  A0b  un contenedor sin tunel no llega al laboratorio (el laboratorio solo es accesible por el tunel)
+PASS  A1  el cliente llega al laboratorio por el tunel 6.6s despues de iniciarlo (incluye la sincronizacion de LAB_ACL)
+respuesta HTTP del laboratorio (primeros bytes): <!DOCTYPE html><html><head><title>Basic Web Challenge</tit
+el cliente esta en node3; kill -9 del PID 64680
+PASS  A2  tras matar node3 el acceso al laboratorio se interrumpio y volvio a los 9.3s (tunel de vuelta a los 5.9s)
+nuevo nodo del cliente: node3
+POST /labs/stop -> HTTP 201
+PASS  A3  detenido el laboratorio, el cliente deja de llegar a el
+
+=== Resumen: PASS=6 FAIL=0  duracion=41 s ===
+node1: healthy, RestartCount=0
+node2: healthy, RestartCount=0
+node3: healthy, RestartCount=2
+[2026-12-15 21:04:36] LIMPIEZA
+[2026-12-15 21:04:38] limpieza terminada

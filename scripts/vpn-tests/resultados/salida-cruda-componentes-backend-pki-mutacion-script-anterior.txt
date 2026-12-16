@@ -1,0 +1,45 @@
+=== vpn-components-test.sh (RNF-03.3: backend y PKI)  2026-12-14 23:57:40 ===
+Docker: 29.7.2
+RAM libre 4133 MB
+Politica de reinicio del backend: unless-stopped  RestartCount inicial=2
+* /pki/inline/a1comp-cli.inline
+
+
+######## K1 - caida del proceso del backend, recuperacion automatica  2026-12-14 23:57:45 ########
+d464f01d4bc563ba9d6ba77fa006cc28859b2a4fc0ce4797d80625315cb2397f
+PASS  K0  el cliente establece el tunel antes de la caida del backend
+muerte del proceso del backend (kill -9 del PID real 61194 desde el host; RestartCount=2)
+PASS  K1a  Docker reinicia el backend solo (sin intervencion) en 1.8 s (umbral 60 s)
+        RestartCount 2 -> 3
+PASS  K1b  el backend vuelve a responder HTTP en 2.1 s
+PASS  K1c  el tunel del cliente no pierde pings mientras el backend esta caido (22 muestras)
+        muestras no OK: 0
+
+######## K2 - PKI: init-pki.sh del repositorio sobre copias del volumen  2026-12-14 23:57:54 ########
+copia intacta: CA sha256=B4:21:5E:67:6D:E5:9F:D3:20:67:75:71:29:8C:9D:64:8E:BE:A1:C7:AC:86:06:A7:6B:0A:48:27:59:92:2A:7C
+[INFO] PKI already initialised, skipping.
+        (codigo de salida 0)
+PASS  K2a  init-pki.sh sobre una PKI intacta no cambia la CA ni los archivos
+An updated CRL has been created:
+* /pki/crl.pem
+
+[SUCCESS] PKI ready.
+        (codigo de salida 0)
+FAIL  K2b  con crl.pem ausente y certificados de usuario, aborta (codigo != 0), avisa y no toca nada
+        CA antes=B4:21:5E:67:6D:E5:9F:D3:20:67:75:71:29:8C:9D:64:8E:BE:A1:C7:AC:86:06:A7:6B:0A:48:27:59:92:2A:7C despues=36:43:E8:5F:F9:6A:7B:A2:EA:5A:E2:BA:DE:72:71:C8:F7:CA:70:3B:A0:81:50:08:9D:BC:AA:02:5A:26:71:BD; arbol igual=no
+[INFO] PKI already initialised, skipping.
+        (codigo de salida 0)
+PASS  K2c  con PKI_FORCE_REINIT=1 si reinicializa (CA nueva, codigo 0)
+        CA antes=B4:21:5E:67:6D:E5:9F:D3:20:67:75:71:29:8C:9D:64:8E:BE:A1:C7:AC:86:06:A7:6B:0A:48:27:59:92:2A:7C despues=36:43:E8:5F:F9:6A:7B:A2:EA:5A:E2:BA:DE:72:71:C8:F7:CA:70:3B:A0:81:50:08:9D:BC:AA:02:5A:26:71:BD
+An updated CRL has been created:
+* /pki/crl.pem
+
+[SUCCESS] PKI ready.
+        (codigo de salida 0)
+PASS  K2d  PKI a medias SIN certificados de usuario (primer arranque interrumpido) se reconstruye sola
+node1: healthy
+node2: healthy
+node3: healthy
+=== Resumen: PASS=7 FAIL=1  duracion=34 s ===
+limpieza: zzzizzztemazziberzeguridad-backend-1 Running=true
+[2026-12-14 23:58:15] limpieza terminada (contenedor a1comp-* y volumenes de prueba eliminados)

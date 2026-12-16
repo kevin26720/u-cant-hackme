@@ -1,0 +1,222 @@
+=== vpn-availability-test.sh  2026-12-14 00:34:56 ===
+Docker: 29.7.2 | Docker Desktop, 16 CPU, 8170135552 bytes
+Imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD])
+REPS=5 umbral=60s RAM_MIN_MB=1536
+[2026-12-14 00:35:00] RAM libre 3326 MB (>= 1536): OK (preparacion)
+cibersistema-openvpn-node2 Up 8 hours (healthy)
+cibersistema-openvpn-node1 Up 8 hours (healthy)
+cibersistema-openvpn-node3 Up 8 hours (healthy)
+cibersistema-haproxy-lb Up 8 hours
+--- PKI temporal (copia del volumen zzzizzztemazziberzeguridad_shared_pki; la PKI original no se modifica) ---
+------
+Inline file created:
+* /pki/inline/c3av-client.inline
+
+--- cliente de prueba (128m, NET_ADMIN, /dev/net/tun) ---
+d33b3a3da3243dd8ffad95bc17e2961bc2801d80600975eede81a4def3807338
+Cliente conectado. Nodo que atiende: node1
+85315.21 OK 10.8.1.2
+85315.51 OK 10.8.1.2
+85315.82 OK 10.8.1.2
+2026-12-14 05:35:04 PUSH: Received control message: 'PUSH_REPLY,route 172.20.0.0 255.255.0.0,route-gateway 10.8.1.1,topology subnet,ping 10,ping-restart 120,ifconfig 10.8.1.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt,tun-mtu 1500'
+2026-12-14 05:35:04 OPTIONS IMPORT: --ifconfig/up options modified
+2026-12-14 05:35:04 Initialization Sequence Completed
+2026-12-14 05:35:04 Timers: ping 10, ping-restart 120
+
+######## C2 - caida de DOS nodos, repeticion 1/5  2026-12-14 00:35:14 ########
+[2026-12-14 00:35:15] RAM libre 3254 MB (>= 1536): OK (C2 rep 1)
+nodo que atiende: node1; se detienen node1 y node2; queda node3
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+C2 rep 1: recuperado en 44.6s desde la caida; ahora lo atiende node3 (debe ser node3)
+--- C2 rep 1: eventos del cliente OpenVPN (hora UTC del contenedor) ---
+2026-12-14 05:35:04 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:35:04 Initialization Sequence Completed
+2026-12-14 05:35:23 Connection reset, restarting [0]
+2026-12-14 05:35:23 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:35:23 Restart pause, 1 second(s)
+2026-12-14 05:35:24 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:35:44 Connection reset, restarting [0]
+2026-12-14 05:35:44 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:35:44 Restart pause, 1 second(s)
+2026-12-14 05:35:45 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:36:05 Connection reset, restarting [0]
+2026-12-14 05:36:05 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:36:05 Restart pause, 1 second(s)
+2026-12-14 05:36:06 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:36:07 Initialization Sequence Completed
+cibersistema-openvpn-node1
+cibersistema-openvpn-node2
+C2 rep 1: HAProxy marca UP los 2 nodos reincorporados en 0.9s desde su arranque
+
+######## C2 - caida de DOS nodos, repeticion 2/5  2026-12-14 00:36:29 ########
+[2026-12-14 00:36:30] RAM libre 3272 MB (>= 1536): OK (C2 rep 2)
+nodo que atiende: node3; se detienen node3 y node1; queda node2
+cibersistema-openvpn-node3
+cibersistema-openvpn-node1
+C2 rep 2: recuperado en 44.6s desde la caida; ahora lo atiende node2 (debe ser node2)
+--- C2 rep 2: eventos del cliente OpenVPN (hora UTC del contenedor) ---
+2026-12-14 05:35:04 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:35:04 Initialization Sequence Completed
+2026-12-14 05:35:23 Connection reset, restarting [0]
+2026-12-14 05:35:23 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:35:23 Restart pause, 1 second(s)
+2026-12-14 05:35:24 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:35:44 Connection reset, restarting [0]
+2026-12-14 05:35:44 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:35:44 Restart pause, 1 second(s)
+2026-12-14 05:35:45 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:36:05 Connection reset, restarting [0]
+2026-12-14 05:36:05 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:36:05 Restart pause, 1 second(s)
+2026-12-14 05:36:06 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:36:07 Initialization Sequence Completed
+2026-12-14 05:36:39 Connection reset, restarting [0]
+2026-12-14 05:36:39 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:36:39 Restart pause, 1 second(s)
+2026-12-14 05:36:40 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:00 Connection reset, restarting [0]
+2026-12-14 05:37:00 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:00 Restart pause, 1 second(s)
+2026-12-14 05:37:01 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:21 Connection reset, restarting [0]
+2026-12-14 05:37:21 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:21 Restart pause, 1 second(s)
+2026-12-14 05:37:22 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:23 Initialization Sequence Completed
+cibersistema-openvpn-node3
+cibersistema-openvpn-node1
+C2 rep 2: HAProxy marca UP los 2 nodos reincorporados en 3.2s desde su arranque
+
+######## C2 - caida de DOS nodos, repeticion 3/5  2026-12-14 00:37:45 ########
+[2026-12-14 00:37:47] RAM libre 3065 MB (>= 1536): OK (C2 rep 3)
+nodo que atiende: node2; se detienen node2 y node1; queda node3
+cibersistema-openvpn-node2
+cibersistema-openvpn-node1
+C2 rep 3: recuperado en 44.8s desde la caida; ahora lo atiende node3 (debe ser node3)
+--- C2 rep 3: eventos del cliente OpenVPN (hora UTC del contenedor) ---
+2026-12-14 05:36:05 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:36:05 Restart pause, 1 second(s)
+2026-12-14 05:36:06 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:36:07 Initialization Sequence Completed
+2026-12-14 05:36:39 Connection reset, restarting [0]
+2026-12-14 05:36:39 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:36:39 Restart pause, 1 second(s)
+2026-12-14 05:36:40 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:00 Connection reset, restarting [0]
+2026-12-14 05:37:00 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:00 Restart pause, 1 second(s)
+2026-12-14 05:37:01 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:21 Connection reset, restarting [0]
+2026-12-14 05:37:21 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:21 Restart pause, 1 second(s)
+2026-12-14 05:37:22 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:23 Initialization Sequence Completed
+2026-12-14 05:37:56 Connection reset, restarting [0]
+2026-12-14 05:37:56 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:56 Restart pause, 1 second(s)
+2026-12-14 05:37:57 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:17 Connection reset, restarting [0]
+2026-12-14 05:38:17 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:38:17 Restart pause, 1 second(s)
+2026-12-14 05:38:18 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:38 Connection reset, restarting [0]
+2026-12-14 05:38:38 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:38:38 Restart pause, 1 second(s)
+2026-12-14 05:38:39 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:40 Initialization Sequence Completed
+cibersistema-openvpn-node2
+cibersistema-openvpn-node1
+C2 rep 3: HAProxy marca UP los 2 nodos reincorporados en 3.2s desde su arranque
+
+######## C2 - caida de DOS nodos, repeticion 4/5  2026-12-14 00:39:01 ########
+[2026-12-14 00:39:02] RAM libre 5975 MB (>= 1536): OK (C2 rep 4)
+nodo que atiende: node3; se detienen node3 y node1; queda node2
+cibersistema-openvpn-node3
+cibersistema-openvpn-node1
+C2 rep 4: recuperado en 44.6s desde la caida; ahora lo atiende node2 (debe ser node2)
+--- C2 rep 4: eventos del cliente OpenVPN (hora UTC del contenedor) ---
+2026-12-14 05:37:21 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:21 Restart pause, 1 second(s)
+2026-12-14 05:37:22 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:37:23 Initialization Sequence Completed
+2026-12-14 05:37:56 Connection reset, restarting [0]
+2026-12-14 05:37:56 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:37:56 Restart pause, 1 second(s)
+2026-12-14 05:37:57 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:17 Connection reset, restarting [0]
+2026-12-14 05:38:17 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:38:17 Restart pause, 1 second(s)
+2026-12-14 05:38:18 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:38 Connection reset, restarting [0]
+2026-12-14 05:38:38 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:38:38 Restart pause, 1 second(s)
+2026-12-14 05:38:39 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:40 Initialization Sequence Completed
+2026-12-14 05:39:11 Connection reset, restarting [0]
+2026-12-14 05:39:11 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:11 Restart pause, 1 second(s)
+2026-12-14 05:39:12 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:32 Connection reset, restarting [0]
+2026-12-14 05:39:32 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:32 Restart pause, 1 second(s)
+2026-12-14 05:39:33 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:53 Connection reset, restarting [0]
+2026-12-14 05:39:53 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:53 Restart pause, 1 second(s)
+2026-12-14 05:39:54 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:55 Initialization Sequence Completed
+cibersistema-openvpn-node3
+cibersistema-openvpn-node1
+C2 rep 4: HAProxy marca UP los 2 nodos reincorporados en 3.3s desde su arranque
+
+######## C2 - caida de DOS nodos, repeticion 5/5  2026-12-14 00:40:17 ########
+[2026-12-14 00:40:18] RAM libre 6205 MB (>= 1536): OK (C2 rep 5)
+nodo que atiende: node2; se detienen node2 y node1; queda node3
+cibersistema-openvpn-node2
+cibersistema-openvpn-node1
+C2 rep 5: recuperado en 44.5s desde la caida; ahora lo atiende node3 (debe ser node3)
+--- C2 rep 5: eventos del cliente OpenVPN (hora UTC del contenedor) ---
+2026-12-14 05:38:38 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:38:38 Restart pause, 1 second(s)
+2026-12-14 05:38:39 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:38:40 Initialization Sequence Completed
+2026-12-14 05:39:11 Connection reset, restarting [0]
+2026-12-14 05:39:11 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:11 Restart pause, 1 second(s)
+2026-12-14 05:39:12 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:32 Connection reset, restarting [0]
+2026-12-14 05:39:32 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:32 Restart pause, 1 second(s)
+2026-12-14 05:39:33 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:53 Connection reset, restarting [0]
+2026-12-14 05:39:53 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:39:53 Restart pause, 1 second(s)
+2026-12-14 05:39:54 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:39:55 Initialization Sequence Completed
+2026-12-14 05:40:27 Connection reset, restarting [0]
+2026-12-14 05:40:27 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:40:27 Restart pause, 1 second(s)
+2026-12-14 05:40:28 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:40:48 Connection reset, restarting [0]
+2026-12-14 05:40:48 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:40:48 Restart pause, 1 second(s)
+2026-12-14 05:40:49 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:41:09 Connection reset, restarting [0]
+2026-12-14 05:41:09 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-14 05:41:09 Restart pause, 1 second(s)
+2026-12-14 05:41:10 TCP connection established with [AF_INET]172.30.0.2:1194
+2026-12-14 05:41:11 Initialization Sequence Completed
+cibersistema-openvpn-node2
+cibersistema-openvpn-node1
+C2 rep 5: HAProxy marca UP los 2 nodos reincorporados en 3.3s desde su arranque
+
+=== RESUMEN (umbral de referencia 60s, RNF-03) ===
+[INFO]  C1 HAProxy detenido con docker stop 20 s y arrancado A MANO (solo reconexion del cliente; no es criterio 3): 
+[NO CUMPLE] C1b HAProxy cae por salida del proceso: recuperacion AUTOMATICA del tunel (criterio 3):  (maximo 0s; fallidos/erroneos: 0)
+[CUMPLE] C2 dos nodos caidos: tunel recuperado por el nodo restante: 44.6 44.6 44.8 44.6 44.5 (maximo 44.8s <= 60s)
+[CUMPLE] C2 reincorporacion de los dos nodos (HAProxy los marca UP): 0.9 3.2 3.2 3.3 3.3 (maximo 3.3s <= 60s)
+[INFO]  C3 reinicio completo arrancado A MANO: reconexion con el mismo certificado: 
+Estado final: cibersistema-openvpn-node2 Up 17 seconds (healthy);cibersistema-openvpn-node1 Up 17 seconds (healthy);cibersistema-openvpn-node3 Up About a minute (healthy);cibersistema-haproxy-lb Up 8 hours;
+[2026-12-14 00:41:35] LIMPIEZA
+[2026-12-14 00:41:37] limpieza terminada (contenedor y volumen de prueba eliminados)

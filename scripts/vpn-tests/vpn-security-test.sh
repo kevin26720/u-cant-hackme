@@ -186,7 +186,7 @@ acl; RC=$?; reach b2sec-ok; RA=$?; reach b2sec-b; RB=$?
 [ $RC -eq 0 ] && [ $RA -ne 0 ] && [ $RB -ne 0 ] && [ "$(in_status $CN_OK)" = 1 ]; check B4c "al vaciar LAB_ACL: ni A ni B alcanzan el lab con conexiones NUEVAS y A sigue conectado (el corte es del acceso, no del tunel)" $?
 sleep 28
 GOT=$(docker exec "$TARGET" cat /tmp/recv.txt 2>/dev/null | tr '\n' ' ')
-log "OBSERVACION B4d (informativa, no es PASS/FAIL): una conexion TCP abierta por A antes de vaciar LAB_ACL entrego al lab: '${GOT}'. $(echo "$GOT" | grep -q despues && echo 'La conexion ESTABLECIDA sobrevive al vaciado de la ACL (FORWARD acepta ESTABLISHED,RELATED antes de LAB_ACL): el corte efectivo de una conexion en curso depende de cerrar el lab o la sesion.' || echo 'La conexion en curso NO sobrevivio.')"
+echo "$GOT" | grep -q antes && ! echo "$GOT" | grep -q despues; check "B4d" "una conexion TCP ya abierta por A deja de pasar al vaciar LAB_ACL: llego lo previo y no lo posterior (la regla ESTABLISHED no acepta lo que entra por tun+; recibio: '${GOT}')" $?
 
 log "--- B5: exposicion y privilegios del cluster REAL (solo lectura) ---"
 for n in 1 2 3; do c="cibersistema-openvpn-node$n"

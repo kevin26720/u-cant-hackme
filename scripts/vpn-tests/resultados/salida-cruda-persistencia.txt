@@ -1,0 +1,73 @@
+=== vpn-persistence-test.sh  2026-12-14 00:42:48 ===
+Docker: 29.7.2
+REPS=3 RAM_MIN_MB=1536
+[2026-12-14 00:42:50] RAM libre 5862 MB (>= 1536): OK (preparacion)
+cibersistema-openvpn-node2 Up About a minute (healthy)
+cibersistema-openvpn-node1 Up About a minute (healthy)
+cibersistema-openvpn-node3 Up 2 minutes (healthy)
+cibersistema-haproxy-lb Up 8 hours
+Aviso: sin ifconfig-pool-persist en los server-node*.conf; si hay clientes reales conectados a los nodos, el pool compartido puede influir en las IP.
+--- PKI temporal (copia del volumen zzzizzztemazziberzeguridad_shared_pki; la PKI original no se modifica) ---
+* /pki/inline/a1pers-a.inline
+
+* /pki/inline/a1pers-b.inline
+
+
+######## CASO P1 - reconexion simple del mismo cliente (x 3)  2026-12-14 00:42:55 ########
+[2026-12-14 00:42:56] RAM libre 5828 MB (>= 1536): OK (P1)
+--- cliente A (128m, NET_ADMIN, /dev/net/tun) ---
+60a8733e1aec49c69d4caa151df1f2ccd41a2400d50f82d34c592137f6e8db48
+PASS  P1.0  el cliente A conecta (0.7s)
+--- P1 rep 1/3 ---
+antes:   IP=10.8.3.4 nodo=node3
+despues: IP=10.8.3.4 nodo=node3 (reconexion en 0.9s)
+INFO  P1.1  IP CONSERVADA (10.8.3.4) con el mismo nodo node3
+--- P1 rep 2/3 ---
+antes:   IP=10.8.3.4 nodo=node3
+despues: IP=10.8.3.4 nodo=node3 (reconexion en 1.0s)
+INFO  P1.2  IP CONSERVADA (10.8.3.4) con el mismo nodo node3
+--- P1 rep 3/3 ---
+antes:   IP=10.8.3.4 nodo=node3
+despues: IP=10.8.3.4 nodo=node3 (reconexion en 0.9s)
+INFO  P1.3  IP CONSERVADA (10.8.3.4) con el mismo nodo node3
+INFO  P1  IP conservada en 3 de 3 reconexiones (cambio: 0, no comparables: 0, fallos de conexion: 0)
+
+######## CASO P2 - A y B conectados; A se reconecta  2026-12-14 00:44:14 ########
+[2026-12-14 00:44:15] RAM libre 5706 MB (>= 1536): OK (P2)
+--- cliente B (128m, NET_ADMIN, /dev/net/tun) ---
+1e93a32acf1b1c75c45927f6a44d39be86d1b4d7262db4ec39fc0cdf23d0f675
+A conectado: IP=10.8.3.4 nodo=node3
+B conectado: IP=10.8.2.2 nodo=node2
+A desconectado; B sigue conectado (IP=10.8.2.2)
+A reconectado: IP=10.8.3.4 nodo=node3 ; B ahora: IP=10.8.2.2
+PASS  P2.0  A y B conectan y A reconecta con B en medio
+INFO  P2  no concluyente (A y B no coinciden en nodo: A=node3/node3, B=node2; el pool es por nodo). IP A: 10.8.3.4 -> 10.8.3.4
+
+######## CASO P3 - reinicio del nodo que atiende a A  2026-12-14 00:45:14 ########
+[2026-12-14 00:45:15] RAM libre 5695 MB (>= 1536): OK (P3)
+antes: IP=10.8.3.4 nodo=node3 (inicializaciones=1)
+PASS  P3.0  se identifica el nodo que atiende a A (node3)
+[2026-12-14 00:45:20] docker restart node3
+cibersistema-openvpn-node3
+PASS  P3.1  el cliente reconecta solo tras reiniciar node3
+        tiempo: 4.0s desde el inicio del restart (2.8s desde que docker restart devolvio; el restart tardo 1.2s)
+despues: IP=10.8.3.2 nodo=node3
+INFO  P3  IP CAMBIO (10.8.3.4 -> 10.8.3.2), nodo despues node3, reconexion 4.0s
+node3 health: healthy
+
+================ RESUMEN ================
+Estado nodos: node1=healthy node2=healthy node3=healthy 
+P1 (reconexion simple, x3): IP conservada en 3, cambio en 0, no comparables 0, fallos de conexion 0
+P2 (A, B, desconectar A, reconectar A): no concluyente (A y B no coinciden en nodo: A=node3/node3, B=node2; el pool es por nodo). IP A: 10.8.3.4 -> 10.8.3.4
+P3 (reinicio del nodo que atiende): IP CAMBIO (10.8.3.4 -> 10.8.3.2), nodo despues node3, reconexion 4.0s
+Comprobaciones funcionales: PASS=4 FAIL=0
+CONCLUSION: la IP de tunel NO siempre se conserva al reconectar.
+  Efecto practico: la regla LAB_ACL del cliente (por IP de tunel) queda obsoleta
+  (apunta a una IP que ya no es suya, o la nueva IP no tiene regla) hasta la siguiente
+  sincronizacion periodica del backend.
+  Mitigacion sugerida (NO aplicada): ifconfig-pool-persist <archivo> en cada server-node*.conf
+  (con el archivo en un volumen persistente por nodo) para que cada CN recupere su IP;
+  complementaria: resincronizar LAB_ACL del cliente en cuanto reconecta.
+Fin: 2026-12-14 00:45:53
+[2026-12-14 00:45:53] LIMPIEZA
+[2026-12-14 00:45:56] limpieza terminada (contenedores y volumen de prueba eliminados)

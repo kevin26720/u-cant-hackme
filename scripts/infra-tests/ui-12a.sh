@@ -1,5 +1,5 @@
 #!/bin/bash
-# UI check of Phase 12A (/comunidad without burned-in data) in a real browser (headless Chromium, Playwright).
+# UI check of Phase 12A (/foro without burned-in data) in a real browser (headless Chromium, Playwright).
 # It creates two throw-away players (e2e_ui12a, a normal user, and e2e_ui12b, promoted to admin in the
 # database) and checks: the empty state, the PUBLICAR button + counter, the image validations, publishing
 # with a picture, the badge only when equipped, reactions, comments, USUARIOS DESTACADOS and

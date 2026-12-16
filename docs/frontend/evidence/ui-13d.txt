@@ -1,0 +1,14 @@
+     register uchm=400 UCHM=400
+     moderador notices=yes form=0 links=0 password-api=403 link-api=403
+     admin notices=no form=1 links=2
+     player notices=no form=1 links=2
+     errors 0
+ok   register with @uchm.com is refused (any case) and no account appears
+ok   no account was created for the reserved address
+ok   moderador Settings: notices instead of password form and provider links; APIs say 403
+ok   admin Settings keeps the password form and the provider links
+ok   player Settings keeps the password form and the provider links
+ok   no page errors
+     screenshots: /tmp/tmp.4UfWfxG3KG/ui-13d
+
+6 ok, 0 fallaron

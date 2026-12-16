@@ -1,7 +1,7 @@
 """UI check of Phase 9C (the scale of the screens outside "retos") in a real browser (Playwright,
 headless Chromium). Read-only.
 
-For each size it opens /mapa (the reference, unchanged), /ranking, /eventos, /comunidad, /recompensas
+For each size it opens /mapa (the reference, unchanged), /ranking, /eventos, /foro, /recompensas
 and /ajustes signed in as PLAYER, and /login and /register signed out; it saves a screenshot and prints
 one line per page: horizontal overflow of the page and of <main> (scrollWidth > clientWidth), the
 rendered font size of the page title, and the height and width of the header and the sidebar (they must
@@ -26,7 +26,7 @@ SIZES = {
     "z50-1366": ({"width": 2732, "height": 1536}, 0.5),
 }
 PICK = os.environ.get("SIZES", "1920,1366,z50-1920,z50-1366").split(",")
-SIGNED_IN = ["/mapa", "/ranking", "/eventos", "/comunidad", "/recompensas", "/ajustes"]
+SIGNED_IN = ["/mapa", "/ranking", "/eventos", "/foro", "/recompensas", "/ajustes"]
 SIGNED_OUT = ["/login", "/register"]
 
 MEASURE = """() => {

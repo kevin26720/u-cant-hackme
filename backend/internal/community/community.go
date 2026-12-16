@@ -27,9 +27,14 @@ import (
 type CreatePostRequest struct {
 	// Title is optional: without one it is taken from the first line of the content.
 	Title   string   `json:"title" validate:"omitempty,min=5,max=140" example:"Nueva técnica de bypass JWT en laboratorios CTF"`
-	Content string   `json:"content" validate:"required,min=10,max=1000" example:"Comparto hallazgos sobre validación insegura en JWT..."`
+	Content string   `json:"content" validate:"required,min=10,max=5000" example:"Comparto hallazgos sobre validación insegura en JWT..."`
 	Tags    []string `json:"tags" example:"jwt,web,auth"`
+	// Category is required for an official post: news, fix, event, reward or update.
+	Category string `json:"category" validate:"omitempty,oneof=news fix event reward update" enums:"news,fix,event,reward,update"`
 }
+
+// MaxContentChars is the longest official post (the validate tag above says the same).
+const MaxContentChars = 5000
 
 type CreateCommentRequest struct {
 	Content string `json:"content" validate:"required,min=2,max=2000" example:"Excelente aporte, ¿probaste con token sin firma?"`
@@ -75,6 +80,12 @@ type postRow struct {
 	AuthorAvatar *string   `db:"author_avatar"`
 	AuthorBadge  *string   `db:"author_badge"`
 	HasImage     bool      `db:"has_image"`
+	Kind         string    `db:"kind"`
+	Category     *string   `db:"category"`
+	TemplateID   *string   `db:"template_id"`
+	ChName       *string   `db:"challenge_name"`
+	ChDifficulty *string   `db:"challenge_difficulty"`
+	ChAvailable  bool      `db:"challenge_available"`
 }
 
 // equipped is the SQL for the cosmetic id an author has equipped in one category.
@@ -86,10 +97,20 @@ func equipped(userCol, category, alias string) string {
 var postCols = `p.id, p.author_id, p.title, p.content, p.is_pinned, p.views_count, p.created_at, p.updated_at,
 	COALESCE(NULLIF(trim(a.nickname), ''), 'anónimo') AS author_nickname, ` +
 	equipped("a.id", "avatar", "author_avatar") + `, ` + equipped("a.id", "badge", "author_badge") + `,
-	EXISTS (SELECT 1 FROM community_post_images i WHERE i.post_id = p.id) AS has_image`
+	EXISTS (SELECT 1 FROM community_post_images i WHERE i.post_id = p.id) AS has_image,
+	p.kind, p.category, p.template_id::text AS template_id, t.name AS challenge_name, t.difficulty::text AS challenge_difficulty,
+	(t.id IS NOT NULL AND t.deleted_at IS NULL AND t.is_active AND NOT t.admin_disabled) AS challenge_available`
+
+// postFrom is the FROM clause shared by the feed and the single-post query.
+const postFrom = `community_posts p JOIN users a ON a.id = p.author_id LEFT JOIN lab_templates t ON t.id = p.template_id`
 
 func (r postRow) toModel() models.CommunityPost {
+	var ch *models.ChallengeRef
+	if r.TemplateID != nil && r.ChName != nil {
+		ch = &models.ChallengeRef{ID: *r.TemplateID, Name: *r.ChName, Difficulty: derefS(r.ChDifficulty), Available: r.ChAvailable}
+	}
 	return models.CommunityPost{
+		Kind: r.Kind, Category: derefS(r.Category), Challenge: ch,
 		ID: r.ID, AuthorID: r.AuthorID, Title: r.Title, Content: r.Content, IsPinned: r.IsPinned,
 		ViewsCount: r.ViewsCount, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		Author: models.AuthorRef{ID: r.AuthorID, Nickname: r.AuthorNick, Avatar: r.AuthorAvatar, Badge: r.AuthorBadge},
@@ -131,8 +152,8 @@ func (s *Service) Posts(ctx context.Context, q PostQuery, currentUser string) (*
 	var rows []postRow
 	err := s.db.SelectContext(ctx, &rows, fmt.Sprintf(`
 		SELECT %s
-		FROM community_posts p JOIN users a ON a.id = p.author_id
-		WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, postCols, cond, order, len(args)-1, len(args)), args...)
+		FROM %s
+		WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`, postCols, postFrom, cond, order, len(args)-1, len(args)), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +295,7 @@ func (s *Service) Post(ctx context.Context, id, currentUser string, incViews boo
 	}
 	var row postRow
 	err := s.db.GetContext(ctx, &row, `SELECT `+postCols+`
-		FROM community_posts p JOIN users a ON a.id = p.author_id WHERE p.id::text = $1`, id)
+		FROM `+postFrom+` WHERE p.id::text = $1`, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, httpx.NotFound("Post not found")
 	}
@@ -346,7 +367,14 @@ func (s *Service) resolveTags(ctx context.Context, tx *sqlx.Tx, input []string) 
 	return ids, nil
 }
 
+// CreatePost stores a post. Whoever calls it has already been authorised: through the API only an admin reaches
+// it (see Handler.createPost) and the post is then OFFICIAL (a category is needed); older callers (tests,
+// seeds) that send no category create a plain 'user' post.
 func (s *Service) CreatePost(ctx context.Context, userID string, req CreatePostRequest) (*PostDetail, error) {
+	kind := "user"
+	if req.Category != "" {
+		kind = "official"
+	}
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -362,8 +390,8 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req CreatePostR
 		title = deriveTitle(content)
 	}
 	var id string
-	if err := tx.GetContext(ctx, &id, `INSERT INTO community_posts (author_id, title, content) VALUES ($1,$2,$3) RETURNING id`,
-		userID, title, content); err != nil {
+	if err := tx.GetContext(ctx, &id, `INSERT INTO community_posts (author_id, title, content, kind, category) VALUES ($1,$2,$3,$4,NULLIF($5,'')) RETURNING id`,
+		userID, title, content, kind, req.Category); err != nil {
 		return nil, err
 	}
 	for _, tid := range tagIDs {
@@ -392,6 +420,13 @@ func deriveTitle(content string) string {
 		t = "Publicación: " + t
 	}
 	return t
+}
+
+func derefS(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func (s *Service) postExists(ctx context.Context, id string) error {
@@ -459,7 +494,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/tags", httpx.H(h.tags))
 	a.Post("/posts/{id}/reactions/{kind}", httpx.H(h.react(true)))
 	a.Delete("/posts/{id}/reactions/{kind}", httpx.H(h.react(false)))
-	r.Get("/top-authors", httpx.H(h.topAuthors))
+	r.Get("/top-creators", httpx.H(h.topCreators))
+	a.Get("/unread", httpx.H(h.unread))
+	a.Post("/seen", httpx.H(h.markSeen))
 	r.Get("/active-admins", httpx.H(h.activeAdmins))
 	a.Post("/presence", httpx.H(h.presence))
 	a.Post("/posts/{id}/image", httpx.H(h.uploadImage))
@@ -468,22 +505,30 @@ func (h *Handler) Routes(r chi.Router) {
 
 // createPost godoc
 //
-//	@Summary	Crear una publicación
+//	@Summary	Crear una publicación oficial (solo admin; categoría obligatoria)
 //	@Tags		Community
 //	@Security	BearerAuth
 //	@Accept		json
 //	@Produce	json
 //	@Param		body	body		CreatePostRequest	true	"Publicación"
 //	@Success	201		{object}	PostDetail
-//	@Router		/community/posts [post]
+//	@Router		/forum/posts [post]
 func (h *Handler) createPost(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
 		return err
 	}
+	// Phase 15A: the Foro is an institutional channel. Only an admin publishes (official posts); a moderador or a
+	// player reads, reacts and comments. The frontend hides the box too, this is the real barrier.
+	if u.Role != models.RoleAdmin {
+		return httpx.Forbidden("Solo los administradores pueden publicar en el Foro")
+	}
 	var req CreatePostRequest
 	if err := httpx.Decode(r, &req); err != nil {
 		return err
+	}
+	if req.Category == "" {
+		return httpx.BadRequest("Elige una categoría para la publicación oficial")
 	}
 	p, err := h.svc.CreatePost(r.Context(), u.ID, req)
 	if err != nil {
@@ -535,7 +580,7 @@ func parseQuery(r *http.Request) (PostQuery, error) {
 //	@Param		limit	query		int		false	"Tamaño de página"	default(20)
 //	@Param		sort	query		string	false	"Orden"				Enums(recent, popular)	default(recent)
 //	@Success	200		{object}	PostPage
-//	@Router		/community/posts [get]
+//	@Router		/forum/posts [get]
 //
 // listPostsForUser godoc
 //
@@ -549,7 +594,7 @@ func parseQuery(r *http.Request) (PostQuery, error) {
 //	@Param		limit	query		int		false	"Tamaño de página"	default(20)
 //	@Param		sort	query		string	false	"Orden"				Enums(recent, popular)	default(recent)
 //	@Success	200		{object}	PostPage
-//	@Router		/community/posts/me [get]
+//	@Router		/forum/posts/me [get]
 func (h *Handler) listPosts(withUser bool) httpx.Handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		q, err := parseQuery(r)
@@ -580,7 +625,7 @@ func (h *Handler) listPosts(withUser bool) httpx.Handler {
 //	@Param		id	path		string	true	"ID de la publicación"
 //	@Success	200	{object}	PostDetail
 //	@Failure	404	{object}	httpx.ErrorBody
-//	@Router		/community/posts/{id} [get]
+//	@Router		/forum/posts/{id} [get]
 //
 // getPostForUser godoc
 //
@@ -591,7 +636,7 @@ func (h *Handler) listPosts(withUser bool) httpx.Handler {
 //	@Param		id	path		string	true	"ID de la publicación"
 //	@Success	200	{object}	PostDetail
 //	@Failure	404	{object}	httpx.ErrorBody
-//	@Router		/community/posts/{id}/me [get]
+//	@Router		/forum/posts/{id}/me [get]
 func (h *Handler) getPost(withUser bool) httpx.Handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		uid := ""
@@ -620,7 +665,7 @@ func (h *Handler) getPost(withUser bool) httpx.Handler {
 //	@Param		id		path		string					true	"ID de la publicación"
 //	@Param		body	body		CreateCommentRequest	true	"Comentario"
 //	@Success	201		{array}		models.CommunityComment
-//	@Router		/community/posts/{id}/comments [post]
+//	@Router		/forum/posts/{id}/comments [post]
 func (h *Handler) addComment(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
@@ -645,7 +690,7 @@ func (h *Handler) addComment(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	json
 //	@Param		id	path		string	true	"ID de la publicación"
 //	@Success	201	{object}	map[string]bool
-//	@Router		/community/posts/{id}/like [post]
+//	@Router		/forum/posts/{id}/like [post]
 func (h *Handler) like(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
@@ -665,7 +710,7 @@ func (h *Handler) like(w http.ResponseWriter, r *http.Request) error {
 //	@Produce	json
 //	@Param		id	path		string	true	"ID de la publicación"
 //	@Success	200	{object}	map[string]bool
-//	@Router		/community/posts/{id}/like [delete]
+//	@Router		/forum/posts/{id}/like [delete]
 func (h *Handler) unlike(w http.ResponseWriter, r *http.Request) error {
 	u, err := httpx.MustUser(r)
 	if err != nil {
@@ -683,7 +728,7 @@ func (h *Handler) unlike(w http.ResponseWriter, r *http.Request) error {
 //	@Tags		Community
 //	@Produce	json
 //	@Success	200	{array}	models.CommunityTag
-//	@Router		/community/tags [get]
+//	@Router		/forum/tags [get]
 func (h *Handler) tags(w http.ResponseWriter, r *http.Request) error {
 	t, err := h.svc.Tags(r.Context())
 	if err != nil {

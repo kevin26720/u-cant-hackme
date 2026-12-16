@@ -105,7 +105,7 @@ export function TicketManageModal({
     if (admins) return;
     try {
       const all = await api.admin.users();
-      setAdmins(all.filter((u) => u.role === 'admin' && u.is_active));
+      setAdmins(all.filter((u) => (u.role === 'admin' || u.role === 'moderador') && u.is_active));
     } catch {
       setError('No se pudo cargar la lista de administradores.');
     }

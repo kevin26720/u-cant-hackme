@@ -22,9 +22,9 @@ with sync_playwright() as p:
     print(f"login {us} {as_}")
 
     # what the player does
-    post = uctx.request.post(BASE + "/api/community/posts", data={"content": "Publicación de la prueba de auditoría"})
+    post = uctx.request.post(BASE + "/api/forum/posts", data={"content": "Publicación de la prueba de auditoría"})
     pid = post.json()["id"]
-    uctx.request.post(f"{BASE}/api/community/posts/{pid}/like")
+    uctx.request.post(f"{BASE}/api/forum/posts/{pid}/like")
     uctx.request.patch(BASE + "/api/auth/me/settings", data={"reduce_motion": True})
     uctx.request.post(BASE + "/api/flags/submit", data={"templateId": "00000000-0000-0000-0000-000000000000", "flag": "ui12c-flag-secret"})
     denied = uctx.request.delete(BASE + "/api/admin/instances/00000000-0000-0000-0000-000000000000")

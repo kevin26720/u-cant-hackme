@@ -61,7 +61,7 @@ func (s *Service) StartLab(ctx context.Context, userID, templateID, role string)
 		return nil, httpx.BadRequest("Este reto se entrega mediante archivos; descárgalos desde su página")
 	}
 	// A disabled template starts only for an admin (as before Phase 8H).
-	if !tpl.IsActive && role != models.RoleAdmin {
+	if !tpl.IsActive && !models.IsStaff(role) {
 		return nil, httpx.Forbidden(ErrLocked)
 	}
 	// Phase 8H: the skill tree's unlock rule (TemplatesWithUnlocks); admins skip it.

@@ -28,10 +28,10 @@ func router(conn *sqlx.DB, who httpx.User) http.Handler {
 		}
 		ok := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) }
 		api.With(authed).Post("/flags/submit", ok)
-		api.With(authed).Get("/community/posts/me", ok)
-		api.With(authed).Post("/community/posts/{id}/like", ok)
+		api.With(authed).Get("/forum/posts/me", ok)
+		api.With(authed).Post("/forum/posts/{id}/like", ok)
 		api.With(authed).Put("/cosmetics/me/equipped", ok)
-		api.With(authed).Post("/community/presence", ok)
+		api.With(authed).Post("/forum/presence", ok)
 		api.With(authed).Post("/auth/unknown-thing", ok)
 		api.With(authed).Delete("/admin/instances/{id}", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.WriteError(w, httpx.Forbidden("Forbidden resource"))
@@ -70,10 +70,10 @@ func TestWritesAreRecordedWithModuleRoleAndStatus(t *testing.T) {
 	h := router(conn, httpx.User{ID: user, Email: "x@y.z", Role: "user"})
 
 	do(h, "POST", "/api/flags/submit", `{"templateId":"11111111-1111-1111-1111-111111111111","flag":"CTF{very_secret}"}`)
-	do(h, "POST", "/api/community/posts/abc/like", "")
+	do(h, "POST", "/api/forum/posts/abc/like", "")
 	do(h, "PUT", "/api/cosmetics/me/equipped", `{"category":"badge","id":"bd-1","extra":"no"}`)
-	do(h, "GET", "/api/community/posts/me", "")  // reads are not recorded
-	do(h, "POST", "/api/community/presence", "") // keep-alives are not recorded
+	do(h, "GET", "/api/forum/posts/me", "")  // reads are not recorded
+	do(h, "POST", "/api/forum/presence", "") // keep-alives are not recorded
 	do(h, "POST", "/api/auth/unknown-thing", "") // unlisted route: still recorded, by first segment
 
 	got := rows(t, conn, user)

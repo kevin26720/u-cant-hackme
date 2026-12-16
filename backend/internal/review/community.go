@@ -73,7 +73,7 @@ func (s *Service) Eligibility(ctx context.Context, userID, role string) (*Eligib
 }
 
 func (s *Service) eligibility(ctx context.Context, q sqlx.QueryerContext, userID, role string) (*Eligibility, error) {
-	e := &Eligibility{Admin: role == models.RoleAdmin, MinPoints: s.cfg.CommunityMinPoints, MinSolved: s.cfg.CommunityMinSolved,
+	e := &Eligibility{Admin: models.IsStaff(role), MinPoints: s.cfg.CommunityMinPoints, MinSolved: s.cfg.CommunityMinSolved,
 		MaxInProgress: s.cfg.CommunityMaxInProgress, MaxPerDay: s.cfg.CommunityMaxPerDay, MaxPoints: s.cfg.CommunityMaxPoints,
 		MaxUploaded: s.cfg.CommunityMaxUploaded}
 	// Same sums as the ranking (ranking.go).
@@ -148,7 +148,7 @@ func (s *Service) capCommunity(req *Request) error {
 // SubmitCommunity queues a review for user u, enforcing the requirement and the limits atomically.
 func (s *Service) SubmitCommunity(ctx context.Context, u httpx.User, req Request, files []File) (*SubmitResponse, error) {
 	req.SubmittedBy = &u.ID
-	if u.Role != models.RoleAdmin {
+	if !models.IsStaff(u.Role) {
 		req.RequireGuides = true // Phase 8G: hints and a writeup are mandatory for community challenges
 		if err := s.capCommunity(&req); err != nil {
 			return nil, err
@@ -173,7 +173,7 @@ func (s *Service) JobFor(ctx context.Context, u httpx.User, jobID string) (*mode
 	if err != nil {
 		return nil, err
 	}
-	if u.Role != models.RoleAdmin && (r.SubmittedBy == nil || *r.SubmittedBy != u.ID) {
+	if !models.IsStaff(u.Role) && (r.SubmittedBy == nil || *r.SubmittedBy != u.ID) {
 		return nil, httpx.NotFound("Trabajo de revisión no encontrado")
 	}
 	return r, nil

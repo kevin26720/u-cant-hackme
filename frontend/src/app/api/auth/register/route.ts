@@ -15,7 +15,8 @@ export async function POST(request: NextRequest) {
   if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
 
   const res = NextResponse.json(
-    { user: (data as BackendSession).user },
+    // The recovery code travels once, here, to the screen that shows it; it is never stored by the frontend.
+    { user: (data as BackendSession).user, recovery_code: (data as { recovery_code?: string }).recovery_code },
     { status: 201, headers: { 'Cache-Control': 'no-store' } },
   );
   setSessionCookies(res, request, data as BackendSession);

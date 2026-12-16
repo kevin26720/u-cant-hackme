@@ -1,5 +1,7 @@
 'use client';
 
+import { useAuth } from '@/lib/auth';
+import { canPublishOfficialPosts } from '@/lib/roles';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { CommunitySidebar } from './community-sidebar';
 import { CreatePostBox } from './create-post-box';
@@ -7,14 +9,16 @@ import { PostFeedCard } from './post-feed-card';
 import { COMMUNITY_COLORS, MONO_BOLD, cq, fs } from './community-data';
 import { useCommunity } from './use-community';
 
-/** /comunidad — "Comunidad" frame of PROTOTIPOS DE BAJA FIDELIDAD. Standalone
- *  like /mapa. Everything shown comes from the API (see use-community.ts).
+/** /foro — the "Foro" (renamed from Comunidad in Phase 15A): official posts from the admins, automatic
+ *  notices of uploaded challenges, reactions and comments. Standalone like /mapa. Everything shown comes from the
+ *  API (see use-community.ts). The publish box only exists for admins.
  *
  *  Layout: app sidebar | feed (~75%) | community panel (~23%). Below `lg` the
  *  community panel stacks under the feed instead of squeezing beside it. */
 export function CommunityScreen() {
   const { isAdmin, userInitial } = useShellUser();
-  const navigate = useShellNavigate('comunidad');
+  const navigate = useShellNavigate('foro');
+  const user = useAuth((s) => s.user);
   const { posts, featured, moderators, error, publish, toggleReaction, loadComments, comment } = useCommunity();
 
   return (
@@ -22,7 +26,7 @@ export function CommunityScreen() {
       <AppHeader userInitial={userInitial} />
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <AppSidebar active="comunidad" isAdmin={isAdmin} onNavigate={navigate} />
+        <AppSidebar active="foro" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           <div className="mx-auto max-w-[2000px] [container-type:inline-size]">
@@ -30,7 +34,7 @@ export function CommunityScreen() {
               className="text-[clamp(26px,3.33vw,64px)] leading-tight"
               style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${COMMUNITY_COLORS.shadow}` }}
             >
-              PUBLICACIONES
+              FORO
             </h1>
 
             <div
@@ -38,7 +42,7 @@ export function CommunityScreen() {
               style={{ gap: cq(25) }}
             >
               <div className="flex min-w-0 flex-col" style={{ rowGap: cq(15) }}>
-                <CreatePostBox onPublish={publish} />
+                {canPublishOfficialPosts(user) && <CreatePostBox onPublish={publish} />}
                 {posts?.map((post) => (
                   <PostFeedCard
                     key={post.id}
@@ -54,7 +58,7 @@ export function CommunityScreen() {
                     className="text-center"
                     style={{ ...MONO_BOLD, background: COMMUNITY_COLORS.panel, color: COMMUNITY_COLORS.muted, fontSize: fs(26, 13), padding: `${cq(40)} ${cq(20)}` }}
                   >
-                    Aún no hay publicaciones. ¡Sé el primero en compartir algo!
+                    Aún no hay publicaciones en el foro.
                   </p>
                 )}
                 {error && (

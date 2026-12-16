@@ -83,3 +83,15 @@ describe('middleware — config.matcher exclusions', () => {
     expect(pattern.test('/labs')).toBe(true);
   });
 });
+
+describe('middleware — the nickname step', () => {
+  it('is reachable without a session (ticket cookie) and with one (old account)', async () => {
+    expect((await middleware(makeRequest('/auth/nickname'))).status).not.toBe(307);
+    expect((await middleware(makeRequest('/auth/nickname', SIGNED_IN))).status).not.toBe(307);
+  });
+
+  it('does not open the rest of /auth/*', async () => {
+    const res = await middleware(makeRequest('/auth/other'));
+    expect(res.status).toBe(307);
+  });
+});

@@ -144,7 +144,8 @@ func TestNewTicketsAreAssignedToAnActiveAdminNeverTheRequester(t *testing.T) {
 	conn := testutil.DB(t)
 	s := NewService(conn)
 	ctx := context.Background()
-	testutil.User(t, conn, "admin", true, 0) // there is at least one active admin
+	testutil.User(t, conn, "admin", true, 0)     // there is at least one active admin
+	testutil.User(t, conn, "moderador", true, 0) // a moderador is staff too (Phase 13C)
 	inactive := testutil.User(t, conn, "admin", false, 0)
 	player := testutil.User(t, conn, "user", true, 0)
 	adminRequester := testutil.User(t, conn, "admin", true, 0)
@@ -161,8 +162,8 @@ func TestNewTicketsAreAssignedToAnActiveAdminNeverTheRequester(t *testing.T) {
 				FROM tickets t LEFT JOIN users u ON u.id = t.assigned_to WHERE t.id::text = $1`, m.ID); err != nil {
 				t.Fatal(err)
 			}
-			if row.ID == nil || *row.Role != "admin" || !*row.Active {
-				t.Fatalf("a ticket must go to an active admin, got %+v", row)
+			if row.ID == nil || (*row.Role != "admin" && *row.Role != "moderador") || !*row.Active {
+				t.Fatalf("a ticket must go to an active moderador or admin, got %+v", row)
 			}
 			if *row.ID == inactive || *row.ID == requester {
 				t.Fatalf("assigned to an inactive admin or to the requester: %s", *row.ID)

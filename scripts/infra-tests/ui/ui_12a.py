@@ -1,4 +1,4 @@
-"""UI check of Phase 12A: /comunidad with no burned-in data and real behaviour.
+"""UI check of Phase 12A: /foro with no burned-in data and real behaviour.
 User a (e2e_ui12a) writes; user b (e2e_ui12b, admin) only visits the platform. a owns the TOP 1 badge and
 equips it through the real endpoint when the script reaches that step."""
 import os
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
 
-    page.goto(BASE + "/comunidad", wait_until="networkidle")
+    page.goto(BASE + "/foro", wait_until="networkidle")
     page.wait_for_timeout(1500)
     print(
         "empty state=%d lorem=%d destacados=%d moderadores=%d sidebar-empty=%d"

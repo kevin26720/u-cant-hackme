@@ -1,5 +1,6 @@
 'use client';
 
+import { SurveyIntroBanner } from '@/components/survey/survey-intro-banner';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, ArrowLeft, Map, LayoutGrid, Search, Globe, KeyRound, UploadCloud, FolderOpen, Plus, type LucideIcon } from 'lucide-react';
@@ -61,6 +62,12 @@ export function SkillTreeScreen() {
       setSource('comunidad');
       setCommunityPanel('upload');
     }
+    // A Foro post links here (?reto=<template id>): open the community tab with that challenge selected.
+    const reto = new URLSearchParams(window.location.search).get('reto');
+    if (reto) {
+      setSource('comunidad');
+      setPendingReto(reto);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [highlightedIds, setHighlightedIds] = useState<Set<string> | null>(null);
@@ -71,7 +78,7 @@ export function SkillTreeScreen() {
   const branches = Object.values(BRANCH_INFO);
 
   // "Oficiales" is the skill tree; "Comunidad" the challenges users uploaded (Phase 8E), shown as a
-  // grid with the same cards, detail panel and briefing card. Not the /comunidad route: that one is
+  // grid with the same cards, detail panel and briefing card. Not the /foro route: that one is
   // the posts feed.
   const [source, setSource] = useState<'oficiales' | 'comunidad'>('oficiales');
   // What the community slot shows: the grid, the upload form or the user's own challenges (9B).
@@ -80,6 +87,13 @@ export function SkillTreeScreen() {
   // Community filters come from the same SearchFilterBar as the official tree (category, difficulty).
   const [communityMatch, setCommunityMatch] = useState<Set<string> | null>(null);
   const community = useCommunityLabs(source === 'comunidad' && !!user);
+  const [pendingReto, setPendingReto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pendingReto || community.loading) return;
+    const node = community.nodes.find((n) => n.templateId === pendingReto);
+    if (node) setSelectedId(node.id);
+    if (node || community.error || community.nodes.length > 0) setPendingReto(null);
+  }, [pendingReto, community.nodes, community.loading, community.error]);
   // A solved community challenge reads "completed" too (same unlock list as the tree).
   const communityNodes = useMemo(
     () => community.nodes.map((n) => (tree.byTemplateId.get(n.templateId ?? '')?.solved
@@ -215,11 +229,11 @@ export function SkillTreeScreen() {
             active={view === 'map' ? 'retos' : view}
             isAdmin={isAdmin}
             onNavigate={(key) => {
-              // Eventos, ranking, comunidad, recompensas and ajustes are their own routes; admin
+              // Eventos, ranking, foro, recompensas and ajustes are their own routes; admin
               // stays an in-page view of /mapa.
               if (key === 'eventos') router.push('/eventos');
               else if (key === 'ranking') router.push('/ranking');
-              else if (key === 'comunidad') router.push('/comunidad');
+              else if (key === 'foro') router.push('/foro');
               else if (key === 'recompensas') router.push('/recompensas');
               else if (key === 'ajustes') router.push('/ajustes');
               else setView(key === 'retos' ? 'map' : key);
@@ -243,6 +257,7 @@ export function SkillTreeScreen() {
               same place when switching between "oficiales" and "comunidad"; the controls that differ
               go last. */}
           <div className="flex shrink-0 flex-col gap-3">
+            <SurveyIntroBanner />
             <h1
               className="grid text-2xl font-bold uppercase leading-none tracking-[0.04em] sm:text-3xl"
               style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}

@@ -12,18 +12,22 @@ import {
 } from './community-data';
 import {
   ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
   MAX_POST_CHARS,
   MIN_POST_CHARS,
+  OFFICIAL_CATEGORIES,
+  type OfficialCategory,
   validateImage,
   validateText,
 } from './community-model';
 
-/** "¿Tienes algo que compartir?" — the box to publish a post: text (counter, limited to 1000 characters),
- *  an optional picture (PNG / JPG / WEBP up to 2 MB, validated before anything is sent) and the PUBLICAR
- *  button. `onPublish` throws an Error with the message to show when the server refuses. */
-export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: File | null) => Promise<void> }) {
+/** "Publicación oficial" — the box admins use to post in the Foro: a category (noticia, solución de errores,
+ *  evento, recompensas, actualización), the text (counter, limited to 5000 characters) and an optional picture
+ *  (PNG / JPG / WEBP up to 8 MB, validated before anything is sent). Only admins get it (see CommunityScreen);
+ *  the server refuses everybody else. `onPublish` throws an Error with the message to show when it refuses. */
+export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: File | null, category: OfficialCategory) => Promise<void> }) {
   const [draft, setDraft] = useState('');
+  const [category, setCategory] = useState<OfficialCategory>('news');
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +70,7 @@ export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: 
     setBusy(true);
     setError(null);
     try {
-      await onPublish(draft, image);
+      await onPublish(draft, image, category);
       setDraft('');
       setImage(null);
     } catch (err) {
@@ -83,13 +87,31 @@ export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: 
 
   return (
     <section
-      aria-label="Crear publicación"
+      aria-label="Crear publicación oficial"
       className="relative"
       style={{ background: COMMUNITY_COLORS.panel, padding: `${cq(11)} ${cq(13)} ${cq(14)}` }}
     >
       <label htmlFor="community-draft" className="block text-white" style={{ ...MONO_BOLD, fontSize: fs(30, 14) }}>
-        ¿Tienes algo que compartir?
+        Publicación oficial
       </label>
+      <div className="mt-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Categoría de la publicación">
+        {OFFICIAL_CATEGORIES.map((c) => {
+          const on = category === c.value;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setCategory(c.value)}
+              className="rounded-full border px-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+              style={{ ...MONO_BOLD, fontSize: fs(16, 11), background: on ? COMMUNITY_COLORS.accent : 'transparent', color: on ? '#0C1222' : '#fff', borderColor: on ? COMMUNITY_COLORS.accent : COMMUNITY_COLORS.muted }}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
 
       <textarea
         id="community-draft"
@@ -100,7 +122,7 @@ export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: 
           if (error) setError(null);
         }}
         rows={3}
-        placeholder="Escribe tu publicación…"
+        placeholder="Escribe el anuncio…"
         aria-describedby="community-draft-help"
         className="mt-[var(--gap)] block w-full resize-none overflow-y-auto text-white caret-white outline-none placeholder:text-white/40 focus-visible:ring-2 focus-visible:ring-[#9BE801]"
         style={
@@ -164,7 +186,7 @@ export function CreatePostBox({ onPublish }: { onPublish: (text: string, image: 
             {image ? 'Cambiar imagen' : 'Añadir imagen'}
           </button>
           <span id="community-draft-help" style={{ ...MONO_BOLD, color: COMMUNITY_COLORS.muted, fontSize: fs(16, 10) }}>
-            PNG, JPG o WEBP · máx. {MAX_IMAGE_BYTES / (1024 * 1024)} MB
+            PNG, JPG o WEBP · máx. {MAX_IMAGE_MB} MB
           </span>
         </div>
 

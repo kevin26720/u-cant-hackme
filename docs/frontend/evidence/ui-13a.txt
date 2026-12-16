@@ -1,0 +1,25 @@
+     buttons google=link github=link sso=disabled
+     google redirect=ok
+     github redirect=ok
+     forged state: login error=yes session=no
+     cancelled message=yes
+     legacy login: step=yes session=no
+     validation short=yes reserved=yes taken=yes
+     nickname saved: app=yes session=yes nickname=yes
+     session saved login=200
+     errors 0
+     open session: redirected=yes back=yes
+     errors 0
+ok   Google and GitHub are active links; SSO is disabled
+ok   Google sends the browser to the provider with client_id, redirect_uri, state and PKCE, and no secret
+ok   GitHub sends the browser to the provider with client_id, redirect_uri and state, and no secret
+ok   a callback with a state this browser never got is refused, with no session
+ok   the user cancelling at the provider is explained
+ok   an old account without a nickname gets NO session at login and lands on the nickname step
+ok   the step validates: too short, reserved word, already taken
+ok   a free nickname is accepted, opens the session and leaves the user in the app
+ok   an already open session of an old account is sent to the step by the backend (403 NICKNAME_REQUIRED)
+ok   no page errors
+     screenshots: docs/frontend/evidence/ui-13a
+
+10 ok, 0 fallaron

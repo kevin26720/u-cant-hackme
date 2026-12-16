@@ -6,6 +6,7 @@ import {
 import { Toaster } from 'sonner';
 import { MotionProvider } from '@/components/motion-provider';
 import { CreatorUnlockHost } from '@/components/creator-unlock/creator-unlock-host';
+import { SurveyHost } from '@/components/survey/survey-host';
 import './globals.css';
 
 const inter = Inter({
@@ -82,6 +83,7 @@ export default function RootLayout({
         <MotionProvider>
           {children}
           <CreatorUnlockHost />
+          <SurveyHost />
         </MotionProvider>
         <Toaster
           theme="dark"

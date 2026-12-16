@@ -2772,7 +2772,7 @@ const docTemplate = `{
                 "tags": [
                     "Community"
                 ],
-                "summary": "Crear una publicación",
+                "summary": "Crear una publicación oficial (solo admin; categoría obligatoria)",
                 "parameters": [
                     {
                         "description": "Publicación",
@@ -3042,7 +3042,7 @@ const docTemplate = `{
                 "tags": [
                     "Community"
                 ],
-                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)",
+                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 8 MB)",
                 "parameters": [
                     {
                         "type": "string",
@@ -3282,6 +3282,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/forum/seen": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Marcar el Foro como visto",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/forum/tags": {
             "get": {
                 "produces": [
@@ -3298,28 +3325,6 @@ const docTemplate = `{
                             "type": "array",
                             "items": {
                                 "$ref": "#/definitions/models.CommunityTag"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/forum/top-authors": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Community"
-                ],
-                "summary": "Top 10 de usuarios con más publicaciones (público)",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/community.TopAuthor"
                             }
                         }
                     }
@@ -3754,6 +3759,55 @@ const docTemplate = `{
                         "description": "Reto propio, o bloqueado para el usuario (Fase 8H)",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/forum/top-creators": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Top 10 de usuarios con más retos subidos (público)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.TopCreator"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/forum/unread": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "¿Hay publicaciones oficiales o automáticas sin ver? (el \"!\" del menú)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
                         }
                     }
                 }
@@ -6253,9 +6307,20 @@ const docTemplate = `{
                 "content"
             ],
             "properties": {
+                "category": {
+                    "description": "Category is required for an official post: news, fix, event, reward or update.",
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
                 "content": {
                     "type": "string",
-                    "maxLength": 1000,
+                    "maxLength": 5000,
                     "minLength": 10,
                     "example": "Comparto hallazgos sobre validación insegura en JWT..."
                 },
@@ -6288,6 +6353,24 @@ const docTemplate = `{
                 "author_id": {
                     "type": "string"
                 },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
+                "challenge": {
+                    "description": "Challenge is the uploaded challenge an automatic post announces (nil for the other kinds).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ChallengeRef"
+                        }
+                    ]
+                },
                 "comments": {
                     "type": "array",
                     "items": {
@@ -6312,6 +6395,15 @@ const docTemplate = `{
                 },
                 "is_pinned": {
                     "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded\nchallenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.",
+                    "type": "string",
+                    "enum": [
+                        "user",
+                        "official",
+                        "auto_challenge"
+                    ]
                 },
                 "likedByMe": {
                     "type": "boolean"
@@ -6358,6 +6450,24 @@ const docTemplate = `{
                 "author_id": {
                     "type": "string"
                 },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
+                "challenge": {
+                    "description": "Challenge is the uploaded challenge an automatic post announces (nil for the other kinds).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ChallengeRef"
+                        }
+                    ]
+                },
                 "commentsCount": {
                     "type": "integer"
                 },
@@ -6376,6 +6486,15 @@ const docTemplate = `{
                 },
                 "is_pinned": {
                     "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded\nchallenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.",
+                    "type": "string",
+                    "enum": [
+                        "user",
+                        "official",
+                        "auto_challenge"
+                    ]
                 },
                 "likedByMe": {
                     "type": "boolean"
@@ -6436,7 +6555,7 @@ const docTemplate = `{
                 }
             }
         },
-        "community.TopAuthor": {
+        "community.TopCreator": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -6445,14 +6564,14 @@ const docTemplate = `{
                 "badge": {
                     "type": "string"
                 },
+                "challengesCount": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
                 },
                 "nickname": {
                     "type": "string"
-                },
-                "postsCount": {
-                    "type": "integer"
                 }
             }
         },
@@ -7816,6 +7935,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.ChallengeRef": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 }
             }

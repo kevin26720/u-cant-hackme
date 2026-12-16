@@ -542,9 +542,19 @@ definitions:
     type: object
   community.CreatePostRequest:
     properties:
+      category:
+        description: 'Category is required for an official post: news, fix, event,
+          reward or update.'
+        enum:
+        - news
+        - fix
+        - event
+        - reward
+        - update
+        type: string
       content:
         example: Comparto hallazgos sobre validación insegura en JWT...
-        maxLength: 1000
+        maxLength: 5000
         minLength: 10
         type: string
       tags:
@@ -571,6 +581,19 @@ definitions:
         $ref: '#/definitions/models.AuthorRef'
       author_id:
         type: string
+      category:
+        enum:
+        - news
+        - fix
+        - event
+        - reward
+        - update
+        type: string
+      challenge:
+        allOf:
+        - $ref: '#/definitions/models.ChallengeRef'
+        description: Challenge is the uploaded challenge an automatic post announces
+          (nil for the other kinds).
       comments:
         items:
           $ref: '#/definitions/models.CommunityComment'
@@ -582,13 +605,22 @@ definitions:
       created_at:
         type: string
       hasImage:
-        description: HasImage tells whether GET /forum/posts/{id}/image serves
-          a picture for this post.
+        description: HasImage tells whether GET /forum/posts/{id}/image serves a picture
+          for this post.
         type: boolean
       id:
         type: string
       is_pinned:
         type: boolean
+      kind:
+        description: |-
+          Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded
+          challenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.
+        enum:
+        - user
+        - official
+        - auto_challenge
+        type: string
       likedByMe:
         type: boolean
       likesCount:
@@ -620,6 +652,19 @@ definitions:
         $ref: '#/definitions/models.AuthorRef'
       author_id:
         type: string
+      category:
+        enum:
+        - news
+        - fix
+        - event
+        - reward
+        - update
+        type: string
+      challenge:
+        allOf:
+        - $ref: '#/definitions/models.ChallengeRef'
+        description: Challenge is the uploaded challenge an automatic post announces
+          (nil for the other kinds).
       commentsCount:
         type: integer
       content:
@@ -627,13 +672,22 @@ definitions:
       created_at:
         type: string
       hasImage:
-        description: HasImage tells whether GET /forum/posts/{id}/image serves
-          a picture for this post.
+        description: HasImage tells whether GET /forum/posts/{id}/image serves a picture
+          for this post.
         type: boolean
       id:
         type: string
       is_pinned:
         type: boolean
+      kind:
+        description: |-
+          Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded
+          challenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.
+        enum:
+        - user
+        - official
+        - auto_challenge
+        type: string
       likedByMe:
         type: boolean
       likesCount:
@@ -674,18 +728,18 @@ definitions:
       total:
         type: integer
     type: object
-  community.TopAuthor:
+  community.TopCreator:
     properties:
       avatar:
         type: string
       badge:
         type: string
+      challengesCount:
+        type: integer
       id:
         type: string
       nickname:
         type: string
-      postsCount:
-        type: integer
     type: object
   cosmetics.EquipRequest:
     properties:
@@ -1679,6 +1733,17 @@ definitions:
       updated_at:
         type: string
       user_id:
+        type: string
+    type: object
+  models.ChallengeRef:
+    properties:
+      available:
+        type: boolean
+      difficulty:
+        type: string
+      id:
+        type: string
+      name:
         type: string
     type: object
   models.CommunityComment:
@@ -4475,7 +4540,7 @@ paths:
             $ref: '#/definitions/community.PostDetail'
       security:
       - BearerAuth: []
-      summary: Crear una publicación
+      summary: Crear una publicación oficial (solo admin; categoría obligatoria)
       tags:
       - Community
   /forum/posts/{id}:
@@ -4596,7 +4661,7 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2
+      summary: Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 8
         MB)
       tags:
       - Community
@@ -4794,6 +4859,22 @@ paths:
       summary: Latido de presencia del usuario autenticado
       tags:
       - Community
+  /forum/seen:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Marcar el Foro como visto
+      tags:
+      - Community
   /forum/tags:
     get:
       produces:
@@ -4806,20 +4887,6 @@ paths:
               $ref: '#/definitions/models.CommunityTag'
             type: array
       summary: Listar etiquetas disponibles (público)
-      tags:
-      - Community
-  /forum/top-authors:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/community.TopAuthor'
-            type: array
-      summary: Top 10 de usuarios con más publicaciones (público)
       tags:
       - Community
   /cosmetics/me:
@@ -5090,6 +5157,36 @@ paths:
       summary: Enviar una flag para un reto/plantilla
       tags:
       - Flags
+  /forum/top-creators:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/community.TopCreator'
+            type: array
+      summary: Top 10 de usuarios con más retos subidos (público)
+      tags:
+      - Community
+  /forum/unread:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - BearerAuth: []
+      summary: ¿Hay publicaciones oficiales o automáticas sin ver? (el "!" del menú)
+      tags:
+      - Community
   /koth/arenas:
     get:
       produces:

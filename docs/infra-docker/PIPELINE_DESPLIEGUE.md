@@ -86,7 +86,7 @@ El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los t
   (`container_name` fijo en `docker-compose.yml`). Funciona; renombrarlo es opcional.
 - **Pre-construir las imágenes de los retos** antes de abrir la plataforma
   (`scripts/infra-tests/triage-labs.sh`) y el resto de puntos de `SERVER_DEPLOYMENT.md` (firewall hacia la
-  LAN solo 3000 y 1194, capacidad, borrar el reto de prueba "Backup olvidado").
+  LAN solo 3000, 1194 y 443 (segundo HAProxy de la VPN, `haproxy-alt`; `VPN_ALT_HOST_PORT` cambia el puerto; `VPN_MAX_CONN_PER_IP`, 20 por defecto, limita las conexiones por IP de origen: revisar con `docker logs cibersistema-haproxy-lb | grep "Connect from"` si muchos usuarios comparten IP y, si es así, subirlo en el `.env`), capacidad, borrar el reto de prueba "Backup olvidado").
 - Verificado desde la LAN: frontend `:3000` responde 200, VPN `:1194` abierto, backend `:4000` no alcanzable.
 
 ## 5. Operación

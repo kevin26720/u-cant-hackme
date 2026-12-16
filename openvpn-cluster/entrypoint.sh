@@ -33,8 +33,10 @@ iptables -t nat -F POSTROUTING
 # Establecer política de denegación por defecto para reenvío
 iptables -P FORWARD DROP
 
-# Permitir conexiones establecidas (respuestas de los laboratorios)
-iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+# Permitir respuestas de los laboratorios hacia el túnel. Solo si NO entran por tun+:
+# el tráfico que sale del cliente VPN siempre pasa por LAB_ACL, de modo que al
+# revocar/vaciar la ACL las conexiones ya establecidas también dejan de pasar.
+iptables -A FORWARD ! -i tun+ -m state --state ESTABLISHED,RELATED -j ACCEPT
 
 # DENEGAR tráfico de la VPN hacia la red interna de la plataforma (app_network en eth0)
 iptables -A FORWARD -i tun+ -o eth0 -j DROP

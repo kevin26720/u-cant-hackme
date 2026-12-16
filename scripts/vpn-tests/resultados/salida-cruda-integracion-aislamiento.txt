@@ -1,6 +1,6 @@
-=== vpn-isolation-revocation-test.sh  2026-12-13 12:19:12 ===
+=== vpn-isolation-revocation-test.sh  2026-12-14 23:13:27 ===
 Docker: 29.7.2 | imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD])
-[2026-12-13 12:19:14] RAM libre 3581 MB (minimo 1536) antes de: preparacion
+[2026-12-14 23:13:29] RAM libre 4483 MB (minimo 1536) antes de: preparacion
 --- PKI temporal (copia de zzzizzztemazziberzeguridad_shared_pki; la PKI real no se modifica) y configuracion del nodo de prueba ---
 --- T1: emision de perfiles (build-client-full nopass, como GenerateClientCert) ---
 * /pki/inline/a2a2a2a2-0000-4000-8000-00000000000a.inline
@@ -9,20 +9,20 @@ Docker: 29.7.2 | imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-l
 
 [PASS] T1a certificado y llave emitidos para los 2 usuarios
 --- nodo de prueba (mismas capacidades/read-only que el nodo 1 del compose) ---
-[2026-12-13 12:19:21] RAM libre 3477 MB (minimo 1536) antes de: nodo y clientes
-882110c1a84538535782e402e39d374f44aaae95aef6ca0a868e7eba92c3b893
-dbdf41b2a3c708c0757e0f8eef04ac4a99efa6e9c480e6274c8ea5df8ceaf6da
-b51e0f358697310c60712273a0db886595c04c9199dfcb781b3c8d661cc409c6
+[2026-12-14 23:13:36] RAM libre 4473 MB (minimo 1536) antes de: nodo y clientes
+344e593fc1b5e84a4cb34d72e8bb5e5ffa18888cf2e4e8ba831cdef45c6ec1ca
+49484ba4e58a736de4bc18cb21c3c74413f9de2e99823441e61b37ed11b99f14
+43c169b0a9973e87b979c0373e4974155ca57f9fe9d47c9ffa4a3bb1c25fdc93
 IP de tunel A=10.8.9.2 B=10.8.9.3
 [PASS] T1b los 2 clientes conectan y reciben IPs distintas
 [PASS] T1c el nodo lista a ambos CN en su status
-CLIENT_LIST	b2b2b2b2-0000-4000-8000-00000000000b	172.30.0.12:42242	10.8.9.3
-CLIENT_LIST	a2a2a2a2-0000-4000-8000-00000000000a	172.30.0.11:40172	10.8.9.2
+CLIENT_LIST	a2a2a2a2-0000-4000-8000-00000000000a	172.30.0.12:52126	10.8.9.2
+CLIENT_LIST	b2b2b2b2-0000-4000-8000-00000000000b	172.30.0.13:60924	10.8.9.3
 [PASS] T2 A alcanza el lado servidor del tunel (10.8.9.1)
 ping A->B (10.8.9.3): sin respuesta; ping B->A (10.8.9.2): sin respuesta
 [PASS] T3 aislamiento: A no alcanza a B y B no alcanza a A
-[PASS] T4pre hay un destino interno real al que apuntar (cibersistema-haproxy-lb en ctf_app_network: 172.30.0.5)
-ping A -> cibersistema-haproxy-lb (172.30.0.5, red interna) por tun0: sin respuesta; paquetes descartados por la regla DROP tun+->eth0: antes=0 despues=3
+[PASS] T4pre hay un destino interno real al que apuntar (cibersistema-haproxy-lb en ctf_app_network: 172.30.0.10)
+ping A -> cibersistema-haproxy-lb (172.30.0.10, red interna) por tun0: sin respuesta; paquetes descartados por la regla DROP tun+->eth0: antes=0 despues=3
 [PASS] T4 aislamiento: el trafico del tunel hacia la red interna es descartado por la regla DROP (contador sube)
 --- T5: revocacion con corte de sesion (revoke + gen-crl + kill por gestion, como RevokeCert/KillSessions) ---
 a new CRL to your infrastructure in order to prevent the revoked
@@ -32,25 +32,24 @@ certificate from being accepted.
 
 gestion del nodo: >INFO:OpenVPN Management Interface Version 5 -- type 'help' for more info 
 log del nodo tras el kill (lineas con b2b2b2b2-0000-4000-8000-00000000000b):
-2026-12-13 17:19:23 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.12:42242 SENT CONTROL [b2b2b2b2-0000-4000-8000-00000000000b]: 'PUSH_REPLY,route 172.20.0.0 255.255.0.0,route-gateway 10.8.9.1,topology subnet,ping 10,ping-restart 120,ifconfig 10.8.9.3 255.255.255.0,peer-id 1,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt,tun-mtu 1500' (status=1)
-2026-12-13 17:19:24 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.12:42242 Data Channel: cipher 'AES-256-GCM', peer-id: 0
-2026-12-13 17:19:24 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.12:42242 Timers: ping 10, ping-restart 240
-2026-12-13 17:19:24 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.12:42242 Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt
-2026-12-13 17:19:46 MANAGEMENT: CMD 'kill b2b2b2b2-0000-4000-8000-00000000000b'
-2026-12-13 17:19:46 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.12:42242 SIGTERM[soft,] received, client-instance exiting
-2026-12-13 17:19:47 172.30.0.12:47894 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=49166074955680447751205932116651046545
-2026-12-13 17:19:48 172.30.0.12:47904 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=49166074955680447751205932116651046545
+2026-12-15 04:13:38 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.13:60924 SENT CONTROL [b2b2b2b2-0000-4000-8000-00000000000b]: 'PUSH_REPLY,route 172.20.0.0 255.255.0.0,route-gateway 10.8.9.1,topology subnet,ping 10,ping-restart 120,ifconfig 10.8.9.3 255.255.255.0,peer-id 1,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt,tun-mtu 1500' (status=1)
+2026-12-15 04:13:39 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.13:60924 Data Channel: cipher 'AES-256-GCM', peer-id: 0
+2026-12-15 04:13:39 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.13:60924 Timers: ping 10, ping-restart 240
+2026-12-15 04:13:39 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.13:60924 Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt
+2026-12-15 04:14:02 MANAGEMENT: CMD 'kill b2b2b2b2-0000-4000-8000-00000000000b'
+2026-12-15 04:14:02 b2b2b2b2-0000-4000-8000-00000000000b/172.30.0.13:60924 SIGTERM[soft,] received, client-instance exiting
+2026-12-15 04:14:03 172.30.0.13:49156 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=61514393719303183058998244445708537398
+2026-12-15 04:14:04 172.30.0.13:34604 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=61514393719303183058998244445708537398
 [PASS] T5a el nodo recibe 'kill b2b2b2b2-0000-4000-8000-00000000000b' por gestion y cierra esa instancia de cliente
 [PASS] T5b B desaparece del status del nodo tras el kill
 [PASS] T5c A sigue conectado (el corte no afecta a otros usuarios)
 --- T6: el cliente revocado no puede reconectar (se espera un reintento nuevo, hasta 90 s) ---
 [PASS] T6a B sigue ausente del status tras reintentar
-2026-12-13 17:19:50 172.30.0.12:47924 Sent fatal SSL alert: certificate revoked
-2026-12-13 17:19:51 CRL: loaded 1 CRLs from file /etc/openvpn/pki/crl.pem
-2026-12-13 17:19:51 172.30.0.12:47936 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=49166074955680447751205932116651046545
-2026-12-13 17:19:51 172.30.0.12:47936 Sent fatal SSL alert: certificate revoked
+2026-12-15 04:14:14 CRL: loaded 1 CRLs from file /etc/openvpn/pki/crl.pem
+2026-12-15 04:14:14 172.30.0.13:35588 VERIFY ERROR: depth=0, error=certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b, serial=61514393719303183058998244445708537398
+2026-12-15 04:14:14 172.30.0.13:35588 Sent fatal SSL alert: certificate revoked
 [PASS] T6b el nodo rechaza un reintento POSTERIOR al kill con 'certificate revoked: CN=b2b2b2b2-0000-4000-8000-00000000000b'
 [PASS] T6c A conserva el tunel al terminar
 === RESULTADO: 13 cumplen, 0 fallan ===
-[2026-12-13 12:19:54] LIMPIEZA
-[2026-12-13 12:19:56] contenedores y volumen de prueba eliminados
+[2026-12-14 23:14:20] LIMPIEZA
+[2026-12-14 23:14:22] contenedores y volumen de prueba eliminados

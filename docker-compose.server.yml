@@ -10,7 +10,10 @@
 #   - the data services publish no ports, and data_network becomes internal: only the containers
 #     attached to it can reach postgres, minio and rabbitmq, whatever the engine does;
 #   - the Logto admin console (3002) is not published;
-#   - exposed to the LAN remain only the frontend (3000) and the VPN load balancer (1194).
+#   - exposed to the LAN remain only the frontend (3000) and the two VPN load balancers: 1194
+#     (haproxy) and VPN_ALT_HOST_PORT, 443 by default (haproxy-alt, second entry for RNF-04/RNF-11).
+#     VPN_MAX_CONN_PER_IP (20 by default) caps simultaneous connections per source IP in both HAProxy (RNF-06.4);
+#     raise it if many users share one public IP (NAT).
 #     The backend (4000) and Logto's API (3001) stay bound to 127.0.0.1 on the server itself.
 #
 # Optional host settings (not applied by Compose): docker/daemon.json (daemon defaults such as

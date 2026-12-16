@@ -139,6 +139,7 @@ dev tun
 proto tcp
 remote $HAPROXY 1194
 resolv-retry infinite
+${CLIENT_RETRY_LINE-connect-retry 1 5}
 nobind
 persist-key
 persist-tun

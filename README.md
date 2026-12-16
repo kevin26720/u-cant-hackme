@@ -138,7 +138,7 @@ docker compose up --build -d
 | Frontend              | 3000          | Public            |
 | Backend API           | 4000          | Public (or Proxy) |
 | PostgreSQL            | 5432          | Internal          |
-| OpenVPN               | 1194/udp      | Public            |
+| OpenVPN               | 1194/tcp (+ 443/tcp, segundo HAProxy) | Public |
 | Web Challenges        | Random (>30k) | Public            |
 
 ## 🚀 Creating the First Admin User

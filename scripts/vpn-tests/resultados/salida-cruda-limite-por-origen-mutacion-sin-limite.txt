@@ -1,0 +1,20 @@
+=== vpn-origin-limit-test.sh (RNF-06.4)  2026-12-14 23:10:14 ===
+Docker: 29.7.2
+LIMIT=20 EXTRA=10 (A abre 30 conexiones) HAProxy=cibersistema-haproxy-lb
+RAM libre 4311 MB
+Limite configurado en HAProxy: tcp-request connection reject if { sc0_conn_cur gt 1000 }
+* /pki/inline/a1lim-b.inline
+
+13ba80c7e4f6d10279f108758b5679fdddaae70bece3b59595d1249058a0a919
+d81930164dcd3011b7c72fa1e9bf20db17af70c592067ea7626a957179e0d063
+PASS  L0  el origen B establece un tunel real antes de la prueba
+Origen A=172.30.0.12  Origen B=172.30.0.11
+L1: A abrio 30 conexiones; siguen abiertas tras 6 s: 30 (limite 20)
+FAIL  L1  A queda limitado a 20 conexiones simultaneas
+        se aceptaron 30 de 30
+PASS  L2a  el tunel de B no pierde pings durante la saturacion de A (24 muestras)
+        muestras no OK: 0
+PASS  L2b  una tercera IP conecta a HAProxy mientras A esta al limite
+PASS  L3  al cerrar sus conexiones, A vuelve a conectar
+=== Resumen: PASS=4 FAIL=1  duracion=25 s ===
+[2026-12-14 23:10:40] limpieza terminada (contenedores a1lim-* y volumen de prueba eliminados)

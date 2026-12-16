@@ -1,12 +1,24 @@
 # Resultados crudos de las pruebas del módulo VPN
 
-Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por defecto de `OUT`. Solo están las ejecuciones válidas; las descartadas y sus motivos están en `Documentacion-VPN/06-Pruebas/datos-crudos/`. Informe consolidado: `Documentacion-VPN/06-Pruebas/INFORME-CONSOLIDADO-PRUEBAS-VPN.md`. Se revisó que no contienen claves, tokens ni contraseñas.
+Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por defecto de `OUT`. Solo están las ejecuciones válidas; las descartadas y sus motivos están en `Documentacion-VPN/06-Pruebas/anexos/datos-crudos/`. Informe consolidado: `Documentacion-VPN/06-Pruebas/INFORME-CONSOLIDADO-PRUEBAS-VPN.md`. Se revisó que no contienen claves, tokens ni contraseñas.
 
 | Script | Salida |
 |---|---|
 | `vpn-reconnect-test.sh` | `salida-cruda-reconexion.txt` |
-| `vpn-load-test.sh` | `salida-cruda-carga.txt` |
-| `vpn-load-100-test.sh` | `salida-cruda-carga-100.txt` |
+| `vpn-load-test.sh` | `salida-cruda-carga.txt` (13/12), `salida-cruda-carga-tras-endurecimiento.txt` (15/12) |
+| `vpn-load-100-test.sh` | `salida-cruda-carga-100.txt` (13/12), `salida-cruda-carga-100-tras-endurecimiento.txt` (15/12) |
 | `vpn-isolation-revocation-test.sh` | `salida-cruda-integracion-aislamiento.txt` (+ `-mutacion`, `-mutacion-t4`) |
-| `vpn-security-test.sh` | `salida-cruda-seguridad-tunel.txt` |
-| `vpn-availability-test.sh` | `salida-cruda-disponibilidad-ronda1-1rep.txt`, `-ronda3-c1b-sin-medir.txt`, `-ronda4-c2-backoff.txt`, `-mitigacion-connect-retry.txt` |
+| `vpn-security-test.sh` | `salida-cruda-seguridad-tunel.txt` (ejecución del 14/12/2026, 44/44, tras el endurecimiento) |
+| `vpn-splittunnel-test.sh` | `salida-cruda-splittunnel.txt`, `salida-cruda-splittunnel-tras-endurecimiento.txt` |
+| `vpn-persistence-test.sh` | `salida-cruda-persistencia.txt` |
+| `vpn-availability-test.sh` | `salida-cruda-disponibilidad-ronda1-1rep.txt`, `-ronda3-c1b-sin-medir.txt`, `-ronda4-c2-backoff.txt`, `-mitigacion-connect-retry.txt`, `-c2-perfil-con-connect-retry.txt` (perfil de producción, 14/12/2026) |
+| `vpn-capture-test.sh` | `salida-cruda-captura-trafico.txt` |
+| `vpn-origin-limit-test.sh` | `salida-cruda-limite-por-origen.txt` (+ `-mutacion-sin-limite`) |
+| `vpn-session-visibility-test.sh` | `salida-cruda-visibilidad-sesiones.txt` (+ `-mutacion-umbral-3s`) |
+| `vpn-components-test.sh` | `salida-cruda-componentes-backend-pki.txt` (+ `-mutacion-script-anterior`) |
+| `vpn-internet-test.sh` | `salida-cruda-salida-internet.txt` (+ `-mutacion-tunel-completo`) |
+| `vpn-lab-rtt-test.sh` | `salida-cruda-rtt-laboratorio.txt` (+ `-1a-ejecucion-sin-verificar-carga`, que no comprobaba que la carga circulara) |
+| `vpn-alt-remote-test.sh` | `salida-cruda-remote-alterno.txt`, `salida-cruda-remote-alterno-nombres-de-contenedor.txt` (topología de nombres, que reproduce el artefacto del tiempo de espera de TCP) |
+| `vpn-fault-isolation-test.sh` | `salida-cruda-fallos-aislados.txt` (+ `-mutacion-haproxy`) |
+| `vpn-secrets-test.sh` | `salida-cruda-secretos.txt` |
+| `vpn-lab-access-test.sh` | `salida-cruda-acceso-laboratorio.txt` (kill -9), `salida-cruda-acceso-laboratorio-salto-de-nodo.txt` (JUMP=1) |

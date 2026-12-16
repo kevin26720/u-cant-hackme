@@ -92,7 +92,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL)
+	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL).WithAlt(cfg.VPNServerURLAlt, cfg.VPNAltPort)
 	logtoSvc := logto.New(cfg)
 	minio, err := storage.New(cfg)
 	if err != nil {

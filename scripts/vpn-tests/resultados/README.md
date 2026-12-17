@@ -27,3 +27,6 @@ Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por d
 | `vpn-iface-order-test.sh` | `salida-cruda-orden-interfaces-sin-correccion.txt` (reproduce el fallo: 3 de 10 reinicios), `salida-cruda-orden-interfaces.txt` (con la correccion), `salida-cruda-orden-interfaces-mutacion.txt` (entrypoint anterior: falla) |
 | (16/12/2026, tras la PKI por nodo y la correccion del orden de interfaces) | `salida-cruda-reconexion-tras-pki-por-nodo.txt`, `salida-cruda-carga-100-tras-pki-por-nodo.txt` |
 | (16/12/2026, con la imagen de despliegue: Alpine 3.20.10, OpenVPN 2.6.20) | `salida-cruda-*-alpine320.txt`: componentes, PKI por nodo, seguridad, aislamiento, secretos, orden de interfaces, revocacion por la API, acceso a laboratorio (y salto de nodo), reconexion y carga de 100 tuneles (17/12/2026) |
+| `vpn-haproxy-hang-test.sh` | `salida-cruda-haproxy-colgado.txt` (8/8; con HAProxy colgado: 183 s conectado y 63 s nuevo) |
+| `vpn-multilab-test.sh` | `salida-cruda-laboratorios-simultaneos.txt` (7/7), `salida-cruda-laboratorios-simultaneos-mutacion.txt` (MUTATE=1: ACL abierta, M2 falla) |
+| `vpn-load-fault-test.sh` | `salida-cruda-caida-nodo-bajo-carga.txt` (6/6; 100 tuneles, nodo caido: 19 a 21 s) |

@@ -1,0 +1,46 @@
+=== vpn-haproxy-hang-test.sh (HAProxy vivo pero colgado)  2026-12-17 01:15:17 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (68f8693882d2)
+[2026-12-17 01:15:18] RAM libre 5210 MB (>= 1536): OK (preparacion)
+* /pki/inline/a10hg-client.inline
+
+* /pki/inline/a10hg-client2.inline
+
+Perfil de dos remote (host):
+proto tcp
+remote host.docker.internal 1194
+remote host.docker.internal 443
+connect-retry 1 5
+remote-cert-tls server
+
+######## H2 - cliente conectado por el primer remote; HAProxy-lb se cuelga  2026-12-17 01:15:25 ########
+[2026-12-17 01:15:26] RAM libre 5203 MB (>= 1536): OK (H2)
+143bcf6fc1e6ea94e9bce7a0983106ff6b30a217cdecf5394d329b25adf907cb
+tunel establecido en 1.8 s
+[2026-12-17 01:15:37] docker pause cibersistema-haproxy-lb (uptime cliente 110975.99)
+monitor del cliente (caida y recuperacion): '110976.57 111159.18'
+PASS  H2a  tras colgarse el HAProxy del primer remote el cliente recupero el tunel (por el segundo remote)
+        sin servicio 182.6 s (desde la ultima muestra OK hasta la primera recuperada); 183.2 s desde el cuelgue
+PASS  H2b  la recuperacion paso por haproxy-alt (nueva linea Connect from)
+        lineas: 2 -> 3
+INFO  H2c  183.2 s desde el cuelgue: SUPERA el criterio de 60 s (dato real; no se ajusta el umbral)
+[2026-12-17 01:18:42] docker unpause cibersistema-haproxy-lb
+PASS  H3a  el HAProxy descongelado vuelve a aceptar conexiones
+
+######## H1 - cliente NUEVO con el primer remote colgado  2026-12-17 01:18:49 ########
+[2026-12-17 01:18:50] RAM libre 5377 MB (>= 1536): OK (H1)
+[2026-12-17 01:18:51] docker pause cibersistema-haproxy-lb
+a17775f4dfc2ff2bc07b2fa4099bef89c82171c3a1b8786e3172daa6f731476b
+PASS  H1a  un cliente nuevo con el primer remote colgado obtiene tunel (por el segundo) en 63.1 s
+PASS  H1b  entro por haproxy-alt (nueva linea Connect from)
+        lineas: 3 -> 4
+INFO  H1c  63.1 s hasta tener tunel: SUPERA el criterio de 60 s (dato real; no se ajusta el umbral)
+[2026-12-17 01:19:56] docker unpause cibersistema-haproxy-lb
+PASS  H3b  tras descongelar, el HAProxy acepta conexiones
+PASS  H3c  el cliente nuevo sigue con tunel tras descongelar
+PASS  H4  ningun nodo OpenVPN se reinicio durante la prueba (RestartCount 0,0,0,)
+
+=== Resumen: PASS=8 FAIL=0  duracion=286 s ===
+[2026-12-17 01:20:03] LIMPIEZA
+limpieza: cibersistema-haproxy-lb Running=true
+limpieza: cibersistema-haproxy-alt Running=true
+[2026-12-17 01:20:07] limpieza terminada (contenedores a10hg-* y volumen de prueba eliminados; HAProxy verificados)

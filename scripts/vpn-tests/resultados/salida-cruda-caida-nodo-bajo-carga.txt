@@ -1,0 +1,36 @@
+=== vpn-load-fault-test.sh (caida de un nodo con 100 tuneles activos)  2026-12-17 01:36:05 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-al) | N=100 EXTRA=5 MODE=stop THRESHOLD_S=60 RAM_MIN_MB=2200
+RAM libre inicial: 4107 MB
+--- PKI temporal (105 certificados de cliente) ---
+105
+
+######## F0 - lanzamiento de 100 clientes  2026-12-17 01:36:26 ########
+tras 5 s: 100 / 100 conectados; node1=50 node2=0
+caido node3=50
+PASS  F0  los 100 clientes estan conectados antes del fallo; node1=50 node2=0
+caido node3=50
+nodo con mas clientes: node1 (50 clientes; 50 nombres leidos del estado); estabilizando 20 s antes del fallo
+
+######## FALLO: stop de node1 con 50 clientes  2026-12-17 01:37:38 ########
+[2026-12-17 01:37:39] T0=1797489458 (hora del VM)
+--- 5 clientes NUEVOS a los ~10 s del fallo ---
+a los 27 s del fallo: 105 / 105 conectados; node1=caido node2=52 node3=53
+
+--- lectura de los monitores en lotes de 10 ---
+
+PASS  F1  los 50 clientes de los otros nodos no perdieron ni una muestra de ping durante la caida de node1
+clientes de node1: 50; afectados 50; sin interrupcion visible 0; nunca recuperados 0
+segundos hasta recuperar el tunel (desde T0): n=50 min=19 p50=20 p95=20 max=21 media=19.8
+PASS  F2a  los 50 clientes del nodo caido recuperaron el tunel (reconexion masiva)
+PASS  F2b  el peor caso fue 21 s (<= 60 s, criterio de RNF-03.1)
+clientes nuevos: 5 / 5 con tunel; segundos desde T0 hasta su primer ping OK: 11 12 12 19 19
+PASS  F3  los 5 clientes nuevos conectados durante la caida obtuvieron tunel
+RestartCount antes: 0,0,0, despues: 0,0,0,
+PASS  F4a  los nodos que no se detuvieron no se reiniciaron
+reparto final: node1=caido node2=52 node3=53
+RAM libre minima vista: 3783 MB (umbral 2200); pausas por falta de RAM: 0
+
+=== Resumen: PASS=6 FAIL=0  duracion=166 s ===
+[2026-12-17 01:38:51] LIMPIEZA
+limpieza: node1 arrancado
+[2026-12-17 01:39:05] limpieza terminada

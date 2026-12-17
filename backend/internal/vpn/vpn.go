@@ -25,6 +25,9 @@ type Service struct {
 	altURL    string // VPN_SERVER_URL_ALT: segundo extremo explícito, o "off" para desactivarlo
 	altPort   string // VPN_ALT_HOST_PORT: puerto del segundo extremo en el mismo host (por defecto 443)
 	vpnNodes  []string
+	// nodePKIDirs: carpetas (volúmenes) donde cada nodo lee su material público, incluida la CRL.
+	// Vacío = los nodos leen la CRL directamente del volumen de la PKI (despliegue de un solo volumen).
+	nodePKIDirs []string
 }
 
 // WithAlt configura el segundo extremo (`remote`) del perfil: otra vía de entrada al clúster
@@ -33,6 +36,61 @@ type Service struct {
 func (s *Service) WithAlt(altURL, altPort string) *Service {
 	s.altURL, s.altPort = strings.TrimSpace(altURL), strings.TrimSpace(altPort)
 	return s
+}
+
+// WithNodeCRLDirs indica las carpetas de los nodos a las que hay que copiar la CRL cada vez que
+// cambia. Los nodos no montan el volumen de la PKI (ahí está la llave privada de la CA, RNF-05
+// criterio 4): cada uno monta solo su propio volumen, y esta copia es lo único que lo mantiene al
+// día. Sin carpetas no hace nada.
+func (s *Service) WithNodeCRLDirs(dirs []string) *Service {
+	s.nodePKIDirs = nil
+	for _, d := range dirs {
+		if d = strings.TrimSpace(d); d != "" {
+			s.nodePKIDirs = append(s.nodePKIDirs, d)
+		}
+	}
+	return s
+}
+
+// PublishCRL copia crl.pem de la PKI a cada carpeta de nodo. La copia es atómica (archivo
+// temporal en la misma carpeta y rename), de modo que un nodo nunca lee una CRL a medias. Intenta
+// con todas las carpetas y devuelve el error de las que fallen: una CRL que no llega a un nodo
+// deja entrar a un usuario revocado.
+func (s *Service) PublishCRL() error {
+	if len(s.nodePKIDirs) == 0 {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(s.pkiPath, "crl.pem"))
+	if err != nil {
+		return fmt.Errorf("leer crl.pem: %w", err)
+	}
+	var errs []error
+	for _, dir := range s.nodePKIDirs {
+		if err := writeFileAtomic(filepath.Join(dir, "crl.pem"), data, 0o644); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", dir, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".crl-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no-op si el rename ya lo movió
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // parseServerURL separa "proto://host:port" con los valores por defecto del perfil.
@@ -212,6 +270,8 @@ func (s *Service) RevokeCert(ctx context.Context, userID string) {
 	}
 	if err := s.easyrsa(ctx, "gen-crl"); err != nil {
 		slog.Warn("failed to regenerate CRL", "err", err)
+	} else if err := s.PublishCRL(); err != nil {
+		slog.Error("CRL not published to every node: a revoked user could still open new tunnels there", "err", err)
 	}
 	// The CRL only stops new handshakes; drop any tunnel the user already has.
 	s.KillSessions(ctx, userID)

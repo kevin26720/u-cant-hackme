@@ -88,6 +88,7 @@ El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los t
   (`scripts/infra-tests/triage-labs.sh`) y el resto de puntos de `SERVER_DEPLOYMENT.md` (firewall hacia la
   LAN solo 3000, 1194 y 443 (segundo HAProxy de la VPN, `haproxy-alt`; `VPN_ALT_HOST_PORT` cambia el puerto; `VPN_MAX_CONN_PER_IP`, 20 por defecto, limita las conexiones por IP de origen: revisar con `docker logs cibersistema-haproxy-lb | grep "Connect from"` si muchos usuarios comparten IP y, si es así, subirlo en el `.env`), capacidad, borrar el reto de prueba "Backup olvidado").
 - Verificado desde la LAN: frontend `:3000` responde 200, VPN `:1194` abierto, backend `:4000` no alcanzable.
+- **PKI por nodo (llave de la CA fuera de los nodos):** los nodos OpenVPN ya no montan `shared_pki` (ahí está `private/ca.key`); cada uno monta su volumen `nodeN_pki` con solo su material (CA pública, su certificado y su llave, DH, `tls-crypt` y la CRL). Los rellena `pki-init` en cada arranque, también sobre una PKI ya existente, así que al actualizar un servidor que ya funciona no hay que hacer nada a mano, pero **hay que reconstruir las imágenes del backend y de `openvpn-hardened`** (la copia de la CRL a los nodos está en el backend; el relleno, en `init-pki.sh`). La copia de seguridad que importa sigue siendo `shared_pki`; los `nodeN_pki` se regeneran solos. Comprobación: `scripts/vpn-tests/vpn-node-pki-test.sh`.
 
 ## 5. Operación
 

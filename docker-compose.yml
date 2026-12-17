@@ -225,6 +225,8 @@ services:
       # `remote`: same host as VPN_SERVER_URL on VPN_ALT_HOST_PORT. Set VPN_SERVER_URL_ALT to
       # use another host/port, or to "off" to keep a single-remote profile.
       VPN_SERVER_URL_ALT: ${VPN_SERVER_URL_ALT:-}
+      # Carpetas de los volumenes de los nodos a las que copiar la CRL al revocar (RNF-05.4).
+      VPN_NODE_PKI_DIRS: /etc/openvpn/node-pki/node1,/etc/openvpn/node-pki/node2,/etc/openvpn/node-pki/node3
       VPN_ALT_HOST_PORT: ${VPN_ALT_HOST_PORT:-443}
       LABS_PATH: /labs
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
@@ -280,6 +282,10 @@ services:
       # scripts/publish-labs.sh; uploaded ones are published by the backend itself.
       - labs_data:/labs
       - shared_pki:/etc/openvpn/pki
+      # Volumenes de los nodos: el backend les copia la CRL tras cada revocacion (RNF-05.4).
+      - node1_pki:/etc/openvpn/node-pki/node1
+      - node2_pki:/etc/openvpn/node-pki/node2
+      - node3_pki:/etc/openvpn/node-pki/node3
     depends_on:
       dockerproxy:
         condition: service_started
@@ -361,6 +367,9 @@ services:
     entrypoint: ["/usr/local/bin/init-pki.sh"]
     volumes:
       - shared_pki:/pki
+      - node1_pki:/nodes/node1
+      - node2_pki:/nodes/node2
+      - node3_pki:/nodes/node3
     # Sin esto Compose crea una red "default" con una subred automática, que puede ser 172.20.0.0/16
     # y dejar sin rango a las redes de los labs (172.20.N.0/24).
     networks:
@@ -467,7 +476,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node1.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node1_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -503,7 +513,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node2.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node2_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -539,7 +550,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node3.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node3_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -598,6 +610,10 @@ volumes:
   rabbitmq_data:
   minio_data:
   shared_pki:
+  # Un volumen por nodo OpenVPN con solo su material (RNF-05 criterio 4): ningun nodo ve private/ca.key.
+  node1_pki:
+  node2_pki:
+  node3_pki:
   labs_data:
 
 networks:

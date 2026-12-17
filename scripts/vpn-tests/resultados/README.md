@@ -15,6 +15,8 @@ Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por d
 | `vpn-capture-test.sh` | `salida-cruda-captura-trafico.txt` |
 | `vpn-origin-limit-test.sh` | `salida-cruda-limite-por-origen.txt` (+ `-mutacion-sin-limite`) |
 | `vpn-session-visibility-test.sh` | `salida-cruda-visibilidad-sesiones.txt` (+ `-mutacion-umbral-3s`) |
+| `vpn-disable-stops-lab-test.sh` | `salida-cruda-desactivar-detiene-labs.txt` (6/6; el contenedor del usuario desactivado desaparece en 3 s, el de otro usuario sigue) |
+| `vpn-admin-sessions-test.sh` | `salida-cruda-sesiones-admin.txt` (15/15; `GET /admin/vpn/sessions` con 3 túneles reales, 17/12/2026) |
 | `vpn-components-test.sh` | `salida-cruda-componentes-backend-pki.txt` (+ `-mutacion-script-anterior`) |
 | `vpn-internet-test.sh` | `salida-cruda-salida-internet.txt` (+ `-mutacion-tunel-completo`) |
 | `vpn-lab-rtt-test.sh` | `salida-cruda-rtt-laboratorio.txt` (+ `-1a-ejecucion-sin-verificar-carga`, que no comprobaba que la carga circulara) |

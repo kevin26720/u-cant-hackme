@@ -1,0 +1,29 @@
+=== vpn-multilab-test.sh (laboratorios simultaneos de 2 usuarios)  2026-12-17 13:54:44 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (68f8693882d2) | plantilla 120805b9-2a73-4e67-b4c0-ce77d8f9bcc3
+RAM libre 2610 MB (minimo 1536)
+2 usuarios normales registrados (id de cada uno = CN de su certificado); clientes arrancados
+PASS  M0  los 2 clientes tienen tunel (0 s); nodos: u1=node1 u2=node 
+
+--- M1: los 2 usuarios inician su laboratorio a la vez ---
+usuario 1: POST /labs/start -> HTTP 201
+usuario 2: POST /labs/start -> HTTP 201
+usuario 1: laboratorio 8732257d-581c-401c-9450-22bfa0a15a80 ip 172.20.1.5
+usuario 2: laboratorio 44efd116-7e8b-4026-a9fa-8a93bf35a5c3 ip 172.20.2.5
+PASS  M1a  los 2 laboratorios tienen IP distinta
+PASS  M1b  cada cliente llega a SU laboratorio, los 2 a la vez (2/2; 2 s tras iniciarlos)
+
+--- D: desactivar al usuario 1 detiene su laboratorio ---
+PASS  D1  antes: contenedores de laboratorio de los usuarios 1 y 2 (/lab_2d4350bf_1797533708226, /lab_b0752b32_1797533709251)
+usuario 1 desactivado (HTTP 200)
+PASS  D2  el contenedor del usuario 1 desaparecio en 3 s tras desactivarlo (umbral 60 s)
+PASS  D3  el contenedor del usuario 2 sigue en marcha
+estado de la instancia del usuario 1 en /admin/instances: no-listada
+NOTA D4  la API no la lista como stopped ('no-listada'); se confirma por el contenedor (D2)
+
+=== RESULTADO: 6 PASS, 0 FAIL ===
+[2026-12-17 13:55:22] LIMPIEZA
+laboratorio de 2 detenido: HTTP 201
+borrado usuario de prueba 1: HTTP 500
+borrado usuario de prueba 2: HTTP 500
+   no se pudo borrar; desactivado (HTTP 200)
+[2026-12-17 13:55:32] limpieza terminada

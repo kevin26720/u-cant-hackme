@@ -394,6 +394,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/instances", httpx.H(h.instances))
 	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
 	r.Get("/users", httpx.H(h.users))
+	r.Get("/vpn/sessions", httpx.H(h.vpnSessions))
 	r.Patch("/users/{id}/toggle-active", httpx.H(h.toggleUser))
 	r.Delete("/users/{id}", httpx.H(h.deleteUser))
 	r.Post("/flags", httpx.H(h.createFlag))

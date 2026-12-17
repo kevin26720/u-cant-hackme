@@ -479,3 +479,51 @@ func (s *Service) Traffic(ctx context.Context) map[string]int64 {
 	}
 	return out
 }
+
+// SessionDetail is one live tunnel as the administrator sees it (RNF-10.1): who (CN = user ID),
+// where it is held, its VPN address, the bytes moved and since when. The "real address" column of the
+// status file is deliberately left out: behind HAProxy it is always the proxy's address, not the client's.
+type SessionDetail struct {
+	UserID         string `json:"user_id"`
+	Node           string `json:"node"`
+	TunnelIP       string `json:"tunnel_ip"`
+	BytesReceived  int64  `json:"bytes_received"`
+	BytesSent      int64  `json:"bytes_sent"`
+	ConnectedSince int64  `json:"connected_since"` // Unix seconds; 0 if the node did not report it
+}
+
+// ParseSessionDetails reads every CLIENT_LIST row of a status-version 3 file (tab-separated: CLIENT_LIST,
+// CN, real addr, virtual addr, virtual IPv6, bytes received, bytes sent, connected since, connected since
+// time_t, ...). Clients still authenticating (CN "UNDEF") or without a tunnel address are skipped.
+func ParseSessionDetails(node, content string) []SessionDetail {
+	var out []SessionDetail
+	for _, line := range strings.Split(content, "\n") {
+		f := strings.Split(strings.TrimRight(line, "\r"), "\t")
+		if len(f) < 7 || f[0] != "CLIENT_LIST" || f[1] == "" || f[1] == "UNDEF" || f[3] == "" {
+			continue
+		}
+		rx, _ := strconv.ParseInt(f[5], 10, 64)
+		tx, _ := strconv.ParseInt(f[6], 10, 64)
+		var since int64
+		if len(f) > 8 {
+			since, _ = strconv.ParseInt(f[8], 10, 64)
+		}
+		out = append(out, SessionDetail{UserID: f[1], Node: node, TunnelIP: f[3], BytesReceived: rx, BytesSent: tx, ConnectedSince: since})
+	}
+	return out
+}
+
+// SessionDetails returns every live tunnel across the cluster. Nodes that are down or unreadable are
+// skipped, as in Sessions.
+func (s *Service) SessionDetails(ctx context.Context) []SessionDetail {
+	out := []SessionDetail{}
+	for _, n := range s.vpnNodes {
+		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+		if err != nil {
+			slog.Debug("VPN node status unavailable", "node", n, "err", err)
+			continue
+		}
+		out = append(out, ParseSessionDetails(n, content)...)
+	}
+	return out
+}

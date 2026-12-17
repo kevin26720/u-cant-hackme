@@ -20,5 +20,9 @@ Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por d
 | `vpn-lab-rtt-test.sh` | `salida-cruda-rtt-laboratorio.txt` (+ `-1a-ejecucion-sin-verificar-carga`, que no comprobaba que la carga circulara) |
 | `vpn-alt-remote-test.sh` | `salida-cruda-remote-alterno.txt`, `salida-cruda-remote-alterno-nombres-de-contenedor.txt` (topología de nombres, que reproduce el artefacto del tiempo de espera de TCP) |
 | `vpn-fault-isolation-test.sh` | `salida-cruda-fallos-aislados.txt` (+ `-mutacion-haproxy`) |
-| `vpn-secrets-test.sh` | `salida-cruda-secretos.txt` |
-| `vpn-lab-access-test.sh` | `salida-cruda-acceso-laboratorio.txt` (kill -9), `salida-cruda-acceso-laboratorio-salto-de-nodo.txt` (JUMP=1) |
+| `vpn-secrets-test.sh` | `salida-cruda-secretos.txt`, `salida-cruda-secretos-mutacion.txt` (MUTATE=1; contenedor con la PKI completa, debe fallar S4b) |
+| `vpn-node-pki-test.sh` | `salida-cruda-pki-por-nodo.txt` (18/18), `salida-cruda-pki-por-nodo-mutacion.txt` (sin copiar la CRL: el revocado vuelve a entrar) |
+| `vpn-lab-access-test.sh` | `salida-cruda-acceso-laboratorio.txt` (kill -9), `salida-cruda-acceso-laboratorio-salto-de-nodo.txt` (JUMP=1), y tras la PKI por nodo y las imagenes reconstruidas: `salida-cruda-acceso-laboratorio-tras-pki-por-nodo.txt`, `salida-cruda-acceso-laboratorio-salto-de-nodo-tras-pki-por-nodo.txt` |
+| `vpn-revoke-api-test.sh` | `salida-cruda-revocacion-api.txt` (12/12; necesita `LAB_ADMIN_USER` y `LAB_ADMIN_PASS` en el entorno) |
+| `vpn-iface-order-test.sh` | `salida-cruda-orden-interfaces-sin-correccion.txt` (reproduce el fallo: 3 de 10 reinicios), `salida-cruda-orden-interfaces.txt` (con la correccion), `salida-cruda-orden-interfaces-mutacion.txt` (entrypoint anterior: falla) |
+| (16/12/2026, tras la PKI por nodo y la correccion del orden de interfaces) | `salida-cruda-reconexion-tras-pki-por-nodo.txt`, `salida-cruda-carga-100-tras-pki-por-nodo.txt` |

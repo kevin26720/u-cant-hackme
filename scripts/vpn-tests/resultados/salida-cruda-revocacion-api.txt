@@ -1,0 +1,30 @@
+=== vpn-revoke-api-test.sh (revocacion por la API real, PKI por nodo)  2026-12-16 09:00:03 ===
+Docker: 29.7.2 | OpenVPN en la imagen: OpenVPN 2.7.10 | THRESHOLD_S=60
+PASS  R0  login de administrador correcto (token de 534 caracteres, no se imprime)
+
+--- R1: 2 usuarios de prueba y su perfil por GET /vpn/config ---
+usuario A: id e863aea7-fcb0-4547-9142-dbd65f314f51, perfil HTTP 200, 2 remote
+PASS  R1A  perfil descargado con 2 remote (segunda entrada por el 443)
+usuario B: id 18cbd267-08d3-473f-a2ce-b3f076673fc9, perfil HTTP 200, 2 remote
+PASS  R1B  perfil descargado con 2 remote (segunda entrada por el 443)
+
+--- R2: los 2 clientes conectan por HAProxy ---
+PASS  R2a  los 2 clientes conectaron con los perfiles emitidos por la plataforma (3 s)
+PASS  R2b  GET /vpn/status del usuario A dice conectado
+
+--- R3: el administrador desactiva a A (la plataforma revoca su certificado) ---
+toggle-active: HTTP 200 {'id': 'e863aea7-fcb0-4547-9142-dbd65f314f51', 'is_active': False}
+PASS  R3a  el tunel de A cayo 1.6 s despues de desactivarlo (limite 60 s)
+PASS  R3b  la CRL de los 3 volumenes de nodo cambio (22d0550eb5 -> c0af45d562) y es la de la PKI
+PASS  R3c  un nodo rechazo el reintento de A con 'certificate revoked'
+PASS  R3d  A sigue sin tunel 15 s despues
+PASS  R3e  B (otro usuario) sigue conectado
+PASS  R3f  ningun nodo se reinicio (RestartCount 0,0,0,)
+PASS  R3g  A ya no puede iniciar sesion con su contrasena correcta (HTTP 401)
+
+=== Resumen: PASS=12 FAIL=0  duracion=51 s ===
+[2026-12-16 09:00:53] LIMPIEZA
+borrado usuario de prueba A: HTTP 200
+borrado usuario de prueba B: HTTP 200
+borrado resto a8rv-: HTTP 404
+[2026-12-16 09:00:56] limpieza terminada

@@ -78,7 +78,7 @@ export function ChallengeBriefingCard({
   return (
     // pr-2: room for the briefing's corner glyphs (┐ ┘ sit 8px outside its box); without it the view
     // scrolled 7px sideways (found by ui-8g.sh, older than Phase 8G).
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-2">
+    <div data-testid="challenge-briefing" className="map-zoom flex min-h-0 flex-1 flex-col overflow-y-auto pr-2">
       <div className="mb-4 flex shrink-0 items-center">
         <button
           type="button"
@@ -160,7 +160,7 @@ export function ChallengeBriefingCard({
         >
           mission briefing
         </div>
-        <div className="relative p-4">
+        <div className="relative p-4 min-[1920px]:min-h-[14vh]">
           <p className="text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
             <Typewriter text={node.description} speedMs={12} />
           </p>
@@ -182,7 +182,7 @@ export function ChallengeBriefingCard({
           <span>{unlockHint(node, allNodes)}</span>
         </div>
       ) : (
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-stretch">
           {realTemplate?.delivery_mode === 'download' ? (
             <div className="flex flex-col gap-2">
               {(realTemplate.artifact_manifest ?? [{ name: 'archivo', size: 0, content_type: '' }]).map((item, index) => (
@@ -287,7 +287,11 @@ export function ChallengeBriefingCard({
       {/* Hints and writeup (Phase 8G), under the flag field. Only for signed-in users on a real,
           unlocked challenge: the hint state comes from the backend, which applies the penalty. */}
       {connected && !locked && hints.state && (
-        <div className="mt-5 flex min-w-0 flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--st-border)' }}>
+        <div
+          data-testid="challenge-help-row"
+          className="mt-4 grid min-w-0 grid-cols-2 items-start border-t pt-4 [&>section:first-child]:pr-8 [&>section:last-child]:border-l [&>section:last-child]:border-[color:var(--st-border)] [&>section:last-child]:pl-8"
+          style={{ borderColor: 'var(--st-border)' }}
+        >
           <HintsBlock state={hints.state} revealing={hints.revealing} error={hints.error} onReveal={hints.reveal} color={node.color} />
           <SolutionBlock templateId={node.templateId!} unlocked={hints.state.solved || isAdmin} color={node.color} />
         </div>

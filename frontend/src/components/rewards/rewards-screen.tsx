@@ -1,5 +1,6 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -24,15 +25,13 @@ import {
   LOOTBOXES,
   MONO_BOLD,
   SLOT_COUNTS,
-  TEXT_24,
-  TEXT_64,
+  TEXT_POINTS,
   type ExtraChallengeReward,
   type LootboxKind,
 } from './rewards-data';
 
 const emptySlots = (total: number, filled: number) => Array.from({ length: Math.max(0, total - filled) }, (_, i) => i);
 
-const PAGE_TITLE_STYLE = { ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' } as const;
 
 /** /recompensas — "Recompensas" frame of PROTOTIPOS DE BAJA FIDELIDAD.
  *  Standalone like /mapa. Chests and points are real (labs.crateStatus / redeemCrate / openCrate). The
@@ -153,14 +152,12 @@ export function RewardsScreen() {
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           {/* ── Header: title left, points balance right ── */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <h1 className={TEXT_64} style={PAGE_TITLE_STYLE}>
-              RECOMPENSAS
-            </h1>
+            <ModuleTitle>RECOMPENSAS</ModuleTitle>
             <div className="flex flex-wrap items-end gap-x-[clamp(12px,1.6vw,32px)]">
               <p
                 role="status"
                 aria-live="polite"
-                className={`${TEXT_24} pb-1 text-white`}
+                className={`${TEXT_POINTS} pb-1 text-white`}
                 style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
               >
                 {points} pts disponibles
@@ -194,9 +191,7 @@ export function RewardsScreen() {
           {/* ── Inventory ── */}
           {/* One general point for lootboxes and inventory, on the INVENTARIO title row (right). */}
           <div className="mt-[clamp(16px,2.6vw,50px)] flex items-end justify-between gap-4">
-            <h2 className={TEXT_64} style={PAGE_TITLE_STYLE}>
-              INVENTARIO
-            </h2>
+            <ModuleTitle as="h2">INVENTARIO</ModuleTitle>
             <ReportButton scaled className="mb-1.5" context={{ module: 'recompensas', moduleLabel: 'Recompensas' }} />
           </div>
 
@@ -260,12 +255,12 @@ export function RewardsScreen() {
             <InventorySection title="APODOS">
               <div className="grid grid-cols-2 gap-x-[clamp(8px,2vw,40px)] gap-y-[clamp(6px,1vw,20px)] px-[clamp(8px,2vw,40px)] sm:grid-cols-4">
                 {inventory.nicknames.map((item) => (
-                  <div key={item.id} className="h-[clamp(40px,4.4vw,84px)]">
+                  <div key={item.id} className="h-[clamp(64px,4.8vw,100px)]">
                     <NicknameItem item={item} isSelected={item.id === equipped.nicknames} onSelect={() => toggle('nicknames', item.id)} />
                   </div>
                 ))}
                 {emptySlots(SLOT_COUNTS.nicknames, inventory.nicknames.length).map((i) => (
-                  <div key={i} className="h-[clamp(40px,4.4vw,84px)]">
+                  <div key={i} className="h-[clamp(64px,4.8vw,100px)]">
                     <div
                       role="img"
                       aria-label="Apodo: espacio vacío"

@@ -843,3 +843,38 @@
 @media (prefers-reduced-motion: reduce) {
   .cb-shine { display: none; }
 }
+
+/* ═══════════════════════════════════════════════════
+   MAP SCALE (Phase 16) — /mapa is laid out for 1920 px; on 1440p / ultrawide / 4K monitors its fixed-size
+   texts, cards and the detail panel (capped at 454 px) looked tiny and left empty space. Above 1920 the
+   title + controls, the detail panel and the summary cards are zoomed by width / 1920 (steps, lower bound),
+   the canvas of the map is NOT: it measures itself and already fills whatever it gets. Up to 1920 the
+   factor is 1, as before.
+═══════════════════════════════════════════════════ */
+:root { --map-scale: 1; }
+@media (min-width: 2048px) { :root { --map-scale: 1.0667; } }
+@media (min-width: 2304px) { :root { --map-scale: 1.2; } }
+@media (min-width: 2560px) { :root { --map-scale: 1.3333; } }
+@media (min-width: 2880px) { :root { --map-scale: 1.5; } }
+@media (min-width: 3200px) { :root { --map-scale: 1.6667; } }
+@media (min-width: 3840px) { :root { --map-scale: 2; } }
+.map-zoom { zoom: var(--map-scale); }
+/* Fills its (unzoomed) parent: under `zoom` a percentage height already resolves to the parent's size in the
+   zoomed box's own units, so it needs no compensation (dividing by the zoom again left it 1/zoom² short). */
+.map-zoom-fill { zoom: var(--map-scale); height: 100%; }
+
+/* ═══════════════════════════════════════════════════
+   MODULE TITLE (Phase 20) — the heading of every module ("RETOS DISPONIBLES", "CALENDARIO DE EVENTOS", "TOP GLOBALES",
+   "FORO", "RECOMPENSAS", "AJUSTES"…), as in /mapa: 30 px, neon green with its glow, times --map-scale on 1440p+
+   monitors (the same factor /mapa applies to its own title). The screens under `ui-scale` are zoomed (Phase 9C), so
+   there the size is divided by their zoom and the title lands on the same size on screen. The glow is in em so it
+   follows. Component: components/ui/module-title.tsx.
+═══════════════════════════════════════════════════ */
+.module-title {
+  font-size: 30px;
+  color: #9be801;
+  text-shadow: 0 0 0.4667em rgb(155 232 1 / 0.35);
+}
+.ui-scale .module-title {
+  font-size: calc(30px * var(--map-scale) / var(--ui-scale));
+}

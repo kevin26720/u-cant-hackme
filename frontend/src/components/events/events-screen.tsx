@@ -1,5 +1,6 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { quitoWeek, useNow } from '@/lib/quito-time';
@@ -9,7 +10,6 @@ import { EventCalendarGrid } from './event-calendar-grid';
 import { EventDetailView } from './event-detail-view';
 import { EventListPanel } from './event-list-panel';
 import { placeInWeek, toCalendarEvents } from './events-calendar';
-import { EVENT_COLORS, MONO_BOLD } from './events-data';
 import { ReportButton } from '@/components/support/report-button';
 
 /** How often the screen asks the platform for the events again (new ones appear without a reload). */
@@ -75,12 +75,9 @@ export function EventsScreen() {
 
         <main className="ui-scale flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
           <div className="flex shrink-0 items-end justify-between gap-4">
-            <h1
-              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${EVENT_COLORS.shadow}` }}
-            >
+            <ModuleTitle>
               {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
-            </h1>
+            </ModuleTitle>
             {/* One general point for the whole module (the open event, if any, travels as context). */}
             <ReportButton
               scaled

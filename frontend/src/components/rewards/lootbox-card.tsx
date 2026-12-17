@@ -2,7 +2,7 @@
 import { MONO_BOLD, TEXT_64, type LootboxDef } from './rewards-data';
 
 const ACTION_BUTTON =
-  'flex h-[clamp(30px,2.14vw,41px)] w-full items-center justify-center rounded-full bg-[#9BE801] text-[clamp(11px,1.04vw,20px)] text-[#0C1222] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-40';
+  'flex h-[clamp(52px,3.1vw,68px)] w-full items-center justify-center rounded-full bg-[#9BE801] text-[clamp(24px,1.45vw,30px)] text-[#0C1222] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-40';
 
 /** One lootbox: artwork with the accumulated counter on its top-right corner
  *  and the three stacked neon-green actions underneath. */

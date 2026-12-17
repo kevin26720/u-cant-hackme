@@ -1,5 +1,6 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
 import { Suspense, useEffect, useState } from 'react';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { api, ApiError } from '@/lib/api';
@@ -9,7 +10,6 @@ import { ReportButton } from '@/components/support/report-button';
 import { TicketHistoryButton } from '@/components/support/history-button';
 import { SecuritySection } from './security-section';
 
-const MONO_BOLD = { fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace', fontWeight: 700 } as const;
 
 /** On/off switch (role="switch"), the platform's lime accent when on. */
 function Switch({
@@ -89,12 +89,9 @@ export function SettingsScreen() {
         <AppSidebar active="ajustes" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
-          <h1
-            className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-          >
+          <ModuleTitle>
             AJUSTES
-          </h1>
+            </ModuleTitle>
 
           <section
             aria-labelledby="ajustes-reduce-motion"

@@ -1,5 +1,6 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
@@ -15,7 +16,6 @@ import {
   type AccessReportStatus,
 } from '@/lib/access-reports';
 
-const MONO_BOLD = { fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace', fontWeight: 700 } as const;
 
 const dateFormat = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil' });
 const when = (iso: string) => dateFormat.format(new Date(iso));
@@ -89,12 +89,9 @@ export function AccessReportsScreen() {
 
         <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2 font-terminal">
           <div className="flex flex-wrap items-center gap-6">
-            <h1
-              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-            >
+            <ModuleTitle>
               REPORTES DE ACCESO
-            </h1>
+            </ModuleTitle>
             <span className="rounded-full px-4 py-1 text-[24px]" style={{ background: counts.pending ? '#FAC12E' : FIGMA.panel, color: counts.pending ? FIGMA.base : '#C8CBD3' }} data-testid="pending-count">
               {counts.pending} pendiente{counts.pending === 1 ? '' : 's'}
             </span>

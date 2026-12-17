@@ -53,11 +53,11 @@ export function EventCalendarGrid({
               aria-current={isToday ? 'date' : undefined}
             >
               <div
-                className={`flex h-[clamp(40px,8.8vh,95px)] flex-col items-center justify-center text-center ${EVENT_TEXT}`}
+                className={`flex h-[clamp(68px,9.5vh,112px)] flex-col items-center justify-center text-center ${EVENT_TEXT}`}
                 style={{ ...MONO_BOLD, background: isToday ? EVENT_COLORS.today : EVENT_COLORS.panel }}
               >
                 <span style={{ color: isToday ? '#0C1222' : EVENT_COLORS.muted }}>{day}</span>
-                <span className="text-[0.82em]" style={{ color: isToday ? '#fff' : EVENT_COLORS.muted }}>
+                <span className="text-[0.9em]" style={{ color: isToday ? '#fff' : EVENT_COLORS.muted }}>
                   {week ? week.days[i].label : '—'}
                 </span>
               </div>

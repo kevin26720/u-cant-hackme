@@ -65,6 +65,8 @@ type Service struct {
 	vpn   *vpn.Service
 	store *labstore.Store
 	ident IdentityDeleter // Logto; nil in tests
+	// destroyLab tears one running lab down; nil means labs.ForceDestroy (tests replace it).
+	destroyLab func(ctx context.Context, instanceID string) error
 }
 
 func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service, ls *labstore.Store) *Service {
@@ -293,10 +295,42 @@ func (s *Service) ToggleUser(ctx context.Context, actorID, id string) (*ToggleRe
 		go func(uid string) {
 			c, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			s.vpn.RevokeCert(c, uid)
+			if s.vpn != nil {
+				s.vpn.RevokeCert(c, uid)
+			}
+			// Without a certificate the tunnel is gone and the labs are unreachable: stop them too, as
+			// DeleteUser does, so they do not keep running (and consuming resources) until they expire.
+			s.stopLabsOf(c, uid)
 		}(res.ID)
 	}
+	// RNF-10 criterion 2: who enabled or disabled whom, and when (audit_logs.timestamp).
+	action := "admin.user_enable"
+	if !res.IsActive {
+		action = "admin.user_disable"
+	}
+	s.LogAction(ctx, actorID, action, map[string]any{"target_id": res.ID, "is_active": res.IsActive})
 	return &res, nil
+}
+
+// stopLabsOf destroys every running lab of a user. A failure is logged, never returned: the account is already off.
+func (s *Service) stopLabsOf(ctx context.Context, userID string) {
+	destroy := s.destroyLab
+	if destroy == nil && s.labs != nil {
+		destroy = s.labs.ForceDestroy
+	}
+	if destroy == nil {
+		return
+	}
+	var running []string
+	if err := s.db.SelectContext(ctx, &running, `SELECT id FROM lab_instances WHERE user_id = $1 AND status = 'running'`, userID); err != nil {
+		slog.Warn("could not list the running labs of a disabled user", "user", userID, "err", err)
+		return
+	}
+	for _, id := range running {
+		if err := destroy(ctx, id); err != nil {
+			slog.Warn("could not stop a lab of a disabled user", "user", userID, "instance", id, "err", err)
+		}
+	}
 }
 
 type AuditEntry struct {

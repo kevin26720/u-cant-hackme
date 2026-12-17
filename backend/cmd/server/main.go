@@ -92,7 +92,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL).WithAlt(cfg.VPNServerURLAlt, cfg.VPNAltPort)
+	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL).WithAlt(cfg.VPNServerURLAlt, cfg.VPNAltPort).WithNodeCRLDirs(cfg.VPNNodePKIDirs)
+	// Deja la CRL actual en los volúmenes de los nodos al arrancar (recrea volúmenes vacíos o desfasados).
+	if err := vpnSvc.PublishCRL(); err != nil {
+		slog.Error("could not publish the CRL to the VPN nodes", "err", err)
+	}
 	logtoSvc := logto.New(cfg)
 	minio, err := storage.New(cfg)
 	if err != nil {

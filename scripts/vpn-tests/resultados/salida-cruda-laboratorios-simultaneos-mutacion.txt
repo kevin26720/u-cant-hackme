@@ -1,0 +1,35 @@
+=== vpn-multilab-test.sh (laboratorios simultaneos de 2 usuarios)  2026-12-17 01:28:00 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (68f8693882d2) | plantilla 120805b9-2a73-4e67-b4c0-ce77d8f9bcc3
+RAM libre 4986 MB (minimo 1536)
+2 usuarios normales registrados (id de cada uno = CN de su certificado); clientes arrancados
+PASS  M0  los 2 clientes tienen tunel (0 s); nodos: u1=node u2=node3 
+
+--- M1: los 2 usuarios inician su laboratorio a la vez ---
+usuario 1: POST /labs/start -> HTTP 201
+usuario 2: POST /labs/start -> HTTP 201
+usuario 1: laboratorio d2a6c9ab-5326-4a33-9b6c-24e29c32de09 ip 172.20.12.5
+usuario 2: laboratorio 71d427bc-a99d-4cda-bf22-7f37a2db481d ip 172.20.11.5
+PASS  M1a  los 2 laboratorios tienen IP distinta
+PASS  M1b  cada cliente llega a SU laboratorio, los 2 a la vez (2/2; 1 s tras iniciarlos)
+
+--- M2: ningun cliente llega al laboratorio de otro ---
+MUTACION: LAB_ACL abierta (-j ACCEPT) en los 3 nodos
+   FUGA: el cliente 1 llego 3/3 veces al laboratorio del usuario 2 (172.20.11.5)
+   FUGA: el cliente 2 llego 3/3 veces al laboratorio del usuario 1 (172.20.12.5)
+FAIL  M2  2 de 2 comprobaciones cruzadas llegaron a un laboratorio ajeno
+MUTACION: LAB_ACL restaurada
+
+--- M3: se detiene el laboratorio del usuario 1 ---
+POST /labs/stop (usuario 1) -> HTTP 201
+PASS  M3a  el usuario 1 deja de llegar a su laboratorio detenido
+PASS  M3b  los otros 1 usuarios conservan el acceso a su laboratorio
+PASS  M4  ningun nodo OpenVPN se reinicio (RestartCount 0,0,0,)
+
+=== Resumen: PASS=6 FAIL=1  duracion=43 s ===
+[2026-12-17 01:28:43] LIMPIEZA
+laboratorio de 2 detenido: HTTP 201
+borrado usuario de prueba 1: HTTP 500
+   no se pudo borrar; desactivado (HTTP 200)
+borrado usuario de prueba 2: HTTP 500
+   no se pudo borrar; desactivado (HTTP 200)
+[2026-12-17 01:28:54] limpieza terminada

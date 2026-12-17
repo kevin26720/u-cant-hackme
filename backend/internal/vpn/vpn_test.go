@@ -2,10 +2,14 @@ package vpn
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/docker/docker/client"
 )
 
 func pki(t *testing.T, withTLS bool) string {
@@ -174,5 +178,98 @@ func TestParseTrafficSumsBytesPerUser(t *testing.T) {
 	got := ParseTraffic(status)
 	if got["user-a"] != 1500 || got["user-b"] != 2300 || len(got) != 2 {
 		t.Fatalf("unexpected traffic map: %v", got)
+	}
+}
+
+// RNF-05 criterio 4: los nodos no montan la PKI completa; la CRL les llega por PublishCRL.
+func TestPublishCRLCopiesToEveryNodeDir(t *testing.T) {
+	pkiDir := pki(t, true)
+	os.WriteFile(filepath.Join(pkiDir, "crl.pem"), []byte("CRL-V1\n"), 0o600)
+	n1, n2 := t.TempDir(), t.TempDir()
+	s := New(nil, pkiDir, "tcp://x:1194").WithNodeCRLDirs([]string{n1, " " + n2 + " ", ""})
+	if len(s.nodePKIDirs) != 2 {
+		t.Fatalf("dirs = %v, quería 2 (sin vacíos ni espacios)", s.nodePKIDirs)
+	}
+	if err := s.PublishCRL(); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{n1, n2} {
+		got, err := os.ReadFile(filepath.Join(d, "crl.pem"))
+		if err != nil || string(got) != "CRL-V1\n" {
+			t.Fatalf("%s: %q %v", d, got, err)
+		}
+		if st, _ := os.Stat(filepath.Join(d, "crl.pem")); st.Mode().Perm() != 0o644 {
+			t.Fatalf("%s: permisos %v, quería 0644 (el nodo corre como nobody tras arrancar)", d, st.Mode().Perm())
+		}
+	}
+	// Una CRL nueva sustituye a la anterior y no deja temporales.
+	os.WriteFile(filepath.Join(pkiDir, "crl.pem"), []byte("CRL-V2\n"), 0o600)
+	if err := s.PublishCRL(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(n1, "crl.pem"))
+	if string(got) != "CRL-V2\n" {
+		t.Fatalf("no se actualizó: %q", got)
+	}
+	if ents, _ := os.ReadDir(n1); len(ents) != 1 {
+		t.Fatalf("quedaron archivos temporales: %v", ents)
+	}
+}
+
+func TestPublishCRLWithoutDirsDoesNothing(t *testing.T) {
+	if err := New(nil, t.TempDir(), "tcp://x:1194").PublishCRL(); err != nil {
+		t.Fatalf("sin carpetas no debe fallar ni exigir crl.pem: %v", err)
+	}
+}
+
+func TestPublishCRLReportsFailuresButKeepsGoing(t *testing.T) {
+	pkiDir := pki(t, true)
+	os.WriteFile(filepath.Join(pkiDir, "crl.pem"), []byte("CRL\n"), 0o600)
+	ok := t.TempDir()
+	s := New(nil, pkiDir, "tcp://x:1194").WithNodeCRLDirs([]string{filepath.Join(ok, "no-existe"), ok})
+	err := s.PublishCRL()
+	if err == nil {
+		t.Fatal("una carpeta inexistente debe devolver error: el nodo se quedaría sin la CRL nueva")
+	}
+	if got, _ := os.ReadFile(filepath.Join(ok, "crl.pem")); string(got) != "CRL\n" {
+		t.Fatalf("las demás carpetas deben recibirla igualmente: %q", got)
+	}
+	// Sin crl.pem en la PKI también es un error, no una copia vacía.
+	if err := New(nil, t.TempDir(), "x").WithNodeCRLDirs([]string{ok}).PublishCRL(); err == nil {
+		t.Fatal("sin crl.pem de origen debe fallar")
+	}
+}
+
+// Toda revocacion debe dejar la CRL nueva en el volumen de cada nodo: es lo unico que la mantiene
+// al dia ahora que los nodos no montan la PKI. easyrsa es un script falso y el daemon de Docker un
+// servidor que responde 404 (KillSessions lo tolera: un nodo caido no tiene sesion que cortar).
+func TestRevokeCertPublishesTheNewCRLToEveryNode(t *testing.T) {
+	bin := t.TempDir()
+	fake := "#!/bin/sh\ncase \"$*\" in *gen-crl*) echo CRL-TRAS-REVOCAR > \"$EASYRSA_PKI/crl.pem\";; esac\nexit 0\n"
+	if err := os.WriteFile(filepath.Join(bin, "easyrsa"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	daemon := httptest.NewServer(http.NotFoundHandler())
+	defer daemon.Close()
+	cli, err := client.NewClientWithOpts(client.WithHost("tcp://"+strings.TrimPrefix(daemon.URL, "http://")), client.WithVersion("1.45"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkiDir := pki(t, true)
+	os.WriteFile(filepath.Join(pkiDir, "crl.pem"), []byte("CRL-ANTIGUA\n"), 0o600)
+	n1, n2, n3 := t.TempDir(), t.TempDir(), t.TempDir()
+	for _, d := range []string{n1, n2, n3} {
+		os.WriteFile(filepath.Join(d, "crl.pem"), []byte("CRL-ANTIGUA\n"), 0o644)
+	}
+	s := New(cli, pkiDir, "tcp://x:1194").WithNodeCRLDirs([]string{n1, n2, n3})
+
+	s.RevokeCert(context.Background(), "0a1b2c3d-0000-4000-8000-000000000001")
+
+	for _, d := range []string{n1, n2, n3} {
+		got, _ := os.ReadFile(filepath.Join(d, "crl.pem"))
+		if string(got) != "CRL-TRAS-REVOCAR\n" {
+			t.Fatalf("%s sigue con %q: un nodo aceptaria al usuario revocado", d, got)
+		}
 	}
 }

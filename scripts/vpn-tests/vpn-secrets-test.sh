@@ -8,12 +8,13 @@
 #   S2 (criterio 2) paquete de despliegue: ni los archivos versionados de despliegue ni las imagenes del
 #      modulo (openvpn-hardened, backend, haproxy) contienen la llave privada de la CA ni claves privadas
 #   S2b registros: ningun contenedor del modulo ha escrito un bloque de clave privada en sus logs
-#   S4 (criterio 4) los componentes que NO emiten credenciales no pueden leer la llave privada de la CA:
-#      para cada contenedor que monta el volumen de la PKI se comprueba, con el usuario con el que corre,
-#      si puede leer private/ca.key
+#   S4 (criterio 4) los componentes que NO emiten credenciales no pueden llegar a la llave privada de la CA:
+#      S4a solo el backend monta el volumen de la PKI; S4b en nodos y HAProxy no existe ca.key ni *.key en private/ en
+#      todo su sistema de archivos; S4c cada nodo solo tiene su propio material. MUTATE=1 lo comprueba con
+#      un contenedor que monta el volumen completo (debe dar FAIL)
 # El criterio 3 (el despliegue se detiene con secretos por defecto) lo cubre scripts/check-prod-secrets.sh, que este
 # script NO ejecuta.
-# Uso: scripts/vpn-tests/vpn-secrets-test.sh      Variables: OUT
+# Uso: scripts/vpn-tests/vpn-secrets-test.sh      Variables: OUT MUTATE
 # Codigo de salida: 0 si no hay FAIL.
 # =============================================================================
 set -u
@@ -74,18 +75,45 @@ done
 if [ "$LOGHITS" -eq 0 ]; then ok "S3" "ningun contenedor del modulo escribio un bloque de clave privada en sus logs"; else bad "S3" "$LOGHITS linea(s) con bloque de clave privada en los logs"; fi
 
 # ---- S4 quien puede leer private/ca.key ---------------------------------------
-log "--- S4: contenedores que montan el volumen de la PKI y si pueden leer private/ca.key (solo permisos) ---"
+# Desde el 16/12/2026 los nodos no montan el volumen de la PKI: cada uno monta el suyo (nodeN_pki) con
+# solo su material. Por eso la prueba ya no se limita a "quien monta shared_pki" (eso dejaba a los nodos
+# fuera sin avisar): comprueba lo que importa, que ca.key no existe en el sistema de archivos de los
+# componentes que no emiten credenciales, y que cada nodo solo tiene su propio material.
+log "--- S4: quien puede llegar a private/ca.key ---"
+# S4a: el unico componente que monta el volumen de la PKI y sigue en marcha es el backend.
 for C in $(docker ps --format '{{.Names}}'); do
   M=$(docker inspect -f '{{range .Mounts}}{{if eq .Name "'$PKI_VOL'"}}{{.Destination}}|{{.RW}}{{end}}{{end}}' "$C" 2>/dev/null | tr -d '\r')
   [ -z "$M" ] && continue
-  DEST=${M%|*}; RW=${M#*|}
-  RES=$(docker exec "$C" sh -c "u=\$(id -u 2>/dev/null); f=\$(find $DEST -name ca.key 2>/dev/null | head -n 1); if [ -z \"\$f\" ]; then echo \"uid=\$u ca.key=ausente-o-no-visible\"; elif [ -r \"\$f\" ]; then echo \"uid=\$u ca.key=LEGIBLE perm=\$(stat -c '%a %U' \"\$f\" 2>/dev/null)\"; else echo \"uid=\$u ca.key=no-legible perm=\$(stat -c '%a %U' \"\$f\" 2>/dev/null)\"; fi" 2>&1 | tr -d '\r')
-  log "      $C monta $PKI_VOL en $DEST (rw=$RW): $RES"
   case "$C" in
-    *backend*) info "S4" "$C (emite credenciales: puede leerla por diseno): $RES";;
-    *) case "$RES" in *LEGIBLE*) bad "S4" "$C NO emite credenciales y puede leer la llave privada de la CA";; *no-legible*|*ausente*) ok "S4" "$C no puede leer la llave privada de la CA";; *) info "S4" "$C: no verificable ($RES)";; esac;;
+    *backend*) info "S4a" "$C monta $PKI_VOL (emite credenciales: la lee por diseno; rw=${M#*|})";;
+    *) bad "S4a" "$C monta $PKI_VOL y no emite credenciales";;
   esac
 done
+# S4b: en estos contenedores no debe existir ningun ca.key ni carpeta private/ (busqueda en todo el sistema de archivos).
+check_no_cakey() {  # $1 contenedor  $2 etiqueta
+  local C="$1" L="$2" HIT
+  HIT=$(docker exec "$C" sh -c 'find / \( -path /proc -o -path /sys -o -path /dev \) -prune -o \( -name ca.key -o -path '*/private/*.key' \) -print 2>/dev/null | head -n 3' 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+  if [ -z "$HIT" ]; then ok "S4b" "$L: no hay ca.key ni llaves en una carpeta private/ en su sistema de archivos"
+  else bad "S4b" "$L: encuentra $HIT"; fi
+}
+NODES=""
+for C in $(docker ps --format '{{.Names}}' | grep -E 'openvpn-node[0-9]+$'); do NODES="$NODES $C"; check_no_cakey "$C" "$C"; done
+[ -z "$NODES" ] && info "S4b" "no hay nodos OpenVPN en marcha: nada que comprobar"
+for C in $(docker ps --format '{{.Names}}' | grep -E 'haproxy'); do check_no_cakey "$C" "$C"; done
+# S4c: cada nodo solo tiene su material (ni la llave de otro nodo ni nada fuera de la lista).
+for C in $NODES; do
+  N=$(echo "$C" | sed -E 's/.*node([0-9]+)$/\1/')
+  EXTRA=$(docker exec "$C" sh -c "ls -A /etc/openvpn/pki 2>/dev/null" | tr -d '\r' | grep -v -x -E "ca.crt|crl.pem|dh.pem|tls-crypt.key|server-node$N.crt|server-node$N.key" | tr '\n' ' ')
+  if [ -z "$EXTRA" ]; then ok "S4c" "$C: su volumen solo contiene su propio material"
+  else bad "S4c" "$C: contiene ademas $EXTRA"; fi
+done
+# Mutacion (MUTATE=1): un contenedor con el volumen completo de la PKI debe hacer fallar S4b.
+if [ "${MUTATE:-0}" = "1" ]; then
+  log "--- MUTACION: contenedor con el volumen completo de la PKI (debe dar FAIL) ---"
+  docker run -d --name a7mut-nodo -v "$PKI_VOL":/etc/openvpn/pki:ro alpine:latest sleep 60 >/dev/null 2>&1
+  check_no_cakey a7mut-nodo "a7mut-nodo (mutacion)"
+  docker rm -f a7mut-nodo >/dev/null 2>&1
+fi
 
 log ""
 log "=== Resumen: PASS=$PASS FAIL=$FAIL INFO=$INFO  duracion=$(( $(date +%s) - T_START )) s ==="

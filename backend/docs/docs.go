@@ -1655,6 +1655,31 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/vpn/sessions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se refrescan cada 5 s en los nodos. Requiere rol de staff.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Sesiones VPN activas (RNF-10.1)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.VPNSessionsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/access-reports": {
             "post": {
                 "description": "Lo usa quien no puede entrar a su cuenta (ya existe una con su correo, perdió su código de recuperación). Requiere un correo o teléfono de contacto. Solo lo leen los administradores.",
@@ -5844,6 +5869,53 @@ const docTemplate = `{
                 },
                 "template": {
                     "$ref": "#/definitions/models.LabTemplate"
+                }
+            }
+        },
+        "admin.VPNSession": {
+            "type": "object",
+            "properties": {
+                "bytes_received": {
+                    "type": "integer"
+                },
+                "bytes_sent": {
+                    "type": "integer"
+                },
+                "connected_since": {
+                    "description": "Unix seconds (0 = not reported)",
+                    "type": "integer"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "node": {
+                    "type": "string"
+                },
+                "tunnel_ip": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "admin.VPNSessionsResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "count": {
+                    "type": "integer"
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/admin.VPNSession"
+                    }
                 }
             }
         },

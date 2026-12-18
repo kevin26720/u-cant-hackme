@@ -128,8 +128,8 @@ export function TicketHistoryModal({ onClose }: { onClose: () => void }) {
                 </p>
               </div>
               {open.replies.length === 0 ? (
-                <p className="py-4 text-center text-xs lowercase text-white/50">
-                  {open.status === 'closed' ? 'este ticket se cerró sin respuestas.' : 'todavía no hay respuesta: el equipo lo está revisando.'}
+                <p className="py-4 text-center text-xs text-white/50">
+                  {open.status === 'closed' ? 'Este ticket se cerró sin respuestas.' : 'Todavía no hay respuesta: el equipo lo está revisando.'}
                 </p>
               ) : (
                 open.replies.map((m) => (
@@ -158,7 +158,7 @@ export function TicketHistoryModal({ onClose }: { onClose: () => void }) {
             <h2 className="pr-8 text-2xl font-bold" style={{ color: ACCENT, textShadow: '0 0 14px rgba(155,232,1,0.35)' }}>
               Historial de tickets
             </h2>
-            <p className="mt-1 text-xs lowercase text-white/50">lo que has reportado y lo que el equipo te respondió.</p>
+            <p className="mt-1 text-xs text-white/50">Lo que has reportado y lo que el equipo te respondió.</p>
 
             {error && (
               <p role="alert" className="mt-3 text-xs text-red-400">
@@ -173,7 +173,7 @@ export function TicketHistoryModal({ onClose }: { onClose: () => void }) {
               {tickets === null && !error ? (
                 <Loader2 className="mx-auto mt-8 animate-spin text-white/60" size={22} />
               ) : tickets && tickets.length === 0 ? (
-                <p className="py-10 text-center text-xs lowercase text-white/50">todavía no has enviado ningún ticket.</p>
+                <p className="py-10 text-center text-xs text-white/50">Todavía no has enviado ningún ticket.</p>
               ) : (
                 tickets?.map((t) => (
                   <button

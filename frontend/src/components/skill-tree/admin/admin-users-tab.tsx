@@ -96,7 +96,7 @@ export function AdminUsersTab() {
       </div>
 
       {(loadError || actionError) && (
-        <p role="alert" className="mb-3 text-xs lowercase" style={{ color: '#ef4444' }}>
+        <p role="alert" className="mb-3 text-xs" style={{ color: '#ef4444' }}>
           {loadError ?? actionError}
         </p>
       )}
@@ -108,8 +108,8 @@ export function AdminUsersTab() {
           ))}
         </div>
       ) : users && users.length === 0 ? (
-        <p className="py-10 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          no hay usuarios.
+        <p className="py-10 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          No hay usuarios.
         </p>
       ) : (
         <div className="space-y-2">

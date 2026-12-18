@@ -129,7 +129,7 @@ describe('ticket history', () => {
     const d = await openHistory();
     expect(await within(d).findByRole('alert')).toHaveTextContent('boom');
     await userEvent.click(within(d).getByRole('button', { name: 'reintentar' }));
-    expect(await within(d).findByText('todavía no has enviado ningún ticket.')).toBeInTheDocument();
+    expect(await within(d).findByText('Todavía no has enviado ningún ticket.')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
   });

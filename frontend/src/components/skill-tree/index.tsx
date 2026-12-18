@@ -433,14 +433,14 @@ export function SkillTreeScreen() {
                     onSelect={handleSelect}
                     emptyText={
                       !user
-                        ? 'inicia sesión para ver los retos de la comunidad.'
+                        ? 'Inicia sesión para ver los retos de la comunidad.'
                         : community.error
                           ? community.error
                           : community.loading
-                            ? 'cargando retos de la comunidad…'
-                            : 'todavía no hay retos de la comunidad: ¡sube el primero!'
+                            ? 'Cargando retos de la comunidad…'
+                            : 'Todavía no hay retos de la comunidad: ¡sube el primero!'
                     }
-                    noMatchText="ningún reto coincide con los filtros."
+                    noMatchText="Ningún reto coincide con los filtros."
                   />
                 ) : layoutMode === 'map' ? (
                   <SkillMapCanvas
@@ -499,7 +499,7 @@ export function SkillTreeScreen() {
                       {source === 'comunidad' ? 'selecciona un reto' : 'selecciona un nodo del mapa'}
                     </span>
                     <span className="max-w-[210px] text-[11px] leading-relaxed" style={{ color: FIGMA.muted }}>
-                      para ver el nivel, la duración y requisitos del reto
+                      Para ver el nivel, la duración y requisitos del reto
                     </span>
                   </div>
                 )}

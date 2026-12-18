@@ -41,7 +41,7 @@ export function RankingScreen() {
 
           {error && (
             <p role="alert" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#ff6b6b' }}>
-              no se pudo cargar el ranking.
+              No se pudo cargar el ranking.
             </p>
           )}
 

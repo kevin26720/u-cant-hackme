@@ -209,7 +209,7 @@ export function ChallengeBriefingCard({
               </p>
               {!vpnOnline && (
                 <p className="text-[11px]" style={{ color: '#F87171' }}>
-                  tu VPN está desconectada: el laboratorio sigue activo pero no es accesible.
+                  Tu VPN está desconectada: el laboratorio sigue activo pero no es accesible.
                 </p>
               )}
               <button
@@ -279,7 +279,7 @@ export function ChallengeBriefingCard({
       {celebration && <ChallengeCompleteOverlay celebration={celebration} onClose={dismissCelebration} />}
 
       {notice && (
-        <p className="mt-3 text-xs lowercase" style={{ color: noticeColor }}>
+        <p className="mt-3 text-xs" style={{ color: noticeColor }}>
           {notice.text}
         </p>
       )}
@@ -298,8 +298,8 @@ export function ChallengeBriefingCard({
       )}
 
       {!connected && !locked && (
-        <p className="mt-2 text-[11px] lowercase opacity-60" style={{ color: 'var(--st-text-secondary)' }}>
-          este nodo del mapa todavía no tiene un laboratorio real asignado.
+        <p className="mt-2 text-[11px] opacity-60" style={{ color: 'var(--st-text-secondary)' }}>
+          Este nodo del mapa todavía no tiene un laboratorio real asignado.
         </p>
       )}
 

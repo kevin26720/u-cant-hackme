@@ -105,7 +105,7 @@ export function AccessReportsScreen() {
             </button>
           </div>
           <p className="mt-3 max-w-[1500px] text-[24px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-            personas que no pueden entrar a su cuenta (ya existía una con su correo, perdieron su código de recuperación). para restablecer una contraseña usa la consola de Logto, luego marca el reporte como resuelto.
+            Personas que no pueden entrar a su cuenta (ya existía una con su correo, perdieron su código de recuperación). Para restablecer una contraseña usa la consola de Logto, luego marca el reporte como resuelto.
           </p>
 
           <div role="tablist" aria-label="filtrar por estado" className="mt-6 flex flex-wrap gap-3">
@@ -137,7 +137,7 @@ export function AccessReportsScreen() {
               <div className="flex items-center gap-3 text-[24px]" style={{ color: FIGMA.muted }}><Loader2 className="animate-spin" size={24} /> cargando…</div>
             )}
             {items?.length === 0 && (
-              <p className="py-10 text-center text-[26px]" style={{ color: FIGMA.muted }}>no hay reportes {filter === 'all' ? '' : `${statusMeta(filter).label.toLowerCase()}s `}por ahora.</p>
+              <p className="py-10 text-center text-[26px]" style={{ color: FIGMA.muted }}>No hay reportes {filter === 'all' ? '' : `${statusMeta(filter).label.toLowerCase()}s `}por ahora.</p>
             )}
             {items?.map((r) => {
               const st = statusMeta(r.status);

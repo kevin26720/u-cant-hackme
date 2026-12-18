@@ -74,11 +74,11 @@ export function TicketNotesModal({
             <X size={18} />
           </button>
         </div>
-        <p className="mt-1 text-[11px] lowercase text-white/50">solo las ven los administradores; el usuario nunca.</p>
+        <p className="mt-1 text-[11px] text-white/50">Solo las ven los administradores; el usuario nunca.</p>
 
         <div className="mt-3 min-h-[80px] flex-1 space-y-2 overflow-y-auto pr-1">
           {notes.length === 0 ? (
-            <p className="py-6 text-center text-xs lowercase text-white/50">todavía no hay anotaciones.</p>
+            <p className="py-6 text-center text-xs text-white/50">Todavía no hay anotaciones.</p>
           ) : (
             notes.map((n) => (
               <div key={n.id} className="rounded-lg p-3 text-sm text-[#1b1400]" style={{ background: TICKET_YELLOW }}>

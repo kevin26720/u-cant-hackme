@@ -156,7 +156,7 @@ export function EventCompleteOverlay({
           </p>
           <p className="cc-fade-up mt-1 max-w-xs text-xs" style={{ color: '#9CA3AF', animationDelay: '1100ms' }}>
             {chests.length > 1 ? `cofre ${(stage as number) + 1} de ${chests.length} del evento: ` : 'del evento: '}
-            ya está en tu inventario, ábrelo en recompensas.
+            Ya está en tu inventario, ábrelo en recompensas.
           </p>
           <button
             ref={buttonRef}

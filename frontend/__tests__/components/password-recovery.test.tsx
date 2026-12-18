@@ -190,7 +190,7 @@ describe('settings — security', () => {
     await userEvent.clear(screen.getByLabelText('repite la contraseña nueva'));
     await userEvent.type(screen.getByLabelText('repite la contraseña nueva'), 'nueva-12345');
     await userEvent.click(screen.getByRole('button', { name: 'cambiar contraseña' }));
-    expect(await screen.findByText(/contraseña actualizada/)).toBeInTheDocument();
+    expect(await screen.findByText(/Contraseña actualizada/)).toBeInTheDocument();
     expect(auth.changePassword).toHaveBeenCalledWith('vieja-1234', 'nueva-12345');
   });
 

@@ -69,7 +69,7 @@ export function SecuritySection() {
       setCurrent('');
       setNext('');
       setAgain('');
-      setPwMsg({ ok: true, text: 'contraseña actualizada. cerramos tus otras sesiones.' });
+      setPwMsg({ ok: true, text: 'Contraseña actualizada. Cerramos tus otras sesiones.' });
     } catch (err) {
       setPwMsg({ ok: false, text: err instanceof ApiError ? err.message : 'No se pudo cambiar la contraseña.' });
     } finally {
@@ -123,7 +123,7 @@ export function SecuritySection() {
         <section aria-labelledby="ajustes-password" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
           <h2 id="ajustes-password" className="text-[36px] font-bold lowercase text-white">contraseña</h2>
           <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="password-managed">
-            las cuentas de moderador no cambian la contraseña desde aquí: la gestiona un administrador.
+            Las cuentas de moderador no cambian la contraseña desde aquí: la gestiona un administrador.
           </p>
         </section>
       )}
@@ -132,7 +132,7 @@ export function SecuritySection() {
         <section aria-labelledby="ajustes-password" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
           <h2 id="ajustes-password" className="text-[36px] font-bold lowercase text-white">cambiar contraseña</h2>
           <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-            necesitamos tu contraseña actual. al cambiarla cerramos tus sesiones en otros navegadores; en este sigues dentro.
+            Necesitamos tu contraseña actual. Al cambiarla cerramos tus sesiones en otros navegadores; en este sigues dentro.
           </p>
           <form onSubmit={changePassword} className="mt-6 flex flex-col gap-4" noValidate>
             <label className="sr-only" htmlFor="pw-current">contraseña actual</label>
@@ -155,20 +155,20 @@ export function SecuritySection() {
         <h2 id="ajustes-recovery" className="text-[36px] font-bold lowercase text-white">código de recuperación</h2>
         {isAdmin ? (
           <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="recovery-admin">
-            las cuentas de moderador y administrador no usan código: si olvidas tu contraseña, un administrador la restablece desde Logto.
+            Las cuentas de moderador y administrador no usan código: si olvidas tu contraseña, un administrador la restablece desde Logto.
           </p>
         ) : !hasPassword ? (
           <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-            tu cuenta entra con Google o GitHub y no tiene contraseña propia, así que no necesita código de recuperación.
+            Tu cuenta entra con Google o GitHub y no tiene contraseña propia, así que no necesita código de recuperación.
           </p>
         ) : (
           <>
             <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-              sin correo electrónico, este código es la forma de recuperar tu contraseña olvidada. sirve una sola vez y se muestra una sola vez.{' '}
+              Sin correo electrónico, este código es la forma de recuperar tu contraseña olvidada. Sirve una sola vez y se muestra una sola vez.{' '}
               <strong style={{ color: user.has_recovery_code ? FIGMA.accent : '#ffb454' }}>
-                {user.has_recovery_code ? 'ya tienes uno activo.' : 'todavía no tienes uno: genéralo ahora.'}
+                {user.has_recovery_code ? 'Ya tienes uno activo.' : 'Todavía no tienes uno: genéralo ahora.'}
               </strong>{' '}
-              generar uno nuevo invalida el anterior.
+              Generar uno nuevo invalida el anterior.
             </p>
             <form onSubmit={regenerate} className="mt-6 flex flex-col gap-4" noValidate>
               <label className="sr-only" htmlFor="code-password">tu contraseña</label>
@@ -188,14 +188,14 @@ export function SecuritySection() {
         <section aria-labelledby="ajustes-linked" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
           <h2 id="ajustes-linked" className="text-[36px] font-bold lowercase text-white">cuentas vinculadas</h2>
           <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="linked-disabled">
-            las cuentas de moderador no se vinculan con Google ni GitHub.
+            Las cuentas de moderador no se vinculan con Google ni GitHub.
           </p>
         </section>
       ) : (
       <section aria-labelledby="ajustes-linked" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
         <h2 id="ajustes-linked" className="text-[36px] font-bold lowercase text-white">cuentas vinculadas</h2>
         <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-          vincula Google o GitHub para entrar con un clic. por seguridad nunca vinculamos una cuenta creada con contraseña de forma automática: se hace aquí, con tu sesión abierta.
+          Vincula Google o GitHub para entrar con un clic. Por seguridad nunca vinculamos una cuenta creada con contraseña de forma automática: se hace aquí, con tu sesión abierta.
         </p>
         <ul className="mt-6 flex flex-col gap-4">
           {PROVIDERS.map((p) => {

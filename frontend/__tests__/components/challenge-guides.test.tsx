@@ -44,7 +44,7 @@ describe('HintsBlock (Phase 8G)', () => {
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(items).toEqual(['1.uno', '2.dos', '3.tres']);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getByText('ya has visto todas las pistas.')).toBeInTheDocument();
+    expect(screen.getByText('Ya has visto todas las pistas.')).toBeInTheDocument();
   });
 
   it('after solving, hints are free and open without confirmation', () => {
@@ -58,7 +58,7 @@ describe('HintsBlock (Phase 8G)', () => {
 
   it('says so when the challenge has no hints, and disables the button while revealing', () => {
     const { rerender } = render(<HintsBlock state={state({ total: 0, points_next: 100 })} revealing={false} onReveal={jest.fn()} color="#fff" />);
-    expect(screen.getByText('este reto no tiene pistas.')).toBeInTheDocument();
+    expect(screen.getByText('Este reto no tiene pistas.')).toBeInTheDocument();
     rerender(<HintsBlock state={state()} revealing onReveal={jest.fn()} color="#fff" />);
     expect(screen.getByRole('button', { name: /Ver pista 1/ })).toBeDisabled();
   });
@@ -86,6 +86,6 @@ describe('SolutionBlock (Phase 8G)', () => {
     (api.labs.solution as jest.Mock).mockRejectedValue(new ApiError(404, 'Este reto no tiene guía'));
     render(<SolutionBlock templateId="t2" unlocked color="#9BE801" />);
     fireEvent.click(screen.getByRole('button', { name: 'ver guía' }));
-    expect(await screen.findByText('este reto todavía no tiene guía.')).toBeInTheDocument();
+    expect(await screen.findByText('Este reto todavía no tiene guía.')).toBeInTheDocument();
   });
 });

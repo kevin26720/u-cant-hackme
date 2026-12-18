@@ -12,7 +12,7 @@ export function deleteConfirmText(t: Pick<LabTemplate, 'name' | 'author'>): stri
   return (
     `¿Eliminar el reto "${t.name}"${t.author ? ` (de ${t.author})` : ''}?\n\n` +
     'Se detendrán sus laboratorios en marcha y se borrarán sus ficheros. Los puntos que ya ganaron los ' +
-    'jugadores se conservan. No se puede deshacer.'
+    'Jugadores se conservan. No se puede deshacer.'
   );
 }
 
@@ -41,7 +41,7 @@ export function AdminTemplatesTab() {
     api.admin
       .templates()
       .then(setTemplates)
-      .catch((err) => setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'no se pudo cargar la lista de retos.' }))
+      .catch((err) => setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'No se pudo cargar la lista de retos.' }))
       .finally(() => setLoading(false));
   }
 
@@ -54,7 +54,7 @@ export function AdminTemplatesTab() {
       setNotice({ ok: true, text: await action() });
       load();
     } catch (err) {
-      setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'la acción falló.' });
+      setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'La acción falló.' });
     } finally {
       setBusy(null);
     }
@@ -106,7 +106,7 @@ export function AdminTemplatesTab() {
         retos ({templates.length}){loading && <Loader2 size={12} className="ml-2 inline animate-spin" />}
       </h3>
       {notice && (
-        <p className="text-xs lowercase" style={{ color: notice.ok ? 'var(--st-accent)' : 'var(--st-color-critical)' }}>{notice.text}</p>
+        <p className="text-xs" style={{ color: notice.ok ? 'var(--st-accent)' : 'var(--st-color-critical)' }}>{notice.text}</p>
       )}
       <div className="space-y-2">
         {templates.map((t) => (

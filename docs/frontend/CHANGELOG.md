@@ -1,5 +1,28 @@
 # Frontend changelog
 
+## Phase 23 — replaying challenges with a static flag (forensics, crypto)
+
+- **Cause:** `flags.Submit` answered "Flag already submitted" (400) whenever a repeated submission did not improve the score. That is right
+  for a dynamic flag (web: a new flag per container), but a static flag never changes, so a player could not replay a forensics/crypto
+  challenge: download challenges have no "start" to clear the hints opened on the first attempt, so the same flag always paid less than or
+  the same as before and was refused.
+- **Fix (backend, `internal/flags/flags.go`):** for templates with `flag_mode` static the same flag is accepted again: if it improves the
+  score only the improvement is paid (and the chest at full points, once); otherwise it answers "Correct flag!" with 0 points, no chest, and
+  the live event tasks still count it (once per event). On a download challenge solved below its full points the hints of the earlier attempt
+  are cleared when the flag is resent, so the replay can reach the full points. Dynamic flags keep the 400.
+- Tests: `TestStaticFlagReplayReachesFullPoints` (new), `TestSubmitFlow` and `TestReplayPaysOnlyTheImprovementAndOneChest` updated. Go suite OK
+  (`go-test-23.txt`). The frontend already shows "sin puntos nuevos" for a 0-point solve, so it needed no change.
+
+## Phase 22 — sentence case in explanatory texts
+
+- **Cause:** explanatory texts (messages, empty states, errors, notes, tutorial bodies, survey/ticket/settings copy) were written in
+  lowercase, and many `<p>` carried Tailwind `lowercase`, which forces lowercase on screen.
+- **Fix:** each sentence now starts with a capital (strings and JSX text; wording unchanged) and `lowercase` was removed from the
+  paragraph/message elements that hold them (wrappers whose buttons stay lowercase keep the class on the button).
+  Headings, labels, buttons, tabs, chips, placeholders and the audit-action labels keep the platform's lowercase style.
+- **Rule from now on:** new UI sentences use sentence case (saved in the project memory).
+- Tests that looked texts up by their old lowercase were updated. Checks: jest 525/525, build OK, `ui-21.sh` (tutorials) 6 ok at 1366/1920; evidence `jest-22.txt`, `frontend-build-22.txt`, `ui-22/`.
+
 ## Phase 21 — usability tutorials (short consecutive modals)
 
 - **Topics (content only in `lib/tutorials.ts`):** `retos` (4 steps), `eventos` (3), `ranking` (2), `puntos` (2), `usoPuntos` (3), `foro` (3). No admin topic.

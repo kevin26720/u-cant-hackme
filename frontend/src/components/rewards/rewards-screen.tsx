@@ -90,7 +90,7 @@ export function RewardsScreen() {
   const counts: Record<LootboxKind, number> = { common: status?.common ?? 0, special: status?.special ?? 0 };
 
   const fail = (err: unknown) =>
-    setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'no se pudo completar la acción.' });
+    setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'No se pudo completar la acción.' });
 
   // Opening a chest unlocks a lab ("retos extras"); "abrir todos" opens every chest of that kind.
   const open = async (kind: LootboxKind, times = 1) => {

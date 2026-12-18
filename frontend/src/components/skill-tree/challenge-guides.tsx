@@ -31,8 +31,8 @@ export function HintsBlock({
 
   if (state.total === 0) {
     return (
-      <p className="text-xs lowercase opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
-        este reto no tiene pistas.
+      <p className="text-xs opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
+        Este reto no tiene pistas.
       </p>
     );
   }
@@ -95,8 +95,8 @@ export function HintsBlock({
         </div>
       )}
       {!left && (
-        <p className="text-xs lowercase opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
-          ya has visto todas las pistas.
+        <p className="text-xs opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
+          Ya has visto todas las pistas.
         </p>
       )}
       {error && (
@@ -138,10 +138,10 @@ export function SolutionBlock({ templateId, unlocked, color }: { templateId: str
     } catch (err) {
       setMessage(
         err instanceof ApiError && err.status === 404
-          ? 'este reto todavía no tiene guía.'
+          ? 'Este reto todavía no tiene guía.'
           : err instanceof ApiError
             ? err.message
-            : 'no se pudo cargar la guía.',
+            : 'No se pudo cargar la guía.',
       );
     } finally {
       setLoading(false);

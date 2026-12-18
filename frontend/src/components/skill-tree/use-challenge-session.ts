@@ -105,12 +105,12 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
       setNotice(null);
       setTimeout(() => {
         setStarting(false);
-        setNotice({ kind: 'warn', text: 'este reto todavía no está conectado a un laboratorio real — vuelve pronto.' });
+        setNotice({ kind: 'warn', text: 'Este reto todavía no está conectado a un laboratorio real — vuelve pronto.' });
       }, 700);
       return;
     }
     if (!user) {
-      setNotice({ kind: 'warn', text: 'necesitas iniciar sesión para lanzar este laboratorio.' });
+      setNotice({ kind: 'warn', text: 'Necesitas iniciar sesión para lanzar este laboratorio.' });
       return;
     }
     setStarting(true);
@@ -130,7 +130,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
           return;
         }
       }
-      const message = err instanceof ApiError ? err.message : 'no se pudo iniciar el laboratorio.';
+      const message = err instanceof ApiError ? err.message : 'No se pudo iniciar el laboratorio.';
       setNotice({ kind: 'error', text: message });
     } finally {
       setStarting(false);
@@ -142,11 +142,11 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
     if (!node || !flag.trim()) return;
 
     if (!connected) {
-      setNotice({ kind: 'warn', text: 'la verificación de flags todavía no está conectada a un reto real.' });
+      setNotice({ kind: 'warn', text: 'La verificación de flags todavía no está conectada a un reto real.' });
       return;
     }
     if (!user) {
-      setNotice({ kind: 'warn', text: 'necesitas iniciar sesión para enviar una flag.' });
+      setNotice({ kind: 'warn', text: 'Necesitas iniciar sesión para enviar una flag.' });
       return;
     }
     setSubmitting(true);
@@ -167,7 +167,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
         });
       }
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'no se pudo verificar la flag.';
+      const message = err instanceof ApiError ? err.message : 'No se pudo verificar la flag.';
       setNotice({ kind: 'error', text: message });
     } finally {
       setSubmitting(false);
@@ -182,7 +182,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
       setInstance(null);
       setNotice({ kind: 'ok', text: 'laboratorio detenido.' });
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'no se pudo detener el laboratorio.';
+      const message = err instanceof ApiError ? err.message : 'No se pudo detener el laboratorio.';
       setNotice({ kind: 'error', text: message });
     } finally {
       setStopping(false);

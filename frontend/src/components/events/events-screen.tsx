@@ -57,10 +57,10 @@ export function EventsScreen() {
   let emptyMessage: string | null = null;
   if (placed.length === 0) {
     if (load === 'loading' || now === null) emptyMessage = 'cargando eventos…';
-    else if (load === 'error') emptyMessage = 'no se pudieron cargar los eventos';
-    else emptyMessage = events.length === 0 ? 'no hay eventos por ahora' : 'no hay eventos esta semana';
+    else if (load === 'error') emptyMessage = 'No se pudieron cargar los eventos';
+    else emptyMessage = events.length === 0 ? 'No hay eventos por ahora' : 'No hay eventos esta semana';
   }
-  const listNote = load === 'error' ? 'sin conexión con los eventos' : load === 'loading' ? 'cargando…' : 'sin eventos';
+  const listNote = load === 'error' ? 'Sin conexión con los eventos' : load === 'loading' ? 'Cargando…' : 'Sin eventos';
 
   const navigate = useShellNavigate('eventos');
 

@@ -45,9 +45,9 @@ func TestSubmitFlow(t *testing.T) {
 	if err != nil || res.Points != 75 {
 		t.Fatalf("correct flag: %+v %v", res, err)
 	}
-	_, err = s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{ok}"})
-	if status(err) != http.StatusBadRequest {
-		t.Fatalf("duplicate: want 400, got %v", err)
+	res, err = s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{ok}"})
+	if err != nil || res == nil || res.Points != 0 {
+		t.Fatalf("same static flag again: want accepted with 0 points, got %+v %v", res, err)
 	}
 	p, err := s.Progress(ctx, user)
 	if err != nil || p.TotalPoints != 75 || p.SolvedCount != 1 {
@@ -151,5 +151,46 @@ func TestSolveHookRunsOnAcceptedFlagsAndCannotBreakThem(t *testing.T) {
 	}
 	if p, err = s.Progress(ctx, user); err != nil || p.TotalPoints != 140 || p.SolvedCount != 1 {
 		t.Fatalf("progress with event points %+v %v", p, err)
+	}
+}
+
+// A static flag (forensics, crypto) never changes, so a replay is accepted: on a download challenge (no lab
+// to start) the hints of the earlier attempt are cleared and the same flag pays the improvement up to the full points; at full points it is
+// accepted with nothing more to earn. A dynamic flag (web) keeps the "already submitted" refusal.
+func TestStaticFlagReplayReachesFullPoints(t *testing.T) {
+	conn := testutil.DB(t)
+	s := NewService(conn, bitacora.NewService(conn))
+	ctx := context.Background()
+	user := testutil.User(t, conn, "user", true, 0)
+	tpl := testutil.Template(t, conn, "easy", 15)
+	if _, err := conn.Exec(`UPDATE lab_templates SET hints = $2::jsonb, delivery_mode = 'download' WHERE id = $1`, tpl, `["a","b"]`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(ctx, tpl, "CTF{replay}", 100); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := conn.Exec(`INSERT INTO user_hint_reveals (user_id, template_id, hint_index) VALUES ($1,$2,$3)`, user, tpl, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{replay}"})
+	if err != nil || first.Points != 30 {
+		t.Fatalf("first solve with every hint: want 30, got %+v %v", first, err)
+	}
+	again, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{replay}"})
+	if err != nil || again.Points != 70 || again.Chest == "" && false {
+		t.Fatalf("replay with the same flag: want +70 (full 100), got %+v %v", again, err)
+	}
+	var n int
+	if err := conn.Get(&n, `SELECT COUNT(*) FROM user_hint_reveals WHERE user_id = $1 AND template_id = $2`, user, tpl); err != nil || n != 0 {
+		t.Fatalf("hints after the replay: %d %v", n, err)
+	}
+	third, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{replay}"})
+	if err != nil || third.Points != 0 {
+		t.Fatalf("at full points: want accepted with 0, got %+v %v", third, err)
+	}
+	if p, err := s.Progress(ctx, user); err != nil || p.TotalPoints != 100 {
+		t.Fatalf("progress %+v %v", p, err)
 	}
 }

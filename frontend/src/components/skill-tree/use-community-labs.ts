@@ -25,7 +25,7 @@ export function useCommunityLabs(enabled: boolean) {
         setError(null);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'no se pudieron cargar los retos de la comunidad.');
+        if (!cancelled) setError(err instanceof ApiError ? err.message : 'No se pudieron cargar los retos de la comunidad.');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

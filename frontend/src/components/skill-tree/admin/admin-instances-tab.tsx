@@ -83,7 +83,7 @@ export function AdminInstancesTab() {
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 text-xs lowercase" style={{ color: '#ef4444' }}>
+        <p role="alert" className="mb-3 text-xs" style={{ color: '#ef4444' }}>
           {error}
         </p>
       )}
@@ -95,8 +95,8 @@ export function AdminInstancesTab() {
           ))}
         </div>
       ) : items && items.length === 0 ? (
-        <p className="py-10 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          no hay instancias activas.
+        <p className="py-10 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          No hay instancias activas.
         </p>
       ) : (
         <div className="space-y-2">

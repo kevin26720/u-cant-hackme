@@ -30,7 +30,7 @@ export function EventTasksPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-[clamp(14px,3vh,28px)] overflow-y-auto px-[clamp(8px,0.8vw,16px)] pb-1 pt-[clamp(10px,1vw,20px)]">
         {tasks.length === 0 ? (
           <p className="px-2 pt-2 text-center text-[clamp(26px,1.75vw,34px)] leading-snug" style={{ ...MONO_BOLD, color: EVENT_COLORS.muted }}>
-            este evento todavía no tiene tareas
+            Este evento todavía no tiene tareas
           </p>
         ) : (
           tasks.map((task) => <TaskCard key={task.index} task={task} claiming={busy} onClaim={onClaim} />)

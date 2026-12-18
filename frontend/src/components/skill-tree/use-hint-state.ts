@@ -44,7 +44,7 @@ export function useHintState(templateId: string | undefined, enabled: boolean) {
     try {
       setState(await api.labs.nextHint(templateId));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'no se pudo revelar la pista.');
+      setError(err instanceof ApiError ? err.message : 'No se pudo revelar la pista.');
     } finally {
       setRevealing(false);
     }

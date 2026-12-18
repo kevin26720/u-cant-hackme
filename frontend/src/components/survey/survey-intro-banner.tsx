@@ -36,8 +36,8 @@ export function SurveyIntroBanner() {
       style={{ background: 'rgba(155,232,1,0.07)', borderColor: 'rgba(155,232,1,0.3)' }}
     >
       <MessageSquare size={18} className="mt-0.5 shrink-0" style={{ color: ACCENT }} aria-hidden="true" />
-      <p className="flex-1 text-[13px] leading-snug lowercase" style={{ color: 'var(--st-text-primary)' }}>
-        tu opinión importa: al resolver un reto oficial te preguntaremos qué tal estuvo (1 minuto, y puedes omitirla). con eso mejoramos la calidad de los retos.
+      <p className="flex-1 text-[13px] leading-snug" style={{ color: 'var(--st-text-primary)' }}>
+        Tu opinión importa: al resolver un reto oficial te preguntaremos qué tal estuvo (1 minuto, y puedes omitirla). Con eso mejoramos la calidad de los retos.
       </p>
       <button
         type="button"

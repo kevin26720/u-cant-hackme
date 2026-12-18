@@ -41,8 +41,8 @@ describe('/eventos — real data, Quito time', () => {
     (api.events.list as jest.Mock).mockResolvedValue([]);
     render(<EventsScreen />);
 
-    expect(await screen.findByText('no hay eventos por ahora')).toBeInTheDocument();
-    expect(screen.getByText('sin eventos')).toBeInTheDocument();
+    expect(await screen.findByText('No hay eventos por ahora')).toBeInTheDocument();
+    expect(screen.getByText('Sin eventos')).toBeInTheDocument();
     for (const text of MOCK_TEXTS) expect(screen.queryByText(text)).not.toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     // The side list keeps only the calendar card.
@@ -52,7 +52,7 @@ describe('/eventos — real data, Quito time', () => {
   it('draws the current week of Quito and marks today', async () => {
     (api.events.list as jest.Mock).mockResolvedValue([]);
     render(<EventsScreen />);
-    await screen.findByText('no hay eventos por ahora');
+    await screen.findByText('No hay eventos por ahora');
 
     ['07-12-2026', '08-12-2026', '09-12-2026', '10-12-2026', '11-12-2026', '12-12-2026', '13-12-2026'].forEach((d) =>
       expect(screen.getByText(d)).toBeInTheDocument(),
@@ -66,7 +66,7 @@ describe('/eventos — real data, Quito time', () => {
     (Date.now as jest.Mock).mockReturnValue(Date.parse('2026-12-13T03:00:00Z')); // Sat 22:00 Quito
     (api.events.list as jest.Mock).mockResolvedValue([]);
     render(<EventsScreen />);
-    await screen.findByText('no hay eventos por ahora');
+    await screen.findByText('No hay eventos por ahora');
     const today = document.querySelector('[aria-current="date"]') as HTMLElement;
     expect(within(today).getByText('SÁB')).toBeInTheDocument();
   });
@@ -83,7 +83,7 @@ describe('/eventos — real data, Quito time', () => {
   it('keeps a valid row template with no events (repeat(0) would drop it and collapse the columns)', async () => {
     (api.events.list as jest.Mock).mockResolvedValue([]);
     render(<EventsScreen />);
-    await screen.findByText('no hay eventos por ahora');
+    await screen.findByText('No hay eventos por ahora');
     const grid = document.querySelector('.grid-cols-7') as HTMLElement;
     expect(grid.style.gridTemplateRows).toMatch(/^auto minmax\(.*, 1fr\)$/);
     expect(grid.style.gridTemplateRows).not.toContain('repeat(0');
@@ -99,7 +99,7 @@ describe('/eventos — real data, Quito time', () => {
     expect(within(banner).getByText('Reto Relámpago')).toBeInTheDocument();
     expect(within(banner).getByText('10-12 10:00 - 14-12 10:00')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'RETO RELÁMPAGO' })).toBeInTheDocument();
-    expect(screen.queryByText('sin eventos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sin eventos')).not.toBeInTheDocument();
   });
 
   it('labels an event that has not started as bloqueado and one that is over as finalizado', async () => {
@@ -116,7 +116,7 @@ describe('/eventos — real data, Quito time', () => {
   it('lists an event of another week but says the week is empty', async () => {
     (api.events.list as jest.Mock).mockResolvedValue([ev({ starts_at: '2026-12-21T15:00:00Z', ends_at: '2026-12-22T15:00:00Z' })]);
     render(<EventsScreen />);
-    expect(await screen.findByText('no hay eventos esta semana')).toBeInTheDocument();
+    expect(await screen.findByText('No hay eventos esta semana')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'RETO RELÁMPAGO' })).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
@@ -131,7 +131,7 @@ describe('/eventos — real data, Quito time', () => {
     expect(screen.getByText('El evento terminará en:')).toBeInTheDocument();
     expect(screen.getByText('2d 00h 00m 00s')).toBeInTheDocument(); // 14-12 10:00 − 12-12 10:00
     expect(screen.getByText('Resuelve los retos antes de que acabe.')).toBeInTheDocument();
-    expect(screen.getByText('este evento todavía no tiene tareas')).toBeInTheDocument();
+    expect(screen.getByText('Este evento todavía no tiene tareas')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /RECOGER TODO/ })).toBeDisabled();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     for (const text of MOCK_TEXTS) expect(screen.queryByText(text)).not.toBeInTheDocument();
@@ -194,7 +194,7 @@ describe('/eventos — real data, Quito time', () => {
   it('says so when the events cannot be loaded', async () => {
     (api.events.list as jest.Mock).mockRejectedValue(new Error('red'));
     render(<EventsScreen />);
-    await waitFor(() => expect(screen.getByText('no se pudieron cargar los eventos')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No se pudieron cargar los eventos')).toBeInTheDocument());
     for (const text of MOCK_TEXTS) expect(screen.queryByText(text)).not.toBeInTheDocument();
   });
 });
@@ -203,7 +203,7 @@ describe('/eventos — report point', () => {
   it('has one general report link for the whole module', async () => {
     (api.events.list as jest.Mock).mockResolvedValue([]);
     render(<EventsScreen />);
-    await screen.findByText('no hay eventos por ahora');
+    await screen.findByText('No hay eventos por ahora');
     expect(screen.getAllByRole('button', { name: /reportar/i })).toHaveLength(1);
   });
 });

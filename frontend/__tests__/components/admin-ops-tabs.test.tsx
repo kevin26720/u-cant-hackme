@@ -43,7 +43,7 @@ describe('AdminView tabs', () => {
     render(<AdminView />);
     expect(await screen.findByText('SSTI Vault')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'auditoría' }));
-    expect(await screen.findByText(/aún no hay acciones registradas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Aún no hay acciones registradas/)).toBeInTheDocument();
   });
 });
 
@@ -57,7 +57,7 @@ describe('instancias', () => {
     admin.instances.mockResolvedValue([]);
     await userEvent.click(screen.getByRole('button', { name: 'destruir SSTI Vault' }));
     expect(admin.destroyInstance).toHaveBeenCalledWith('i1');
-    expect(await screen.findByText(/no hay instancias activas/)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay instancias activas/)).toBeInTheDocument();
   });
   it('does nothing when the confirmation is declined', async () => {
     jest.spyOn(window, 'confirm').mockReturnValue(false);
@@ -109,7 +109,7 @@ describe('auditoría', () => {
   });
   it('filters by module and by staff (moderador + admin) only through the API', async () => {
     render(<AdminAuditTab />);
-    await screen.findByText(/aún no hay acciones/);
+    await screen.findByText(/Aún no hay acciones/);
     await userEvent.click(screen.getByRole('button', { name: 'comunidad' }));
     await waitFor(() => expect(admin.auditLogs).toHaveBeenLastCalledWith({ module: 'comunidad', role: undefined, limit: 200 }));
     await userEvent.click(screen.getByRole('button', { name: 'solo personal' }));
@@ -180,6 +180,6 @@ describe('usuarios', () => {
   it('says so when there are no users', async () => {
     admin.users.mockResolvedValue([]);
     render(<AdminUsersTab />);
-    expect(await screen.findByText('no hay usuarios.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay usuarios.')).toBeInTheDocument();
   });
 });

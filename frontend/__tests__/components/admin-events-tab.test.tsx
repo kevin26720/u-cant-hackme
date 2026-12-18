@@ -96,7 +96,7 @@ describe('admin "nuevo evento" — banner and Quito time', () => {
     render(<AdminEventsTab />);
     await fill('2026-12-14T20:00', '2026-12-12T18:00');
     await userEvent.click(screen.getByRole('button', { name: /crear evento/ }));
-    expect(await screen.findByText('el fin debe ser posterior al inicio.')).toBeInTheDocument();
+    expect(await screen.findByText('El fin debe ser posterior al inicio.')).toBeInTheDocument();
     expect(api.events.create).not.toHaveBeenCalled();
   });
 

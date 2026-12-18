@@ -17,48 +17,48 @@ export const TUTORIALS: Record<TutorialTopic, { label: string; steps: TutorialSt
   retos: {
     label: 'retos',
     steps: [
-      { icon: Compass, title: 'elige un reto', body: 'toca un nodo del mapa para ver su detalle. puedes alternar entre retos oficiales y retos de la comunidad con el selector de arriba.' },
-      { icon: Play, title: 'lanza tu laboratorio', body: 'pulsa «iniciar reto» para desplegar tu entorno y conéctate por VPN. cuando termines, «detener reto» lo apaga.' },
-      { icon: Flag, title: 'valida tu flag', body: 'al encontrar la flag, escríbela en el campo del reto y envíala. si es correcta, el reto se marca como resuelto y ganas sus puntos.' },
-      { icon: Lightbulb, title: 'pide apoyo si lo necesitas', body: 'cada reto tiene pistas y una solución. las pistas cuestan puntos (te pedimos confirmar antes); una vez resuelto el reto, son gratis.' },
+      { icon: Compass, title: 'elige un reto', body: 'Toca un nodo del mapa para ver su detalle. Puedes alternar entre retos oficiales y retos de la comunidad con el selector de arriba.' },
+      { icon: Play, title: 'lanza tu laboratorio', body: 'Pulsa «iniciar reto» para desplegar tu entorno y conéctate por VPN. Cuando termines, «detener reto» lo apaga.' },
+      { icon: Flag, title: 'valida tu flag', body: 'Al encontrar la flag, escríbela en el campo del reto y envíala. Si es correcta, el reto se marca como resuelto y ganas sus puntos.' },
+      { icon: Lightbulb, title: 'pide apoyo si lo necesitas', body: 'Cada reto tiene pistas y una solución. Las pistas cuestan puntos (te pedimos confirmar antes); una vez resuelto el reto, son gratis.' },
     ],
   },
   eventos: {
     label: 'eventos',
     steps: [
-      { icon: CalendarDays, title: 'lee la semana', body: 'el calendario muestra de lunes a domingo; el día de hoy aparece resaltado. a la izquierda tienes la lista de eventos.' },
-      { icon: Lock, title: 'activo, bloqueado o finalizado', body: 'un evento activo está en curso y puedes entrar. «bloqueado» significa que aún no empieza; «finalizado», que ya terminó.' },
-      { icon: Flag, title: 'participa', body: 'abre un evento activo para ver sus tareas y resolverlas. el avance se guarda en tu cuenta.' },
+      { icon: CalendarDays, title: 'lee la semana', body: 'El calendario muestra de lunes a domingo; el día de hoy aparece resaltado. A la izquierda tienes la lista de eventos.' },
+      { icon: Lock, title: 'activo, bloqueado o finalizado', body: 'Un evento activo está en curso y puedes entrar. «bloqueado» significa que aún no empieza; «finalizado», que ya terminó.' },
+      { icon: Flag, title: 'participa', body: 'Abre un evento activo para ver sus tareas y resolverlas. El avance se guarda en tu cuenta.' },
     ],
   },
   ranking: {
     label: 'ranking',
     steps: [
-      { icon: Trophy, title: 'una clasificación mensual', body: 'el ranking ordena a los jugadores por los puntos ganados durante el mes. los tres primeros ocupan el podio.' },
-      { icon: Medal, title: 'qué refleja cada posición', body: 'subes de puesto al sumar puntos resolviendo retos. los estandartes, avatares y apodos que equipas se muestran junto a tu nombre.' },
+      { icon: Trophy, title: 'una clasificación mensual', body: 'El ranking ordena a los jugadores por los puntos ganados durante el mes. Los tres primeros ocupan el podio.' },
+      { icon: Medal, title: 'qué refleja cada posición', body: 'Subes de puesto al sumar puntos resolviendo retos. Los estandartes, avatares y apodos que equipas se muestran junto a tu nombre.' },
     ],
   },
   puntos: {
     label: 'sistema de puntos',
     steps: [
-      { icon: Coins, title: 'qué son los puntos', body: 'los puntos son la moneda de la plataforma: miden tu progreso y definen tu lugar en el ranking.' },
-      { icon: Sparkles, title: 'cómo se obtienen', body: 'los ganas al resolver retos con la flag correcta. tu saldo disponible se ve arriba en recompensas.' },
+      { icon: Coins, title: 'qué son los puntos', body: 'Los puntos son la moneda de la plataforma: miden tu progreso y definen tu lugar en el ranking.' },
+      { icon: Sparkles, title: 'cómo se obtienen', body: 'Los ganas al resolver retos con la flag correcta. Tu saldo disponible se ve arriba en recompensas.' },
     ],
   },
   usoPuntos: {
     label: 'uso de puntos',
     steps: [
-      { icon: Gift, title: 'canjea cofres', body: 'cada cofre tiene su precio en puntos. usa «canjear» para comprarlo y «abrir» (o «abrir todos») para descubrir su contenido.' },
-      { icon: Package, title: 'tu inventario', body: 'los premios aparecen en el inventario: retos extras, estandartes, insignias, avatares y apodos que puedes equipar.' },
-      { icon: Lightbulb, title: 'otros gastos', body: 'también puedes gastar puntos en las pistas de un reto. revisa tu saldo antes de decidir.' },
+      { icon: Gift, title: 'canjea cofres', body: 'Cada cofre tiene su precio en puntos. Usa «canjear» para comprarlo y «abrir» (o «abrir todos») para descubrir su contenido.' },
+      { icon: Package, title: 'tu inventario', body: 'Los premios aparecen en el inventario: retos extras, estandartes, insignias, avatares y apodos que puedes equipar.' },
+      { icon: Lightbulb, title: 'otros gastos', body: 'También puedes gastar puntos en las pistas de un reto. Revisa tu saldo antes de decidir.' },
     ],
   },
   foro: {
     label: 'foro',
     steps: [
-      { icon: Megaphone, title: 'comunicados oficiales', body: 'el foro es el canal de la plataforma para avisos, novedades y anuncios oficiales del equipo.' },
-      { icon: MessageSquare, title: 'retos de la comunidad', body: 'cuando un usuario sube un reto comunitario, el foro lo anuncia automáticamente con su creador.' },
-      { icon: Bell, title: 'novedades en el ícono', body: 'si hay publicaciones nuevas, verás un signo de admiración rojo sobre el ícono del foro en la barra lateral.' },
+      { icon: Megaphone, title: 'comunicados oficiales', body: 'El foro es el canal de la plataforma para avisos, novedades y anuncios oficiales del equipo.' },
+      { icon: MessageSquare, title: 'retos de la comunidad', body: 'Cuando un usuario sube un reto comunitario, el foro lo anuncia automáticamente con su creador.' },
+      { icon: Bell, title: 'novedades en el ícono', body: 'Si hay publicaciones nuevas, verás un signo de admiración rojo sobre el ícono del foro en la barra lateral.' },
     ],
   },
 };

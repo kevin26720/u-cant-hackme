@@ -57,7 +57,7 @@ export function MyChallenges({
         setData(d);
         setError(null);
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'no se pudieron cargar tus retos.'));
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'No se pudieron cargar tus retos.'));
   }, []);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function MyChallenges({
       load();
       onChanged?.();
     } catch (err) {
-      setDeleteError(err instanceof ApiError ? err.message : 'no se pudo borrar el reto.');
+      setDeleteError(err instanceof ApiError ? err.message : 'No se pudo borrar el reto.');
     } finally {
       setDeleting(null);
     }
@@ -101,7 +101,7 @@ export function MyChallenges({
         </div>
         {data && (
           <p
-            className="text-xs lowercase"
+            className="text-xs"
             data-testid="my-challenges-quota"
             style={{ color: full ? 'var(--st-color-warning)' : 'var(--st-text-secondary)' }}
           >
@@ -111,13 +111,13 @@ export function MyChallenges({
       </div>
 
       {data && (
-        <p className="border p-3 text-xs lowercase" style={{ borderColor: 'var(--st-border)', color: 'var(--st-text-secondary)' }}>
+        <p className="border p-3 text-xs" style={{ borderColor: 'var(--st-border)', color: 'var(--st-text-secondary)' }}>
           {isAdmin
-            ? 'como admin no tienes cupo de retos.'
+            ? 'Como admin no tienes cupo de retos.'
             : full
-              ? 'tienes el cupo lleno: borra uno de tus retos publicados o deshabilitados para subir otro.'
-              : 'cuentan para el cupo los retos en revisión, publicados y deshabilitados por un admin; los rechazados y fallidos no.'}{' '}
-          las revisiones en curso no se pueden cancelar.
+              ? 'Tienes el cupo lleno: borra uno de tus retos publicados o deshabilitados para subir otro.'
+              : 'Cuentan para el cupo los retos en revisión, publicados y deshabilitados por un admin; los rechazados y fallidos no.'}{' '}
+          Las revisiones en curso no se pueden cancelar.
         </p>
       )}
 
@@ -125,13 +125,13 @@ export function MyChallenges({
         <p className="text-xs" style={{ color: 'var(--st-color-critical)' }}>{error}</p>
       ) : !data ? (
         <p className="flex items-center gap-2 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          <Loader2 size={12} className="animate-spin" /> cargando tus retos…
+          <Loader2 size={12} className="animate-spin" /> Cargando tus retos…
         </p>
       ) : data.challenges.length === 0 ? (
-        <div className="space-y-3 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          <p>todavía no has subido ningún reto.</p>
+        <div className="space-y-3 text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          <p>Todavía no has subido ningún reto.</p>
           {onUpload && data.allowed && (
-            <button type="button" onClick={onUpload} className="underline" style={{ color: 'var(--st-accent)' }}>
+            <button type="button" onClick={onUpload} className="underline lowercase" style={{ color: 'var(--st-accent)' }}>
               subir el primero
             </button>
           )}
@@ -156,8 +156,8 @@ export function MyChallenges({
                   </p>
                   {details(c) && <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>{details(c)}</p>}
                   {c.state === 'deshabilitado' && (
-                    <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-                      un admin decidió que no se puede desplegar. sigue contando para tu cupo hasta que lo borres.
+                    <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+                      Un admin decidió que no se puede desplegar. Sigue contando para tu cupo hasta que lo borres.
                     </p>
                   )}
                   {(c.state === 'rechazado' || c.state === 'fallido') && (
@@ -177,7 +177,7 @@ export function MyChallenges({
                   {c.can_delete && c.id && (
                     confirming === c.id ? (
                       <span className="flex items-center gap-2 text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-                        ¿borrar? no se puede deshacer
+                        ¿Borrar? No se puede deshacer
                         <button
                           type="button"
                           onClick={() => remove(c.id!)}

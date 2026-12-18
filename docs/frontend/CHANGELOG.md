@@ -1,5 +1,18 @@
 # Frontend changelog
 
+## Phase 24 — /mapa: more room between nodes, two-line labels
+
+- **Cause:** the traced layout was spread only 1.07× (Phase 9-era `MAP_SPREAD`) and labels hang under each disc (150 px wide, one line, ellipsis),
+  so 15 of the 52 nodes touched a neighbour's label or disc (long titles, dense branches).
+- **Spacing (`skill-tree/data.ts`):** `MAP_SPREAD` became `MAP_SPREAD_X = 1.5` and `MAP_SPREAD_Y = 1.3`. Nodes, canvas size, trunk point and the traced
+  connectors (`skill-tree-svg-layer.tsx`, same factors per axis) move together, so every edge still joins its nodes. Node sizes and `viewBox`-free
+  canvas are unchanged apart from the larger CANVAS_WIDTH/HEIGHT; the pan-zoom fit adapts by itself. Picked by measuring all 52 nodes (disc + 2-line label):
+  the smallest area with no touching pair.
+- **Labels (`skill-node.tsx`):** `max-w-[150px]`, wrap to at most two balanced lines (`line-clamp-2 text-balance break-words`) instead of one truncated line;
+  the full title stays in the tooltip.
+- Check: `ui-24.sh` (1366/1920/3840): 0 overlaps between discs/labels, no label over 2 lines or overflowing, every connector end consistent with its node
+  (gap identical to the traced one). jest 525/525, build OK; evidence `ui-24/`, `jest-24.txt`, `frontend-build-24.txt`.
+
 ## Phase 23 — replaying challenges with a static flag (forensics, crypto)
 
 - **Cause:** `flags.Submit` answered "Flag already submitted" (400) whenever a repeated submission did not improve the score. That is right

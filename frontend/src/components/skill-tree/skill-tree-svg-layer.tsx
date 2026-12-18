@@ -1,7 +1,7 @@
 import type { SkillEdge, SkillNode, TrunkLine } from './types';
 import { skillTreeTheme } from '@/lib/skill-tree-theme';
 import edgePaths from './edge-paths.json';
-import { EXTRA_COLOR, MAP_SPREAD } from './data';
+import { EXTRA_COLOR, MAP_SPREAD_X, MAP_SPREAD_Y } from './data';
 import { useReducedMotionPref } from '@/lib/reduced-motion';
 
 /** Catmull-Rom → cubic-Bezier spline through a real point sequence — the
@@ -128,11 +128,12 @@ function straightBranchPath(
 // node coordinates in data.ts were authored with this exact transform
 // (×0.635, then +15 / +20), so the traced points need the same transform
 // to land under the nodes.
-// MAP_SPREAD (data.ts) spreads the whole layout a little; the traced points get it too, so they still
-// land under the nodes.
-const MASK_SCALE = 0.635 * MAP_SPREAD;
-const MASK_OFFSET_X = 15 * MAP_SPREAD;
-const MASK_OFFSET_Y = 20 * MAP_SPREAD;
+// MAP_SPREAD_X / MAP_SPREAD_Y (data.ts) spread the whole layout per axis; the traced points get the same
+// factors, so they still land under the nodes.
+const MASK_SCALE_X = 0.635 * MAP_SPREAD_X;
+const MASK_SCALE_Y = 0.635 * MAP_SPREAD_Y;
+const MASK_OFFSET_X = 15 * MAP_SPREAD_X;
+const MASK_OFFSET_Y = 20 * MAP_SPREAD_Y;
 
 /** Real traced polyline for an edge, or null if the pair has no entry in
  *  edge-paths.json. The extractor stored each edge under whichever
@@ -149,7 +150,7 @@ function tracedPath(fromId: string, toId: string): string | null {
   const reversed = (edgePaths as Record<string, number[][]>)[`${rawTo}-${rawFrom}`];
   const points = forward ?? (reversed ? [...reversed].reverse() : undefined);
   if (!points || points.length < 2) return null;
-  const scaled = points.map(([x, y]) => [x * MASK_SCALE + MASK_OFFSET_X, y * MASK_SCALE + MASK_OFFSET_Y]);
+  const scaled = points.map(([x, y]) => [x * MASK_SCALE_X + MASK_OFFSET_X, y * MASK_SCALE_Y + MASK_OFFSET_Y]);
   return smoothPath(scaled);
 }
 

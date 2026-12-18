@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AdminView } from '@/components/skill-tree/admin/admin-view';
 import { AdminInstancesTab, destroyConfirmText } from '@/components/skill-tree/admin/admin-instances-tab';
 import { AdminAuditTab, metadataText } from '@/components/skill-tree/admin/admin-audit-tab';
 import { AdminUsersTab, deactivateAdminText } from '@/components/skill-tree/admin/admin-users-tab';
+import { AdminTemplatesTab, deleteConfirmText } from '@/components/skill-tree/admin/admin-templates-tab';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -13,7 +14,7 @@ jest.mock('@/lib/api', () => {
     ...actual,
     api: {
       ...actual.api,
-      admin: { ...actual.api.admin, instances: jest.fn(), destroyInstance: jest.fn(), auditLogs: jest.fn(), users: jest.fn(), toggleUser: jest.fn() },
+      admin: { ...actual.api.admin, instances: jest.fn(), destroyInstance: jest.fn(), auditLogs: jest.fn(), users: jest.fn(), toggleUser: jest.fn(), templates: jest.fn(), deleteTemplate: jest.fn() },
       events: { ...actual.api.events, list: jest.fn() },
     },
   };
@@ -43,26 +44,32 @@ describe('AdminView tabs', () => {
     render(<AdminView />);
     expect(await screen.findByText('SSTI Vault')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'auditoría' }));
-    expect(await screen.findByText(/aún no hay acciones registradas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Aún no hay acciones registradas/)).toBeInTheDocument();
   });
 });
 
 describe('instancias', () => {
-  it('lists the running labs and destroys one after confirming', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+  it('lists the running labs and destroys one after confirming in its own modal', async () => {
+    const native = jest.spyOn(window, 'confirm');
     admin.destroyInstance.mockResolvedValue({});
     render(<AdminInstancesTab />);
     await screen.findByText('SSTI Vault');
     expect(screen.getByText(/ana@ops.range · 172.20.1.2/)).toBeInTheDocument();
     admin.instances.mockResolvedValue([]);
     await userEvent.click(screen.getByRole('button', { name: 'destruir SSTI Vault' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('El jugador pierde su laboratorio en ejecución.');
+    expect(admin.destroyInstance).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Destruir' }));
+    expect(native).not.toHaveBeenCalled();
     expect(admin.destroyInstance).toHaveBeenCalledWith('i1');
-    expect(await screen.findByText(/no hay instancias activas/)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay instancias activas/)).toBeInTheDocument();
   });
-  it('does nothing when the confirmation is declined', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does nothing when the modal is cancelled', async () => {
     render(<AdminInstancesTab />);
     await userEvent.click(await screen.findByRole('button', { name: 'destruir SSTI Vault' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(admin.destroyInstance).not.toHaveBeenCalled();
   });
   it('shows the error when loading or destroying fails', async () => {
@@ -109,7 +116,7 @@ describe('auditoría', () => {
   });
   it('filters by module and by staff (moderador + admin) only through the API', async () => {
     render(<AdminAuditTab />);
-    await screen.findByText(/aún no hay acciones/);
+    await screen.findByText(/Aún no hay acciones/);
     await userEvent.click(screen.getByRole('button', { name: 'comunidad' }));
     await waitFor(() => expect(admin.auditLogs).toHaveBeenLastCalledWith({ module: 'comunidad', role: undefined, limit: 200 }));
     await userEvent.click(screen.getByRole('button', { name: 'solo personal' }));
@@ -155,12 +162,23 @@ describe('usuarios', () => {
     expect(admin.toggleUser).toHaveBeenCalledWith('u2');
     await waitFor(() => expect(admin.users).toHaveBeenCalledTimes(2));
   });
-  it('asks before switching an admin off and does nothing when declined', async () => {
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  it('asks in its own modal before switching a staff account off; cancelling does nothing, confirming switches it off', async () => {
+    const native = jest.spyOn(window, 'confirm');
     render(<AdminUsersTab />);
     await userEvent.click(await screen.findByRole('button', { name: 'desactivar bo@ops.range' }));
-    expect(confirm).toHaveBeenCalledWith(deactivateAdminText({ email: 'bo@ops.range', nickname: '' }));
+    let dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('¿Desactivar la cuenta de personal (moderador/administrador) de bo@ops.range?');
+    expect(dialog).toHaveTextContent('Perderá el acceso a la plataforma y a este panel.');
+    expect(deactivateAdminText({ email: 'bo@ops.range', nickname: '' })).toContain('Perderá el acceso');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(admin.toggleUser).not.toHaveBeenCalled();
+    admin.toggleUser.mockResolvedValue({});
+    await userEvent.click(screen.getByRole('button', { name: 'desactivar bo@ops.range' }));
+    dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Desactivar' }));
+    expect(admin.toggleUser).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(native).not.toHaveBeenCalled();
   });
   it('shows why a switch was refused and keeps the list', async () => {
     admin.toggleUser.mockRejectedValue(new Error('User not found'));
@@ -180,6 +198,29 @@ describe('usuarios', () => {
   it('says so when there are no users', async () => {
     admin.users.mockResolvedValue([]);
     render(<AdminUsersTab />);
-    expect(await screen.findByText('no hay usuarios.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay usuarios.')).toBeInTheDocument();
+  });
+});
+
+describe('retos — delete', () => {
+  const tpl = { id: 't1', name: 'Copia olvidada', author: 'ana', is_active: true, shared: false, flags: [{ id: 'f', points: 10 }] };
+  it('asks in its own modal naming the consequences, then deletes; cancelling does nothing', async () => {
+    const native = jest.spyOn(window, 'confirm');
+    admin.templates.mockResolvedValue([tpl]);
+    admin.deleteTemplate.mockResolvedValue({ stopped_instances: 0 });
+    render(<AdminTemplatesTab />);
+    await userEvent.click(await screen.findByRole('button', { name: 'eliminar Copia olvidada' }));
+    let dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('¿Eliminar el reto "Copia olvidada" (de ana)?');
+    expect(dialog).toHaveTextContent(/Los puntos que ya ganaron los jugadores se conservan\. No se puede deshacer\./);
+    expect(deleteConfirmText({ name: 'Copia olvidada', author: 'ana' })).toContain('No se puede deshacer');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(admin.deleteTemplate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'eliminar Copia olvidada' }));
+    dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(admin.deleteTemplate).toHaveBeenCalledWith('t1');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(native).not.toHaveBeenCalled();
   });
 });

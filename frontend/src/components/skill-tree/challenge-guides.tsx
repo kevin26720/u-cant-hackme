@@ -31,22 +31,22 @@ export function HintsBlock({
 
   if (state.total === 0) {
     return (
-      <p className="text-[11px] lowercase opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
-        este reto no tiene pistas.
+      <p className="text-xs opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
+        Este reto no tiene pistas.
       </p>
     );
   }
 
   return (
     <section aria-label="pistas" className="flex min-w-0 flex-col gap-2">
-      <p className="flex items-center gap-1.5 text-xs font-semibold lowercase tracking-wide" style={{ color }}>
+      <p className="flex items-center gap-1.5 text-sm font-semibold lowercase tracking-wide" style={{ color }}>
         <Lightbulb size={13} aria-hidden="true" />
         Pistas ({k}/{state.total})
       </p>
       {k > 0 && (
         <ol className="flex flex-col gap-1.5">
           {state.revealed.map((h, i) => (
-            <li key={i} className="flex min-w-0 gap-2 text-xs leading-relaxed" style={{ color: 'var(--st-text-secondary)' }}>
+            <li key={i} className="flex min-w-0 gap-2 text-sm leading-relaxed" style={{ color: 'var(--st-text-secondary)' }}>
               <span className="shrink-0 font-mono" style={{ color }}>{i + 1}.</span>
               <span className="min-w-0 break-words">{h}</span>
             </li>
@@ -58,7 +58,7 @@ export function HintsBlock({
           type="button"
           onClick={() => (state.solved ? onReveal() : setConfirming(true))}
           disabled={revealing}
-          className="flex w-fit items-center gap-2 px-3 py-1.5 text-xs font-semibold tracking-wide disabled:cursor-wait disabled:opacity-60"
+          className="flex w-fit items-center gap-2 px-3 py-1.5 text-sm font-semibold tracking-wide disabled:cursor-wait disabled:opacity-60"
           style={{ border: `1px dashed ${color}`, color }}
         >
           {revealing && <Loader2 size={12} className="animate-spin" />}
@@ -69,7 +69,7 @@ export function HintsBlock({
         <div
           role="alertdialog"
           aria-label="confirmar pista"
-          className="flex flex-col gap-2 p-3 text-xs"
+          className="flex flex-col gap-2 p-3 text-sm"
           style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-secondary)' }}
         >
           <p>
@@ -95,12 +95,12 @@ export function HintsBlock({
         </div>
       )}
       {!left && (
-        <p className="text-[11px] lowercase opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
-          ya has visto todas las pistas.
+        <p className="text-xs opacity-70" style={{ color: 'var(--st-text-secondary)' }}>
+          Ya has visto todas las pistas.
         </p>
       )}
       {error && (
-        <p className="text-[11px]" style={{ color: 'var(--st-color-critical)' }}>
+        <p className="text-xs" style={{ color: 'var(--st-color-critical)' }}>
           {error}
         </p>
       )}
@@ -138,10 +138,10 @@ export function SolutionBlock({ templateId, unlocked, color }: { templateId: str
     } catch (err) {
       setMessage(
         err instanceof ApiError && err.status === 404
-          ? 'este reto todavía no tiene guía.'
+          ? 'Este reto todavía no tiene guía.'
           : err instanceof ApiError
             ? err.message
-            : 'no se pudo cargar la guía.',
+            : 'No se pudo cargar la guía.',
       );
     } finally {
       setLoading(false);
@@ -150,12 +150,12 @@ export function SolutionBlock({ templateId, unlocked, color }: { templateId: str
 
   return (
     <section aria-label="solución" className="flex min-w-0 flex-col gap-2">
-      <p className="flex items-center gap-1.5 text-xs font-semibold lowercase tracking-wide" style={{ color }}>
+      <p className="flex items-center gap-1.5 text-sm font-semibold lowercase tracking-wide" style={{ color }}>
         <BookOpen size={13} aria-hidden="true" />
         Solución
       </p>
       {!unlocked ? (
-        <p className="flex items-center gap-2 text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+        <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--st-text-secondary)' }}>
           <Lock size={12} aria-hidden="true" />
           Resuelve el reto para ver la guía
         </p>
@@ -164,14 +164,14 @@ export function SolutionBlock({ templateId, unlocked, color }: { templateId: str
           <button
             type="button"
             onClick={toggle}
-            className="w-fit px-3 py-1.5 text-xs font-semibold lowercase tracking-wide"
+            className="w-fit px-3 py-1.5 text-sm font-semibold lowercase tracking-wide"
             style={{ border: `1px solid ${color}`, color }}
           >
             {open ? 'ocultar guía' : 'ver guía'}
           </button>
           {open && loading && <Loader2 size={14} className="animate-spin" style={{ color }} />}
           {open && message && (
-            <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+            <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>
               {message}
             </p>
           )}

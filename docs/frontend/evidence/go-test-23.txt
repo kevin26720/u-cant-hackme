@@ -1,0 +1,35 @@
+?   	ctf-platform/backend/cmd/server	[no test files]
+?   	ctf-platform/backend/docs	[no test files]
+ok  	ctf-platform/backend/internal/accessreports	(cached)
+ok  	ctf-platform/backend/internal/admin	(cached)
+ok  	ctf-platform/backend/internal/audit	(cached)
+ok  	ctf-platform/backend/internal/auth	(cached)
+?   	ctf-platform/backend/internal/bitacora	[no test files]
+ok  	ctf-platform/backend/internal/community	(cached)
+?   	ctf-platform/backend/internal/config	[no test files]
+ok  	ctf-platform/backend/internal/cosmetics	(cached)
+ok  	ctf-platform/backend/internal/db	(cached)
+ok  	ctf-platform/backend/internal/docker	(cached)
+ok  	ctf-platform/backend/internal/events	(cached)
+ok  	ctf-platform/backend/internal/flags	(cached)
+ok  	ctf-platform/backend/internal/generator	(cached)
+ok  	ctf-platform/backend/internal/httpx	(cached)
+ok  	ctf-platform/backend/internal/koth	(cached)
+ok  	ctf-platform/backend/internal/labs	3.041s
+ok  	ctf-platform/backend/internal/labstore	(cached)
+?   	ctf-platform/backend/internal/llm	[no test files]
+?   	ctf-platform/backend/internal/logto	[no test files]
+ok  	ctf-platform/backend/internal/models	(cached)
+?   	ctf-platform/backend/internal/news	[no test files]
+ok  	ctf-platform/backend/internal/oidc	(cached)
+ok  	ctf-platform/backend/internal/payments	(cached)
+ok  	ctf-platform/backend/internal/promptinj	(cached)
+ok  	ctf-platform/backend/internal/ranking	(cached)
+ok  	ctf-platform/backend/internal/review	(cached)
+ok  	ctf-platform/backend/internal/scanner	(cached)
+?   	ctf-platform/backend/internal/storage	[no test files]
+ok  	ctf-platform/backend/internal/surveys	(cached)
+?   	ctf-platform/backend/internal/testutil	[no test files]
+ok  	ctf-platform/backend/internal/tickets	(cached)
+ok  	ctf-platform/backend/internal/vpn	(cached)
+ok  	ctf-platform/backend/internal/ws	(cached)

@@ -51,14 +51,11 @@ describe('login — quick access buttons', () => {
     expect(gh).toBeDisabled();
   });
 
-  it('SSO is disabled and does nothing ("Próximamente")', async () => {
+  it('SSO button is hidden from the login view', async () => {
     auth.socialProviders.mockResolvedValue({ providers: ['google', 'github'] });
     render(<LoginPage />);
-    const sso = await screen.findByTestId('social-sso');
-    expect(sso).toBeDisabled();
-    expect(sso).toHaveAttribute('title', 'Próximamente');
-    await userEvent.click(sso);
-    expect(toast.info).not.toHaveBeenCalled();
+    await screen.findByTestId('social-google');
+    expect(screen.queryByTestId('social-sso')).not.toBeInTheDocument();
   });
 
   it('shows why a quick access failed (from ?error=)', async () => {

@@ -61,7 +61,7 @@ describe('PostChallengeSurvey', () => {
     expect(surveys.submit).toHaveBeenCalledWith({
       template_id: 't1', skipped: false, satisfaction: 4, difficulty_felt: 'harder', hints_usefulness: 'partial', time_felt: 'more', comment: 'buen reto',
     });
-    expect(await screen.findByText(/gracias por tu opinión/)).toBeInTheDocument();
+    expect(await screen.findByText(/Gracias por tu opinión/)).toBeInTheDocument();
   });
 
   it('can always be skipped, with the button or Escape, and says so to the server', async () => {
@@ -155,7 +155,7 @@ describe('SurveyHost — never together with another animation', () => {
 describe('SurveyIntroBanner', () => {
   it('shows once per account and stays closed after closing it', async () => {
     const { unmount } = render(<SurveyIntroBanner />);
-    expect(await screen.findByTestId('survey-intro')).toHaveTextContent(/tu opinión importa/);
+    expect(await screen.findByTestId('survey-intro')).toHaveTextContent(/Tu opinión importa/);
     await userEvent.click(screen.getByRole('button', { name: 'cerrar aviso' }));
     expect(screen.queryByTestId('survey-intro')).not.toBeInTheDocument();
     expect(localStorage.getItem(surveyIntroKey('u1'))).toBe('1');

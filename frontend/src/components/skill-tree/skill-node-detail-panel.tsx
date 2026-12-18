@@ -39,11 +39,14 @@ export function SkillNodeDetailPanel({
   const suggested = prereqs.some((n) => n.status === 'completed') ? [] : prereqs;
 
   return (
-    <div key={node.id} className="flex h-full flex-col overflow-y-auto p-5 font-terminal">
+    <div key={node.id} data-testid="node-detail-scroll" className="flex h-full min-h-0 flex-col overflow-y-auto p-5 font-terminal [&>*]:shrink-0">
+      {/* Every direct child is `shrink-0` (the [&>*] on the root): in a scrolling flex column they would
+          otherwise shrink to fit — the terminal (overflow-hidden, so it can go down to 0) was squashed to a few
+          pixels on short screens instead of letting the panel scroll. */}
       {/* Terminal window from the "Retos Hover (Mapa)" frame: traffic-light
           dots + close "x" in the title bar, black body with the "$ título"
           prompt and the description underneath. */}
-      <div className="overflow-hidden border border-white/10 bg-black">
+      <div data-testid="node-terminal" className="overflow-hidden border border-white/10 bg-black">
         <div className="flex items-center justify-between px-3 py-3" style={{ background: '#3A3D4A' }}>
           <span className="flex items-center gap-2" aria-hidden="true">
             <span className="h-3 w-3 rounded-full" style={{ background: '#FF5F57' }} />

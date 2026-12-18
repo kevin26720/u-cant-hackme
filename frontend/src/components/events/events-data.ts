@@ -7,13 +7,15 @@ export const MONO_BOLD: CSSProperties = {
   fontWeight: 700,
 };
 
-/** The frame's 24px labels, scaled fluidly from its 1920px artboard. */
-export const EVENT_TEXT = 'text-[clamp(11px,1.25vw,24px)] leading-tight';
+/** The calendar's labels (day headers, side cards, banners, empty notes). The <main> runs under `zoom` (0.5 on
+ *  desktop, Phase 9C), so these are twice what is seen: 26 px floor = 13 px on screen at 1366 wide, about 17 px at 1920,
+ *  capped at 34 px (Phase 17; they were 11–24 px = 5.5–12 px on screen). */
+export const EVENT_TEXT = 'text-[clamp(26px,1.75vw,34px)] leading-tight';
 
 export const EVENT_COLORS = {
   panel: '#222B42',
   today: '#56617C',
-  muted: '#686B76',
+  muted: '#959BAD',
   shadow: '#0147AD',
 } as const;
 

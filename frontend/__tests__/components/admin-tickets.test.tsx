@@ -83,7 +83,7 @@ describe('tickets table', () => {
     render(<AdminTicketsTab />);
     expect(await screen.findByRole('alert')).toHaveTextContent('boom');
     await userEvent.click(screen.getByRole('button', { name: /actualizar/ }));
-    expect(await screen.findByText('no hay tickets todavía.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay tickets todavía.')).toBeInTheDocument();
   });
 });
 

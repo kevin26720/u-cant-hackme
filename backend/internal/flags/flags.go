@@ -137,6 +137,21 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	} else if err != nil {
 		return nil, err
 	}
+	// A static flag (forensics, crypto…) is the same on every attempt, so sending it again is a legitimate
+	// replay, never an error. Only a dynamic flag (web: one per container) keeps the "already submitted" answer.
+	static, download, err := s.flagKind(ctx, req.TemplateID)
+	if err != nil {
+		return nil, err
+	}
+	// A replay of a download challenge solved below its full points starts clean: it has no "start" (a lab
+	// container's start is what clears the hints of the others), so the hints opened on the earlier attempt
+	// are cleared here and the new solve pays the improvement. At full points nothing is cleared.
+	if static && download && hadPrev && prev < flag.Points {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM user_hint_reveals WHERE user_id::text = $1 AND template_id::text = $2`,
+			userID, req.TemplateID); err != nil {
+			return nil, err
+		}
+	}
 	awarded, err := s.awardedPoints(ctx, userID, req.TemplateID, flag.Points)
 	if err != nil {
 		return nil, err
@@ -144,7 +159,10 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	credited, message := awarded, "Correct flag!"
 	if hadPrev {
 		if awarded <= prev {
-			return nil, httpx.BadRequest("Flag already submitted")
+			if !static {
+				return nil, httpx.BadRequest("Flag already submitted")
+			}
+			return s.acceptedReplay(ctx, userID, req.TemplateID), nil
 		}
 		// The guard on points_awarded makes two concurrent improvements credit the difference once.
 		res, err := s.db.ExecContext(ctx, `UPDATE user_flags SET points_awarded = $3 WHERE user_id::text = $1 AND flag_id = $2
@@ -153,7 +171,10 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 			return nil, err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return nil, httpx.BadRequest("Flag already submitted")
+			if !static {
+				return nil, httpx.BadRequest("Flag already submitted")
+			}
+			return s.acceptedReplay(ctx, userID, req.TemplateID), nil
 		}
 		credited, message = awarded-prev, "Score improved!"
 	} else if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, $3)`,
@@ -179,6 +200,30 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 		}
 	}
 	return resp, nil
+}
+
+// flagKind says whether the template's flag is the same for everybody on every attempt (static, not one
+// per container) and whether the challenge is delivered as files (download, no lab to start).
+func (s *Service) flagKind(ctx context.Context, templateID string) (static, download bool, err error) {
+	var t struct {
+		Mode     string `db:"flag_mode"`
+		Delivery string `db:"delivery_mode"`
+	}
+	if err := s.db.GetContext(ctx, &t, `SELECT flag_mode, delivery_mode FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
+		return false, false, err
+	}
+	return t.Mode != ModeDynamic, t.Delivery == "download", nil
+}
+
+// acceptedReplay answers a correct static flag that earns nothing more: it is accepted, with no new points
+// and no chest, and still counts for a live event's tasks (RecordSolve counts a challenge once per event).
+func (s *Service) acceptedReplay(ctx context.Context, userID, templateID string) *SubmitResponse {
+	if s.onSolve != nil {
+		if err := s.onSolve(ctx, userID, templateID); err != nil {
+			slog.Warn("failed to count the solve for the event tasks", "err", err)
+		}
+	}
+	return &SubmitResponse{Message: "Correct flag!", Points: 0}
 }
 
 // HintPenalty is the share of the points the hints can take away: with every hint revealed a challenge

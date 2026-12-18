@@ -1,5 +1,7 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { RankingPodium } from './ranking-podium';
 import { RankingRow } from './ranking-row';
@@ -28,18 +30,18 @@ export function RankingScreen() {
 
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           <div className="flex items-end justify-between gap-4">
-            <h1
-              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-            >
-              TOP GLOBALES
-            </h1>
+            <div className="flex min-w-0 items-center gap-[0.8vw]">
+              <ModuleTitle>
+                TOP GLOBALES
+              </ModuleTitle>
+              <TutorialHelp topics={['ranking', 'puntos']} />
+            </div>
             <ReportButton scaled className="mb-2 shrink-0" context={{ module: 'ranking', moduleLabel: 'Ranking' }} />
           </div>
 
           {error && (
             <p role="alert" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#ff6b6b' }}>
-              no se pudo cargar el ranking.
+              No se pudo cargar el ranking.
             </p>
           )}
 

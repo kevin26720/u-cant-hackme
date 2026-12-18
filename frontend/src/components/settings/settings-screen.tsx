@@ -1,5 +1,6 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
 import { Suspense, useEffect, useState } from 'react';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { api, ApiError } from '@/lib/api';
@@ -9,7 +10,6 @@ import { ReportButton } from '@/components/support/report-button';
 import { TicketHistoryButton } from '@/components/support/history-button';
 import { SecuritySection } from './security-section';
 
-const MONO_BOLD = { fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace', fontWeight: 700 } as const;
 
 /** On/off switch (role="switch"), the platform's lime accent when on. */
 function Switch({
@@ -75,7 +75,7 @@ export function SettingsScreen() {
       setUser({ ...user, ...profile });
       setSaved(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'no se pudo guardar el ajuste.');
+      setError(err instanceof ApiError ? err.message : 'No se pudo guardar el ajuste.');
     } finally {
       setSaving(false);
     }
@@ -89,12 +89,9 @@ export function SettingsScreen() {
         <AppSidebar active="ajustes" isAdmin={isAdmin} onNavigate={navigate} />
 
         <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
-          <h1
-            className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-            style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: '0 4px 4px #0147AD' }}
-          >
+          <ModuleTitle>
             AJUSTES
-          </h1>
+            </ModuleTitle>
 
           <section
             aria-labelledby="ajustes-reduce-motion"
@@ -107,13 +104,13 @@ export function SettingsScreen() {
                   menos animaciones
                 </h2>
                 <p id="ajustes-reduce-motion-desc" className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-                  quita las luces que recorren las ramas del árbol, el cursor verde que parpadea, la escritura
+                  Quita las luces que recorren las ramas del árbol, el cursor verde que parpadea, la escritura
                   animada de las descripciones (el texto aparece entero) y el resto de animaciones decorativas.
-                  se guarda en tu cuenta, así que se aplica en cualquier navegador donde inicies sesión.
+                  Se guarda en tu cuenta, así que se aplica en cualquier navegador donde inicies sesión.
                 </p>
                 {osReduces && (
                   <p className="text-[24px]" style={{ color: FIGMA.accent }} data-testid="os-reduce-motion">
-                    tu sistema operativo ya pide reducir el movimiento: la plataforma lo respeta siempre, con
+                    Tu sistema operativo ya pide reducir el movimiento: la plataforma lo respeta siempre, con
                     este ajuste encendido o apagado.
                   </p>
                 )}
@@ -127,7 +124,7 @@ export function SettingsScreen() {
               />
             </div>
             <div className="mt-6 min-h-[2.5rem] text-[24px]" aria-live="polite">
-              {!user && !isLoading && <span style={{ color: FIGMA.muted }}>inicia sesión para cambiar tus ajustes.</span>}
+              {!user && !isLoading && <span style={{ color: FIGMA.muted }}>Inicia sesión para cambiar tus ajustes.</span>}
               {saving && <span style={{ color: FIGMA.muted }}>guardando…</span>}
               {saved && !saving && <span style={{ color: FIGMA.accent }}>guardado.</span>}
               {error && <span style={{ color: '#ff6b6b' }}>{error}</span>}
@@ -150,8 +147,8 @@ export function SettingsScreen() {
                   soporte
                 </h2>
                 <p className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-                  ¿algo no funciona con tu cuenta, un ajuste o la plataforma? cuéntanoslo y el equipo lo revisará.
-                  para problemas de un reto, los eventos, el ranking o las recompensas, usa el enlace
+                  ¿Algo no funciona con tu cuenta, un ajuste o la plataforma? Cuéntanoslo y el equipo lo revisará.
+                  Para problemas de un reto, los eventos, el ranking o las recompensas, usa el enlace
                   «reportar» de esa pantalla: así llega con su contexto.
                 </p>
               </div>

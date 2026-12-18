@@ -43,7 +43,7 @@ cleanup() {
 trap cleanup EXIT
 
 T1=$(user_token username $U1 "$PW"); T2=$(user_token username $U2 "$PW")
-TA=$(user_token email "${ADMIN_EMAIL:-admin@ops.range}" "$ADMIN_PASSWORD")
+TA=$(user_token email "${ADMIN_EMAIL:-adminErick@uchm.com}" "$ADMIN_PASSWORD")
 H1="Authorization: Bearer $T1"; H2="Authorization: Bearer $T2"
 for H in "$H1" "$H2"; do curl -s -o /dev/null -H "$H" $API/auth/me; done
 $PG -c "update users set role='admin' where email in ('$M1','$M2')" >/dev/null

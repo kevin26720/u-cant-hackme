@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { MONO_BOLD } from './events-data';
 import type { EventTask } from './event-detail-data';
 
-const TEXT_BODY = 'text-[clamp(15px,1.55vw,32px)]';
+const TEXT_BODY = 'text-[clamp(26px,1.75vw,34px)]';
 
 /** One task: what it asks for, the progress ("1/3 retos"), the "Ir al mapa" link and the reward footer.
  *  When completed a green check circle overhangs the top-right corner and the reward footer becomes a
@@ -20,7 +20,7 @@ export function TaskCard({ task, claiming, onClaim }: { task: EventTask; claimin
       <img src="/eventos/cofre.svg" alt="" aria-hidden="true" className="ml-auto h-[clamp(34px,3vw,58px)] w-[clamp(34px,3vw,58px)] shrink-0" />
       <span className="w-[52%] shrink-0 leading-tight">
         {task.points} ptos
-        <span className="mt-0.5 block text-[clamp(13px,1.2vw,24px)]" style={{ fontWeight: 400 }}>
+        <span className="mt-0.5 block text-[clamp(22px,1.45vw,30px)]" style={{ fontWeight: 400 }}>
           {task.isClaimed ? 'reclamada ✔' : `+ ${task.chestText}`}
         </span>
       </span>
@@ -60,7 +60,7 @@ export function TaskCard({ task, claiming, onClaim }: { task: EventTask; claimin
           >
             <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: task.isCompleted ? '#9BE801' : '#00ABDD' }} />
           </div>
-          <p className="mt-1.5 text-[clamp(14px,1.35vw,28px)] leading-none text-white" style={MONO_BOLD}>
+          <p className="mt-1.5 text-[clamp(24px,1.6vw,32px)] leading-none text-white" style={MONO_BOLD}>
             {task.solved}/{task.required} {task.required === 1 ? 'reto' : 'retos'}
           </p>
         </div>

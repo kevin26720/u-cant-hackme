@@ -30,18 +30,23 @@ export type { ChallengeLevel };
 // template at runtime (resolve-templates.ts). priv-escalation (linux) fits
 // no branch and stays off the map.
 
-/** The traced layout is spread uniformly by this factor (nodes, connectors, trunk and canvas alike), so
- *  labels and discs that sat nearly touching get a little more air without changing the composition.
- *  Node sizes are NOT scaled: only the gaps between them grow. */
-export const MAP_SPREAD = 1.07;
-const spread = (v: number) => Math.round(v * MAP_SPREAD);
+/** The traced layout is spread uniformly per axis by these factors (nodes, connectors, trunk and canvas alike),
+ *  so discs and labels that sat nearly touching get room without changing the composition or breaking a
+ *  connector (the traced curves get the same factors, see skill-tree-svg-layer.tsx). Node sizes are NOT
+ *  scaled: only the gaps between them grow. Phase 24: wider on X (the 150 px labels hang below the discs and
+ *  collided sideways) and a bit taller on Y (so a label never lands on the disc under it); with these values
+ *  no disc or label (up to two lines) of the 52 nodes touches another. */
+export const MAP_SPREAD_X = 1.5;
+export const MAP_SPREAD_Y = 1.3;
+const spreadX = (v: number) => Math.round(v * MAP_SPREAD_X);
+const spreadY = (v: number) => Math.round(v * MAP_SPREAD_Y);
 
-export const CANVAS_WIDTH = spread(1750);
-export const CANVAS_HEIGHT = spread(1550);
+export const CANVAS_WIDTH = spreadX(1750);
+export const CANVAS_HEIGHT = spreadY(1550);
 // Average of the three trunk stubs' endpoints where they exit arbol3.png's
 // bottom edge — the mask is cropped before they actually converge to one
 // pixel, so this is the closest real point to that (not a designed value).
-export const TRUNK_POINT = { x: spread(881), y: spread(989) };
+export const TRUNK_POINT = { x: spreadX(881), y: spreadY(989) };
 
 /** "Retos extras": secret challenges of the official tree that a chest unlocks. Hidden from the tree
  *  until the player owns them (see isExtraOwned in resolve-templates.ts); once owned they are playable
@@ -293,12 +298,12 @@ const WEB_NODES: SkillNode[] = [
     [18], { isFinal: true, templateSlug: 'rce-chain-final' }),
 ];
 
-/** Applies MAP_SPREAD to the traced coordinates and tags the extra challenges. */
+/** Applies MAP_SPREAD_X / MAP_SPREAD_Y to the traced coordinates and tags the extra challenges. */
 const arrange = (nodes: SkillNode[]): SkillNode[] =>
   nodes.map((n) => ({
     ...n,
-    x: spread(n.x),
-    y: spread(n.y),
+    x: spreadX(n.x),
+    y: spreadY(n.y),
     ...(EXTRA_NODE_IDS.has(n.id) ? { isExtra: true } : {}),
   }));
 

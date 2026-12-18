@@ -171,7 +171,7 @@ describe('AccessReportsScreen (administrators only)', () => {
   });
 
   it('lists the reports with all their data and marks one as resolved with a note', async () => {
-    useAuth.setState({ user: { id: 'a', email: 'admin@ops.range', role: 'admin' }, isLoading: false });
+    useAuth.setState({ user: { id: 'a', email: 'adminErick@uchm.com', role: 'admin' }, isLoading: false });
     reports.list.mockResolvedValue({ pending: 1, items: [row()] });
     reports.update.mockResolvedValue(row({ status: 'resolved' }));
     render(<AccessReportsScreen />);
@@ -191,10 +191,10 @@ describe('AccessReportsScreen (administrators only)', () => {
   });
 
   it('changes the filter and says so when there is nothing', async () => {
-    useAuth.setState({ user: { id: 'a', email: 'admin@ops.range', role: 'admin' }, isLoading: false });
+    useAuth.setState({ user: { id: 'a', email: 'adminErick@uchm.com', role: 'admin' }, isLoading: false });
     reports.list.mockResolvedValue({ pending: 0, items: [] });
     render(<AccessReportsScreen />);
-    await screen.findByText(/no hay reportes/);
+    await screen.findByText(/No hay reportes/);
     await userEvent.click(screen.getByRole('tab', { name: 'Todos' }));
     await waitFor(() => expect(reports.list).toHaveBeenLastCalledWith(undefined));
   });

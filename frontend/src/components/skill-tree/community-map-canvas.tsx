@@ -139,7 +139,7 @@ export function CommunityMapCanvas({
       </TransformWrapper>
 
       {((nodes.length === 0 && emptyText) || (nodes.length > 0 && highlightedIds?.size === 0 && noMatchText)) && (
-        <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 p-6 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+        <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 p-6 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
           {nodes.length === 0 ? emptyText : noMatchText}
         </p>
       )}

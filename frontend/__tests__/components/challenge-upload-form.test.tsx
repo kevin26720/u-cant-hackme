@@ -36,7 +36,7 @@ describe('ChallengeUploadForm (community)', () => {
     (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({ allowed: true, points: 320, solved: 2 }));
     render(<ChallengeUploadForm mode="community" />);
     await waitFor(() => expect(screen.getByPlaceholderText('nombre del reto')).not.toBeDisabled());
-    expect(screen.getByText(/puedes subir retos/)).toBeInTheDocument();
+    expect(screen.getByText(/Puedes subir retos/)).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: /puntos/ })).toHaveAttribute('max', '500');
     expect(screen.getByRole('spinbutton', { name: /tiempo máx/ })).toHaveAttribute('max', '120');
   });
@@ -52,10 +52,10 @@ describe('ChallengeUploadForm — guides (Phase 8G)', () => {
   it('tells community users that HINTS.json and SOLUTION.md are required; admins are not asked', async () => {
     (api.labs.communityEligibility as jest.Mock).mockResolvedValue(eligibility({ allowed: true, points: 320 }));
     const { unmount } = render(<ChallengeUploadForm mode="community" />);
-    expect(await screen.findByText(/obligatorio en la raíz: HINTS\.json/)).toBeInTheDocument();
+    expect(await screen.findByText(/Obligatorio en la raíz: HINTS\.json/)).toBeInTheDocument();
     unmount();
     render(<ChallengeUploadForm mode="admin" />);
-    expect(screen.queryByText(/obligatorio en la raíz: HINTS\.json/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Obligatorio en la raíz: HINTS\.json/)).not.toBeInTheDocument();
   });
 });
 

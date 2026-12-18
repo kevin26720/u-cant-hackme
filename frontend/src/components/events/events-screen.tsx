@@ -1,5 +1,7 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { quitoWeek, useNow } from '@/lib/quito-time';
@@ -9,7 +11,6 @@ import { EventCalendarGrid } from './event-calendar-grid';
 import { EventDetailView } from './event-detail-view';
 import { EventListPanel } from './event-list-panel';
 import { placeInWeek, toCalendarEvents } from './events-calendar';
-import { EVENT_COLORS, MONO_BOLD } from './events-data';
 import { ReportButton } from '@/components/support/report-button';
 
 /** How often the screen asks the platform for the events again (new ones appear without a reload). */
@@ -56,10 +57,10 @@ export function EventsScreen() {
   let emptyMessage: string | null = null;
   if (placed.length === 0) {
     if (load === 'loading' || now === null) emptyMessage = 'cargando eventos…';
-    else if (load === 'error') emptyMessage = 'no se pudieron cargar los eventos';
-    else emptyMessage = events.length === 0 ? 'no hay eventos por ahora' : 'no hay eventos esta semana';
+    else if (load === 'error') emptyMessage = 'No se pudieron cargar los eventos';
+    else emptyMessage = events.length === 0 ? 'No hay eventos por ahora' : 'No hay eventos esta semana';
   }
-  const listNote = load === 'error' ? 'sin conexión con los eventos' : load === 'loading' ? 'cargando…' : 'sin eventos';
+  const listNote = load === 'error' ? 'Sin conexión con los eventos' : load === 'loading' ? 'Cargando…' : 'Sin eventos';
 
   const navigate = useShellNavigate('eventos');
 
@@ -75,12 +76,12 @@ export function EventsScreen() {
 
         <main className="ui-scale flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
           <div className="flex shrink-0 items-end justify-between gap-4">
-            <h1
-              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${EVENT_COLORS.shadow}` }}
-            >
-              {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
-            </h1>
+            <div className="flex min-w-0 items-center gap-[0.8vw]">
+              <ModuleTitle>
+                {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
+              </ModuleTitle>
+              <TutorialHelp topics={['eventos']} />
+            </div>
             {/* One general point for the whole module (the open event, if any, travels as context). */}
             <ReportButton
               scaled

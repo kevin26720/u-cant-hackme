@@ -41,6 +41,7 @@ cleanup() {
 trap cleanup EXIT
 T=$(user_token username $U "$PW")
 curl -s -o /dev/null -H "Authorization: Bearer $T" $API/auth/me   # provisiona en la BD local
+$PG -c "UPDATE users SET nickname = '$U' WHERE email = '$MAIL'" >/dev/null   # sin apodo el login no abre la app
 
 run() { # run <state>
   MSYS_NO_PATHCONV=1 docker run --rm --network "container:$FRONT" -e BASE="http://$FRONT_IP:3000" -e TAG="$TAG" -e SIZES="$SIZES" \
@@ -56,6 +57,8 @@ $PG -c "INSERT INTO events (title, description, starts_at, ends_at, is_active) V
   ('[ui-10a] Evento en curso',  'Evento temporal de la prueba de interfaz.', now() - interval '2 days',  now() + interval '2 days', true),
   ('[ui-10a] Evento proximo',   'Aun no empieza.',                           now() + interval '1 day',   now() + interval '3 days', true),
   ('[ui-10a] Evento sin fin',   NULL,                                        now() - interval '1 hour',  NULL,                      true)" >/dev/null
+# The no-end event also carries the 3 tasks, to look at the detail with its task cards (screenshot only).
+$PG -c "UPDATE events SET tasks = '[{\"kind\":\"solve_challenges\",\"category\":\"web\",\"source\":\"any\",\"required\":3,\"points\":100,\"reward\":\"mystery\"},{\"kind\":\"solve_challenges\",\"category\":\"forensics\",\"source\":\"official\",\"required\":2,\"points\":80,\"reward\":\"common\"},{\"kind\":\"solve_challenges\",\"category\":\"crypto\",\"source\":\"community\",\"required\":1,\"points\":50,\"reward\":\"special\"}]'::jsonb WHERE title = '[ui-10a] Evento sin fin'" >/dev/null
 echo "== events"
 EVENTS=$(run events); echo "$EVENTS" | sed 's/^/     /'
 

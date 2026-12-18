@@ -117,6 +117,6 @@ export function rewardFromOpenResult(res: CrateOpenResult, lookup?: ExtraNodeLoo
     subtitle: info?.label ?? u.category,
     image: node ? (node.image ?? ICON_IMAGES[node.icon]) : undefined,
     color: node?.color ?? info?.color,
-    note: 'ya está en tu inventario.',
+    note: 'Ya está en tu inventario.',
   };
 }

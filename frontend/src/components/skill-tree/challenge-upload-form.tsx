@@ -90,7 +90,7 @@ export function ChallengeUploadForm({
         setEligibility(e);
         setEligibilityError(null);
       })
-      .catch((err) => setEligibilityError(err instanceof ApiError ? err.message : 'no se pudo comprobar si puedes subir retos.'));
+      .catch((err) => setEligibilityError(err instanceof ApiError ? err.message : 'No se pudo comprobar si puedes subir retos.'));
   }
 
   useEffect(() => {
@@ -183,7 +183,7 @@ export function ChallengeUploadForm({
     setCreating(true);
     setReview(null);
     setProgress(2);
-    setStage('subiendo archivos del reto…');
+    setStage('Subiendo archivos del reto…');
 
     try {
       const formData = filesForm(challengeFiles);
@@ -200,7 +200,7 @@ export function ChallengeUploadForm({
       const submitted = await endpoint.review(formData);
       let current: TemplateReview = submitted.review;
       setProgress(current.progress);
-      setStage(current.message || 'trabajo en cola…');
+      setStage(current.message || 'Trabajo en cola…');
 
       for (let attempt = 0; attempt < 190; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 1000));
@@ -211,10 +211,10 @@ export function ChallengeUploadForm({
       }
 
       setReview(current);
-      if (current.status === 'failed') throw new Error(current.error || 'la revisión falló.');
+      if (current.status === 'failed') throw new Error(current.error || 'La revisión falló.');
       if (current.verdict === 'valid') onPublished?.(current.template_id);
     } catch (err) {
-      setStage(err instanceof ApiError || err instanceof Error ? err.message : 'no se pudo revisar el reto.');
+      setStage(err instanceof ApiError || err instanceof Error ? err.message : 'No se pudo revisar el reto.');
     } finally {
       setCreating(false);
       loadEligibility();
@@ -234,14 +234,14 @@ export function ChallengeUploadForm({
       </div>
 
       {community && (
-        <div className="space-y-1 border p-3 text-xs lowercase" style={{ borderColor: 'var(--st-border)', color: 'var(--st-text-secondary)' }}>
+        <div className="space-y-1 border p-3 text-xs" style={{ borderColor: 'var(--st-border)', color: 'var(--st-text-secondary)' }}>
           {eligibilityError ? (
             <p style={{ color: 'var(--st-color-critical)' }}>{eligibilityError}</p>
           ) : !eligibility ? (
-            <p className="flex items-center gap-2"><Loader2 size={12} className="animate-spin" /> comprobando si puedes subir retos…</p>
+            <p className="flex items-center gap-2"><Loader2 size={12} className="animate-spin" /> Comprobando si puedes subir retos…</p>
           ) : eligibility.allowed ? (
             <p style={{ color: 'var(--st-accent)' }}>
-              puedes subir retos. la ia los revisa y, si se aprueban, se publican al momento con tu nickname como autor.
+              Puedes subir retos. La ia los revisa y, si se aprueban, se publican al momento con tu nickname como autor.
             </p>
           ) : (
             <p className="flex items-start gap-2" style={{ color: 'var(--st-color-warning)' }}>
@@ -274,13 +274,13 @@ export function ChallengeUploadForm({
 
       <fieldset disabled={blocked} className="space-y-4 disabled:opacity-50">
         <div className="space-y-2 border border-dashed p-4" style={{ borderColor: 'var(--st-accent)', background: withAlpha('#6dff3c', 0.05) }}>
-          <p className="text-xs lowercase" style={{ color: 'var(--st-text-primary)' }}>
-            1. sube los archivos del reto (zip, o Dockerfile + código si es de contenedor) — la IA completa el resto de los campos.
+          <p className="text-xs" style={{ color: 'var(--st-text-primary)' }}>
+            1. Sube los archivos del reto (zip, o Dockerfile + código si es de contenedor) — la IA completa el resto de los campos.
           </p>
           {community && (
             <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
-              obligatorio en la raíz: HINTS.json (array de pistas, de orientación a casi solución) y SOLUTION.md (la guía,
-              sin la flag). los jugadores ven las pistas a cambio de puntos y la guía al resolver.
+              Obligatorio en la raíz: HINTS.json (array de pistas, de orientación a casi solución) y SOLUTION.md (la guía,
+              sin la flag). Los jugadores ven las pistas a cambio de puntos y la guía al resolver.
             </p>
           )}
           <input
@@ -293,18 +293,18 @@ export function ChallengeUploadForm({
             style={{ color: 'var(--st-text-secondary)' }}
           />
           {detectingMetadata && (
-            <p className="flex items-center gap-2 text-xs lowercase" style={{ color: 'var(--st-accent)' }}>
+            <p className="flex items-center gap-2 text-xs" style={{ color: 'var(--st-accent)' }}>
               <Loader2 size={13} className="animate-spin" />
-              analizando archivos…
+              Analizando archivos…
             </p>
           )}
           {metadataReady && (
-            <p className="text-xs lowercase" style={{ color: 'var(--st-accent)' }}>
-              datos detectados — revísalos abajo.
+            <p className="text-xs" style={{ color: 'var(--st-accent)' }}>
+              Datos detectados — revísalos abajo.
             </p>
           )}
           {metadataWarnings.map((w, i) => (
-            <p key={i} className="text-xs lowercase" style={{ color: 'var(--st-color-warning)' }}>aviso: {w}</p>
+            <p key={i} className="text-xs" style={{ color: 'var(--st-color-warning)' }}>Aviso: {w}</p>
           ))}
         </div>
 

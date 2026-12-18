@@ -26,7 +26,7 @@ function Card({ title, subtitle, children, testId }: { title: string; subtitle?:
   return (
     <section className="rounded-lg border p-4" style={{ borderColor: 'var(--st-border)', background: 'var(--st-bg-base)' }} data-testid={testId}>
       <h3 className="text-sm font-semibold lowercase" style={{ color: 'var(--st-text-primary)' }}>{title}</h3>
-      {subtitle && <p className="mt-0.5 text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>{subtitle}</p>}
+      {subtitle && <p className="mt-0.5 text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>{subtitle}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -76,7 +76,7 @@ function Legend({ items }: { items: Array<{ label: string; color: string }> }) {
   );
 }
 
-const rowLabel = (r: SurveyTemplateRow | null) => (r ? `${r.name} · ${r.avg_satisfaction.toFixed(2)} ★ (${r.answered})` : 'aún no hay suficientes retos valorados');
+const rowLabel = (r: SurveyTemplateRow | null) => (r ? `${r.name} · ${r.avg_satisfaction.toFixed(2)} ★ (${r.answered})` : 'Aún no hay suficientes retos valorados');
 
 /**
  * "Satisfacción" (admins only): results of the post-challenge survey of the official challenges — KPIs, the
@@ -102,8 +102,8 @@ export function AdminSurveysTab() {
 
   useEffect(load, [load]);
 
-  if (error) return <p role="alert" className="text-xs lowercase" style={{ color: RED }}>{error}</p>;
-  if (!data) return <p className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>cargando…</p>;
+  if (error) return <p role="alert" className="text-xs" style={{ color: RED }}>{error}</p>;
+  if (!data) return <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>Cargando…</p>;
 
   const answered = data.answered;
   const empty = answered + data.skipped === 0;
@@ -134,16 +134,16 @@ export function AdminSurveysTab() {
       </div>
 
       {empty ? (
-        <p className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }} data-testid="surveys-empty">
-          todavía no hay encuestas{templateId ? ' de este reto' : ''}: aparecerán cuando los jugadores resuelvan retos oficiales.
+        <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }} data-testid="surveys-empty">
+          Todavía no hay encuestas{templateId ? ' de este reto' : ''}: aparecerán cuando los jugadores resuelvan retos oficiales.
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card title="satisfacción general" subtitle="¿qué tanto le gustó el reto?" testId="chart-satisfaction">
+          <Card title="satisfacción general" subtitle="¿Qué tanto le gustó el reto?" testId="chart-satisfaction">
             <BarList rows={stars} total={answered} />
           </Card>
 
-          <Card title="efectividad de las pistas" subtitle="¿ayudaron sin dar la respuesta?" testId="chart-hints">
+          <Card title="efectividad de las pistas" subtitle="¿Ayudaron sin dar la respuesta?" testId="chart-hints">
             <BarList
               total={answered}
               rows={[
@@ -181,7 +181,7 @@ export function AdminSurveysTab() {
 
           <Card title="comentarios recientes" subtitle="anónimos" testId="surveys-comments">
             {data.comments.length === 0 ? (
-              <p className="text-[12px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>sin comentarios.</p>
+              <p className="text-[12px]" style={{ color: 'var(--st-text-secondary)' }}>Sin comentarios.</p>
             ) : (
               <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
                 {data.comments.map((c, i) => (

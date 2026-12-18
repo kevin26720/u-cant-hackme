@@ -227,9 +227,10 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	if res, err := submit(); err != nil || res.Points != 53 || res.Chest != "" {
 		t.Fatalf("first attempt: %+v %v", res, err)
 	}
-	// Submitting again without a new attempt pays nothing.
-	_, err := submit()
-	wantStatus(t, err, http.StatusBadRequest, "same score again")
+	// Submitting the same static flag again is accepted but pays nothing (it used to be refused).
+	if res, err := submit(); err != nil || res.Points != 0 || res.Chest != "" {
+		t.Fatalf("same score again: want accepted with 0 points, got %+v %v", res, err)
+	}
 
 	// New attempt with one hint: 77, so only +24 is credited (never 53 + 77).
 	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
@@ -248,8 +249,9 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		s.RevealNextHint(ctx, u, models.RoleUser, tpl)
 	}
-	_, err = submit()
-	wantStatus(t, err, http.StatusBadRequest, "worse attempt")
+	if res, err := submit(); err != nil || res.Points != 0 {
+		t.Fatalf("worse attempt: want accepted with 0 points, got %+v %v", res, err)
+	}
 	if total() != 77 {
 		t.Fatalf("a worse attempt changed the score: %d", total())
 	}
@@ -263,8 +265,9 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 		t.Fatalf("full-points attempt: %+v %v total=%d", res, err, total())
 	}
 	// At the maximum nothing more is paid, nothing is cleared and no second chest appears.
-	_, err = submit()
-	wantStatus(t, err, http.StatusBadRequest, "attempt at the maximum")
+	if res, err := submit(); err != nil || res.Points != 0 || res.Chest != "" {
+		t.Fatalf("attempt at the maximum: want accepted with 0 points and no chest, got %+v %v", res, err)
+	}
 	var chests int
 	s.db.Get(&chests, `SELECT count(*) FROM user_chests WHERE user_id = $1 AND template_id = $2`, u, tpl)
 	if chests != 1 {

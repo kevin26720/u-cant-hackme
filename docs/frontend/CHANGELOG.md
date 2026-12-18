@@ -1,5 +1,18 @@
 # Frontend changelog
 
+## Phase 27 — the admin account moves to the reserved @uchm.com domain
+
+- **Data (not code):** the only admin (`AdminErick`) had `admin@ops.range`; its address is now `adminErick@uchm.com` in the database
+  and in its Logto identity (primaryEmail), like the moderador (`modErick@uchm.com`). Same account, id and Logto id: nothing else changed.
+  Its Logto username (`admin_ops_range`) was left as it was.
+- **Config:** `ADMIN_EMAIL=adminErick@uchm.com` in the local `.env`, as the default in `docker-compose.yml` and in `.env.example`; the e2e/infra scripts
+  and their fixtures that logged in as `admin@ops.range` use the new address.
+- **Rule in code (`auth/bootstrap.go`):** `BootstrapAdmin` refuses an `ADMIN_EMAIL` outside `@uchm.com` (error in the log, nothing is created or promoted),
+  so the only code path that makes a staff account keeps them in the reserved domain; public registration and provider sign-ups already refuse that
+  domain (Phase 13D), so nobody else can take it. Moderadores and admins are still created by an admin by hand (database + Logto).
+- Tests: `TestBootstrapRefusesAnAdminOutsideTheStaffDomain` (new) and the existing bootstrap test now uses an `@uchm.com` address. Go suite OK
+  (`go-test-27.txt`), jest OK (`jest-27.txt`).
+
 ## Phase 26 — every Admin warning uses `ConfirmDialog`
 
 - **Migrated** the three remaining native `window.confirm` of the Admin module to the Phase 25 modal: Usuarios → desactivar una cuenta de personal

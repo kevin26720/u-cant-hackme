@@ -26,7 +26,7 @@ trap cleanup EXIT
 
 TA=$(user_token username "$ADMIN_USER" "$ADMIN_PASSWORD")
 TB=$(user_token username "$B_USER" "$B_PASS")
-TA_MAIL=$(user_token email "${ADMIN_EMAIL:-admin@ops.range}" "$ADMIN_PASSWORD")
+TA_MAIL=$(user_token email "${ADMIN_EMAIL:-adminErick@uchm.com}" "$ADMIN_PASSWORD")
 check "login por correo+contraseña entrega un token válido" test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TA_MAIL" $API/auth/me)" = 200
 curl -s -o /dev/null -H "Authorization: Bearer $TB" $API/auth/me   # provisiona al usuario B en la BD local
 $PG -c "update users set role='admin' where email='$B_MAIL'" >/dev/null   # sin cajas que abrir: ambos pueden iniciar cualquier reto

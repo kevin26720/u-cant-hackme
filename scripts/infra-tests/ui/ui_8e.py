@@ -20,7 +20,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1600, "height": 950})
     r = ctx.request.post(f"{BASE}/api/auth/login",
-                         data={"identifier": "admin@ops.range", "password": os.environ["ADMIN_PASSWORD"]})
+                         data={"identifier": "adminErick@uchm.com", "password": os.environ["ADMIN_PASSWORD"]})
     log.append(f"login {r.status}")
     page = ctx.new_page()
     errors = []

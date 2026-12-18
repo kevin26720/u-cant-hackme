@@ -202,3 +202,38 @@ func (s *Service) GetUser(ctx context.Context, id string) (*User, error) {
 	}
 	return &u, nil
 }
+
+// FindUserByEmail returns the identity whose primary e-mail is `email`
+// (case-insensitive, exact match), or nil when there is none.
+func (s *Service) FindUserByEmail(ctx context.Context, email string) (*User, error) {
+	email = strings.TrimSpace(email)
+	if email == "" {
+		return nil, nil
+	}
+	token, err := s.m2mToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	q := url.Values{"search.primaryEmail": {email}, "mode.primaryEmail": {"exact"}, "page_size": {"5"}}
+	res, err := s.do(ctx, http.MethodGet, s.endpoint+"/api/users?"+q.Encode(), reqOpts{
+		headers: map[string]string{"Authorization": "Bearer " + token},
+		host:    s.publicHost,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res.status != 200 {
+		slog.Error("Logto user search failed", "status", res.status, "body", res.body)
+		return nil, httpx.Internal("Could not read identity from Logto")
+	}
+	var users []User
+	if err := json.Unmarshal([]byte(res.body), &users); err != nil {
+		return nil, err
+	}
+	for i := range users {
+		if users[i].PrimaryEmail != nil && strings.EqualFold(*users[i].PrimaryEmail, email) {
+			return &users[i], nil
+		}
+	}
+	return nil, nil
+}

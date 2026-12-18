@@ -14,13 +14,13 @@ function UserRow({
   user,
   ringColor,
   nameColor,
-  showPosts,
+  showChallenges,
 }: {
   user: CommunityUser;
   /** Avatar ring: gold for featured users, neon green for active moderators. */
   ringColor: string;
   nameColor: string;
-  showPosts: boolean;
+  showChallenges: boolean;
 }) {
   return (
     <li className="flex items-center" style={{ columnGap: cq(13), minHeight: sz(44, 28) }}>
@@ -36,21 +36,26 @@ function UserRow({
       <span className="min-w-0 flex-1 truncate leading-normal" style={{ ...MONO_BOLD, fontSize: fs(24, 13), color: nameColor }}>
         {user.name}
       </span>
-      {showPosts && (
+      {showChallenges && (
         <span className="shrink-0 text-center" style={{ ...MONO_BOLD, fontSize: fs(13, 10), color: COMMUNITY_COLORS.muted }}>
-          {user.postsCount} {user.postsCount === 1 ? 'post' : 'posts'}
+          {user.challengesCount} {user.challengesCount === 1 ? 'reto' : 'retos'}
         </span>
       )}
     </li>
   );
 }
 
-function SidebarSection({ title, empty, children }: { title: string; empty: string; children: React.ReactNode[] }) {
+function SidebarSection({ title, subtitle, empty, children }: { title: string; subtitle?: string; empty: string; children: React.ReactNode[] }) {
   return (
     <section aria-label={title}>
       <h2 className="leading-normal text-white" style={{ ...MONO_BOLD, fontSize: fs(30, 14) }}>
         {title}
       </h2>
+      {subtitle && (
+        <p className="leading-normal" style={{ ...MONO_BOLD, fontSize: fs(15, 10), color: COMMUNITY_COLORS.muted }}>
+          {subtitle}
+        </p>
+      )}
       {children.length === 0 ? (
         <p className="leading-normal" style={{ ...MONO_BOLD, marginTop: cq(20), fontSize: fs(18, 11), color: COMMUNITY_COLORS.muted }}>
           {empty}
@@ -64,9 +69,8 @@ function SidebarSection({ title, empty, children }: { title: string; empty: stri
   );
 }
 
-/** Right-hand community status panel: featured users (gold-ringed avatars,
- *  post count on the right) and active moderators (green-ringed avatars and
- *  green names). */
+/** Right-hand Foro panel: featured users = who uploaded most challenges (gold-ringed avatars, challenge count on
+ *  the right) and active moderators (green-ringed avatars and green names). */
 export function CommunitySidebar({
   featuredUsers,
   moderators,
@@ -76,12 +80,12 @@ export function CommunitySidebar({
 }) {
   return (
     <aside
-      aria-label="Estado de la comunidad"
+      aria-label="Estado del foro"
       style={{ background: COMMUNITY_COLORS.panel, padding: `${cq(12)} ${cq(7)} ${cq(30)} ${cq(17)}` }}
     >
-      <SidebarSection title="USUARIOS DESTACADOS" empty="Aún no hay publicaciones.">
+      <SidebarSection title="USUARIOS DESTACADOS" subtitle="por retos subidos" empty="Aún nadie ha subido un reto.">
         {featuredUsers.map((user) => (
-          <UserRow key={user.id} user={user} ringColor={COMMUNITY_COLORS.gold} nameColor="#fff" showPosts />
+          <UserRow key={user.id} user={user} ringColor={COMMUNITY_COLORS.gold} nameColor="#fff" showChallenges />
         ))}
       </SidebarSection>
 
@@ -93,7 +97,7 @@ export function CommunitySidebar({
               user={user}
               ringColor={COMMUNITY_COLORS.accent}
               nameColor={COMMUNITY_COLORS.accent}
-              showPosts={false}
+              showChallenges={false}
             />
           ))}
         </SidebarSection>

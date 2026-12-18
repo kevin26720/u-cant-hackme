@@ -45,7 +45,7 @@ with sync_playwright() as p:
     print("ranking-avatar", av.inner_text().strip(), "bg", page.evaluate("(e) => getComputedStyle(e).backgroundColor", av.element_handle()))
     page.screenshot(path=f"{OUT}/{TAG}-ranking.png")
 
-    page.goto(BASE + "/comunidad", wait_until="networkidle")
+    page.goto(BASE + "/foro", wait_until="networkidle")
     page.wait_for_timeout(1200)
     avs = page.get_by_role("img", name=__import__("re").compile("^Avatar de"))
     n = avs.count()

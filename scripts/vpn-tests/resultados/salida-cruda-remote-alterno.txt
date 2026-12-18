@@ -1,0 +1,152 @@
+=== vpn-alt-remote-test.sh (RNF-04 criterio 2, RNF-11)  2026-12-14 22:35:34 ===
+Docker: 29.7.2
+REPS=3 umbral=60s RAM_MIN_MB=1536
+[2026-12-14 22:35:35] RAM libre 2185 MB (>= 1536): OK (preparacion)
+cibersistema-haproxy-alt Up 48 seconds
+cibersistema-haproxy-lb Up 28 seconds
+cibersistema-openvpn-node3 Up 55 minutes (healthy)
+cibersistema-openvpn-node2 Up 57 minutes (healthy)
+cibersistema-openvpn-node1 Up 53 minutes (healthy)
+--- PKI temporal (copia del volumen zzzizzztemazziberzeguridad_shared_pki; la PKI original no se modifica) ---
+------
+Inline file created:
+* /pki/inline/a1alt-client.inline
+
+------
+Inline file created:
+* /pki/inline/a1alt-client2.inline
+
+Perfil de dos remote:
+proto tcp
+remote host.docker.internal 1194
+remote host.docker.internal 443
+connect-retry 1 5
+remote-cert-tls server
+
+================ COMPROBACIONES ================
+
+######## R1 - remote unico host.docker.internal:443 (RNF-11)  2026-12-14 22:35:43 ########
+[2026-12-14 22:35:44] RAM libre 2200 MB (>= 1536): OK (R1)
+fa719d3e84d366690dce0e652b1425d8afa361127a5b4c092fa57849195e61df
+host.docker.internal resuelve a: fdc4:f303:9324::254  host.docker.internal  host.docker.internal
+PASS  R1  tunel establecido por host.docker.internal:443 en 0.3s
+        IP tun0: 164565.86 OK 10.8.1.2 | Connect from en haproxy-alt: 11 -> 12
+
+######## R2 - perfil con dos remote, ambos HAProxy arriba  2026-12-14 22:35:50 ########
+[2026-12-14 22:35:51] RAM libre 2193 MB (>= 1536): OK (R2)
+fd476d9de00dfed0e9a4186319e597c2ba96f71552c221ca7c0de8c34a361786
+PASS  R2  tunel con perfil de dos remote en 1.7s; HAProxy registro la conexion
+        Connect from lb: 31 -> 32 (esperado: sube, primer remote) | alt: 12 -> 12 | 164572.26 OK 10.8.2.3
+
+######## R3 - parada de cibersistema-haproxy-lb, repeticion 1/3  2026-12-14 22:35:55 ########
+[2026-12-14 22:35:56] RAM libre 2170 MB (>= 1536): OK (R3 rep 1)
+f853e3d678505e14bcfb49e2ee46ed11cc75d3b88dace7ff2ff1066ff52e9ca3
+[t0 uptime=164586.74] docker stop cibersistema-haproxy-lb (parada manual; no se reinicia solo). Connect from alt antes: 13
+cibersistema-haproxy-lb
+docker stop tardo 4.0s (uptime tras el stop: 164591.26)
+R3 rep 1: primer fallo uptime=164590.50 recuperado uptime=164595.23 => 8.5s desde el comando docker stop; 4.0s desde que stop termino
+PASS  R3.1  relevo por haproxy-alt en 8.5s (<= 60s)
+        Connect from alt: 13 -> 14 | ultima muestra: 164599.15 OK 10.8.1.2
+2026-12-15 03:36:00 TCP connection established with [AF_INET]192.168.65.254:1194
+2026-12-15 03:36:00 Initialization Sequence Completed
+2026-12-15 03:36:13 Connection reset, restarting [0]
+2026-12-15 03:36:13 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-15 03:36:13 Restart pause, 1 second(s)
+2026-12-15 03:36:14 TCP: connect to [AF_INET]192.168.65.254:1194 failed: Connection refused
+2026-12-15 03:36:14 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:36:14 Restart pause, 1 second(s)
+2026-12-15 03:36:15 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:36:15 Restart pause, 1 second(s)
+2026-12-15 03:36:16 TCP connection established with [AF_INET]192.168.65.254:443
+2026-12-15 03:36:17 Initialization Sequence Completed
+[2026-12-14 22:36:23] docker start cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+cibersistema-haproxy-lb acepta conexiones de nuevo
+
+######## R3 - parada de cibersistema-haproxy-lb, repeticion 2/3  2026-12-14 22:36:30 ########
+[2026-12-14 22:36:31] RAM libre 2141 MB (>= 1536): OK (R3 rep 2)
+aaebd218bdddf84b53c0fd194befcdfdf71d2614c3d097ca4e73ff920311ee0a
+[t0 uptime=164620.92] docker stop cibersistema-haproxy-lb (parada manual; no se reinicia solo). Connect from alt antes: 15
+cibersistema-haproxy-lb
+docker stop tardo 3.6s (uptime tras el stop: 164624.88)
+R3 rep 2: primer fallo uptime=164624.32 recuperado uptime=164629.04 => 8.1s desde el comando docker stop; 4.2s desde que stop termino
+PASS  R3.2  relevo por haproxy-alt en 8.1s (<= 60s)
+        Connect from alt: 15 -> 16 | ultima muestra: 164633.53 OK 10.8.1.2
+2026-12-15 03:36:35 TCP connection established with [AF_INET]192.168.65.254:1194
+2026-12-15 03:36:35 Initialization Sequence Completed
+2026-12-15 03:36:47 Connection reset, restarting [0]
+2026-12-15 03:36:47 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-15 03:36:47 Restart pause, 1 second(s)
+2026-12-15 03:36:48 TCP: connect to [AF_INET]192.168.65.254:1194 failed: Connection refused
+2026-12-15 03:36:48 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:36:48 Restart pause, 1 second(s)
+2026-12-15 03:36:49 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:36:49 Restart pause, 1 second(s)
+2026-12-15 03:36:50 TCP connection established with [AF_INET]192.168.65.254:443
+2026-12-15 03:36:51 Initialization Sequence Completed
+[2026-12-14 22:36:57] docker start cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+cibersistema-haproxy-lb acepta conexiones de nuevo
+
+######## R3 - parada de cibersistema-haproxy-lb, repeticion 3/3  2026-12-14 22:37:04 ########
+[2026-12-14 22:37:05] RAM libre 2339 MB (>= 1536): OK (R3 rep 3)
+78652278f88314e2d07f0405c70e1586d74d8267cc983aaf2b6043fc8b126c19
+[t0 uptime=164655.19] docker stop cibersistema-haproxy-lb (parada manual; no se reinicia solo). Connect from alt antes: 17
+cibersistema-haproxy-lb
+docker stop tardo 3.7s (uptime tras el stop: 164659.26)
+R3 rep 3: primer fallo uptime=164658.64 recuperado uptime=164663.39 => 8.2s desde el comando docker stop; 4.1s desde que stop termino
+PASS  R3.3  relevo por haproxy-alt en 8.2s (<= 60s)
+        Connect from alt: 17 -> 18 | ultima muestra: 164668.24 OK 10.8.1.2
+2026-12-15 03:37:09 TCP connection established with [AF_INET]192.168.65.254:1194
+2026-12-15 03:37:09 Initialization Sequence Completed
+2026-12-15 03:37:21 Connection reset, restarting [0]
+2026-12-15 03:37:21 SIGUSR1[soft,connection-reset] received, process restarting
+2026-12-15 03:37:21 Restart pause, 1 second(s)
+2026-12-15 03:37:22 TCP: connect to [AF_INET]192.168.65.254:1194 failed: Connection refused
+2026-12-15 03:37:22 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:37:22 Restart pause, 1 second(s)
+2026-12-15 03:37:23 SIGUSR1[connection failed(soft),connection-failed] received, process restarting
+2026-12-15 03:37:23 Restart pause, 1 second(s)
+2026-12-15 03:37:24 TCP connection established with [AF_INET]192.168.65.254:443
+2026-12-15 03:37:25 Initialization Sequence Completed
+[2026-12-14 22:37:32] docker start cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+cibersistema-haproxy-lb acepta conexiones de nuevo
+
+######## R5 - parada de cibersistema-haproxy-alt con el cliente conectado por cibersistema-haproxy-lb  2026-12-14 22:37:38 ########
+[2026-12-14 22:37:40] RAM libre 2415 MB (>= 1536): OK (R5)
+4d9c07ad73535507410fb3324a89564613383150f23d48bc1b3de714fc8f550c
+Connect from en cibersistema-haproxy-lb: 42 -> 43 (el cliente usa el primer remote si sube)
+[t0 uptime=164689.48] docker stop cibersistema-haproxy-alt (parada manual)
+cibersistema-haproxy-alt
+R5: muestras en la ventana: 66; fallidas: 0; ultima: 164711.64 OK 10.8.2.3
+PASS  R5  con haproxy-alt parado el tunel por haproxy-lb no sufre cortes (0 fallidas de 66 muestras)
+[2026-12-14 22:38:14] docker start cibersistema-haproxy-alt
+cibersistema-haproxy-alt
+cibersistema-haproxy-alt acepta conexiones de nuevo
+
+######## R4 - cliente nuevo con cibersistema-haproxy-lb parado  2026-12-14 22:38:17 ########
+[2026-12-14 22:38:18] RAM libre 2483 MB (>= 1536): OK (R4)
+[2026-12-14 22:38:19] docker stop cibersistema-haproxy-lb (parada manual)
+cibersistema-haproxy-lb
+con cibersistema-haproxy-lb parado, el 1194 de lb esta rechazado (esperado)
+0ce4c392647f15d8ea385982ae0b85ae4f537b7aaf50d793a4971e7e8c42f7c3
+PASS  R4  cliente nuevo conecta por el segundo remote con haproxy-lb parado en 4.1s (<= 60s)
+        Connect from alt: 21 -> 22 | 164727.37 OK 10.8.3.3
+2026-12-15 03:38:26 TCP: connect to [AF_INET]192.168.65.254:1194 failed: Connection refused
+2026-12-15 03:38:28 TCP connection established with [AF_INET]192.168.65.254:443
+2026-12-15 03:38:28 Initialization Sequence Completed
+[2026-12-14 22:38:31] docker start cibersistema-haproxy-lb
+cibersistema-haproxy-lb
+cibersistema-haproxy-lb acepta conexiones de nuevo
+
+================ RESUMEN ================
+R3 tiempos de relevo (s, desde el comando docker stop): 8.5 8.1 8.2
+Estado final: cibersistema-haproxy-alt Up 18 seconds;cibersistema-haproxy-lb Up 1 second;cibersistema-openvpn-node3 Up 58 minutes (healthy);cibersistema-openvpn-node2 Up About an hour (healthy);cibersistema-openvpn-node1 Up 56 minutes (healthy);
+RNF-04 crit.2 / RNF-11: PASS=7 FAIL=0
+Duracion total: 180 s
+Fin: 2026-12-14 22:38:34
+[2026-12-14 22:38:34] LIMPIEZA
+limpieza: cibersistema-haproxy-lb Running=true
+limpieza: cibersistema-haproxy-alt Running=true
+[2026-12-14 22:38:37] limpieza terminada (contenedores a1alt-* y volumen de prueba eliminados; HAProxy verificados)

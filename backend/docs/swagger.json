@@ -8,6 +8,101 @@
     },
     "basePath": "/api",
     "paths": {
+        "/admin/access-reports": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Listar los reportes de problemas de acceso (solo administradores)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "reviewing",
+                            "resolved",
+                            "dismissed"
+                        ],
+                        "type": "string",
+                        "description": "Filtrar por estado",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.ListResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/access-reports/{id}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Marcar un reporte de acceso (en revisión, resuelto, descartado)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del reporte",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Estado y nota",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.UpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.Report"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/audit": {
             "get": {
                 "security": [
@@ -40,7 +135,9 @@
                     {
                         "enum": [
                             "user",
-                            "admin"
+                            "moderador",
+                            "admin",
+                            "staff"
                         ],
                         "type": "string",
                         "description": "Solo acciones de este rol",
@@ -589,6 +686,41 @@
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/surveys": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Resumen de las encuestas de satisfacción (solo admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filtrar por reto",
+                        "name": "template_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/surveys.Summary"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -1419,6 +1551,58 @@
                 }
             }
         },
+        "/admin/users/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Borra la cuenta, su identidad en Logto y, en cascada, todo lo que hizo (retos, notas, comunidad, tickets, recompensas...). Registra el evento en Auditoría. No se puede eliminar la propia cuenta ni una de administrador.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Eliminar un usuario y toda su actividad",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID del usuario",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.DeleteUserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/{id}/toggle-active": {
             "patch": {
                 "security": [
@@ -1459,6 +1643,123 @@
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/vpn/sessions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se refrescan cada 5 s en los nodos. Requiere rol de staff.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Sesiones VPN activas (RNF-10.1)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.VPNSessionsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/access-reports": {
+            "post": {
+                "description": "Lo usa quien no puede entrar a su cuenta (ya existe una con su correo, perdió su código de recuperación). Requiere un correo o teléfono de contacto. Solo lo leen los administradores.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Enviar un reporte de problema de acceso (sin sesión)",
+                "parameters": [
+                    {
+                        "description": "Reporte",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.CreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/accessreports.CreatedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/forgot-password/reset": {
+            "post": {
+                "description": "Con el correo de la cuenta y su código de recuperación de un solo uso fija una contraseña nueva, cierra todas las sesiones y devuelve un código NUEVO. Todo fallo (correo desconocido, código incorrecto, cuenta de administrador o de Google/GitHub) devuelve el mismo mensaje, para no revelar quién está registrado.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Restablecer la contraseña con el código de recuperación (sin correo)",
+                "parameters": [
+                    {
+                        "description": "Correo, código y contraseña nueva",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ResetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ResetPasswordResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
                         }
                     }
                 }
@@ -1573,6 +1874,165 @@
                 }
             }
         },
+        "/auth/me/nickname": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Solo para cuentas que todavía no tienen nickname (cuentas antiguas con la sesión ya iniciada). Una vez fijado no se puede cambiar por aquí.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Elegir el nickname de la cuenta con sesión abierta",
+                "parameters": [
+                    {
+                        "description": "Nickname",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.NicknameRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.Profile"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/password": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Pide la contraseña actual, fija la nueva, cierra todas las demás sesiones y devuelve una sesión nueva (el frontend reemplaza sus cookies).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Cambiar la contraseña con la sesión abierta",
+                "parameters": [
+                    {
+                        "description": "Contraseña actual y nueva",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/recovery-code": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Pide la contraseña, emite un código nuevo (se muestra una sola vez) y deja de valer el anterior. Las cuentas de administrador no usan código.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Generar un código de recuperación nuevo",
+                "parameters": [
+                    {
+                        "description": "Contraseña actual",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RegenerateCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.RecoveryCodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/settings": {
             "patch": {
                 "security": [
@@ -1616,6 +2076,98 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/nickname/available": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Comprobar si un nickname es válido y está libre",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Nickname a comprobar",
+                        "name": "nickname",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.NicknameAvailability"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/nickname/complete": {
+            "post": {
+                "description": "Con el ticket de acceso rápido (o de un inicio de sesión de una cuenta antigua sin nickname) valida y guarda el nickname y, solo entonces, entrega la sesión.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Elegir el nickname obligatorio y entrar",
+                "parameters": [
+                    {
+                        "description": "Ticket y nickname",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.NicknameCompleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
                         }
@@ -1690,11 +2242,185 @@
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/auth.SessionResponse"
+                            "$ref": "#/definitions/auth.RegisterResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/social/callback": {
+            "post": {
+                "description": "Intercambia el código por el perfil del proveedor y resuelve la cuenta: enlaza por correo SOLO si el proveedor lo verificó, crea la cuenta si no existe, y si la cuenta aún no tiene nickname devuelve un ticket (status needs_nickname) en lugar de la sesión.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Terminar el acceso rápido (código del proveedor)",
+                "parameters": [
+                    {
+                        "description": "Código y estado devueltos por el proveedor",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialCallbackRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/social/link/start": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Como /auth/social/start pero para un usuario con sesión: el estado recuerda quién vincula, y el callback solo vincula para ese mismo usuario.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Empezar a vincular Google/GitHub desde Ajustes",
+                "parameters": [
+                    {
+                        "description": "Proveedor (google | github)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/social/providers": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Proveedores de acceso rápido configurados (Google, GitHub)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ProvidersResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/social/start": {
+            "post": {
+                "description": "Guarda un estado de un solo uso (CSRF + PKCE) y devuelve la URL del proveedor a la que el frontend redirige el navegador.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Iniciar el acceso rápido con un proveedor",
+                "parameters": [
+                    {
+                        "description": "Proveedor (google | github)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SocialStartResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
                         }
@@ -1926,7 +2652,7 @@
                 }
             }
         },
-        "/community/active-admins": {
+        "/forum/active-admins": {
             "get": {
                 "produces": [
                     "application/json"
@@ -1948,7 +2674,7 @@
                 }
             }
         },
-        "/community/posts": {
+        "/forum/posts": {
             "get": {
                 "security": [
                     {
@@ -2064,7 +2790,7 @@
                 "tags": [
                     "Community"
                 ],
-                "summary": "Crear una publicación",
+                "summary": "Crear una publicación oficial (solo admin; categoría obligatoria)",
                 "parameters": [
                     {
                         "description": "Publicación",
@@ -2086,7 +2812,7 @@
                 }
             }
         },
-        "/community/posts/me": {
+        "/forum/posts/me": {
             "get": {
                 "security": [
                     {
@@ -2188,7 +2914,7 @@
                 }
             }
         },
-        "/community/posts/{id}": {
+        "/forum/posts/{id}": {
             "get": {
                 "security": [
                     {
@@ -2236,7 +2962,7 @@
                 }
             }
         },
-        "/community/posts/{id}/comments": {
+        "/forum/posts/{id}/comments": {
             "post": {
                 "security": [
                     {
@@ -2284,7 +3010,7 @@
                 }
             }
         },
-        "/community/posts/{id}/image": {
+        "/forum/posts/{id}/image": {
             "get": {
                 "produces": [
                     "image/png",
@@ -2334,7 +3060,7 @@
                 "tags": [
                     "Community"
                 ],
-                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 2 MB)",
+                "summary": "Añadir una imagen a una publicación propia (PNG, JPG o WEBP, máx. 8 MB)",
                 "parameters": [
                     {
                         "type": "string",
@@ -2376,7 +3102,7 @@
                 }
             }
         },
-        "/community/posts/{id}/like": {
+        "/forum/posts/{id}/like": {
             "post": {
                 "security": [
                     {
@@ -2446,7 +3172,7 @@
                 }
             }
         },
-        "/community/posts/{id}/me": {
+        "/forum/posts/{id}/me": {
             "get": {
                 "security": [
                     {
@@ -2494,7 +3220,7 @@
                 }
             }
         },
-        "/community/posts/{id}/reactions/{kind}": {
+        "/forum/posts/{id}/reactions/{kind}": {
             "post": {
                 "security": [
                     {
@@ -2547,7 +3273,7 @@
                 }
             }
         },
-        "/community/presence": {
+        "/forum/presence": {
             "post": {
                 "security": [
                     {
@@ -2574,7 +3300,34 @@
                 }
             }
         },
-        "/community/tags": {
+        "/forum/seen": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Marcar el Foro como visto",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/forum/tags": {
             "get": {
                 "produces": [
                     "application/json"
@@ -2590,28 +3343,6 @@
                             "type": "array",
                             "items": {
                                 "$ref": "#/definitions/models.CommunityTag"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/community/top-authors": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Community"
-                ],
-                "summary": "Top 10 de usuarios con más publicaciones (público)",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/community.TopAuthor"
                             }
                         }
                     }
@@ -3046,6 +3777,55 @@
                         "description": "Reto propio, o bloqueado para el usuario (Fase 8H)",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/forum/top-creators": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Top 10 de usuarios con más retos subidos (público)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/community.TopCreator"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/forum/unread": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "¿Hay publicaciones oficiales o automáticas sin ver? (el \"!\" del menú)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
                         }
                     }
                 }
@@ -4362,6 +5142,89 @@
                 }
             }
         },
+        "/surveys": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "surveys"
+                ],
+                "summary": "Responder u omitir la encuesta de un reto oficial resuelto",
+                "parameters": [
+                    {
+                        "description": "Respuestas (o skipped=true)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/surveys.SubmitRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ctf-platform_backend_httpx.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/surveys/pending": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "surveys"
+                ],
+                "summary": "¿Debe ofrecerse la encuesta de este reto?",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reto",
+                        "name": "template_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/surveys.PendingResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/tickets": {
             "post": {
                 "security": [
@@ -4687,6 +5550,135 @@
         }
     },
     "definitions": {
+        "accessreports.CreateRequest": {
+            "type": "object",
+            "required": [
+                "affected_email",
+                "description",
+                "kind"
+            ],
+            "properties": {
+                "affected_email": {
+                    "description": "The e-mail of the account the person cannot enter.",
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "contact_email": {
+                    "description": "At least one of the two contacts is required.",
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "contact_phone": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 10
+                },
+                "kind": {
+                    "description": "linked_account_email | lost_recovery_code",
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "provider": {
+                    "description": "google | github, when the problem came from a quick-access sign-in.",
+                    "type": "string",
+                    "enum": [
+                        "google",
+                        "github"
+                    ]
+                }
+            }
+        },
+        "accessreports.CreatedResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "accessreports.ListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/accessreports.Report"
+                    }
+                },
+                "pending": {
+                    "type": "integer"
+                }
+            }
+        },
+        "accessreports.Report": {
+            "type": "object",
+            "properties": {
+                "admin_note": {
+                    "type": "string"
+                },
+                "affected_email": {
+                    "type": "string"
+                },
+                "contact_email": {
+                    "type": "string"
+                },
+                "contact_phone": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "reviewed_at": {
+                    "type": "string"
+                },
+                "reviewed_by": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "accessreports.UpdateRequest": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "reviewing",
+                        "resolved",
+                        "dismissed"
+                    ]
+                }
+            }
+        },
         "admin.AdminUser": {
             "type": "object",
             "properties": {
@@ -4834,6 +5826,17 @@
                 }
             }
         },
+        "admin.DeleteUserResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
         "admin.ToggleResponse": {
             "type": "object",
             "properties": {
@@ -4859,6 +5862,71 @@
                 },
                 "template": {
                     "$ref": "#/definitions/models.LabTemplate"
+                }
+            }
+        },
+        "admin.VPNSession": {
+            "type": "object",
+            "properties": {
+                "bytes_received": {
+                    "type": "integer"
+                },
+                "bytes_sent": {
+                    "type": "integer"
+                },
+                "connected_since": {
+                    "description": "Unix seconds (0 = not reported)",
+                    "type": "integer"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "node": {
+                    "type": "string"
+                },
+                "tunnel_ip": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "admin.VPNSessionsResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "count": {
+                    "type": "integer"
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/admin.VPNSession"
+                    }
+                }
+            }
+        },
+        "auth.ChangePasswordRequest": {
+            "type": "object",
+            "required": [
+                "current_password",
+                "new_password"
+            ],
+            "properties": {
+                "current_password": {
+                    "type": "string",
+                    "maxLength": 256
+                },
+                "new_password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 8
                 }
             }
         },
@@ -4888,6 +5956,46 @@
                 }
             }
         },
+        "auth.NicknameAvailability": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "auth.NicknameCompleteRequest": {
+            "type": "object",
+            "required": [
+                "nickname",
+                "ticket"
+            ],
+            "properties": {
+                "nickname": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "ticket": {
+                    "type": "string",
+                    "maxLength": 1024
+                }
+            }
+        },
+        "auth.NicknameRequest": {
+            "type": "object",
+            "required": [
+                "nickname"
+            ],
+            "properties": {
+                "nickname": {
+                    "type": "string",
+                    "maxLength": 64
+                }
+            }
+        },
         "auth.Profile": {
             "type": "object",
             "properties": {
@@ -4900,11 +6008,24 @@
                 "email": {
                     "type": "string"
                 },
+                "has_password": {
+                    "description": "Phase 13B: what Settings needs to offer. HasPassword is false for accounts created through Google/GitHub\n(nobody knows their password); HasRecoveryCode says whether a recovery code exists; LinkedProviders lists\nthe quick-access providers already linked.",
+                    "type": "boolean"
+                },
+                "has_recovery_code": {
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "linked_providers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "nickname": {
                     "type": "string"
@@ -4918,6 +6039,25 @@
                 }
             }
         },
+        "auth.ProvidersResponse": {
+            "type": "object",
+            "properties": {
+                "providers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "auth.RecoveryCodeResponse": {
+            "type": "object",
+            "properties": {
+                "recovery_code": {
+                    "type": "string"
+                }
+            }
+        },
         "auth.RefreshRequest": {
             "type": "object",
             "required": [
@@ -4927,6 +6067,18 @@
                 "refresh_token": {
                     "type": "string",
                     "maxLength": 4096
+                }
+            }
+        },
+        "auth.RegenerateCodeRequest": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string",
+                    "maxLength": 256
                 }
             }
         },
@@ -4955,6 +6107,61 @@
                 }
             }
         },
+        "auth.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "recovery_code": {
+                    "type": "string"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/auth.Profile"
+                }
+            }
+        },
+        "auth.ResetPasswordRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "new_password",
+                "recovery_code"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "new_password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 8
+                },
+                "recovery_code": {
+                    "type": "string",
+                    "maxLength": 64
+                }
+            }
+        },
+        "auth.ResetPasswordResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "recovery_code": {
+                    "description": "Empty only if it could not be stored: generate one from Settings after signing in.",
+                    "type": "string"
+                }
+            }
+        },
         "auth.SessionResponse": {
             "type": "object",
             "properties": {
@@ -4977,6 +6184,51 @@
             "properties": {
                 "reduce_motion": {
                     "type": "boolean"
+                }
+            }
+        },
+        "auth.SocialCallbackRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "provider",
+                "state"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 2048
+                },
+                "provider": {
+                    "type": "string",
+                    "maxLength": 20
+                },
+                "state": {
+                    "type": "string",
+                    "maxLength": 128
+                }
+            }
+        },
+        "auth.SocialStartRequest": {
+            "type": "object",
+            "required": [
+                "provider"
+            ],
+            "properties": {
+                "provider": {
+                    "type": "string",
+                    "maxLength": 20
+                }
+            }
+        },
+        "auth.SocialStartResponse": {
+            "type": "object",
+            "properties": {
+                "authorize_url": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
                 }
             }
         },
@@ -5120,9 +6372,20 @@
                 "content"
             ],
             "properties": {
+                "category": {
+                    "description": "Category is required for an official post: news, fix, event, reward or update.",
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
                 "content": {
                     "type": "string",
-                    "maxLength": 1000,
+                    "maxLength": 5000,
                     "minLength": 10,
                     "example": "Comparto hallazgos sobre validación insegura en JWT..."
                 },
@@ -5155,6 +6418,24 @@
                 "author_id": {
                     "type": "string"
                 },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
+                "challenge": {
+                    "description": "Challenge is the uploaded challenge an automatic post announces (nil for the other kinds).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ChallengeRef"
+                        }
+                    ]
+                },
                 "comments": {
                     "type": "array",
                     "items": {
@@ -5171,7 +6452,7 @@
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {
@@ -5179,6 +6460,15 @@
                 },
                 "is_pinned": {
                     "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded\nchallenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.",
+                    "type": "string",
+                    "enum": [
+                        "user",
+                        "official",
+                        "auto_challenge"
+                    ]
                 },
                 "likedByMe": {
                     "type": "boolean"
@@ -5225,6 +6515,24 @@
                 "author_id": {
                     "type": "string"
                 },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "news",
+                        "fix",
+                        "event",
+                        "reward",
+                        "update"
+                    ]
+                },
+                "challenge": {
+                    "description": "Challenge is the uploaded challenge an automatic post announces (nil for the other kinds).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ChallengeRef"
+                        }
+                    ]
+                },
                 "commentsCount": {
                     "type": "integer"
                 },
@@ -5235,7 +6543,7 @@
                     "type": "string"
                 },
                 "hasImage": {
-                    "description": "HasImage tells whether GET /community/posts/{id}/image serves a picture for this post.",
+                    "description": "HasImage tells whether GET /forum/posts/{id}/image serves a picture for this post.",
                     "type": "boolean"
                 },
                 "id": {
@@ -5243,6 +6551,15 @@
                 },
                 "is_pinned": {
                     "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind is 'official' (an admin's announcement), 'auto_challenge' (the automatic notice of an uploaded\nchallenge) or 'user' (older free posts, which stay readable). Category only comes with official posts.",
+                    "type": "string",
+                    "enum": [
+                        "user",
+                        "official",
+                        "auto_challenge"
+                    ]
                 },
                 "likedByMe": {
                     "type": "boolean"
@@ -5303,7 +6620,7 @@
                 }
             }
         },
-        "community.TopAuthor": {
+        "community.TopCreator": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -5312,14 +6629,14 @@
                 "badge": {
                     "type": "string"
                 },
+                "challengesCount": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
                 },
                 "nickname": {
                     "type": "string"
-                },
-                "postsCount": {
-                    "type": "integer"
                 }
             }
         },
@@ -6687,6 +8004,23 @@
                 }
             }
         },
+        "models.ChallengeRef": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "models.CommunityComment": {
             "type": "object",
             "properties": {
@@ -7614,6 +8948,204 @@
                 },
                 "review": {
                     "$ref": "#/definitions/models.TemplateReview"
+                }
+            }
+        },
+        "surveys.CommentRow": {
+            "type": "object",
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "satisfaction": {
+                    "type": "integer"
+                },
+                "template": {
+                    "type": "string"
+                }
+            }
+        },
+        "surveys.DifficultyRow": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "as_stated": {
+                    "type": "integer"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "easier": {
+                    "type": "integer"
+                },
+                "harder": {
+                    "type": "integer"
+                },
+                "time_as_stated": {
+                    "type": "integer"
+                },
+                "time_less": {
+                    "type": "integer"
+                },
+                "time_more": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.Distribution": {
+            "type": "object",
+            "properties": {
+                "as_stated": {
+                    "type": "integer"
+                },
+                "high": {
+                    "type": "integer"
+                },
+                "low": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.HintsDistribution": {
+            "type": "object",
+            "properties": {
+                "none": {
+                    "type": "integer"
+                },
+                "not_useful": {
+                    "type": "integer"
+                },
+                "partial": {
+                    "type": "integer"
+                },
+                "useful": {
+                    "type": "integer"
+                }
+            }
+        },
+        "surveys.PendingResponse": {
+            "type": "object",
+            "properties": {
+                "eligible": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "surveys.SubmitRequest": {
+            "type": "object",
+            "required": [
+                "template_id"
+            ],
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "difficulty_felt": {
+                    "type": "string"
+                },
+                "hints_usefulness": {
+                    "type": "string"
+                },
+                "satisfaction": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "boolean"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "time_felt": {
+                    "type": "string"
+                }
+            }
+        },
+        "surveys.Summary": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "avg_satisfaction": {
+                    "type": "number"
+                },
+                "best": {
+                    "$ref": "#/definitions/surveys.TemplateRow"
+                },
+                "by_difficulty": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.DifficultyRow"
+                    }
+                },
+                "comments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.CommentRow"
+                    }
+                },
+                "difficulty": {
+                    "$ref": "#/definitions/surveys.Distribution"
+                },
+                "hints": {
+                    "$ref": "#/definitions/surveys.HintsDistribution"
+                },
+                "participation": {
+                    "description": "answered / (answered + skipped), 0 when there is nothing",
+                    "type": "number"
+                },
+                "satisfaction": {
+                    "description": "counts for 1..5",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "templates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/surveys.TemplateRow"
+                    }
+                },
+                "time": {
+                    "$ref": "#/definitions/surveys.Distribution"
+                },
+                "worst": {
+                    "$ref": "#/definitions/surveys.TemplateRow"
+                }
+            }
+        },
+        "surveys.TemplateRow": {
+            "type": "object",
+            "properties": {
+                "answered": {
+                    "type": "integer"
+                },
+                "avg_satisfaction": {
+                    "type": "number"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "skipped": {
+                    "type": "integer"
                 }
             }
         },

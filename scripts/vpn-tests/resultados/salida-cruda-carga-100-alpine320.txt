@@ -1,0 +1,162 @@
+=== vpn-load-100-test.sh  2026-12-17 00:26:58 ===
+Docker: 29.7.2 | Docker Desktop, 16 CPU, 8170131456 bytes
+Imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD])
+N=100 HOLD_S=1800 INTERVAL=60 PINGS=150 CLIENT_MEM=48m RAM_MIN_MB=1500
+RAM libre inicial: 5072 MB
+cibersistema-openvpn-node1 Up 58 minutes (healthy)
+cibersistema-openvpn-node3 Up About an hour (healthy)
+cibersistema-openvpn-node2 Up About an hour (healthy)
+cibersistema-haproxy-lb Up About an hour
+cibersistema-haproxy-alt Up About an hour
+IP HAProxy: 172.30.0.5
+Limites de memoria: /cibersistema-openvpn-node1=268435456 /cibersistema-openvpn-node2=268435456 /cibersistema-openvpn-node3=268435456 /cibersistema-haproxy-lb=268435456 
+RestartCount/StartedAt inicial: /cibersistema-openvpn-node1=0/2026-12-17T04:28:24.367937664Z /cibersistema-openvpn-node2=0/2026-12-17T04:25:41.205917168Z /cibersistema-openvpn-node3=0/2026-12-17T04:24:20.924057255Z /cibersistema-haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+--- PKI temporal ---
+100
+
+######## LANZAMIENTO N=100  2026-12-17 00:27:19 ########
+--- docker stats ANTES ---
+cibersistema-openvpn-node1	4.695MiB / 256MiB	1.83%	0.00%
+cibersistema-openvpn-node2	3.418MiB / 256MiB	1.34%	0.00%
+cibersistema-openvpn-node3	3.223MiB / 256MiB	1.26%	0.00%
+cibersistema-haproxy-lb	9.559MiB / 256MiB	3.73%	0.06%
+lanzados 100 de 100 en 26 s ; RAM libre 4490 MB
+tras 0 s: listados por nodos = 100 / 100 ; reparto: node1=34 node2=33 node3=33
+tuneles establecidos (tun0 con IP): 100 / 100 ; establecimiento (s): n=100 min=0.20 media=0.21 p50=0.21 p95=0.23 p99=0.26 max=0.27
+reparto: node1=34 node2=33 node3=33
+--- docker stats (tuneles establecidos, sin trafico) ---
+cibersistema-openvpn-node1	10.77MiB / 256MiB	4.21%	0.23%
+cibersistema-openvpn-node2	9.234MiB / 256MiB	3.61%	0.42%
+cibersistema-openvpn-node3	8.93MiB / 256MiB	3.49%	0.09%
+cibersistema-haproxy-lb	11.33MiB / 256MiB	4.43%	0.91%
+clientes: clientes=100 mem_total=202.2 MiB media=2.0 max=7.6 cpu_total=12.7%
+RAM libre con 100 tuneles: 4234 MB (antes: 5165)
+--- RTT por tunel (inicio): 150 pings (intervalo 0.2 s) desde todos los clientes a la vez, 2026-12-17 00:28:15 ---
+docker stats con trafico de ping:
+cibersistema-openvpn-node1	11.5MiB / 256MiB	4.49%	1.90%
+cibersistema-openvpn-node2	10.85MiB / 256MiB	4.24%	2.23%
+cibersistema-openvpn-node3	10.38MiB / 256MiB	4.05%	2.44%
+cibersistema-haproxy-lb	13.33MiB / 256MiB	5.21%	8.81%
+clientes: clientes=100 mem_total=221.4 MiB media=2.2 max=3.3 cpu_total=18.4%
+RTT (inicio) ms: n=15000 min=0.26 media=0.72 p50=0.53 p95=1.59 p99=2.96 max=44.23
+respuestas 15000 de 15000 ; perdida media por cliente: 0.00%
+p95 por cliente (ms) entre clientes: n=100 min=0.63 media=1.41 p50=1.20 p95=2.82 p99=3.03 max=3.21
+
+######## MANTENIMIENTO 1800s, comprobacion cada 60s  2026-12-17 00:29:00 ########
+[2026-12-17 00:30:16] min=1 t=60s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4191MB
+   stats: openvpn-node1 10.88MiB cpu=0.53%;openvpn-node2 9.074MiB cpu=0.07%;openvpn-node3 10.14MiB cpu=5.26%;haproxy-lb 11.61MiB cpu=0.19%;
+   clientes=100 mem_total=198.9 MiB media=2.0 max=3.3 cpu_total=0.4% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:31:17] min=2 t=120s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4147MB
+   stats: openvpn-node1 10.79MiB cpu=0.06%;openvpn-node2 9.215MiB cpu=0.11%;openvpn-node3 9.852MiB cpu=0.02%;haproxy-lb 11.36MiB cpu=0.25%;
+   clientes=100 mem_total=200.9 MiB media=2.0 max=3.0 cpu_total=9.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:32:17] min=3 t=180s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3993MB
+   stats: openvpn-node1 10.53MiB cpu=0.06%;openvpn-node2 8.629MiB cpu=0.05%;openvpn-node3 8.891MiB cpu=0.07%;haproxy-lb 12.87MiB cpu=1.92%;
+   clientes=100 mem_total=198.2 MiB media=2.0 max=2.9 cpu_total=1.1% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:33:18] min=4 t=240s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4329MB
+   stats: openvpn-node1 10.46MiB cpu=0.02%;openvpn-node2 8.621MiB cpu=0.09%;openvpn-node3 8.672MiB cpu=0.01%;haproxy-lb 12.32MiB cpu=1.47%;
+   clientes=100 mem_total=200.1 MiB media=2.0 max=3.1 cpu_total=24.5% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:34:18] min=5 t=300s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4131MB
+   stats: openvpn-node1 11.36MiB cpu=0.06%;openvpn-node2 9.66MiB cpu=0.06%;openvpn-node3 9.641MiB cpu=0.02%;haproxy-lb 12.62MiB cpu=0.38%;
+   clientes=100 mem_total=202.0 MiB media=2.0 max=3.4 cpu_total=13.3% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:35:19] min=6 t=360s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4090MB
+   stats: openvpn-node1 11.6MiB cpu=4.30%;openvpn-node2 14.45MiB cpu=5.95%;openvpn-node3 8.941MiB cpu=2.17%;haproxy-lb 10.62MiB cpu=0.06%;
+   clientes=100 mem_total=199.4 MiB media=2.0 max=2.9 cpu_total=1.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:36:18] min=7 t=420s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3993MB
+   stats: openvpn-node1 11.09MiB cpu=0.06%;openvpn-node2 9.812MiB cpu=0.05%;openvpn-node3 8.633MiB cpu=0.08%;haproxy-lb 11.38MiB cpu=0.18%;
+   clientes=100 mem_total=200.8 MiB media=2.0 max=3.0 cpu_total=24.2% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:37:18] min=8 t=480s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3824MB
+   stats: openvpn-node1 11.67MiB cpu=0.03%;openvpn-node2 9.402MiB cpu=0.08%;openvpn-node3 9.988MiB cpu=0.02%;haproxy-lb 12.12MiB cpu=0.13%;
+   clientes=100 mem_total=198.7 MiB media=2.0 max=2.9 cpu_total=14.6% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:38:21] min=9 t=540s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4255MB
+   stats: openvpn-node1 10.94MiB cpu=6.26%;openvpn-node2 10.26MiB cpu=5.50%;openvpn-node3 9.887MiB cpu=4.12%;haproxy-lb 12.08MiB cpu=0.98%;
+   clientes=100 mem_total=201.6 MiB media=2.0 max=2.9 cpu_total=1.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:39:18] min=10 t=600s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4157MB
+   stats: openvpn-node1 11.09MiB cpu=0.07%;openvpn-node2 9.766MiB cpu=0.35%;openvpn-node3 9.43MiB cpu=0.10%;haproxy-lb 11.12MiB cpu=0.13%;
+   clientes=100 mem_total=197.1 MiB media=2.0 max=3.1 cpu_total=0.6% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:40:18] min=11 t=660s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4110MB
+   stats: openvpn-node1 11.09MiB cpu=0.05%;openvpn-node2 8.621MiB cpu=0.03%;openvpn-node3 8.633MiB cpu=0.00%;haproxy-lb 12.35MiB cpu=0.22%;
+   clientes=100 mem_total=198.4 MiB media=2.0 max=3.1 cpu_total=4.2% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:41:19] min=12 t=721s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3989MB
+   stats: openvpn-node1 11.45MiB cpu=2.31%;openvpn-node2 14.32MiB cpu=2.22%;openvpn-node3 9.125MiB cpu=0.09%;haproxy-lb 12.06MiB cpu=0.08%;
+   clientes=100 mem_total=198.9 MiB media=2.0 max=2.9 cpu_total=27.6% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:42:20] min=13 t=780s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3906MB
+   stats: openvpn-node1 11.36MiB cpu=4.28%;openvpn-node2 9.094MiB cpu=0.03%;openvpn-node3 10.41MiB cpu=5.13%;haproxy-lb 10.64MiB cpu=0.07%;
+   clientes=100 mem_total=200.7 MiB media=2.0 max=2.9 cpu_total=0.5% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:43:18] min=14 t=840s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3955MB
+   stats: openvpn-node1 10.62MiB cpu=0.07%;openvpn-node2 9.059MiB cpu=0.05%;openvpn-node3 10.09MiB cpu=0.03%;haproxy-lb 11.1MiB cpu=0.18%;
+   clientes=100 mem_total=198.9 MiB media=2.0 max=3.4 cpu_total=32.0% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:44:19] min=15 t=901s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3931MB
+   stats: openvpn-node1 10.6MiB cpu=0.10%;openvpn-node2 8.867MiB cpu=0.04%;openvpn-node3 9.129MiB cpu=0.09%;haproxy-lb 11.13MiB cpu=0.07%;
+   clientes=100 mem_total=202.0 MiB media=2.0 max=2.9 cpu_total=17.8% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:45:18] min=16 t=960s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3885MB
+   stats: openvpn-node1 11.1MiB cpu=0.27%;openvpn-node2 9.676MiB cpu=0.31%;openvpn-node3 9.641MiB cpu=0.26%;haproxy-lb 11.58MiB cpu=1.13%;
+   clientes=100 mem_total=196.7 MiB media=2.0 max=3.1 cpu_total=21.9% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:46:17] min=17 t=1020s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3897MB
+   stats: openvpn-node1 10.41MiB cpu=0.11%;openvpn-node2 8.883MiB cpu=0.22%;openvpn-node3 9.234MiB cpu=0.05%;haproxy-lb 10.39MiB cpu=0.18%;
+   clientes=100 mem_total=199.3 MiB media=2.0 max=2.9 cpu_total=5.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:47:18] min=18 t=1080s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3858MB
+   stats: openvpn-node1 10.73MiB cpu=0.09%;openvpn-node2 9.023MiB cpu=0.03%;openvpn-node3 8.883MiB cpu=0.05%;haproxy-lb 11.58MiB cpu=0.16%;
+   clientes=100 mem_total=198.2 MiB media=2.0 max=2.9 cpu_total=0.9% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:48:20] min=19 t=1140s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3776MB
+   stats: openvpn-node1 10.77MiB cpu=5.84%;openvpn-node2 9.938MiB cpu=4.60%;openvpn-node3 9.578MiB cpu=4.58%;haproxy-lb 11.11MiB cpu=0.02%;
+   clientes=100 mem_total=200.8 MiB media=2.0 max=3.0 cpu_total=20.3% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:49:20] min=20 t=1200s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4086MB
+   stats: openvpn-node1 11.18MiB cpu=4.81%;openvpn-node2 9.855MiB cpu=4.51%;openvpn-node3 10.13MiB cpu=4.93%;haproxy-lb 11.62MiB cpu=0.07%;
+   clientes=100 mem_total=201.7 MiB media=2.0 max=3.1 cpu_total=55.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:50:19] min=21 t=1260s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4027MB
+   stats: openvpn-node1 10.84MiB cpu=0.11%;openvpn-node2 8.656MiB cpu=0.13%;openvpn-node3 8.633MiB cpu=0.03%;haproxy-lb 11.12MiB cpu=0.15%;
+   clientes=100 mem_total=198.0 MiB media=2.0 max=3.1 cpu_total=0.7% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:51:19] min=22 t=1320s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=4004MB
+   stats: openvpn-node1 10.6MiB cpu=0.32%;openvpn-node2 8.617MiB cpu=0.20%;openvpn-node3 9.121MiB cpu=0.12%;haproxy-lb 10.88MiB cpu=0.10%;
+   clientes=100 mem_total=199.1 MiB media=2.0 max=3.1 cpu_total=1.3% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:52:20] min=23 t=1381s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3911MB
+   stats: openvpn-node1 11.12MiB cpu=0.30%;openvpn-node2 9.121MiB cpu=0.34%;openvpn-node3 9.305MiB cpu=0.17%;haproxy-lb 11.6MiB cpu=0.24%;
+   clientes=100 mem_total=199.3 MiB media=2.0 max=3.1 cpu_total=1.1% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:53:19] min=24 t=1440s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3912MB
+   stats: openvpn-node1 11.75MiB cpu=2.72%;openvpn-node2 9.121MiB cpu=0.20%;openvpn-node3 8.879MiB cpu=0.13%;haproxy-lb 11.36MiB cpu=0.15%;
+   clientes=100 mem_total=199.6 MiB media=2.0 max=2.9 cpu_total=1.3% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:54:20] min=25 t=1500s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3822MB
+   stats: openvpn-node1 11.04MiB cpu=4.33%;openvpn-node2 13.78MiB cpu=1.75%;openvpn-node3 9.043MiB cpu=0.06%;haproxy-lb 11.35MiB cpu=0.18%;
+   clientes=100 mem_total=198.8 MiB media=2.0 max=2.9 cpu_total=0.4% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:55:20] min=26 t=1560s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3909MB
+   stats: openvpn-node1 10.86MiB cpu=5.73%;openvpn-node2 8.961MiB cpu=5.40%;openvpn-node3 9.859MiB cpu=6.84%;haproxy-lb 10.87MiB cpu=0.10%;
+   clientes=100 mem_total=201.4 MiB media=2.0 max=3.1 cpu_total=3.5% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:56:19] min=27 t=1620s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3830MB
+   stats: openvpn-node1 10.59MiB cpu=0.00%;openvpn-node2 9.355MiB cpu=0.01%;openvpn-node3 9.262MiB cpu=0.03%;haproxy-lb 10.85MiB cpu=0.10%;
+   clientes=100 mem_total=199.9 MiB media=2.0 max=2.9 cpu_total=1.2% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:57:17] min=28 t=1680s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3649MB
+   stats: openvpn-node1 10.98MiB cpu=0.28%;openvpn-node2 9.285MiB cpu=0.18%;openvpn-node3 9.219MiB cpu=0.35%;haproxy-lb 10.85MiB cpu=0.16%;
+   clientes=100 mem_total=200.0 MiB media=2.0 max=3.1 cpu_total=18.2% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:58:21] min=29 t=1740s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3385MB
+   stats: openvpn-node1 11.07MiB cpu=0.34%;openvpn-node2 9.238MiB cpu=0.63%;openvpn-node3 8.887MiB cpu=0.16%;haproxy-lb 12.35MiB cpu=0.23%;
+   clientes=100 mem_total=199.9 MiB media=2.0 max=2.9 cpu_total=20.3% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+[2026-12-17 00:59:19] min=30 t=1800s listados=100/100 ping_ok=100/100 cont_up=100 reparto: node1=34 node2=33 node3=33 salud=hhh RAMlibre=3170MB
+   stats: openvpn-node1 12.21MiB cpu=2.74%;openvpn-node2 9.109MiB cpu=0.09%;openvpn-node3 9.121MiB cpu=0.55%;haproxy-lb 10.34MiB cpu=0.14%;
+   clientes=100 mem_total=204.1 MiB media=2.0 max=6.3 cpu_total=1.8% | restarts: /openvpn-node1=0/2026-12-17T04:28:24.367937664Z /openvpn-node2=0/2026-12-17T04:25:41.205917168Z /openvpn-node3=0/2026-12-17T04:24:20.924057255Z /haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+mantenimiento terminado: minutos=30 abortado=0 duracion_real=1825 s ; RAM libre minima observada: 3170 MB
+
+######## EVALUACION FINAL 2026-12-17 00:59:26 ########
+--- RTT por tunel (fin): 150 pings (intervalo 0.2 s) desde todos los clientes a la vez, 2026-12-17 00:59:26 ---
+docker stats con trafico de ping:
+cibersistema-openvpn-node1	12.35MiB / 256MiB	4.82%	2.15%
+cibersistema-openvpn-node2	10.12MiB / 256MiB	3.95%	1.81%
+cibersistema-openvpn-node3	10.72MiB / 256MiB	4.19%	4.74%
+cibersistema-haproxy-lb	12.85MiB / 256MiB	5.02%	7.74%
+clientes: clientes=100 mem_total=222.7 MiB media=2.2 max=3.3 cpu_total=23.6%
+RTT (fin) ms: n=15000 min=0.25 media=0.74 p50=0.52 p95=2.17 p99=3.58 max=14.68
+respuestas 15000 de 15000 ; perdida media por cliente: 0.00%
+p95 por cliente (ms) entre clientes: n=100 min=0.92 media=1.98 p50=1.91 p95=2.87 p99=3.16 max=3.31
+listados por nodos: 100 / 100 ; reparto: node1=34 node2=33 node3=33
+salud nodos: node1=healthy node2=healthy node3=healthy 
+RestartCount/StartedAt inicial: /cibersistema-openvpn-node1=0/2026-12-17T04:28:24.367937664Z /cibersistema-openvpn-node2=0/2026-12-17T04:25:41.205917168Z /cibersistema-openvpn-node3=0/2026-12-17T04:24:20.924057255Z /cibersistema-haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+RestartCount/StartedAt final:   /cibersistema-openvpn-node1=0/2026-12-17T04:28:24.367937664Z /cibersistema-openvpn-node2=0/2026-12-17T04:25:41.205917168Z /cibersistema-openvpn-node3=0/2026-12-17T04:24:20.924057255Z /cibersistema-haproxy-lb=0/2026-12-17T04:03:56.716841522Z 
+contenedores cliente con restart de Docker: 0
+clientes con reinicio/caida de openvpn en su log (SIGUSR1|Restart|SIGTERM|Connection reset|Inactivity): 0 :
+CLIENTES OPERATIVOS DURANTE TODO EL PERIODO (ping OK en los 30 controles): 100 / 100
+logs HAProxy (eventos de servidor en la ventana):
+RESUMEN: N=100 lanzados=100 tunel_inicial=100 operativos_todo_periodo=100 minutos=30 abortado=0 RAM_min=3170MB
+RTT inicio: n=15000 min=0.26 media=0.72 p50=0.53 p95=1.59 p99=2.96 max=44.23 | perdida=0.00%
+RTT fin:    n=15000 min=0.25 media=0.74 p50=0.52 p95=2.17 p99=3.58 max=14.68 | perdida=0.00%
+Fin: 2026-12-17 01:00:48
+[2026-12-17 01:00:49] LIMPIEZA
+[2026-12-17 01:01:01] limpieza terminada (clientes y volumen de prueba eliminados)

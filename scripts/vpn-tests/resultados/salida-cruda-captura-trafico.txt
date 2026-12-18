@@ -1,0 +1,19 @@
+=== vpn-capture-test.sh (RNF-01.3)  2026-12-14 23:34:37 ===
+Docker: 29.7.2
+RAM libre 4546 MB
+* /pki/inline/a1cap-cli.inline
+
+271b433e995832b52a02628b2b3a5191ee1aec2e38a0bf5f6b62d61b6c8dc783
+PASS  C-pre  el cliente establece el tunel (IP 10.8.1.4)
+Servidor dentro del tunel: 10.8.1.1   Marcador: MARCADOR-EN-CLARO-RNF01-3
+Resultado del sniffer: {"tun0": {"paquetes": 10, "bytes": 840, "marcador": 8, "control_exterior": 0, "GET": 8, "HTTP11": 8, "muestra": ["6000000000083afffe80000000000000745e4ed7eca858acff020000000000000000000000000002850074ac00000000", "4500005d206f40004011040d0a0801040a0801019498270f0049e56a474554202f666c61673f746f6b656e3d4d41524341444f522d454e2d434c4152", "4500005d2ec940004011f5b20a0801040a080101ddc0270f00499c42474554202f666c61673f746f6b656e3d4d41524341444f522d454e2d434c4152"]}, "eth0": {"paquetes": 38, "bytes": 3859, "marcador": 0, "control_exterior": 1, "GET": 0, "HTTP11": 0, "muestra": ["33330000001636b582c3522986dd60000000004c0001fe8000000000000034b582fffec35229ff0200000000000000000000000000163a0005020000", "33330000001636b582c3522986dd6000000000240001fe8000000000000034b582fffec35229ff0200000000000000000000000000163a0005020000", "33330000001636b582c3522986dd60000000004c0001fe8000000000000034b582fffec35229ff0200000000000000000000000000163a0005020000"]}}
+PASS  C0  control: el marcador SI aparece dentro del tunel (tun0: 10 paquetes, 8 con marcador)
+PASS  C0b  control: un texto enviado en claro fuera del tunel SI aparece en eth0 (1 veces)
+PASS  C1  el marcador NO aparece en la captura de eth0 (fuera del tunel)
+        eth0: 38 paquetes, 0 con marcador
+PASS  C2  ningun fragmento de texto HTTP ("GET ", "HTTP/1.1") en eth0
+        con GET: 0; con HTTP/1.1: 0
+Conexiones TCP del cliente (remoto hex ip:puerto): 0A001EAC:04AA   (HAProxy 172.30.0.10:1194 = 0A001EAC:04AA)
+PASS  C3  el cliente solo mantiene su conexion TCP al puerto 1194 de HAProxy
+=== Resumen: PASS=6 FAIL=0  duracion=59 s ===
+[2026-12-14 23:35:36] limpieza terminada (contenedores a1cap-* y volumen de prueba eliminados)

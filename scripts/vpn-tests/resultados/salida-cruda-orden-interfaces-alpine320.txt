@@ -1,0 +1,21 @@
+=== vpn-iface-order-test.sh (RNF-03: nodo reiniciado con red de lab conectada)  2026-12-16 23:13:06 ===
+Docker: 29.7.2 | RESTARTS=12 MUTATE=0 | imagen openvpn-hardened:latest (68f8693882d2)
+PASS  I0  nodo de prueba arriba y con la red de lab conectada
+reinicio 1: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 2: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 3: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 4: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 5: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 6: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 7: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 8: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 9: app_network=eth1 (ruta por defecto: eth1) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 10: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 11: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 12: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+
+PASS  I1  en los 12 reinicios el puerto 1194 del nodo respondio desde app_network
+PASS  I2  en todos los reinicios las reglas usan la interfaz de app_network (la de la ruta por defecto)
+PASS  I3  la prueba discrimina: el orden de interfaces cambio en 1 de 12 reinicios (app_network no fue eth0)
+=== Resumen: PASS=4 FAIL=0 INFO=0  duracion=331 s ===
+[2026-12-16 23:18:39] limpieza terminada

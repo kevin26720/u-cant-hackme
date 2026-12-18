@@ -1,0 +1,29 @@
+     register code=yes gated=yes continued=yes
+     forgot failures same=yes
+     reset new-code=yes login-new=200 login-old=401
+     old code refused=yes
+     settings change=yes wrong-current=yes regenerate=yes
+     settings link-mode=yes
+     notice=yes modal=yes sent=yes
+     player redirected=yes api=403
+     admin link=yes report=yes data=yes resolved=yes
+     delete row-gone=yes
+     errors 0
+ok   registering shows the recovery code first; it cannot be dismissed until the box is ticked
+ok   forgot-password: wrong code and unknown e-mail get the SAME message
+ok   forgot-password with the real code sets the new password and shows a NEW code
+ok   the used code no longer works
+ok   Settings: change password (needs the current one) and regenerate the code
+ok   Settings: Google/GitHub appear as link-mode links
+ok   the 'account already exists' notice offers support and the modal sends a typed report
+ok   a regular user is sent away from /admin/accesos and the API says 403
+ok   the admin sees the link, the report with all its data, and marks it resolved
+ok   the admin deletes a user from the users tab
+ok   no page errors
+ok   the deleted user and their activity are gone from the database
+ok   the deletion is in the audit trail, done by an admin
+ok   the victim's old audit rows stay, anonymised
+ok   the Logto identity of the deleted user is gone too
+     screenshots: /tmp/tmp.c2ai29rxVE/ui-13b
+
+15 ok, 0 fallaron

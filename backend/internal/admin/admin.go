@@ -64,6 +64,9 @@ type Service struct {
 	flags *flags.Service
 	vpn   *vpn.Service
 	store *labstore.Store
+	ident IdentityDeleter // Logto; nil in tests
+	// destroyLab tears one running lab down; nil means labs.ForceDestroy (tests replace it).
+	destroyLab func(ctx context.Context, instanceID string) error
 }
 
 func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, v *vpn.Service, ls *labstore.Store) *Service {
@@ -292,10 +295,42 @@ func (s *Service) ToggleUser(ctx context.Context, actorID, id string) (*ToggleRe
 		go func(uid string) {
 			c, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			s.vpn.RevokeCert(c, uid)
+			if s.vpn != nil {
+				s.vpn.RevokeCert(c, uid)
+			}
+			// Without a certificate the tunnel is gone and the labs are unreachable: stop them too, as
+			// DeleteUser does, so they do not keep running (and consuming resources) until they expire.
+			s.stopLabsOf(c, uid)
 		}(res.ID)
 	}
+	// RNF-10 criterion 2: who enabled or disabled whom, and when (audit_logs.timestamp).
+	action := "admin.user_enable"
+	if !res.IsActive {
+		action = "admin.user_disable"
+	}
+	s.LogAction(ctx, actorID, action, map[string]any{"target_id": res.ID, "is_active": res.IsActive})
 	return &res, nil
+}
+
+// stopLabsOf destroys every running lab of a user. A failure is logged, never returned: the account is already off.
+func (s *Service) stopLabsOf(ctx context.Context, userID string) {
+	destroy := s.destroyLab
+	if destroy == nil && s.labs != nil {
+		destroy = s.labs.ForceDestroy
+	}
+	if destroy == nil {
+		return
+	}
+	var running []string
+	if err := s.db.SelectContext(ctx, &running, `SELECT id FROM lab_instances WHERE user_id = $1 AND status = 'running'`, userID); err != nil {
+		slog.Warn("could not list the running labs of a disabled user", "user", userID, "err", err)
+		return
+	}
+	for _, id := range running {
+		if err := destroy(ctx, id); err != nil {
+			slog.Warn("could not stop a lab of a disabled user", "user", userID, "instance", id, "err", err)
+		}
+	}
 }
 
 type AuditEntry struct {
@@ -330,7 +365,7 @@ func (s *Service) Audit(ctx context.Context, f AuditFilter) ([]AuditEntry, error
 		SELECT al.*, COALESCE(NULLIF(trim(u.nickname), ''), '') AS nickname, u.email, u.role::text AS role,
 			u.is_active, u.created_at AS u_created_at
 		FROM audit_logs al LEFT JOIN users u ON u.id = al.user_id
-		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2)
+		WHERE ($1 = '' OR al.module = $1) AND ($2 = '' OR al.actor_role = $2 OR ($2 = 'staff' AND al.actor_role IN ('moderador','admin')))
 		ORDER BY al.timestamp DESC LIMIT $3`, f.Module, f.Role, f.Limit)
 	if err != nil {
 		return nil, err
@@ -393,7 +428,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/instances", httpx.H(h.instances))
 	r.Delete("/instances/{id}", httpx.H(h.destroyInstance))
 	r.Get("/users", httpx.H(h.users))
+	r.Get("/vpn/sessions", httpx.H(h.vpnSessions))
 	r.Patch("/users/{id}/toggle-active", httpx.H(h.toggleUser))
+	r.Delete("/users/{id}", httpx.H(h.deleteUser))
 	r.Post("/flags", httpx.H(h.createFlag))
 	r.Get("/audit", httpx.H(h.audit))
 }
@@ -761,7 +798,7 @@ func (h *Handler) createFlag(w http.ResponseWriter, r *http.Request) error {
 //	@Security	BearerAuth
 //	@Produce	json
 //	@Param		module	query	string	false	"Módulo"	Enums(retos, eventos, comunidad, recompensas, ajustes, admin)
-//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, admin)
+//	@Param		role	query	string	false	"Solo acciones de este rol"	Enums(user, moderador, admin, staff)
 //	@Param		limit	query	int		false	"Máximo de filas (1-500)"	default(100)
 //	@Success	200	{array}	AuditEntry
 //	@Router		/admin/audit [get]

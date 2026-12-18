@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/httpx"
 	"ctf-platform/backend/internal/logto"
@@ -38,6 +39,16 @@ func (f fakeDir) GetUser(_ context.Context, id string) (*logto.User, error) {
 		return nil, httpx.Unauthorized("Unauthorized")
 	}
 	return &logto.User{ID: id, PrimaryEmail: &email}, nil
+}
+
+// withNickname gives the users a nickname: without one Required answers 403 NICKNAME_REQUIRED.
+func withNickname(t *testing.T, conn *sqlx.DB, ids ...string) {
+	t.Helper()
+	for _, id := range ids {
+		if _, err := conn.Exec(`UPDATE users SET nickname = $2 WHERE id = $1`, id, "t"+strings.ReplaceAll(id, "-", "")[:15]); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func call(h http.Handler, header string) *httptest.ResponseRecorder {
@@ -86,6 +97,7 @@ func TestRequiredAndRoleGuards(t *testing.T) {
 	user := testutil.User(t, conn, "user", true, 0)
 	admin := testutil.User(t, conn, "admin", true, 0)
 	off := testutil.User(t, conn, "user", false, 0)
+	withNickname(t, conn, user, admin, off)
 
 	sub := func(id string) string {
 		var l string
@@ -216,6 +228,7 @@ func TestSettingsPatchStoresReduceMotion(t *testing.T) {
 	conn := testutil.DB(t)
 	user := testutil.User(t, conn, "user", true, 0)
 	other := testutil.User(t, conn, "user", true, 0)
+	withNickname(t, conn, user, other)
 	var sub string
 	if err := conn.Get(&sub, `SELECT logto_id FROM users WHERE id = $1`, user); err != nil {
 		t.Fatal(err)

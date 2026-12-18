@@ -27,6 +27,7 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 	"github.com/swaggo/swag"
 
+	"ctf-platform/backend/internal/accessreports"
 	"ctf-platform/backend/internal/admin"
 	"ctf-platform/backend/internal/audit"
 	"ctf-platform/backend/internal/auth"
@@ -53,6 +54,7 @@ import (
 	"ctf-platform/backend/internal/review"
 	"ctf-platform/backend/internal/scanner"
 	"ctf-platform/backend/internal/storage"
+	"ctf-platform/backend/internal/surveys"
 	"ctf-platform/backend/internal/tickets"
 	"ctf-platform/backend/internal/vpn"
 	"ctf-platform/backend/internal/ws"
@@ -90,7 +92,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL)
+	vpnSvc := vpn.New(dk.Client(), cfg.PKIPath, cfg.VPNServerURL).WithAlt(cfg.VPNServerURLAlt, cfg.VPNAltPort).WithNodeCRLDirs(cfg.VPNNodePKIDirs)
+	// Deja la CRL actual en los volúmenes de los nodos al arrancar (recrea volúmenes vacíos o desfasados).
+	if err := vpnSvc.PublishCRL(); err != nil {
+		slog.Error("could not publish the CRL to the VPN nodes", "err", err)
+	}
 	logtoSvc := logto.New(cfg)
 	minio, err := storage.New(cfg)
 	if err != nil {
@@ -134,6 +140,9 @@ func run() error {
 		return e.Points >= e.MinPoints || e.Solved >= e.MinSolved, nil
 	})
 	adminSvc := admin.NewService(database, cfg, labsSvc, flagsSvc, vpnSvc, labStore)
+	adminSvc.SetIdentity(logtoSvc)
+	accessReportsH := accessreports.NewHandler(accessreports.NewService(database))
+	surveysH := surveys.NewHandler(surveys.NewService(database))
 	kothSvc := koth.NewService(database)
 	newsSvc := news.NewService()
 	cveSvc := generator.NewCveService()
@@ -162,6 +171,8 @@ func run() error {
 
 	// ----- HTTP -----
 	required := authSvc.Required
+	// staffOnly: moderador + admin (the administration module). adminOnly: admin alone (access reports).
+	staffOnly := auth.Role(models.RoleModerador, models.RoleAdmin)
 	adminOnly := auth.Role(models.RoleAdmin)
 
 	root := chi.NewRouter()
@@ -208,7 +219,10 @@ func run() error {
 			r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs-json"), httpSwagger.PersistAuthorization(true)))
 		}
 
-		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).Routes)
+		// Quick access with Google / GitHub (phase 13A): only the providers with credentials are offered.
+		socialSvc := auth.NewSocial(authSvc, database, logtoSvc, auth.SocialProviders(cfg), cfg.LogtoM2MAppSecret)
+		recoverySvc := auth.NewRecovery(authSvc, database, logtoSvc, cfg.LogtoM2MAppSecret)
+		r.Route("/auth", auth.NewHandler(authSvc, logtoSvc).WithSocial(socialSvc).WithRecovery(recoverySvc).Mount(accessReportsH.PublicRoutes).Routes)
 		r.Route("/labs", func(lr chi.Router) {
 			labs.NewHandler(labsSvc, required).Routes(lr)
 			// Community uploads (Phase 8D); in review, which already imports labs.
@@ -221,18 +235,26 @@ func run() error {
 			br.Use(required)
 			bitacora.NewHandler(bitacoraSvc).Routes(br)
 		})
-		r.Route("/koth", koth.NewHandler(kothSvc, required, adminOnly).Routes)
-		r.Route("/community", community.NewHandler(community.NewService(database), required).Routes)
-		r.Route("/news", news.NewHandler(newsSvc, required, adminOnly).Routes)
-		r.Route("/events", events.NewHandler(database, required, adminOnly).Routes)
+		r.Route("/koth", koth.NewHandler(kothSvc, required, staffOnly).Routes)
+		r.Route("/forum", community.NewHandler(community.NewService(database), required).Routes)
+		r.Route("/news", news.NewHandler(newsSvc, required, staffOnly).Routes)
+		r.Route("/events", events.NewHandler(database, required, staffOnly).Routes)
 		ticketsH := tickets.NewHandler(tickets.NewService(database), required)
 		r.Route("/tickets", ticketsH.Routes)
+		r.Route("/surveys", func(sr chi.Router) {
+			sr.Use(required)
+			surveysH.PlayerRoutes(sr)
+		})
 		r.Route("/payments/mock", payments.NewHandler(database, required).Routes)
 		r.Route("/vpn", vpn.NewHandler(vpnSvc, required).Routes)
 		r.Route("/admin", func(ar chi.Router) {
-			ar.Use(required, adminOnly)
+			ar.Use(required, staffOnly)
 			admin.NewHandler(adminSvc, labsSvc, reviewSvc).Routes(ar)
 			ar.Route("/tickets", ticketsH.AdminRoutes)
+			// Login-problem reports: top-level admin only (a moderador gets 403), on top of the staff guard above.
+			ar.With(adminOnly).Route("/access-reports", accessReportsH.AdminRoutes)
+			// Satisfaction surveys (Phase 14): same top-level guard as the access reports.
+			ar.With(adminOnly).Route("/surveys", surveysH.AdminRoutes)
 			ar.Route("/generate", generator.NewHandler(genSvc, cveSvc, llmClient).Routes)
 		})
 	})

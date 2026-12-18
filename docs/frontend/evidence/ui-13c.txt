@@ -1,0 +1,12 @@
+     player entry=0 redirected=yes reports-api=403 users-api=403
+     moderador module=yes link=0 users-api=200 audit-api=200 | reports redirected=yes api=403 patch=403
+     admin link=yes module=yes reports-api=200 users-api=200
+     errors 0
+ok   player: no admin entry, bounced from /admin/accesos, APIs say 403
+ok   moderador: sees the admin module, no reports link; users/audit APIs 200
+ok   moderador: /admin/accesos redirects, reports API 403 (GET and PATCH)
+ok   admin: sees the link, opens the reports, both APIs 200
+ok   no page errors
+     screenshots: /tmp/tmp.zWpVVcxMuG/ui-13c
+
+5 ok, 0 fallaron

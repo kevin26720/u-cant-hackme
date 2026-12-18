@@ -6,7 +6,7 @@ Indica qué automatiza el pipeline (`scripts/deploy-server.sh`, ver `docs/infra-
 | # | Punto | Estado |
 |---|---|---|
 | 1 | Override del servidor (`docker-compose.server.yml`) | Automático (`deploy-server.sh`) |
-| 2 | Regla de iptables contra los labs | Se crea a mano una vez (`setup-server.sh`); el deploy la **comprueba** |
+| 2 | Regla de iptables contra los labs | Se crea a mano una vez (`setup-server.sh`); el deploy la **comprueba** y falla si falta |
 | 3 | Secretos por defecto | Automático: el deploy **falla** si hay secretos por defecto |
 | 4 | Archivos de los labs (MinIO) | Automático (`publish-labs.sh` y `challenges/tree/publish.sh`) |
 | 5 | API docs apagadas | Automático con `NODE_ENV=production` |
@@ -36,7 +36,7 @@ Prueba: desde un lab, `172.20.N.1` debe dar *timeout*, no *connection refused*.
 - Regla ausente: el deploy falla.
 - No puede consultarla (el usuario no tiene sudo sin contraseña): **avisa y continúa** sin verificar.
 
-Hoy, en el servidor, `ctf_server` pide contraseña para sudo (comprobado el 13/12/2026), así que el deploy cae en el tercer caso. Para que la comprobación sea real, un administrador debe permitir solo ese comando:
+Sin sudoers, `ctf_server` pide contraseña para sudo y el deploy cae en el tercer caso. **Estado en el servidor (14/12/2026): la entrada de sudoers ya está creada** (`/etc/sudoers.d/ucanthackme-iptables`) y la regla `172.20.0.0/16 DROP` está presente (`iptables -C` devuelve éxito), así que el deploy la verifica de verdad. Para repetirlo en otro servidor, un administrador debe permitir solo ese comando:
 
 ```bash
 command -v iptables    # normalmente /usr/sbin/iptables; debe coincidir con la ruta del sudoers
@@ -44,7 +44,7 @@ echo 'ctf_server ALL=(root) NOPASSWD: /usr/sbin/iptables -C INPUT -s 172.20.0.0/
 sudo chmod 440 /etc/sudoers.d/ucanthackme-iptables && sudo visudo -c
 ```
 
-Pendiente: confirmar con `sudo iptables -S INPUT` (con contraseña) que la regla existe hoy en el servidor y que sobrevive a un reinicio.
+Sigue pendiente comprobar que la regla sobrevive a un reinicio del servidor (`iptables-persistent` está instalado, pero no se ha probado) y la prueba funcional desde un lab (*timeout* en `172.20.N.1`).
 
 ## 3. Secretos por defecto
 
@@ -76,5 +76,5 @@ Con `NODE_ENV=production` el backend no publica `/api/docs` ni `/api/docs-json`.
 
 - `~/u-cant-hackme/.env` en el servidor, con secretos nuevos (nunca viaja con el repo).
 - `scripts/setup-server.sh` una vez (Docker, iptables persistente, runner).
-- La entrada de sudoers del punto 2, si se quiere que el deploy verifique la regla.
+- La entrada de sudoers del punto 2 en un servidor nuevo (en el actual ya está creada).
 - La protección de ramas en GitHub.

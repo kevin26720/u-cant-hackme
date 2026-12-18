@@ -1,6 +1,6 @@
-# Plan de despliegue (borrador)
+# Plan de despliegue
 
-Estado: borrador, pendiente de aprobación de Kevin. Nada de esto está aplicado.
+Estado al 14/12/2026: **aplicado**. Esquema `master`/`produccion` en marcha y primer despliegue desde `produccion` en verde. Quedan los pendientes de la sección 4.
 
 ## 1. Esquema de ramas
 
@@ -8,52 +8,60 @@ Estado: borrador, pendiente de aprobación de Kevin. Nada de esto está aplicado
 - `produccion` es la rama que se despliega. Solo recibe código de `master`, nunca de ramas de trabajo.
 - Flujo: rama de trabajo → PR a `master` → (cuando Kevin decide publicar) PR de `master` a `produccion` → deploy.
 - `test` corre con el push a `master` y a `produccion`. El deploy corre únicamente con el push a `produccion`, es decir, al hacer merge. **No hay trigger `pull_request`**: el repositorio es público y un fork no debe ejecutar código en el runner del servidor (decisión previa, ver `docs/infra-docker/PIPELINE_DESPLIEGUE.md`).
-- Ambas ramas protegidas en GitHub (Settings → Branches): merge solo por PR. No se puede exigir `test` en verde antes del merge porque no corre en PR; corre justo después, en el push. Lo configura Kevin.
 - Para que `produccion` no se desvíe de `master`, el PR de `master` a `produccion` se hace con merge normal o fast-forward; no se commitea directo en `produccion`.
-- Ramas viejas (`gone` en el remoto) se borran en local cuando se acabe el merge.
+- Si algún día se quiere `test` en PR, hay que ejecutarlo en un runner alojado por GitHub y no en el del servidor.
 
-## 2. Cambios en `.github/workflows/deploy.yml`
+`.github/workflows/deploy.yml`: `push` a `master` y `produccion`, más `workflow_dispatch`; el job `deploy` solo corre si `github.ref == 'refs/heads/produccion'` (cubre push y ejecución manual).
 
-| Hoy | Propuesto |
-|---|---|
-| `push` a `hardening/vpn-openvpn-haproxy` | `push` a `master` y `produccion` (sin `pull_request`) |
-| `deploy` con `if: github.ref == 'refs/heads/hardening/vpn-openvpn-haproxy'` | `if: github.ref == 'refs/heads/produccion'` (cubre push y ejecución manual) |
-| `workflow_dispatch` desde cualquier rama (solo prueba) | se mantiene; despliega solo desde `produccion` (sirve para redesplegar) |
-| sin filtro de rutas | opcional: `paths-ignore` para `docs/**` y `*.md` |
+## 2. Hecho
 
-`test` corre también en push a `master`, para detectar pronto una integración rota.
+- [x] Merge de la rama de hardening con `kreighner-last-front-v1.2` (sin conflictos) y PR #1 a `master`.
+- [x] Historial purgado de `.admin_token.txt` y `frontend/.env.local` (force-push el 13/12/2026).
+- [x] `produccion` creada desde `master`; trigger de `deploy.yml` cambiado.
+- [x] Primer deploy desde `produccion` en verde (`test` y `deploy`); 12 contenedores arriba, puertos hacia la LAN solo 1194, 3000 y 22.
+- [x] `check-prod-secrets.sh` pasó dentro del deploy (si fallara, el deploy se detiene).
+- [x] Chequeo de iptables en `deploy-server.sh`; entrada de sudoers creada en el servidor y regla `172.20.0.0/16 DROP` presente.
+- [x] `docs/hardening-despliegue.md` reescrito y `PIPELINE_DESPLIEGUE.md` actualizado con el esquema de ramas.
 
-Si algún día se quiere `test` en PR, hay que ejecutarlo en un runner alojado por GitHub y no en el del servidor.
-
-## 3. Orden de ejecución
-
-1. Merge de `hardening/vpn-openvpn-haproxy` con la rama del compañero (regla vigente: sin commits hasta ese merge).
-2. Merge a `master` por PR.
-3. Crear `produccion` desde `master` (`git branch produccion master` y push) y proteger ambas ramas.
-4. Cambiar el trigger en `deploy.yml`. Hasta entonces, la rama actual sigue siendo la que se despliega.
-5. Primer deploy: PR de `master` a `produccion`, comprobando `svc-checks.sh`.
-
-## 4. Pendientes que se resuelven aquí
-
-- [ ] **Chequeo de iptables en el deploy.** Hoy la regla `172.20.0.0/16 DROP` solo la crea `setup-server.sh`. Añadir a `deploy-server.sh` (o `svc-checks.sh`) un `iptables -C INPUT -s 172.20.0.0/16 -j DROP` que falle el deploy si falta. Verificar en el servidor si el runner puede ejecutarlo sin contraseña (sudoers).
-- [ ] **Corregir `docs/hardening-despliegue.md`, punto 3**: el deploy falla con secretos por defecto, no solo "avisa".
-- [ ] **Reescribir `docs/hardening-despliegue.md`** como "qué automatiza el pipeline y qué sigue siendo manual".
-- [ ] **Enlazar** este plan y `hardening-despliegue.md` desde `docs/infra-docker/PIPELINE_DESPLIEGUE.md` y desde un comentario en `deploy.yml`.
-
-## 5. Lo que sigue siendo manual
+## 3. Lo que sigue siendo manual
 
 - Crear `$DEPLOY_DIR/.env` en el servidor con secretos nuevos.
-- Ejecutar `scripts/setup-server.sh` una vez (iptables persistente, dependencias).
-- Mantener el servicio del runner self-hosted (etiquetas `self-hosted`, `ucanthackme`).
-- Configurar la protección de `master` y `produccion` en GitHub.
+- Ejecutar `scripts/setup-server.sh` una vez en un servidor nuevo (Docker, iptables persistente, runner) y crear su entrada de sudoers.
+- Mantener el servicio del runner self-hosted (etiquetas `self-hosted`, `ucanthackme`) y el reloj del servidor.
+- Hacer el PR de `master` a `produccion` cuando se quiera publicar.
 
-## 6. Sin verificar
+## 4. Pendientes
 
-- Estado real del servidor: regla de iptables, `.env`, permisos de sudo del runner.
-- Que `check-prod-secrets.sh` pase con el `.env` del servidor (no ejecutado desde aquí).
+### 4.1 Protección de ramas en GitHub (Kevin)
 
-## 7. Decisiones abiertas
+Settings → Branches → Add branch ruleset (o classic branch protection rule). Una regla para `master` y otra para `produccion`:
 
-- ¿`paths-ignore` para docs, o se despliega siempre?
+| Ajuste | `master` | `produccion` |
+|---|---|---|
+| Require a pull request before merging | Sí | Sí |
+| Required approvals | 1 (el compañero) o 0 si Kevin es el único administrador | 1 |
+| Dismiss stale approvals on new commits | Sí | Sí |
+| Require status checks to pass | **No** (el workflow no corre en PR) | **No**, por la misma razón |
+| Block force pushes | Sí | Sí |
+| Restrict deletions | Sí | Sí |
+| Do not allow bypassing | Sí, también administradores | Sí |
+
+Notas:
+
+- Exigir "status checks" sin que corran en PR bloquearía todos los merges.
+- Con "Block force pushes" activo no se puede repetir una purga de historial sin desactivarlo antes.
+- Con "Require a pull request" ya no se puede hacer push directo a `master`; subir antes los cambios menores pendientes.
+- Settings → Actions → General: mantener activo "Require approval for all external contributors".
+
+### 4.2 Servidor
+
+- [ ] Reiniciar el servidor (`/var/run/reboot-required` existe) en una ventana tranquila.
+- [ ] Después del reinicio, comprobar que la regla de iptables sobrevive (`sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP`) y el reloj (`timedatectl`).
+- [ ] Prueba funcional desde un lab: `172.20.N.1` debe dar *timeout*, no *connection refused*.
+- [ ] Publicar en `produccion` los cambios posteriores de `master` (hoy solo documentación) con un PR de `master` a `produccion`.
+
+## 5. Decisiones abiertas
+
+- ¿`paths-ignore` para `docs/**` y `*.md`, o se despliega siempre?
 - ¿El PR `master` → `produccion` se hace a mano cada vez, o se automatiza (p. ej. etiqueta o release)?
-- ¿Rollback? Hoy no hay: un deploy roto se corrige con otro commit. Alternativa: redesplegar un commit anterior con `workflow_dispatch`.
+- ¿Rollback? Hoy no hay: un deploy roto se corrige con un `git revert` en `produccion` (por PR). Alternativa: redesplegar un commit anterior con `workflow_dispatch`.

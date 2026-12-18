@@ -23,7 +23,19 @@ if ! sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1; then
     fi
 fi
 
-# 3. Configure iptables for Isolation and SNAT
+# 3. Interfaz de la red de la plataforma (app_network). NO se puede suponer eth0: tras reiniciar un nodo con
+# redes de laboratorio ya conectadas, Docker numera las interfaces en un orden que cambia de un reinicio a otro
+# (comprobado: a veces la red de un lab queda como eth0 y app_network como eth1, y las reglas de eth0 dejaban al
+# nodo inalcanzable para HAProxy hasta recrearlo). app_network es la unica con ruta por defecto: las redes de
+# labs son internal.
+APP_IF=$(ip -4 route show default | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i+1); exit }}')
+if [ -z "$APP_IF" ]; then
+    echo "[WARNING] No hay ruta por defecto; se supone que app_network es eth0."
+    APP_IF=eth0
+fi
+echo "[INFO] app_network esta en la interfaz $APP_IF"
+
+# 3b. Configure iptables for Isolation and SNAT
 echo "[INFO] Configuring iptables rules for isolation..."
 
 # Limpiar reglas previas
@@ -33,11 +45,13 @@ iptables -t nat -F POSTROUTING
 # Establecer política de denegación por defecto para reenvío
 iptables -P FORWARD DROP
 
-# Permitir conexiones establecidas (respuestas de los laboratorios)
-iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+# Permitir respuestas de los laboratorios hacia el túnel. Solo si NO entran por tun+:
+# el tráfico que sale del cliente VPN siempre pasa por LAB_ACL, de modo que al
+# revocar/vaciar la ACL las conexiones ya establecidas también dejan de pasar.
+iptables -A FORWARD ! -i tun+ -m state --state ESTABLISHED,RELATED -j ACCEPT
 
-# DENEGAR tráfico de la VPN hacia la red interna de la plataforma (app_network en eth0)
-iptables -A FORWARD -i tun+ -o eth0 -j DROP
+# DENEGAR tráfico de la VPN hacia la red interna de la plataforma (app_network, interfaz $APP_IF)
+iptables -A FORWARD -i tun+ -o "$APP_IF" -j DROP
 
 # Denegar explícitamente tráfico entre clientes VPN
 iptables -A FORWARD -i tun+ -o tun+ -j DROP
@@ -50,14 +64,14 @@ iptables -N LAB_ACL 2>/dev/null || iptables -F LAB_ACL
 iptables -A FORWARD -i tun+ -j LAB_ACL
 iptables -A FORWARD -i tun+ -j DROP
 
-# Tráfico ENTRANTE al propio nodo: denegar por defecto. Solo el 1194 por eth0
+# Tráfico ENTRANTE al propio nodo: denegar por defecto. Solo el 1194 por app_network ($APP_IF)
 # (HAProxy/clientes), loopback (gestión de OpenVPN para el backend), respuestas
 # a conexiones salientes y ping desde el túnel. Ningún cliente VPN ni contenedor
 # de lab (eth1+) alcanza servicios del nodo.
 iptables -F INPUT
 iptables -A INPUT -i lo -j ACCEPT
 iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-iptables -A INPUT -i eth0 -p tcp --dport 1194 -j ACCEPT
+iptables -A INPUT -i "$APP_IF" -p tcp --dport 1194 -j ACCEPT
 iptables -A INPUT -i tun+ -p icmp --icmp-type echo-request -j ACCEPT
 iptables -P INPUT DROP
 

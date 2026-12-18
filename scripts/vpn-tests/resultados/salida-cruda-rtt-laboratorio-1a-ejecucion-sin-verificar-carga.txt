@@ -1,0 +1,31 @@
+=== vpn-lab-rtt-test.sh (RNF-06.2)  2026-12-15 00:08:53 ===
+Docker: 29.7.2 | N=100 SETS=3 SAMPLES=300 LOAD_INT=0.5s umbral=50 ms
+RAM libre 4384 MB
+Laboratorio de prueba: a1rtt-lab en a1rtt_lab (172.20.250.10); nodos conectados: 1 1 1 
+PKI temporal: 100 certificados y perfiles
+
+######## L0/A - un cliente, sin carga  2026-12-15 00:09:16 ########
+cliente 1 conectado: 10.8.1.12
+PASS  L0a  sin permiso, el cliente NO llega al laboratorio (ACL por defecto: denegar)
+PASS  L0b  con la regla en FORWARD el cliente llega al laboratorio (y sigue llegando tras la sincronizacion de LAB_ACL)
+A serie 1 (sin carga): n=300 min=0.43 media=3.17 p50=3.50 p95=5.44 max=5.94 perdida=0%
+A serie 2 (sin carga): n=300 min=0.43 media=3.28 p50=3.73 p95=5.49 max=6.08 perdida=0%
+A serie 3 (sin carga): n=300 min=0.44 media=3.48 p50=3.86 p95=5.46 max=32.71 perdida=0%
+
+######## B - 100 tuneles con trafico interactivo  2026-12-15 00:12:40 ########
+lanzados 100 clientes en 31 s ; RAM libre 3589 MB
+tuneles listados por los nodos: 100 / 100 (contenedores vivos: 100)
+PASS  B0  los 100 tuneles estan establecidos antes de medir
+nodos: 34 33 33  clientes por nodo; RAM libre 3593 MB
+B serie 1 (con carga): n=300 min=0.28 media=1.68 p50=0.75 p95=4.14 max=43.12 perdida=0%
+B serie 2 (con carga): n=300 min=0.32 media=1.77 p50=1.24 p95=4.36 max=6.08 perdida=0%
+B serie 3 (con carga): n=300 min=0.31 media=1.63 p50=0.81 p95=4.36 max=5.74 perdida=0%
+p95 sin carga por serie (ms): 5.44 5.49 5.46  -> mediana 5.46
+p95 con carga por serie (ms): 4.14 4.36 4.36  -> maximo 4.36
+PASS  R1  p95 con 100 tuneles (max 4.36 ms) - p95 sin carga (mediana 5.46 ms) = -1.10 ms <= 50 ms
+=== Resumen: PASS=4 FAIL=0  duracion=457 s ===
+[2026-12-15 00:16:30] LIMPIEZA
+[2026-12-15 00:16:47] limpieza terminada (clientes, laboratorio, red a1rtt_lab, reglas FORWARD y volumen eliminados)
+node1: healthy  redes: ctf_app_network 
+node2: healthy  redes: ctf_app_network 
+node3: healthy  redes: ctf_app_network 

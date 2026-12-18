@@ -1,7 +1,9 @@
 import type {
-  CommunityAdminStat, CommunityAuthorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
+  CommunityAdminStat, CommunityCreatorStat, CommunityLab, CosmeticCategory, CosmeticsState, CrateOpenResult, CrateStatus, CrateType, DeleteTemplateResult, EventClaimResult, EventItem, EventProgress, EventTaskConfig, HintState, LabTemplate,
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
+import type { SurveyPayload, SurveySummary } from './surveys';
+import type { AccessReport, AccessReportPayload, AccessReportStatus } from './access-reports';
 import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
 // Empty string = relative path, proxied through Next.js to the backend.
@@ -9,7 +11,7 @@ import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, Ti
 const API_BASE = '';
 
 // Sign-in/up are the only calls where a 401 means "wrong credentials", not "session gone".
-const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register', '/auth/nickname', '/auth/forgot-password/reset', '/auth/access-reports']);
 
 export class ApiError extends Error {
   constructor(
@@ -27,7 +29,7 @@ export class ApiError extends Error {
  * the user straight back — then go to the login screen and return here afterwards.
  */
 async function endSession(): Promise<void> {
-  if (/^\/(login|register)(\/|$)/.test(window.location.pathname)) return;
+  if (/^\/(login|register|forgot-password)(\/|$)/.test(window.location.pathname)) return;
   await fetch('/api/auth/sign-out', { method: 'POST' }).catch(() => {});
   const redirect = `${window.location.pathname}${window.location.search}`;
   window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
@@ -47,6 +49,15 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const message = Array.isArray(body?.message)
       ? body.message.join(', ')
       : body?.message || body?.error || 'Request failed';
+
+    // The account has no nickname yet: it must pick one before using anything (the backend enforces it).
+    if (res.status === 403 && body?.message === 'NICKNAME_REQUIRED' && typeof window !== 'undefined') {
+      if (window.location.pathname !== '/auth/nickname') {
+        const back = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/auth/nickname?redirect=${encodeURIComponent(back)}`;
+      }
+      throw new ApiError(res.status, 'Elige tu nickname para continuar.', body);
+    }
 
     if (res.status === 401 && typeof window !== 'undefined' && !AUTH_ENDPOINTS.has(endpoint)) {
       await endSession();
@@ -71,7 +82,14 @@ async function formRequest<T>(endpoint: string, formData: FormData, fallback: st
   return body as T;
 }
 
-type SessionUser = { id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean };
+type SessionUser = {
+  id: string; email: string; role: string; nickname?: string | null; reduce_motion?: boolean;
+  /** false for accounts created through Google/GitHub (nobody knows their password). */
+  has_password?: boolean;
+  has_recovery_code?: boolean;
+  /** Quick-access providers already linked ('google' | 'github'). */
+  linked_providers?: string[];
+};
 
 export const api = {
   auth: {
@@ -81,16 +99,49 @@ export const api = {
       request<SessionUser>('/auth/me/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
     /** Signs in through the backend; the session is stored in HttpOnly cookies by the server. */
     login: (identifier: string, password: string) =>
-      request<{ user: SessionUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+      request<{ user?: SessionUser; status?: 'needs_nickname' }>('/auth/login', { method: 'POST', body: JSON.stringify({ identifier, password }) }),
+    /** Quick-access providers that have credentials configured (the others are shown disabled). */
+    socialProviders: () => request<{ providers: string[] }>('/auth/social/providers'),
+    /** Whether a nickname is valid and free (public, rate limited). */
+    nicknameAvailable: (nickname: string) =>
+      request<{ available: boolean; message?: string }>(`/auth/nickname/available?nickname=${encodeURIComponent(nickname)}`),
+    /** Saves the mandatory nickname: with the onboarding ticket (HttpOnly cookie) or the open session. */
+    setNickname: (nickname: string) =>
+      request<{ user: SessionUser }>('/auth/nickname', { method: 'POST', body: JSON.stringify({ nickname }) }),
     /** Creates the account and leaves the user signed in. */
     register: (email: string, password: string, nickname: string) =>
-      request<{ user: SessionUser }>('/auth/register', {
+      request<{ user: SessionUser; recovery_code?: string }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ email, password, nickname }),
       }),
+    /** Forgot password WITHOUT e-mail: the account's e-mail + its one-time recovery code set a new password.
+     *  Answers with a NEW recovery code (the used one is dead). Every failure has the same message. */
+    resetPassword: (email: string, recoveryCode: string, newPassword: string) =>
+      request<{ message: string; recovery_code: string }>('/auth/forgot-password/reset', {
+        method: 'POST',
+        body: JSON.stringify({ email, recovery_code: recoveryCode, new_password: newPassword }),
+      }),
+    /** Changes the password with the session open; the server swaps the cookies for a fresh session. */
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<{ user: SessionUser }>('/auth/password', {
+        method: 'POST',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      }),
+    /** A new recovery code (shown once); the previous one stops working. Asks for the password. */
+    regenerateRecoveryCode: (password: string) =>
+      request<{ recovery_code: string }>('/auth/me/recovery-code', { method: 'POST', body: JSON.stringify({ password }) }),
+    /** Login-problem report: no session needed. Only administrators read it (api.admin.accessReports). */
+    reportAccessProblem: (payload: AccessReportPayload) =>
+      request<{ id: string; message: string }>('/auth/access-reports', { method: 'POST', body: JSON.stringify(payload) }),
     logout: () => request<{}>('/auth/sign-out', { method: 'POST' }),
     /** Short-lived access token for the socket.io handshake (session cookies are HttpOnly). */
     socketToken: () => request<{ token: string }>('/auth/token').then((r) => r.token),
+  },
+
+  /** Post-challenge satisfaction survey (official challenges). */
+  surveys: {
+    pending: (templateId: string) => request<{ eligible: boolean }>(`/surveys/pending?template_id=${encodeURIComponent(templateId)}`),
+    submit: (payload: SurveyPayload) => request<{ ok: boolean }>('/surveys', { method: 'POST', body: JSON.stringify(payload) }),
   },
 
   labs: {
@@ -194,43 +245,48 @@ export const api = {
       if (params?.tag) qs.set('tag', params.tag);
       if (params?.sort) qs.set('sort', params.sort);
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
-      return request<any>(`/community/posts${suffix}`);
+      return request<any>(`/forum/posts${suffix}`);
     },
     /** The feed with the caller's own reactions marked (needs a session). */
-    feed: (limit = 50) => request<any>(`/community/posts/me?limit=${limit}&sort=recent`),
+    feed: (limit = 50) => request<any>(`/forum/posts/me?limit=${limit}&sort=recent`),
     /** One post with its comments, the caller's reactions marked. */
-    postForMe: (id: string) => request<any>(`/community/posts/${id}/me`),
-    post: (id: string) => request<any>(`/community/posts/${id}`),
-    createPost: (data: { title?: string; content: string; tags?: string[] }) =>
-      request<any>('/community/posts', {
+    postForMe: (id: string) => request<any>(`/forum/posts/${id}/me`),
+    post: (id: string) => request<any>(`/forum/posts/${id}`),
+    /** Official post: admins only (the server answers 403 to anybody else); the category is required. */
+    createPost: (data: { title?: string; content: string; tags?: string[]; category?: string }) =>
+      request<any>('/forum/posts', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
     addComment: (postId: string, content: string) =>
-      request<any>(`/community/posts/${postId}/comments`, {
+      request<any>(`/forum/posts/${postId}/comments`, {
         method: 'POST',
         body: JSON.stringify({ content }),
       }),
     likePost: (postId: string) =>
-      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'POST' }),
+      request<{ liked: boolean }>(`/forum/posts/${postId}/like`, { method: 'POST' }),
     unlikePost: (postId: string) =>
-      request<{ liked: boolean }>(`/community/posts/${postId}/like`, { method: 'DELETE' }),
-    tags: () => request<Array<{ id: string; name: string; slug: string }>>('/community/tags'),
+      request<{ liked: boolean }>(`/forum/posts/${postId}/like`, { method: 'DELETE' }),
+    tags: () => request<Array<{ id: string; name: string; slug: string }>>('/forum/tags'),
     /** Adds or removes the caller's "meh" / "laugh" reaction (the like has its own calls above). */
     react: (postId: string, kind: 'meh' | 'laugh', on: boolean) =>
-      request<{ ok: boolean }>(`/community/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
+      request<{ ok: boolean }>(`/forum/posts/${postId}/reactions/${kind}`, { method: on ? 'POST' : 'DELETE' }),
     /** Attaches a picture (PNG/JPG/WEBP, max 2 MB; the server checks both again) to the caller's own post. */
     uploadImage: (postId: string, file: File) => {
       const form = new FormData();
       form.append('image', file);
-      return formRequest<{ ok: boolean }>(`/community/posts/${postId}/image`, form, 'No se pudo subir la imagen');
+      return formRequest<{ ok: boolean }>(`/forum/posts/${postId}/image`, form, 'No se pudo subir la imagen');
     },
-    /** The 10 players with the most posts, most first. */
-    topAuthors: () => request<CommunityAuthorStat[]>('/community/top-authors'),
+    /** The 10 players with the most uploaded challenges, most first. */
+    topCreators: () => request<CommunityCreatorStat[]>('/forum/top-creators'),
+    /** Is there an official or automatic post the caller has not seen? (the red "!" on FORO) */
+    unread: () => request<{ unread: boolean }>('/forum/unread'),
+    /** The caller has just opened the Foro. */
+    markSeen: () => request<{ ok: boolean }>('/forum/seen', { method: 'POST' }),
     /** Admins seen in the last minutes. */
-    activeAdmins: () => request<CommunityAdminStat[]>('/community/active-admins'),
+    activeAdmins: () => request<CommunityAdminStat[]>('/forum/active-admins'),
     /** Presence heartbeat of the signed-in user. */
-    presence: () => request<{ ok: boolean }>('/community/presence', { method: 'POST' }),
+    presence: () => request<{ ok: boolean }>('/forum/presence', { method: 'POST' }),
   },
 
   /** Support tickets from the player's side (the desk itself is under `admin.tickets`). */
@@ -414,6 +470,18 @@ export const api = {
     destroyInstance: (id: string) =>
       request<any>(`/admin/instances/${id}`, { method: 'DELETE' }),
     users: () => request<any[]>('/admin/users'),
+    /** Deletes a player and everything they did (the audit trail records it). */
+    deleteUser: (id: string) => request<{ id: string; email: string }>(`/admin/users/${id}`, { method: 'DELETE' }),
+    /** Login-problem reports (private module of administrators). */
+    accessReports: {
+      list: (status?: AccessReportStatus) =>
+        request<{ pending: number; items: AccessReport[] }>(`/admin/access-reports${status ? `?status=${status}` : ''}`),
+      update: (id: string, status: AccessReportStatus, note: string) =>
+        request<AccessReport>(`/admin/access-reports/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) }),
+    },
+    /** Satisfaction survey results (admins only); `templateId` narrows them to one official challenge. */
+    surveys: (templateId?: string) =>
+      request<SurveySummary>(`/admin/surveys${templateId ? `?template_id=${encodeURIComponent(templateId)}` : ''}`),
     toggleUser: (id: string) =>
       request<any>(`/admin/users/${id}/toggle-active`, { method: 'PATCH' }),
     createFlag: (templateId: string, flag: string, points: number) =>
@@ -421,7 +489,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ templateId, flag, points }),
       }),
-    /** The audit trail, newest first; `module` narrows it to one area, `role: 'admin'` to what admins did. */
+    /** The audit trail, newest first; `module` narrows it to one area, `role: 'staff'` to what moderadores and admins did. */
     auditLogs: (params?: { module?: string; role?: string; limit?: number }) => {
       const qs = new URLSearchParams();
       if (params?.module) qs.set('module', params.module);

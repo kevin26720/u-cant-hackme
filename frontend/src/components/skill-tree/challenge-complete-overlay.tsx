@@ -147,11 +147,11 @@ export function ChallengeCompleteOverlay({ celebration, onClose }: { celebration
               <span className="ml-2 text-base font-semibold" style={{ color: GREEN }}>pts</span>
             </p>
             {celebration.points <= 0 ? (
-              <p className="mt-1 text-center text-[11px]" style={{ color: '#7B8194' }}>sin puntos nuevos: ya tenías el máximo posible</p>
+              <p className="mt-1 text-center text-[11px]" style={{ color: '#7B8194' }}>Sin puntos nuevos: ya tenías el máximo posible</p>
             ) : (
               !chest && (
                 <p className="mt-1 text-center text-[11px]" style={{ color: '#7B8194' }}>
-                  solo cuentan los puntos que superan lo que ya tenías
+                  Solo cuentan los puntos que superan lo que ya tenías
                 </p>
               )
             )}
@@ -196,7 +196,7 @@ export function ChallengeCompleteOverlay({ celebration, onClose }: { celebration
             ¡cofre misterioso {chest === 'special' ? 'especial' : 'común'}!
           </p>
           <p className="cc-fade-up mt-1 max-w-xs text-xs" style={{ color: '#9CA3AF', animationDelay: '1100ms' }}>
-            resolviste el reto sin pistas: ya está en tu inventario, ábrelo en recompensas.
+            Resolviste el reto sin pistas: ya está en tu inventario, ábrelo en recompensas.
           </p>
           <button
             ref={buttonRef}

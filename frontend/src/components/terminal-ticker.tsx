@@ -34,9 +34,9 @@ const STATIC_LINES: { prompt: '$' | '>'; text: string }[] = [
   { prompt: '>', text: 'uid=0(root) gid=0(root)' },
   { prompt: '$', text: '+6 máquinas nuevas esta semana' },
   { prompt: '$', text: '40+ laboratorios activos' },
-  { prompt: '$', text: 'contenedores Kali listos en segundos' },
+  { prompt: '$', text: 'Contenedores Kali listos en segundos' },
   { prompt: '$', text: 'VPN embebida disponible' },
-  { prompt: '>', text: 'despliega tu red aislada' },
+  { prompt: '>', text: 'Despliega tu red aislada' },
   { prompt: '>', text: 'explota, documenta, repite' },
 ];
 

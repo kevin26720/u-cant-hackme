@@ -26,7 +26,7 @@ export function SkillGridView({
   return (
     <div className="absolute inset-0 overflow-y-auto p-3">
       {nodes.length === 0 && emptyText ? (
-        <p className="p-6 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+        <p className="p-6 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
           {emptyText}
         </p>
       ) : (

@@ -1,5 +1,7 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { useAuth } from '@/lib/auth';
 import { canPublishOfficialPosts } from '@/lib/roles';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
@@ -13,8 +15,9 @@ import { useCommunity } from './use-community';
  *  notices of uploaded challenges, reactions and comments. Standalone like /mapa. Everything shown comes from the
  *  API (see use-community.ts). The publish box only exists for admins.
  *
- *  Layout: app sidebar | feed (~75%) | community panel (~23%). Below `lg` the
- *  community panel stacks under the feed instead of squeezing beside it. */
+ *  Layout: app sidebar | feed (~2/3) | community panel (~1/3), full width like /mapa, /eventos and /ranking: same
+ *  `ui-scale` zoom (Phase 9C) and same side padding, no max-width (it used to be a centred 2000 px box, which under the
+ *  0.5 zoom was only half of the screen). Below `lg` the community panel stacks under the feed. */
 export function CommunityScreen() {
   const { isAdmin, userInitial } = useShellUser();
   const navigate = useShellNavigate('foro');
@@ -28,17 +31,17 @@ export function CommunityScreen() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="foro" isAdmin={isAdmin} onNavigate={navigate} />
 
-        <main className="ui-scale ui-scale-fixed min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
-          <div className="mx-auto max-w-[2000px] [container-type:inline-size]">
-            <h1
-              className="text-[clamp(26px,3.33vw,64px)] leading-tight"
-              style={{ ...MONO_BOLD, color: FIGMA.accent, textShadow: `0 4px 4px ${COMMUNITY_COLORS.shadow}` }}
-            >
-              FORO
-            </h1>
+        <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
+          <div className="[container-type:inline-size]">
+            <div className="flex items-center gap-[0.8vw]">
+              <ModuleTitle>
+                FORO
+              </ModuleTitle>
+              <TutorialHelp topics={['foro']} />
+            </div>
 
             <div
-              className="mt-2 grid grid-cols-1 items-start lg:grid-cols-[minmax(0,1213fr)_minmax(0,376fr)]"
+              className="mt-2 grid grid-cols-1 items-start lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
               style={{ gap: cq(25) }}
             >
               <div className="flex min-w-0 flex-col" style={{ rowGap: cq(15) }}>

@@ -1,5 +1,182 @@
 # Frontend changelog
 
+## Phase 27 — the admin account moves to the reserved @uchm.com domain
+
+- **Data (not code):** the only admin (`AdminErick`) had `admin@ops.range`; its address is now `adminErick@uchm.com` in the database
+  and in its Logto identity (primaryEmail), like the moderador (`modErick@uchm.com`). Same account, id and Logto id: nothing else changed.
+  Its Logto username (`admin_ops_range`) was left as it was.
+- **Config:** `ADMIN_EMAIL=adminErick@uchm.com` in the local `.env`, as the default in `docker-compose.yml` and in `.env.example`; the e2e/infra scripts
+  and their fixtures that logged in as `admin@ops.range` use the new address.
+- **Rule in code (`auth/bootstrap.go`):** `BootstrapAdmin` refuses an `ADMIN_EMAIL` outside `@uchm.com` (error in the log, nothing is created or promoted),
+  so the only code path that makes a staff account keeps them in the reserved domain; public registration and provider sign-ups already refuse that
+  domain (Phase 13D), so nobody else can take it. Moderadores and admins are still created by an admin by hand (database + Logto).
+- Tests: `TestBootstrapRefusesAnAdminOutsideTheStaffDomain` (new) and the existing bootstrap test now uses an `@uchm.com` address. Go suite OK
+  (`go-test-27.txt`), jest OK (`jest-27.txt`).
+
+## Phase 26 — every Admin warning uses `ConfirmDialog`
+
+- **Migrated** the three remaining native `window.confirm` of the Admin module to the Phase 25 modal: Usuarios → desactivar una cuenta de personal
+  (moderador/administrador), Instancias → destruir, Retos → eliminar. Same texts as before (title + body, sentence case), buttons Cancelar +
+  Desactivar / Destruir / Eliminar, spinner and disabled buttons while the action runs, the action runs from the modal's confirm button.
+  No `window.confirm` is left in `src`.
+- **Fix:** the delete-challenge warning had "los Jugadores" with a capital in the middle of the sentence (an over-eager capitalisation of Phase 22);
+  it reads "los jugadores" again.
+- Tests: `admin-ops-tabs.test.tsx` drives the three modals (no native confirm, cancel does nothing, confirm acts). jest 526/526, build OK;
+  evidence `jest-26.txt`, `frontend-build-26.txt`.
+
+## Phase 25 — own warning modal to delete a user (Admin → Usuarios)
+
+- **Change:** "eliminar" no longer calls `window.confirm`. It opens `ConfirmDialog` (new, `components/ui/confirm-dialog.tsx`): dark panel, red accent,
+  `role="alertdialog"`, Cancel focused by default (an accidental Enter never deletes), Escape / click outside cancel. The same warning is kept:
+  "¿Eliminar a {nombre}?" + "Se borran su cuenta y TODA su actividad (retos, notas, comunidad, tickets, recompensas). No se puede deshacer.
+  Quedará constancia en Auditoría."
+- **Busy state:** while the request runs both buttons are disabled, "Eliminar" shows a spinner and the handler ignores a second call, so the
+  deletion cannot be sent twice; on success the modal closes and the list is reloaded (an error is shown in the tab as before).
+- **Unchanged:** `handleDelete`, the API call, the audit entry (server side), who can be deleted (only `user`, never yourself) and the roles of the tab.
+  Switching a staff account off still asks with `window.confirm` (not part of this change).
+- Tests: the delete tests of `password-recovery.test.tsx` now drive the modal (no native confirm, busy state, cancel/Escape). jest 525/525, build OK;
+  evidence `jest-25.txt`, `frontend-build-25.txt`.
+
+## Phase 24 — /mapa: more room between nodes, two-line labels
+
+- **Cause:** the traced layout was spread only 1.07× (Phase 9-era `MAP_SPREAD`) and labels hang under each disc (150 px wide, one line, ellipsis),
+  so 15 of the 52 nodes touched a neighbour's label or disc (long titles, dense branches).
+- **Spacing (`skill-tree/data.ts`):** `MAP_SPREAD` became `MAP_SPREAD_X = 1.5` and `MAP_SPREAD_Y = 1.3`. Nodes, canvas size, trunk point and the traced
+  connectors (`skill-tree-svg-layer.tsx`, same factors per axis) move together, so every edge still joins its nodes. Node sizes and `viewBox`-free
+  canvas are unchanged apart from the larger CANVAS_WIDTH/HEIGHT; the pan-zoom fit adapts by itself. Picked by measuring all 52 nodes (disc + 2-line label):
+  the smallest area with no touching pair.
+- **Labels (`skill-node.tsx`):** `max-w-[150px]`, wrap to at most two balanced lines (`line-clamp-2 text-balance break-words`) instead of one truncated line;
+  the full title stays in the tooltip.
+- Check: `ui-24.sh` (1366/1920/3840): 0 overlaps between discs/labels, no label over 2 lines or overflowing, every connector end consistent with its node
+  (gap identical to the traced one). jest 525/525, build OK; evidence `ui-24/`, `jest-24.txt`, `frontend-build-24.txt`.
+
+## Phase 23 — replaying challenges with a static flag (forensics, crypto)
+
+- **Cause:** `flags.Submit` answered "Flag already submitted" (400) whenever a repeated submission did not improve the score. That is right
+  for a dynamic flag (web: a new flag per container), but a static flag never changes, so a player could not replay a forensics/crypto
+  challenge: download challenges have no "start" to clear the hints opened on the first attempt, so the same flag always paid less than or
+  the same as before and was refused.
+- **Fix (backend, `internal/flags/flags.go`):** for templates with `flag_mode` static the same flag is accepted again: if it improves the
+  score only the improvement is paid (and the chest at full points, once); otherwise it answers "Correct flag!" with 0 points, no chest, and
+  the live event tasks still count it (once per event). On a download challenge solved below its full points the hints of the earlier attempt
+  are cleared when the flag is resent, so the replay can reach the full points. Dynamic flags keep the 400.
+- Tests: `TestStaticFlagReplayReachesFullPoints` (new), `TestSubmitFlow` and `TestReplayPaysOnlyTheImprovementAndOneChest` updated. Go suite OK
+  (`go-test-23.txt`). The frontend already shows "sin puntos nuevos" for a 0-point solve, so it needed no change.
+
+## Phase 22 — sentence case in explanatory texts
+
+- **Cause:** explanatory texts (messages, empty states, errors, notes, tutorial bodies, survey/ticket/settings copy) were written in
+  lowercase, and many `<p>` carried Tailwind `lowercase`, which forces lowercase on screen.
+- **Fix:** each sentence now starts with a capital (strings and JSX text; wording unchanged) and `lowercase` was removed from the
+  paragraph/message elements that hold them (wrappers whose buttons stay lowercase keep the class on the button).
+  Headings, labels, buttons, tabs, chips, placeholders and the audit-action labels keep the platform's lowercase style.
+- **Rule from now on:** new UI sentences use sentence case (saved in the project memory).
+- Tests that looked texts up by their old lowercase were updated. Checks: jest 525/525, build OK, `ui-21.sh` (tutorials) 6 ok at 1366/1920; evidence `jest-22.txt`, `frontend-build-22.txt`, `ui-22/`.
+
+## Phase 21 — usability tutorials (short consecutive modals)
+
+- **Topics (content only in `lib/tutorials.ts`):** `retos` (4 steps), `eventos` (3), `ranking` (2), `puntos` (2), `usoPuntos` (3), `foro` (3). No admin topic.
+- **Component:** `components/tutorial/tutorial-help.tsx` → `<TutorialHelp topics=[…]>`: a "?" button next to the module title plus the modal
+  (portal on `body`, `role="dialog"`, progress "n/N", back/next, Escape = skip). It opens by itself only for topics not seen yet; the "?" reopens all.
+- **Control:** "saltar" (and Escape/click outside) silences it for the browser session (`sessionStorage`); "no mostrar de nuevo" or finishing
+  ("¡entendido!") remembers it per account (`localStorage` `tutorial:<userId>:<topic>`).
+- **Where:** /mapa → retos · /eventos → eventos · /ranking → ranking + puntos (chained) · /recompensas → usoPuntos · /foro → foro.
+- `.tutorial-help` in globals.css keeps the "?" 28 px on screen at every size (×`--map-scale`, `--ui-scale` zoom cancelled).
+- Checks: jest 525/525 (`tutorial-help.test.tsx`, 6 new), build OK, `ui-21.sh` 21 ok (4 sizes × 5 modules); evidence `ui-21/`, `jest-21.txt`, `frontend-build-21.txt`.
+
+## Phase 20 — one main title for every module (the one of /mapa)
+
+- **Reference:** the title of RETOS ("RETOS DISPONIBLES"): 30 px, bold, uppercase, `tracking-[0.04em]`, `leading-none`,
+  neon green `#9BE801` with a soft glow (`0 0 14px` at 35 %), times `--map-scale` on 1440p+ monitors (40 px at 2560,
+  50 px at 3440, 60 px at 4K — Phase 16).
+- **Before:** the other modules each repeated `text-[clamp(26px,3.33vw,64px)]` + Mono bold + a blue drop shadow
+  (`0 4px 4px #0147AD`) under the Phase 9C `zoom`, so they were 22.7 px at 1366, 32 at 1920, 42.7 at 2560, with a
+  different shadow.
+- **Now:** a shared component `components/ui/module-title.tsx` (`<ModuleTitle>`, `as` for another heading level) and
+  the CSS class `.module-title` (globals.css, "MODULE TITLE"). Under `.ui-scale` the size is divided by that screen's
+  zoom (`calc(30px * var(--map-scale) / var(--ui-scale))`), the glow is in `em`, so the title measures the same on
+  screen in every module. Used by /mapa (its own `h1`, same look), /eventos, /ranking, /foro, /recompensas (and its
+  "INVENTARIO" heading), /ajustes and "Reportes de acceso". Unused local styles/imports of those titles removed.
+- Check: `ui-20.sh` (6 modules × 6 sizes, 1366…3840: same size, colour and spacing as /mapa, no overflow); evidence
+  `ui-20/`, `jest-20.txt`, `frontend-build-20.txt`.
+
+## Phase 19 — legibility of /recompensas at 100 % browser zoom
+
+- **Cause:** the `<main>` of /recompensas runs under `zoom: 0.5` (Phase 9C) and its texts were the Figma artboard sizes
+  (`clamp(11px,1.25vw,24px)` for names and the points, `clamp(15px,1.875vw,36px)` for the section titles), i.e. 8.5 px
+  (points, names) and 10 px (section titles) on screen at 1366 wide, 12 / 18 px at 1920 (measured in the browser).
+- **Points:** `TEXT_POINTS` = `clamp(40px,2.5vw,56px)`, the biggest text after the page title: 20 px on screen at 1366,
+  24 px at 1920, 37 px at 2560 (was 8.5 / 12 / 16 px).
+- **Section titles** (RETOS EXTRAS, ESTANDARTES, INSIGNIAS, AVATAR, APODOS): `TEXT_36` = `clamp(36px,2.3vw,50px)` — 18 px at
+  1366 / 22 px at 1920 / 33 px at 2560.
+- **Names of the cosmetics:** `TEXT_24` = `clamp(26px,1.75vw,34px)` — 13 px / 17 px / 23 px; the name of an extra challenge
+  wraps to two lines (`line-clamp-2`) instead of being cut with an ellipsis; its category caption has its own
+  `TEXT_CAPTION` (11 px at 1366, 13 at 1920). The apodo slots are taller (`clamp(64px,4.8vw,100px)`) so the bigger
+  label fits. Lootbox buttons (ABRIR / ABRIR TODOS / CANJEAR) were 5.5 px: `clamp(24px,1.45vw,30px)`, height
+  `clamp(52px,3.1vw,68px)` (12 px at 1366, 14 at 1920).
+- Logic untouched (chests, balance, equip / unequip, empty slots, roles). Check: `ui-19.sh` (6 sizes, 1366…3840: no cut
+  name, no overflow, minimum sizes). Evidence: `ui-19/`, `jest-19.txt`, `frontend-build-19.txt`.
+- Files: `rewards-data.ts`, `rewards-screen.tsx`, `inventory-items.tsx`, `lootbox-card.tsx`.
+
+## Phase 18 — /foro: full width and the same title as the other modules
+
+- **Cause of the empty sides:** the Foro's content sat in `mx-auto max-w-[2000px]` inside a `<main>` that runs under
+  the Phase 9C `zoom` (0.5 on desktop). The 2000 px cap is in zoomed units, so it was only 1000 px on screen: about
+  270 px of empty space on each side at 1366 wide, 400 at 1920, 860 at 4K (measured; the columns were 43 % and 13 % of the
+  width). The feed also took 75 % and the panel 23 %.
+- **Cause of the different title:** the Foro used `ui-scale-fixed` (zoom 0.36 at 1366, 0.4 at 1536) instead of the
+  `ui-scale` of eventos / ranking / recompensas, so the same `clamp(26px,3.33vw,64px)` came out as 16 px at 1366 (22.7 px
+  elsewhere), and the title was pushed in by the centring (left 387 px instead of 130).
+- **Fix:** `community-screen.tsx` — `ui-scale` and no max-width / centring, same side padding as /eventos; columns
+  `2fr / 1fr` (65 % / 32 %); the title is now identical to the one of /eventos (same size, left and top at every
+  width). `community-data.ts` — every length is 0.75 of the artboard's share and fonts never go below 12 px on screen
+  (they were capped at 1.15× the design size, i.e. 6–14 px on screen, while the boxes grew freely: the right panel's
+  notes were 6–8 px); muted grey #686B76 → #959BAD.
+- Check: `ui-18.sh` (11 ok: width filled, title like /eventos at 1366…3840) — the side gaps are 10–54 px.
+  Evidence: `ui-18/`, `ui-18-before/`, `jest-18.txt`, `frontend-build-18.txt`.
+
+## Phase 17 — legibility of /eventos at 100 % browser zoom
+
+- **Cause:** the `<main>` of /eventos runs under `zoom: 0.5` (Phase 9C) and its texts were `clamp(11px,1.25vw,24px)`
+  (events-data.ts), so on screen they were 8.5 px at 1366 wide, 12 px at 1920 and the dates under the days only 7 / 9.8 px
+  (measured in the browser). The detail view (console, task cards, "TAREAS") had the same problem on a smaller scale.
+- **Fix:** `EVENT_TEXT` is now `clamp(26px,1.75vw,34px)` — 13 px on screen at 1366, 16.8 px at 1920, 22.7 px at 2560;
+  dates at 0.9em (was 0.82em); banner date/status lines at 0.85em; the muted grey went from #686B76 (about 2.9:1 on the
+  panel) to #959BAD (about 5.3:1). Heights follow the text: day header `clamp(68px,9.5vh,112px)`, side cards
+  `clamp(92px,13.5vh,150px)`, banners `clamp(108px,14vh,170px)`. Detail view: console text, task-card text, the
+  "sin tareas" / alert / "RECOGER TODO" texts raised the same way (floors 24-26 px css = 12-13 px on screen at 1366).
+- Layout, logic, report button, today highlight and roles untouched; the 56 checks of `ui-10a.sh` (columns to the bottom,
+  no overflow, Quito date, 3 banners / 4 cards, detail) pass at 1366, 1536, 1920 and 2560. `ui_10a.py` now also prints the
+  on-screen font size of those texts (`fonts …`) and takes a screenshot of an event with 3 tasks.
+- Files: `events-data.ts`, `event-calendar-grid.tsx`, `event-list-panel.tsx`, `event-banner.tsx`, `event-console.tsx`,
+  `task-card.tsx`, `event-tasks-panel.tsx`; `scripts/infra-tests/ui-10a.sh` (sets the test player's nickname, adds tasks to
+  a test event) and `ui/ui_10a.py`. Evidence: `ui-17/`, `ui-17-before/`, `jest-17.txt`, `frontend-build-17.txt`.
+
+## Phase 16 — /mapa across desktop monitors and the terminal of the detail panel
+
+- **Terminal cut off (bug):** in `SkillNodeDetailPanel` the root is a scrolling flex column and its children were
+  allowed to shrink. The terminal box is `overflow-hidden`, so it could shrink to almost nothing instead of letting
+  the panel scroll (2 px at 1366x600, 22 px at 1280x720). Every direct child is now `shrink-0`
+  (`[&>*]:shrink-0`) and the slot has `min-h-0 overflow-hidden`: the terminal keeps its full size and the panel
+  scrolls (`overflow-y-auto`) to the button, the info and the chest.
+- **Unbalanced scale (bug):** the whole screen used fixed sizes laid out for 1920 px; the detail slot is capped at
+  454 px. From 1440p up the texts, controls and cards looked tiny and the slot was a narrow strip. Above 1920 the
+  title + controls, the detail panel (and its cap) and the category cards are zoomed by width / 1920 (`--map-scale`,
+  classes `map-zoom` / `map-zoom-fill`, globals.css "MAP SCALE"); the canvas of the map is not zoomed (it measures
+  itself with a ResizeObserver). Up to 1920 nothing changes.
+- Files: `globals.css`, `skill-tree/index.tsx`, `skill-tree/skill-node-detail-panel.tsx`; test hooks
+  (`data-testid`) on the slot, scroll box and terminal; `scripts/infra-tests/ui-16.sh` + `ui/ui_16.py`.
+- Evidence: `ui-16.txt` (25 ok, 12 sizes from 1280x560 to 3840x2160), `ui-16/` and `ui-16-before/` screenshots,
+  `jest-16.txt` (519 passed), `frontend-build-16.txt`.
+- **Challenge detail (briefing card, `challenge-detail-view.tsx`, `challenge-guides.tsx`):** it was laid out in px at
+  full panel width, so on 1440p+ its 10-14 px texts floated in a stretched box with a huge empty lower half. It now
+  takes the same `map-zoom` as the rest, the console has a minimum height of 14 vh from 1920 px, and **hints and
+  solution sit side by side** in a two-column row (`data-testid="challenge-help-row"`) under the flag field, with a
+  subtle divider, instead of stacked in one column. Their texts go one step up (xs → sm, 11 px → xs) and the
+  vertical margins around the flag row are tighter. Logic untouched (VPN, start, download, hints, solution, flag
+  check, report).
+- Not scaled: the shared header and sidebar.
+
 ## Phase 15A — Foro (first part of the restructuring of Comunidad)
 
 - Nav item and icon renamed to **Foro** (route `/comunidad` kept); red `!` while there are unseen official or automatic posts (`GET /community/unread`, cleared by `POST /community/seen` when the Foro opens).

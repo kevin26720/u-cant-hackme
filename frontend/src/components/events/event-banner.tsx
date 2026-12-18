@@ -20,7 +20,7 @@ export function EventBanner({ event, span }: { event: CalendarEvent; span: numbe
   return (
     <article
       aria-label={note ? `${event.title} ${note}` : event.title}
-      className="relative h-[clamp(84px,11.7vh,126px)] overflow-hidden"
+      className="relative h-[clamp(108px,14vh,170px)] overflow-hidden"
       style={{
         background: live ? '#9BE801' : 'rgba(255,255,255,0.15)',
         boxShadow: `0 4px 4px 0 ${EVENT_COLORS.shadow}`,
@@ -44,8 +44,8 @@ export function EventBanner({ event, span }: { event: CalendarEvent; span: numbe
         style={MONO_BOLD}
       >
         <p className="line-clamp-2">{event.title}</p>
-        <p>{event.dateLabel}</p>
-        {note && <p>{note}</p>}
+        <p className="text-[0.85em]">{event.dateLabel}</p>
+        {note && <p className="text-[0.85em]">{note}</p>}
       </div>
     </article>
   );

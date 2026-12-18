@@ -4,17 +4,17 @@ import { useEffect, useState } from 'react';
 import { Flag as FlagIcon, Loader2, Power, PowerOff, Trash2, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import type { LabTemplate } from '@/lib/types';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 const inputStyle = { border: '1px solid var(--st-border)', background: 'var(--st-bg-base)', color: 'var(--st-text-primary)' } as const;
 
-/** What the delete confirmation says: the action cannot be undone, but earned points stay. */
-export function deleteConfirmText(t: Pick<LabTemplate, 'name' | 'author'>): string {
-  return (
-    `¿Eliminar el reto "${t.name}"${t.author ? ` (de ${t.author})` : ''}?\n\n` +
-    'Se detendrán sus laboratorios en marcha y se borrarán sus ficheros. Los puntos que ya ganaron los ' +
-    'jugadores se conservan. No se puede deshacer.'
-  );
-}
+/** What the delete warning modal says: the action cannot be undone, but earned points stay. Title and body. */
+export const deleteTemplateTitle = (t: Pick<LabTemplate, 'name' | 'author'>): string =>
+  `¿Eliminar el reto "${t.name}"${t.author ? ` (de ${t.author})` : ''}?`;
+export const DELETE_TEMPLATE_DETAIL =
+  'Se detendrán sus laboratorios en marcha y se borrarán sus ficheros. Los puntos que ya ganaron los jugadores se conservan. No se puede deshacer.';
+export const deleteConfirmText = (t: Pick<LabTemplate, 'name' | 'author'>): string =>
+  `${deleteTemplateTitle(t)}\n\n${DELETE_TEMPLATE_DETAIL}`;
 
 /** Whether the "+ flag" action applies: only a template with no flag yet (one flag per template). */
 export function needsFlag(t: Pick<LabTemplate, 'flags'>): boolean {
@@ -35,13 +35,15 @@ export function AdminTemplatesTab() {
   const [addFlagFor, setAddFlagFor] = useState<string | null>(null);
   const [flagValue, setFlagValue] = useState('');
   const [flagPoints, setFlagPoints] = useState('100');
+  // The challenge the delete warning modal is about (null: closed).
+  const [pendingRemove, setPendingRemove] = useState<LabTemplate | null>(null);
 
   function load() {
     setLoading(true);
     api.admin
       .templates()
       .then(setTemplates)
-      .catch((err) => setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'no se pudo cargar la lista de retos.' }))
+      .catch((err) => setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'No se pudo cargar la lista de retos.' }))
       .finally(() => setLoading(false));
   }
 
@@ -54,7 +56,7 @@ export function AdminTemplatesTab() {
       setNotice({ ok: true, text: await action() });
       load();
     } catch (err) {
-      setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'la acción falló.' });
+      setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'La acción falló.' });
     } finally {
       setBusy(null);
     }
@@ -78,13 +80,14 @@ export function AdminTemplatesTab() {
       return updated.shared ? `"${t.name}" ahora es compartido (un contenedor para todos).` : `"${t.name}" vuelve a ser dedicado.`;
     });
 
-  const remove = (t: LabTemplate) => {
-    if (!window.confirm(deleteConfirmText(t))) return;
-    void run(t.id, async () => {
+  const remove = async (t: LabTemplate) => {
+    if (busy) return;
+    await run(t.id, async () => {
       const res = await api.admin.deleteTemplate(t.id);
       const stopped = res.stopped_instances ? `, ${res.stopped_instances} laboratorio(s) detenido(s)` : '';
       return `"${t.name}" eliminado${stopped}.`;
     });
+    setPendingRemove(null);
   };
 
   async function handleAddFlag(e: React.FormEvent) {
@@ -106,7 +109,7 @@ export function AdminTemplatesTab() {
         retos ({templates.length}){loading && <Loader2 size={12} className="ml-2 inline animate-spin" />}
       </h3>
       {notice && (
-        <p className="text-xs lowercase" style={{ color: notice.ok ? 'var(--st-accent)' : 'var(--st-color-critical)' }}>{notice.text}</p>
+        <p className="text-xs" style={{ color: notice.ok ? 'var(--st-accent)' : 'var(--st-color-critical)' }}>{notice.text}</p>
       )}
       <div className="space-y-2">
         {templates.map((t) => (
@@ -151,7 +154,7 @@ export function AdminTemplatesTab() {
                   {t.is_active ? <PowerOff size={12} /> : <Power size={12} />}
                   {t.is_active ? 'deshabilitar' : 'habilitar'}
                 </button>
-                <button type="button" onClick={() => remove(t)} disabled={busy === t.id} aria-label={`eliminar ${t.name}`}
+                <button type="button" onClick={() => setPendingRemove(t)} disabled={busy === t.id} aria-label={`eliminar ${t.name}`}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold lowercase tracking-wide disabled:opacity-50"
                   style={{ border: '1px solid var(--st-color-critical)', color: 'var(--st-color-critical)' }}>
                   {busy === t.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
@@ -172,6 +175,17 @@ export function AdminTemplatesTab() {
           </div>
         ))}
       </div>
+      {pendingRemove && (
+        <ConfirmDialog
+          title={deleteTemplateTitle(pendingRemove)}
+          confirmLabel="Eliminar"
+          busy={busy === pendingRemove.id}
+          onCancel={() => setPendingRemove(null)}
+          onConfirm={() => void remove(pendingRemove)}
+        >
+          {DELETE_TEMPLATE_DETAIL}
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

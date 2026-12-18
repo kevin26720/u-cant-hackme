@@ -13,13 +13,20 @@ import (
 	"ctf-platform/backend/internal/models"
 )
 
-// BootstrapAdmin creates (or promotes) the admin user from ADMIN_EMAIL/ADMIN_PASSWORD.
+// BootstrapAdmin creates (or promotes) the admin user from ADMIN_EMAIL/ADMIN_PASSWORD. ADMIN_EMAIL must be an
+// @uchm.com address (the reserved staff domain); any other address is refused and nothing is created.
 // The identity is created in Logto (Management API, M2M); the password lives
 // only there, the local row just carries the role.
 func BootstrapAdmin(ctx context.Context, db *sqlx.DB, cfg *config.Config, l *logto.Service) error {
 	email, password := cfg.AdminEmail, cfg.AdminPassword
 	if email == "" || password == "" {
 		slog.Info("Admin bootstrap skipped: ADMIN_EMAIL/ADMIN_PASSWORD not set.")
+		return nil
+	}
+	// Staff accounts (moderador and admin) live in the reserved domain, and nobody else can register in it
+	// (staffpolicy.go): an admin outside it would not be told apart from a player.
+	if !IsStaffEmail(email) {
+		slog.Error("Admin bootstrap refused: ADMIN_EMAIL must be in the reserved staff domain "+StaffEmailDomain, "email", email)
 		return nil
 	}
 

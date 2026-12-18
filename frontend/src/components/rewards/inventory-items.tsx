@@ -5,6 +5,7 @@ import {
   MONO_BOLD,
   REWARD_COLORS,
   TEXT_24,
+  TEXT_CAPTION,
   TEXT_36,
   type BannerReward,
   type ExtraChallengeReward,
@@ -33,10 +34,10 @@ export function ExtraChallengeItem({ item }: { item: ExtraChallengeReward }) {
         className="min-h-0 w-full flex-1 object-contain"
         style={{ filter: `drop-shadow(0 0 8px ${withAlpha(item.color, 0.7)})` }}
       />
-      <p className={`${TEXT_24} w-full truncate text-white`} style={MONO_BOLD} title={item.title}>
+      <p className={`${TEXT_24} line-clamp-2 w-full break-words text-white`} style={MONO_BOLD} title={item.title}>
         {item.title}
       </p>
-      <p className="text-[clamp(11px,1vw,19px)] leading-none lowercase" style={{ ...MONO_BOLD, color: item.color }}>
+      <p className={`${TEXT_CAPTION} lowercase`} style={{ ...MONO_BOLD, color: item.color }}>
         {item.category}
       </p>
     </article>

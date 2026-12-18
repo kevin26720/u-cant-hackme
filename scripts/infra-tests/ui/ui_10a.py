@@ -28,6 +28,9 @@ SIZES = {
     "1920": ({"width": 1920, "height": 1080}, 1),
     "1366": ({"width": 1366, "height": 768}, 1),
     "1600": ({"width": 1600, "height": 900}, 1),
+    "1440": ({"width": 1440, "height": 900}, 1),
+    "1536": ({"width": 1536, "height": 864}, 1),
+    "3440": ({"width": 3440, "height": 1440}, 1),
     "2560": ({"width": 2560, "height": 1440}, 1),
     "z50-1920": ({"width": 3840, "height": 2160}, 0.5),
     "z50-1366": ({"width": 2732, "height": 1536}, 0.5),
@@ -56,6 +59,20 @@ MEASURE = """() => {
 }"""
 
 
+# Rendered (on screen) font size of the texts that were too small: the computed size times every CSS zoom up the tree.
+FONTS = """() => {
+  const vis = (e) => { if (!e) return null; let z = 1; for (let n = e; n; n = n.parentElement) { const v = parseFloat(getComputedStyle(n).zoom || '1'); if (v) z *= v; } return Math.round(parseFloat(getComputedStyle(e).fontSize) * z * 10) / 10; };
+  const hdr = document.querySelector('.grid-cols-7 [aria-current], .grid-cols-7 .sticky');
+  const dateSpan = hdr ? hdr.querySelectorAll('span')[1] : null;
+  const dayName = hdr ? hdr.querySelectorAll('span')[0] : null;
+  const status = document.querySelector('.grid-cols-7 p[role="status"]');
+  const listNote = [...document.querySelectorAll('main p')].find((p) => /sin eventos|cargando|sin conexión/.test(p.innerText));
+  const card = document.querySelector('main button[aria-pressed]');
+  const banner = document.querySelector('article p');
+  return {day: vis(dayName), date: vis(dateSpan), empty: vis(status), listNote: vis(listNote), card: vis(card), banner: vis(banner)};
+}"""
+
+
 def quito_today():
     now = datetime.now(ZoneInfo("America/Guayaquil"))
     return DAYS[now.weekday()], now.strftime("%d-%m-%Y")
@@ -79,6 +96,7 @@ with sync_playwright() as p:
         name, date = quito_today()
         marked = m["today"] == [name, date] if m["today"] else False
         page.screenshot(path=f"/out/{TAG}-{STATE}-{size}-eventos.png")
+        print(f"fonts {size} {STATE} {page.evaluate(FONTS)}")
         print(
             f"page {size} {STATE} gapBelowColumns={m['gapBelowColumns']} columnsTall={m['columnHeight'] > m['viewportH'] * 0.5} pageOverflow={m['pageOverflow']} "
             f"mainOverflow={m['mainOverflow']} banners={m['banners']} cards={m['cards']} example={example} "
@@ -95,5 +113,9 @@ with sync_playwright() as p:
             )
             page.screenshot(path=f"/out/{TAG}-{STATE}-{size}-detalle.png")
             print(f"detail {size} h1={d['h1']!r} clock={d['line']} noTasksMessage={d['tasks']} overflow={d['overflow']}")
+            # The no-end event has 3 tasks: its detail, with the task cards, for the eye.
+            page.locator("main button[aria-pressed]").nth(2).click()
+            page.wait_for_timeout(2300)
+            page.screenshot(path=f"/out/{TAG}-{STATE}-{size}-detalle-tareas.png")
         ctx.close()
     browser.close()

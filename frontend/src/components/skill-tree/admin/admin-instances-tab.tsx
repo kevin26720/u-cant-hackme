@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Boxes, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { withAlpha } from '@/lib/skill-tree-theme';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 /** What GET /admin/instances returns for each running lab (the parts this tab shows). */
 export interface AdminInstance {
@@ -17,10 +18,12 @@ export interface AdminInstance {
   template?: { name: string } | null;
 }
 
-/** What the destroy confirmation says. */
-export function destroyConfirmText(i: Pick<AdminInstance, 'user' | 'template' | 'user_id' | 'template_id'>): string {
-  return `¿Destruir la instancia de «${i.template?.name ?? i.template_id}» de ${i.user?.email ?? i.user_id}? El jugador pierde su laboratorio en ejecución.`;
-}
+/** What the destroy warning modal says: its title and its body. */
+export const destroyTitle = (i: Pick<AdminInstance, 'user' | 'template' | 'user_id' | 'template_id'>): string =>
+  `¿Destruir la instancia de «${i.template?.name ?? i.template_id}» de ${i.user?.email ?? i.user_id}?`;
+export const DESTROY_DETAIL = 'El jugador pierde su laboratorio en ejecución.';
+export const destroyConfirmText = (i: Pick<AdminInstance, 'user' | 'template' | 'user_id' | 'template_id'>): string =>
+  `${destroyTitle(i)} ${DESTROY_DETAIL}`;
 
 /**
  * Running labs of every player (GET /admin/instances) with a button to force-destroy one
@@ -30,6 +33,8 @@ export function AdminInstancesTab() {
   const [items, setItems] = useState<AdminInstance[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // The instance the warning modal is about (null: closed).
+  const [pending, setPending] = useState<AdminInstance | null>(null);
 
   const load = useCallback(() => {
     api.admin
@@ -48,7 +53,7 @@ export function AdminInstancesTab() {
   }, [load]);
 
   async function destroy(i: AdminInstance) {
-    if (!window.confirm(destroyConfirmText(i))) return;
+    if (busy) return;
     setBusy(i.id);
     try {
       await api.admin.destroyInstance(i.id);
@@ -58,6 +63,7 @@ export function AdminInstancesTab() {
       setError(err instanceof Error ? err.message : 'No se pudo destruir la instancia');
     } finally {
       setBusy(null);
+      setPending(null);
     }
   }
 
@@ -83,7 +89,7 @@ export function AdminInstancesTab() {
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 text-xs lowercase" style={{ color: '#ef4444' }}>
+        <p role="alert" className="mb-3 text-xs" style={{ color: '#ef4444' }}>
           {error}
         </p>
       )}
@@ -95,8 +101,8 @@ export function AdminInstancesTab() {
           ))}
         </div>
       ) : items && items.length === 0 ? (
-        <p className="py-10 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          no hay instancias activas.
+        <p className="py-10 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          No hay instancias activas.
         </p>
       ) : (
         <div className="space-y-2">
@@ -122,7 +128,7 @@ export function AdminInstancesTab() {
               </span>
               <button
                 type="button"
-                onClick={() => void destroy(i)}
+                onClick={() => setPending(i)}
                 disabled={busy === i.id}
                 aria-label={`destruir ${i.template?.name ?? i.template_id}`}
                 className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold lowercase tracking-wide disabled:cursor-wait disabled:opacity-60"
@@ -134,6 +140,17 @@ export function AdminInstancesTab() {
             </div>
           ))}
         </div>
+      )}
+      {pending && (
+        <ConfirmDialog
+          title={destroyTitle(pending)}
+          confirmLabel="Destruir"
+          busy={busy === pending.id}
+          onCancel={() => setPending(null)}
+          onConfirm={() => void destroy(pending)}
+        >
+          {DESTROY_DETAIL}
+        </ConfirmDialog>
       )}
     </div>
   );

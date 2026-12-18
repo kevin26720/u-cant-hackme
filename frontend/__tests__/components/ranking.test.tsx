@@ -134,7 +134,7 @@ describe('/ranking screen', () => {
   it('says so when the board cannot be read', async () => {
     (api.ranking.get as jest.Mock).mockRejectedValue(new Error('down'));
     render(<RankingScreen />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('no se pudo cargar el ranking');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar el ranking');
   });
 });
 

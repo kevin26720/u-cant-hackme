@@ -196,7 +196,7 @@ function OpeningStep({
               {profile.revealTitle}
             </p>
             <p role="status" className="cc-fade-up mt-1 max-w-xs text-xs" style={{ color: '#9CA3AF', animationDelay: '500ms' }}>
-              {reward.note ?? 'ya está en tu inventario.'}
+              {reward.note ?? 'Ya está en tu inventario.'}
             </p>
             <div className="cc-fade-up mt-4 flex items-center gap-3" style={{ animationDelay: '700ms' }}>
               <button

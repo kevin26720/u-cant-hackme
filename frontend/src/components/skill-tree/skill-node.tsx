@@ -259,7 +259,7 @@ export function SkillNodeView({
           matter how it looked in isolated markup. Sized much larger in
           canvas-space so it survives that scale-down at a legible size. */}
       <span
-        className="max-w-[150px] truncate text-center text-[16px] font-medium normal-case leading-tight tracking-normal"
+        className="line-clamp-2 max-w-[150px] text-balance break-words text-center text-[16px] font-medium normal-case leading-tight tracking-normal"
         style={{ color: locked ? skillTreeTheme.textSecondary : selected ? color : skillTreeTheme.textPrimary }}
       >
         {node.title}

@@ -14,10 +14,16 @@ export const REWARD_COLORS = {
   accent: '#9BE801',
 } as const;
 
-// Fluid versions of the frame's 1920px-artboard font sizes.
+// Fluid font sizes. The <main> of /recompensas runs under `zoom` (0.5 on desktop, Phase 9C), so every size here is twice
+// what is seen. Until Phase 19 the 36 / 24 px ones were the frame's artboard sizes (7.5 / 5.5 px on screen at 1366 wide);
+// they are now 18 / 13 px there (22 / 17 px at 1920).
 export const TEXT_64 = 'text-[clamp(26px,3.33vw,64px)] leading-tight';
-export const TEXT_36 = 'text-[clamp(15px,1.875vw,36px)] leading-tight';
-export const TEXT_24 = 'text-[clamp(11px,1.25vw,24px)] leading-tight';
+export const TEXT_36 = 'text-[clamp(36px,2.3vw,50px)] leading-tight';
+export const TEXT_24 = 'text-[clamp(26px,1.75vw,34px)] leading-tight';
+/** The points balance: the number the player came to see, so it is the biggest text after the page title. */
+export const TEXT_POINTS = 'text-[clamp(40px,2.5vw,56px)] leading-tight';
+/** Small captions (the category under an extra challenge). */
+export const TEXT_CAPTION = 'text-[clamp(22px,1.4vw,28px)] leading-none';
 
 export type LootboxKind = 'common' | 'special';
 

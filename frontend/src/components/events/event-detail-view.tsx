@@ -38,7 +38,7 @@ export function EventDetailView({ event }: { event: CalendarEvent }) {
         setFinale({ points: result.progress.pointsClaimed, chests: chestsOf(result.progress.tasks) });
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'no se pudo reclamar la recompensa.');
+      setError(err instanceof ApiError ? err.message : 'No se pudo reclamar la recompensa.');
     } finally {
       setBusy(false);
     }

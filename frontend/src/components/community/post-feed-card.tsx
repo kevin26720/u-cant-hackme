@@ -228,7 +228,7 @@ function ChallengeBlock({ post }: { post: CommunityPost }) {
           Ir al reto →
         </a>
       ) : (
-        <span style={{ ...MONO_BOLD, fontSize: fs(14, 10), color: COMMUNITY_COLORS.muted }}>ya no está disponible</span>
+        <span style={{ ...MONO_BOLD, fontSize: fs(14, 10), color: COMMUNITY_COLORS.muted }}>Ya no está disponible</span>
       )}
     </div>
   );

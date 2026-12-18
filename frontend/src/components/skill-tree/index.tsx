@@ -1,5 +1,7 @@
 'use client';
 
+import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { SurveyIntroBanner } from '@/components/survey/survey-intro-banner';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -256,15 +258,15 @@ export function SkillTreeScreen() {
               grid cell, the inactive one invisible), so the selector and the search bar stay in the
               same place when switching between "oficiales" and "comunidad"; the controls that differ
               go last. */}
-          <div className="flex shrink-0 flex-col gap-3">
+          <div className="map-zoom flex shrink-0 flex-col gap-3">
             <SurveyIntroBanner />
-            <h1
-              className="grid text-2xl font-bold uppercase leading-none tracking-[0.04em] sm:text-3xl"
-              style={{ color: FIGMA.accent, textShadow: `0 0 14px ${withAlpha(FIGMA.accent, 0.35)}` }}
-            >
-              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
-              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
-            </h1>
+            <div className="flex items-center gap-3">
+              <ModuleTitle className="grid">
+                <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
+                <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
+              </ModuleTitle>
+              <TutorialHelp topics={['retos']} />
+            </div>
             {/* Controls row, always below the title: three zones — source toggle (left), search + filter
                 (centre), view switch / community actions (right). On wide screens the outer zones share the
                 free space equally so the middle one is truly centred; on narrow ones everything wraps. */}
@@ -431,14 +433,14 @@ export function SkillTreeScreen() {
                     onSelect={handleSelect}
                     emptyText={
                       !user
-                        ? 'inicia sesión para ver los retos de la comunidad.'
+                        ? 'Inicia sesión para ver los retos de la comunidad.'
                         : community.error
                           ? community.error
                           : community.loading
-                            ? 'cargando retos de la comunidad…'
-                            : 'todavía no hay retos de la comunidad: ¡sube el primero!'
+                            ? 'Cargando retos de la comunidad…'
+                            : 'Todavía no hay retos de la comunidad: ¡sube el primero!'
                     }
-                    noMatchText="ningún reto coincide con los filtros."
+                    noMatchText="Ningún reto coincide con los filtros."
                   />
                 ) : layoutMode === 'map' ? (
                   <SkillMapCanvas
@@ -460,13 +462,15 @@ export function SkillTreeScreen() {
                   picked. Once a node is selected the border turns gold, as
                   in the "Retos Hover (Mapa)" frame. */}
               <div
-                className="hidden w-[29%] min-w-72 max-w-[454px] shrink-0 border transition-colors duration-300 md:block"
+                data-testid="node-detail-slot"
+                className="hidden min-h-0 w-[29%] min-w-72 max-w-[calc(454px*var(--map-scale))] shrink-0 overflow-hidden border transition-colors duration-300 md:block"
                 style={{
                   background: FIGMA.panel,
                   borderColor: selected ? FIGMA.gold : 'transparent',
                   boxShadow: selected ? `0 0 14px ${withAlpha(FIGMA.gold, 0.25)}` : undefined,
                 }}
               >
+                <div className="map-zoom-fill">
                 {selected ? (
                   <SkillNodeDetailPanel
                     node={selected}
@@ -495,10 +499,11 @@ export function SkillTreeScreen() {
                       {source === 'comunidad' ? 'selecciona un reto' : 'selecciona un nodo del mapa'}
                     </span>
                     <span className="max-w-[210px] text-[11px] leading-relaxed" style={{ color: FIGMA.muted }}>
-                      para ver el nivel, la duración y requisitos del reto
+                      Para ver el nivel, la duración y requisitos del reto
                     </span>
                   </div>
                 )}
+                </div>
               </div>
 
             </div>
@@ -510,7 +515,7 @@ export function SkillTreeScreen() {
               active, this same 3-card row shows that reto's own stats. ──
               Each category card doubles as the branch spotlight toggle that
               the old pill row used to be. */}
-          <div className={`grid shrink-0 gap-3 ${activeChallenge ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+          <div className={`map-zoom grid shrink-0 gap-3 ${activeChallenge ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {activeChallenge ? (
               <ChallengeStatCards node={activeChallenge} session={challengeSession} />
             ) : (

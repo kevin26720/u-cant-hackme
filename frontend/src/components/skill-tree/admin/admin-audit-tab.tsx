@@ -105,7 +105,7 @@ export function AdminAuditTab() {
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 text-xs lowercase" style={{ color: '#ef4444' }}>
+        <p role="alert" className="mb-3 text-xs" style={{ color: '#ef4444' }}>
           {error}
         </p>
       )}
@@ -117,8 +117,8 @@ export function AdminAuditTab() {
           ))}
         </div>
       ) : rows && rows.length === 0 ? (
-        <p className="py-10 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          aún no hay acciones registradas.
+        <p className="py-10 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          Aún no hay acciones registradas.
         </p>
       ) : (
         <div className="space-y-2">

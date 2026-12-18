@@ -26,7 +26,7 @@ describe('ChallengeCompleteOverlay', () => {
 
   it('a replay with no improvement says there are no new points', () => {
     render(<ChallengeCompleteOverlay celebration={{ title: 'IDOR', points: 0 }} onClose={() => {}} />);
-    expect(screen.getByText(/sin puntos nuevos/)).toBeInTheDocument();
+    expect(screen.getByText(/Sin puntos nuevos/)).toBeInTheDocument();
   });
 
   it('case B: the completed terminal first, then the chest with the same artwork as /recompensas', () => {

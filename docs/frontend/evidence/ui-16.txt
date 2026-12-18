@@ -1,0 +1,53 @@
+     size 1280x720: terminal-reachable=True panel-fills-slot=True slot=(336, 310) card-bottom-gap=12 term=(182, 268) term-visible=True scroll={'scrollH': 494, 'clientH': 334, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1280x720: {'root': {'t': 257, 'b': 585, 'h': 328, 'w': 1070}, 'title': 24, 'gapBeforeFooter': 0, 'scroll': [441, 328], 'stats': {'t': 623, 'b': 643, 'h': 20, 'w': 331}}
+     size 1366x768: terminal-reachable=True panel-fills-slot=True slot=(384, 335) card-bottom-gap=12 term=(182, 293) term-visible=True scroll={'scrollH': 494, 'clientH': 382, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1366x768: {'root': {'t': 257, 'b': 633, 'h': 376, 'w': 1156}, 'title': 24, 'gapBeforeFooter': 0, 'scroll': [441, 376], 'stats': {'t': 671, 'b': 691, 'h': 20, 'w': 360}}
+     size 1440x900: terminal-reachable=True panel-fills-slot=True slot=(516, 357) card-bottom-gap=12 term=(182, 315) term-visible=True scroll={'scrollH': 514, 'clientH': 514, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1440x900: {'root': {'t': 257, 'b': 765, 'h': 508, 'w': 1230}, 'title': 24, 'gapBeforeFooter': 68, 'scroll': [508, 508], 'stats': {'t': 803, 'b': 823, 'h': 20, 'w': 385}}
+     size 1536x864: terminal-reachable=True panel-fills-slot=True slot=(494, 385) card-bottom-gap=12 term=(182, 343) term-visible=True scroll={'scrollH': 494, 'clientH': 492, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1536x864: {'root': {'t': 243, 'b': 729, 'h': 486, 'w': 1326}, 'title': 24, 'gapBeforeFooter': 45, 'scroll': [486, 486], 'stats': {'t': 767, 'b': 787, 'h': 20, 'w': 417}}
+     size 1600x900: terminal-reachable=True panel-fills-slot=True slot=(530, 403) card-bottom-gap=12 term=(182, 361) term-visible=True scroll={'scrollH': 528, 'clientH': 528, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1600x900: {'root': {'t': 243, 'b': 765, 'h': 522, 'w': 1390}, 'title': 24, 'gapBeforeFooter': 81, 'scroll': [522, 522], 'stats': {'t': 803, 'b': 823, 'h': 20, 'w': 438}}
+     size 1920x1080: terminal-reachable=True panel-fills-slot=True slot=(710, 454) card-bottom-gap=12 term=(182, 412) term-visible=True scroll={'scrollH': 708, 'clientH': 708, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1920x1080: {'root': {'t': 243, 'b': 945, 'h': 702, 'w': 1710}, 'title': 24, 'gapBeforeFooter': 312, 'scroll': [702, 702], 'stats': {'t': 983, 'b': 1003, 'h': 20, 'w': 545}}
+     size 1920x1200: terminal-reachable=True panel-fills-slot=True slot=(830, 454) card-bottom-gap=12 term=(182, 412) term-visible=True scroll={'scrollH': 828, 'clientH': 828, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1920x1200: {'root': {'t': 243, 'b': 1065, 'h': 822, 'w': 1710}, 'title': 24, 'gapBeforeFooter': 415, 'scroll': [822, 822], 'stats': {'t': 1103, 'b': 1123, 'h': 20, 'w': 545}}
+     size 2560x1440: terminal-reachable=True panel-fills-slot=True slot=(998, 605) card-bottom-gap=12 term=(242, 550) term-visible=True scroll={'scrollH': 747, 'clientH': 747, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 2560x1440: {'root': {'t': 286, 'b': 1273, 'h': 987, 'w': 2350}, 'title': 24, 'gapBeforeFooter': 401, 'scroll': [740, 740], 'stats': {'t': 1315, 'b': 1342, 'h': 27, 'w': 747}}
+     size 3440x1440: terminal-reachable=True panel-fills-slot=True slot=(923, 757) card-bottom-gap=12 term=(302, 688) term-visible=True scroll={'scrollH': 552, 'clientH': 552, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 3440x1440: {'root': {'t': 332, 'b': 1241, 'h': 909, 'w': 3230}, 'title': 24, 'gapBeforeFooter': 178, 'scroll': [546, 546], 'stats': {'t': 1287, 'b': 1320, 'h': 33, 'w': 1030}}
+     size 3840x2160: terminal-reachable=True panel-fills-slot=True slot=(1564, 908) card-bottom-gap=12 term=(364, 826) term-visible=True scroll={'scrollH': 781, 'clientH': 781, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 3840x2160: {'root': {'t': 379, 'b': 1927, 'h': 1548, 'w': 3630}, 'title': 24, 'gapBeforeFooter': 465, 'scroll': [774, 774], 'stats': {'t': 1978, 'b': 2018, 'h': 40, 'w': 1151}}
+     size 1366x600: terminal-reachable=True panel-fills-slot=True slot=(216, 335) card-bottom-gap=12 term=(182, 293) term-visible=True scroll={'scrollH': 494, 'clientH': 214, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1366x600: {'root': {'t': 257, 'b': 465, 'h': 208, 'w': 1156}, 'title': 24, 'gapBeforeFooter': 0, 'scroll': [441, 208], 'stats': {'t': 503, 'b': 523, 'h': 20, 'w': 360}}
+     size 1280x560: terminal-reachable=True panel-fills-slot=True slot=(176, 310) card-bottom-gap=12 term=(182, 268) term-visible=False scroll={'scrollH': 494, 'clientH': 174, 'canScroll': 'auto'} page-overflow=[False, False]
+     reto 1280x560: {'root': {'t': 257, 'b': 425, 'h': 168, 'w': 1070}, 'title': 24, 'gapBeforeFooter': 0, 'scroll': [441, 168], 'stats': {'t': 463, 'b': 483, 'h': 20, 'w': 331}}
+     errors 0
+ok   the terminal of the detail panel keeps its size and is reachable (1280x720)
+ok   the detail panel fills its slot (1280x720)
+ok   the terminal of the detail panel keeps its size and is reachable (1366x768)
+ok   the detail panel fills its slot (1366x768)
+ok   the terminal of the detail panel keeps its size and is reachable (1440x900)
+ok   the detail panel fills its slot (1440x900)
+ok   the terminal of the detail panel keeps its size and is reachable (1536x864)
+ok   the detail panel fills its slot (1536x864)
+ok   the terminal of the detail panel keeps its size and is reachable (1600x900)
+ok   the detail panel fills its slot (1600x900)
+ok   the terminal of the detail panel keeps its size and is reachable (1920x1080)
+ok   the detail panel fills its slot (1920x1080)
+ok   the terminal of the detail panel keeps its size and is reachable (1920x1200)
+ok   the detail panel fills its slot (1920x1200)
+ok   the terminal of the detail panel keeps its size and is reachable (2560x1440)
+ok   the detail panel fills its slot (2560x1440)
+ok   the terminal of the detail panel keeps its size and is reachable (3440x1440)
+ok   the detail panel fills its slot (3440x1440)
+ok   the terminal of the detail panel keeps its size and is reachable (3840x2160)
+ok   the detail panel fills its slot (3840x2160)
+ok   the terminal of the detail panel keeps its size and is reachable (1366x600)
+ok   the detail panel fills its slot (1366x600)
+ok   the terminal of the detail panel keeps its size and is reachable (1280x560)
+ok   the detail panel fills its slot (1280x560)
+ok   no page errors
+     screenshots: /tmp/tmp.vWLWMjiHAl/ui-16
+
+25 ok, 0 fallaron

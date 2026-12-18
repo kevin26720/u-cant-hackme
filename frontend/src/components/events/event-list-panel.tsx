@@ -2,7 +2,7 @@ import { FIGMA } from '@/components/skill-tree/app-shell';
 import type { CalendarEvent } from './events-data';
 import { EVENT_COLORS, EVENT_TEXT, MONO_BOLD } from './events-data';
 
-const CARD = 'flex h-[clamp(60px,12.9vh,140px)] shrink-0 items-center justify-center px-3 text-center transition-colors';
+const CARD = 'flex h-[clamp(92px,13.5vh,150px)] shrink-0 items-center justify-center px-3 text-center transition-colors';
 /** A long title is cut at three lines instead of growing the card. */
 const TITLE = 'line-clamp-3 break-words';
 

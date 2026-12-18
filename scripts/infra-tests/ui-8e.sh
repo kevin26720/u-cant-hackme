@@ -22,7 +22,7 @@ RND=$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')
 NAME=e2e-ui-$RND
 PWA=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
 TA=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d "{\"identifier\":\"admin@ops.range\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
+  -d "{\"identifier\":\"adminErick@uchm.com\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
 [ -n "$TA" ] || { echo "admin login failed"; exit 1; }
 mkdir -p "$E2E_TMP/up"
 printf 'FROM python:3.12-slim-bookworm\nCMD ["python","-m","http.server","8080"]\n' > "$E2E_TMP/up/Dockerfile"

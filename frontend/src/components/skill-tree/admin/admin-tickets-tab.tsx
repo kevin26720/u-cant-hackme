@@ -128,7 +128,7 @@ export function AdminTicketsTab() {
       </div>
 
       {(loadError || actionError) && (
-        <p role="alert" className="mb-3 text-xs lowercase" style={{ color: '#ef4444' }}>
+        <p role="alert" className="mb-3 text-xs" style={{ color: '#ef4444' }}>
           {loadError ?? actionError}
         </p>
       )}
@@ -140,8 +140,8 @@ export function AdminTicketsTab() {
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <p className="py-10 text-center text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-          {rows && rows.length > 0 ? 'ningún ticket coincide con la búsqueda.' : 'no hay tickets todavía.'}
+        <p className="py-10 text-center text-xs" style={{ color: 'var(--st-text-secondary)' }}>
+          {rows && rows.length > 0 ? 'Ningún ticket coincide con la búsqueda.' : 'No hay tickets todavía.'}
         </p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto" role="table" aria-label="Lista de tickets">

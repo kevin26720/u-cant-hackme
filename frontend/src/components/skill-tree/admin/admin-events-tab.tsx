@@ -59,11 +59,11 @@ export function AdminEventsTab() {
     const starts = quitoInputToIso(startsAt);
     const ends = endsAt ? quitoInputToIso(endsAt) : undefined;
     if (!starts || ends === null) {
-      setError('la fecha no es válida.');
+      setError('La fecha no es válida.');
       return;
     }
     if (ends && Date.parse(ends) <= Date.parse(starts)) {
-      setError('el fin debe ser posterior al inicio.');
+      setError('El fin debe ser posterior al inicio.');
       return;
     }
     for (let i = 0; i < tasks.length; i++) {
@@ -98,7 +98,7 @@ export function AdminEventsTab() {
       setTasks(defaultTasks());
       load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'no se pudo crear el evento.');
+      setError(err instanceof ApiError ? err.message : 'No se pudo crear el evento.');
     } finally {
       setCreating(false);
     }
@@ -168,8 +168,8 @@ export function AdminEventsTab() {
               style={inputStyle}
             />
           </label>
-          <p className="text-[11px] lowercase sm:col-span-2" style={{ color: 'var(--st-text-secondary)' }}>
-            las fechas se guardan en hora de Quito, Ecuador (UTC-5), la misma del calendario de eventos.
+          <p className="text-[11px] sm:col-span-2" style={{ color: 'var(--st-text-secondary)' }}>
+            Las fechas se guardan en hora de Quito, Ecuador (UTC-5), la misma del calendario de eventos.
           </p>
           <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
@@ -217,8 +217,8 @@ export function AdminEventsTab() {
             <legend className="mb-1 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
               tareas del evento (3, resolver retos)
             </legend>
-            <p className="mb-2 text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-              todos los jugadores participan solos. los retos solo cuentan mientras el evento está en curso; el jugador reclama cada recompensa
+            <p className="mb-2 text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+              Todos los jugadores participan solos. Los retos solo cuentan mientras el evento está en curso; el jugador reclama cada recompensa
               (puntos + cofre) antes de que termine.
             </p>
             <div className="grid gap-2 lg:grid-cols-3">
@@ -303,7 +303,7 @@ export function AdminEventsTab() {
             {creating ? <Loader2 size={14} className="animate-spin" /> : <CalendarPlus size={14} />}
             {creating ? 'creando…' : 'crear evento'}
           </button>
-          {error && <p className="text-xs lowercase sm:col-span-2" style={{ color: 'var(--st-color-critical)' }}>{error}</p>}
+          {error && <p className="text-xs sm:col-span-2" style={{ color: 'var(--st-color-critical)' }}>{error}</p>}
         </form>
       </div>
 
@@ -314,7 +314,7 @@ export function AdminEventsTab() {
         {loading ? (
           <div className="h-12 animate-pulse" style={{ background: 'var(--st-bg-base)', border: '1px solid var(--st-border)' }} />
         ) : events.length === 0 ? (
-          <p className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>todavía no hay eventos creados.</p>
+          <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>Todavía no hay eventos creados.</p>
         ) : (
           <div className="space-y-2">
             {events.map((ev) => {

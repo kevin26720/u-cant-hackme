@@ -29,8 +29,8 @@ export function EventTasksPanel({
 
       <div className="flex min-h-0 flex-1 flex-col gap-[clamp(14px,3vh,28px)] overflow-y-auto px-[clamp(8px,0.8vw,16px)] pb-1 pt-[clamp(10px,1vw,20px)]">
         {tasks.length === 0 ? (
-          <p className="px-2 pt-2 text-center text-[clamp(16px,1.75vw,34px)] leading-snug" style={{ ...MONO_BOLD, color: EVENT_COLORS.muted }}>
-            este evento todavía no tiene tareas
+          <p className="px-2 pt-2 text-center text-[clamp(26px,1.75vw,34px)] leading-snug" style={{ ...MONO_BOLD, color: EVENT_COLORS.muted }}>
+            Este evento todavía no tiene tareas
           </p>
         ) : (
           tasks.map((task) => <TaskCard key={task.index} task={task} claiming={busy} onClaim={onClaim} />)
@@ -38,7 +38,7 @@ export function EventTasksPanel({
       </div>
 
       {error && (
-        <p role="alert" className="shrink-0 text-center text-[clamp(14px,1.35vw,26px)] leading-snug" style={{ ...MONO_BOLD, color: '#FF6B6B' }}>
+        <p role="alert" className="shrink-0 text-center text-[clamp(24px,1.6vw,32px)] leading-snug" style={{ ...MONO_BOLD, color: '#FF6B6B' }}>
           {error}
         </p>
       )}
@@ -47,7 +47,7 @@ export function EventTasksPanel({
         type="button"
         onClick={onClaimAll}
         disabled={pending === 0 || busy}
-        className="flex min-h-[clamp(50px,7vh,76px)] shrink-0 items-center justify-center gap-[clamp(8px,0.8vw,16px)] rounded-full px-4 text-[clamp(16px,1.75vw,34px)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex min-h-[clamp(50px,7vh,76px)] shrink-0 items-center justify-center gap-[clamp(8px,0.8vw,16px)] rounded-full px-4 text-[clamp(26px,1.75vw,34px)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         style={{ ...MONO_BOLD, background: '#9BE801', color: '#0C1222' }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}

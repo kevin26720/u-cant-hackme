@@ -110,8 +110,8 @@ export function PostChallengeSurvey({ candidate, onClose }: { candidate: SurveyC
         {thanks ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center" role="status">
             <CheckCircle2 size={40} style={{ color: ACCENT }} />
-            <p className="text-lg font-bold lowercase text-white">¡gracias por tu opinión!</p>
-            <p className="text-[13px] text-white/60">nos ayuda a mejorar los retos.</p>
+            <p className="text-lg font-bold text-white">¡Gracias por tu opinión!</p>
+            <p className="text-[13px] text-white/60">Nos ayuda a mejorar los retos.</p>
           </div>
         ) : (
           <>
@@ -123,7 +123,7 @@ export function PostChallengeSurvey({ candidate, onClose }: { candidate: SurveyC
             </h2>
 
             <fieldset className="mt-4">
-              <legend className="mb-2 text-[13px] text-white/85">¿qué tanto te gustó este reto?</legend>
+              <legend className="mb-2 text-[13px] text-white/85">¿Qué tanto te gustó este reto?</legend>
               <div role="radiogroup" aria-label="satisfacción" className="flex items-center gap-1" onMouseLeave={() => setHover(0)}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
@@ -144,12 +144,12 @@ export function PostChallengeSurvey({ candidate, onClose }: { candidate: SurveyC
             </fieldset>
 
             <Choice legend={`comparado con su dificultad${candidate.difficulty ? ` (${candidate.difficulty})` : ''}, lo sentiste…`} options={DIFFICULTY_OPTIONS} value={answers.difficulty_felt} onChange={(v) => set('difficulty_felt', v)} />
-            <Choice legend="si usaste pistas, ¿te ayudaron sin darte la respuesta?" options={HINTS_OPTIONS} value={answers.hints_usefulness} onChange={(v) => set('hints_usefulness', v)} />
+            <Choice legend="Si usaste pistas, ¿te ayudaron sin darte la respuesta?" options={HINTS_OPTIONS} value={answers.hints_usefulness} onChange={(v) => set('hints_usefulness', v)} />
             <Choice legend={`¿el tiempo estimado${candidate.minutes ? ` (${candidate.minutes} min)` : ''} coincidió con lo que te tomó?`} options={TIME_OPTIONS} value={answers.time_felt} onChange={(v) => set('time_felt', v)} />
 
             <div className="mt-4">
               <label htmlFor={`${uid}-comment`} className="mb-2 block text-[13px] text-white/85">
-                ¿alguna sugerencia sobre el laboratorio o el enunciado? <span className="text-white/45">(opcional)</span>
+                ¿Alguna sugerencia sobre el laboratorio o el enunciado? <span className="text-white/45">(opcional)</span>
               </label>
               <textarea
                 id={`${uid}-comment`}

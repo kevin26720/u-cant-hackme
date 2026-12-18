@@ -18,7 +18,7 @@ BACKEND=$(docker compose ps -q backend)
 NET=${NET:-$(docker inspect "$(docker compose ps -q postgres)" -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' | awk '{print $1}')}
 
 { grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|MINIO_ROOT_USER|MINIO_ROOT_PASSWORD|MINIO_BUCKET|ADMIN_PASSWORD)=' .env | tr -d '\r'
-  echo "ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ops.range}"; echo "PGHOST=postgres"; } > $E
+  echo "ADMIN_EMAIL=${ADMIN_EMAIL:-adminErick@uchm.com}"; echo "PGHOST=postgres"; } > $E
 export MSYS_NO_PATHCONV=1
 docker run --rm -v "$T:/w" -w /w python:3.11-slim python build.py
 # La red de datos es interna (sin internet) en el servidor: las dependencias se instalan antes, en una

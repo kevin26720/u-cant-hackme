@@ -49,7 +49,7 @@ describe('MyChallenges (Phase 9B)', () => {
     expect(within(item('Publicado')).getByText('publicado')).toBeInTheDocument();
     // A disabled challenge tells the user an admin disabled it.
     expect(within(item('Apagado')).getByText('reto deshabilitado por un admin')).toBeInTheDocument();
-    expect(within(item('Apagado')).getByText(/un admin decidió que no se puede desplegar/)).toBeInTheDocument();
+    expect(within(item('Apagado')).getByText(/Un admin decidió que no se puede desplegar/)).toBeInTheDocument();
     // Rejected and failed ones are listed, and say they do not count.
     expect(within(item('Rechazado')).getByText(/El reto no fue publicado\. no cuenta para tu cupo/)).toBeInTheDocument();
     expect(within(item('Falló')).getByText(/no cuenta para tu cupo/)).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('MyChallenges (Phase 9B)', () => {
     (api.labs.communityMine as jest.Mock).mockResolvedValue(mine({ uploaded: 5, allowed: false }));
     render(<MyChallenges />);
     expect(await screen.findByTestId('my-challenges-quota')).toHaveTextContent('5/5 subidos');
-    expect(screen.getByText(/tienes el cupo lleno: borra uno de tus retos/)).toBeInTheDocument();
+    expect(screen.getByText(/Tienes el cupo lleno: borra uno de tus retos/)).toBeInTheDocument();
   });
 
   it('shows the error of a failed delete', async () => {
@@ -115,6 +115,6 @@ describe('MyChallenges for an admin', () => {
     render(<MyChallenges isAdmin />);
     expect(await screen.findByTestId('my-challenges-quota')).toHaveTextContent('6 subidos (sin límite)');
     expect(screen.queryByText(/cupo lleno/)).not.toBeInTheDocument();
-    expect(screen.getByText(/como admin no tienes cupo/)).toBeInTheDocument();
+    expect(screen.getByText(/Como admin no tienes cupo/)).toBeInTheDocument();
   });
 });

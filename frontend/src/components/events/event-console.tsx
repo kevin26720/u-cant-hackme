@@ -1,7 +1,7 @@
 import { MONO_BOLD } from './events-data';
 
 const MONO = 'var(--font-jetbrains-mono), ui-monospace, monospace';
-const TEXT_16 = 'text-[clamp(15px,1.55vw,32px)] leading-relaxed';
+const TEXT_16 = 'text-[clamp(26px,1.75vw,34px)] leading-relaxed';
 
 /** Linux-style terminal window: traffic-light title bar over a black body with
  *  the "$ título" prompt, the description and a numbered requirements list. */
@@ -28,7 +28,7 @@ export function EventConsole({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/eventos/dot-verde.svg" alt="" className="h-[clamp(14px,1.25vw,24px)] w-[clamp(14px,1.25vw,24px)]" />
         </span>
-        <span className="text-[clamp(15px,1.5vw,28px)]" style={{ ...MONO_BOLD, color: '#686B76' }} aria-hidden="true">
+        <span className="text-[clamp(24px,1.6vw,32px)]" style={{ ...MONO_BOLD, color: '#686B76' }} aria-hidden="true">
           x
         </span>
       </div>

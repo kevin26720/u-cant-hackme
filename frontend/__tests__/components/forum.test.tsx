@@ -99,7 +99,7 @@ describe('Foro — official vs automatic posts', () => {
     render(<CommunityScreen />);
     const block = await screen.findByTestId('challenge-block');
     expect(within(block).queryByRole('link')).toBeNull();
-    expect(block).toHaveTextContent('ya no está disponible');
+    expect(block).toHaveTextContent('Ya no está disponible');
   });
 
   it('maps kind, category and challenge from the API (unknown values fall back to a plain post)', () => {

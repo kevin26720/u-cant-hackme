@@ -10,7 +10,8 @@ check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok   $d"; pass=
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
 PW=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
-TOK=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' -d "{\"identifier\":\"adminErick@uchm.com\",\"password\":\"$PW\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
+ADMIN_EMAIL=$(grep -m1 "^ADMIN_EMAIL=" .env | cut -d= -f2- | tr -d '\r'); ADMIN_EMAIL=${ADMIN_EMAIL:-adminErick@uchm.com}   # el mismo administrador que el backend
+TOK=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$PW\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
 H="Authorization: Bearer $TOK"
 for s in $(docker compose config --services); do
   [ "$s" = pki-init ] && continue

@@ -21,8 +21,9 @@ FRONT_IP=$(docker inspect "$FRONT" --format '{{range .NetworkSettings.Networks}}
 RND=$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')
 NAME=e2e-ui-$RND
 PWA=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
+ADMIN_EMAIL=$(grep -m1 "^ADMIN_EMAIL=" .env | cut -d= -f2- | tr -d '\r'); ADMIN_EMAIL=${ADMIN_EMAIL:-adminErick@uchm.com}   # el mismo administrador que el backend
 TA=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d "{\"identifier\":\"adminErick@uchm.com\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
+  -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
 [ -n "$TA" ] || { echo "admin login failed"; exit 1; }
 mkdir -p "$E2E_TMP/up"
 printf 'FROM python:3.12-slim-bookworm\nCMD ["python","-m","http.server","8080"]\n' > "$E2E_TMP/up/Dockerfile"
@@ -44,7 +45,7 @@ LIVE=$($PG -c "select count(*) from lab_templates where deleted_at is null")   #
 NOFLAG=$($PG -c "select count(*) from lab_templates t where deleted_at is null and not exists (select 1 from flags f where f.template_id = t.id)")
 ROOT=$(pwd -W 2>/dev/null || pwd)
 OUTW=$(cd "$OUT" && { pwd -W 2>/dev/null || pwd; })
-RES=$(MSYS_NO_PATHCONV=1 docker run --rm --network "container:$FRONT" -e BASE="http://$FRONT_IP:3000" -e ADMIN_PASSWORD="$PWA" \
+RES=$(MSYS_NO_PATHCONV=1 docker run --rm --network "container:$FRONT" -e BASE="http://$FRONT_IP:3000" -e ADMIN_PASSWORD="$PWA" -e ADMIN_EMAIL="$ADMIN_EMAIL" \
   -e TMP_NAME="$NAME" -v "$ROOT/scripts/infra-tests/ui:/ui:ro" -v "$OUTW:/out" "$PLAYWRIGHT_IMAGE" sh -c \
   'pip install -q --break-system-packages playwright==1.49.0 >/dev/null 2>&1; python3 -I /ui/ui_8e.py' 2>&1)
 echo "$RES" | sed 's/^/     /'

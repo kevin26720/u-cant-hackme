@@ -1,0 +1,18 @@
+=== vpn-internet-test.sh (RNF-13.1)  2026-12-15 00:02:56 ===
+Docker: 29.7.2   SITE=example.com   CLIENT_EXTRA=''
+RAM libre 4198 MB
+* /pki/inline/a1net-cli.inline
+
+11f7fc740c4f6a7b64f8e95652fe1de89bd408e1b1052901e9f2bb1184e18ad4
+Antes del tunel: HTTP 200; ruta predeterminada: default via 172.30.0.1 dev eth0 ; IP publica de example.com: 104.20.23.154
+PASS  I0  el tunel queda establecido (IP 10.8.1.11)
+Rutas con el tunel: default via 172.30.0.1 dev eth0 ;10.8.1.0/24 dev tun0 proto kernel scope link src 10.8.1.11 ;172.20.0.0/16 via 10.8.1.1 dev tun0 ;172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.11 ;
+PASS  I1  /etc/resolv.conf identico antes y despues del tunel
+PASS  I2  ruta predeterminada sin cambios y 104.20.23.154 sale por eth0 (no por tun0)
+        antes: default via 172.30.0.1 dev eth0  | despues: default via 172.30.0.1 dev eth0  | salida hacia 104.20.23.154: eth0
+PASS  I3  el DNS resuelve example.com con el tunel activo (104.20.23.154)
+PASS  I4  5 peticiones HTTP a example.com con el tunel: 5 de 5 con codigo 200 (antes: 200); bytes por tun0 0 (< 2000) y por eth0 9519 (>= 2000)
+PASS  I5  control: 172.20.0.5 (laboratorios) y 10.8.1.1 (servidor del tunel) salen por tun0
+        laboratorios: tun0; servidor del tunel: tun0
+=== Resumen: PASS=6 FAIL=0  duracion=20 s ===
+[2026-12-15 00:03:17] limpieza terminada (contenedor a1net-* y volumen de prueba eliminados)

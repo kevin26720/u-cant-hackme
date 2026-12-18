@@ -223,6 +223,37 @@ definitions:
       template:
         $ref: '#/definitions/models.LabTemplate'
     type: object
+  admin.VPNSession:
+    properties:
+      bytes_received:
+        type: integer
+      bytes_sent:
+        type: integer
+      connected_since:
+        description: Unix seconds (0 = not reported)
+        type: integer
+      email:
+        type: string
+      nickname:
+        type: string
+      node:
+        type: string
+      tunnel_ip:
+        type: string
+      user_id:
+        type: string
+    type: object
+  admin.VPNSessionsResponse:
+    properties:
+      available:
+        type: boolean
+      count:
+        type: integer
+      sessions:
+        items:
+          $ref: '#/definitions/admin.VPNSession'
+        type: array
+    type: object
   auth.ChangePasswordRequest:
     properties:
       current_password:
@@ -3797,6 +3828,23 @@ paths:
       - BearerAuth: []
       summary: Activar/desactivar un usuario (al desactivar se revoca su certificado
         VPN)
+      tags:
+      - Admin
+  /admin/vpn/sessions:
+    get:
+      description: 'Túneles VPN conectados ahora mismo en los nodos del clúster: usuario,
+        nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos
+        se refrescan cada 5 s en los nodos. Requiere rol de staff.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.VPNSessionsResponse'
+      security:
+      - BearerAuth: []
+      summary: Sesiones VPN activas (RNF-10.1)
       tags:
       - Admin
   /auth/access-reports:

@@ -133,6 +133,7 @@ dev tun
 proto tcp
 remote $HAPROXY 1194
 resolv-retry infinite
+${CLIENT_RETRY_LINE-connect-retry 1 5}
 ${CLIENT_EXTRA:-}
 nobind
 persist-key
@@ -202,14 +203,16 @@ for i in $(seq 1 "$REPS"); do
   fi
   if want C1b; then
   # ---------------- C1b: caida ABRUPTA de HAProxy, SIN intervencion manual (criterio 3) ----------------
-  # Salida real del proceso (USR1 es parada SUAVE: con un tunel abierto HAProxy espera y no sale; TERM sale ya. NO docker stop/kill: la API de Docker los marca como parada manual y desactiva el reinicio
+  # Muerte real del proceso con kill -9 del PID del host (USR1 es parada suave; TERM/KILL desde dentro no hacen nada porque HAProxy es PID 1. NO docker stop/kill: la API de Docker los marca como parada manual y desactiva el reinicio
   # automatico; verificado). La politica restart: unless-stopped debe levantarlo sola. Aqui el script NO arranca nada.
   log ""; log "######## C1b - HAProxy sale por fallo del proceso, recuperacion automatica, repeticion $i/$REPS  $(now) ########"
   ram_check "C1b rep $i"
   wait_connected || { log "cliente no conectado al inicio de C1b rep $i"; C1K+=("NA"); continue; }
   RC0=$(docker inspect -f '{{.RestartCount}}' "$HAPROXY" | tr -d '\r'); T0=$(uptime_c); TK=$(date +%s.%N)
-  log "[t0 uptime=$T0] salida del proceso de HAProxy desde dentro (kill -TERM 1; sin docker start posterior; RestartCount=$RC0)"
-  docker exec "$HAPROXY" sh -c 'kill -TERM 1' | raw
+  log "[t0 uptime=$T0] muerte del proceso de HAProxy (kill -9 del PID real desde el host; sin docker start posterior; RestartCount=$RC0)"
+  HPID=$(docker inspect -f '{{.State.Pid}}' "$HAPROXY" | tr -d '\r'); HIMG=$(docker inspect -f '{{.Config.Image}}' "$HAPROXY" | tr -d '\r')
+  # kill -9 sobre el PID real del host (no via API de Docker). Desde dentro, HAProxy (PID 1) ignora TERM/KILL: no tiene manejador de TERM y el kernel descarta esas senales para PID 1.
+  MSYS_NO_PATHCONV=1 docker run --rm --pid=host --privileged --user root --entrypoint sh "$HIMG" -c "kill -9 $HPID" | raw
   AUTO=""; for k in $(seq 1 240); do
     RC=$(docker inspect -f '{{.RestartCount}}' "$HAPROXY" 2>/dev/null | tr -d '\r'); RC="${RC:-$RC0}"
     [ "$RC" -gt "$RC0" ] && [ "$(docker inspect -f '{{.State.Running}}' "$HAPROXY" 2>/dev/null | tr -d '\r')" = true ] && { AUTO=$(awk -v a="$TK" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}'); break; }
@@ -283,9 +286,9 @@ verdict() { # $1=nombre $2..=tiempos
 }
 log ""; log "=== RESUMEN (umbral de referencia ${THRESHOLD_S}s, RNF-03) ==="
 info()    { log "[INFO]  $1: ${*:2}"; }
-info "C1 HAProxy detenido con docker stop 20 s y arrancado A MANO (solo reconexion del cliente; no es criterio 3)" "${C1T[@]}"
-verdict "C1b HAProxy cae por salida del proceso: recuperacion AUTOMATICA del tunel (criterio 3)" "${C1K[@]}"
-verdict "C2 dos nodos caidos: tunel recuperado por el nodo restante" "${C2T[@]}"
-verdict "C2 reincorporacion de los dos nodos (HAProxy los marca UP)" "${C2U[@]}"
-info "C3 reinicio completo arrancado A MANO: reconexion con el mismo certificado" "${C3T[@]}"
+if want C1; then info "C1 HAProxy detenido con docker stop 20 s y arrancado A MANO (solo reconexion del cliente; no es criterio 3)" "${C1T[@]}"; fi
+if want C1b; then verdict "C1b HAProxy cae por salida del proceso: recuperacion AUTOMATICA del tunel (criterio 3)" "${C1K[@]}"; fi
+if want C2; then verdict "C2 dos nodos caidos: tunel recuperado por el nodo restante" "${C2T[@]}"; fi
+if want C2; then verdict "C2 reincorporacion de los dos nodos (HAProxy los marca UP)" "${C2U[@]}"; fi
+if want C3; then info "C3 reinicio completo arrancado A MANO: reconexion con el mismo certificado" "${C3T[@]}"; fi
 log "Estado final: $(docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | tr '\n' ';')"

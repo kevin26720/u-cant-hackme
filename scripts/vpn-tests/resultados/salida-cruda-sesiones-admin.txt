@@ -1,0 +1,34 @@
+=== vpn-admin-sessions-test.sh (GET /admin/vpn/sessions con 3 tuneles reales)  2026-12-17 10:33:07 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (68f8693882d2) | umbral 15 s
+RAM libre 2785 MB (minimo 1536)
+los 3 clientes tienen tunel (0 s)
+
+--- S1/S2: lista del administrador frente a la realidad ---
+PASS  S1  HTTP 200, available=true, count=3
+PASS  S1  usuario 1 aparece con su correo
+PASS  S2  usuario 1: IP de tunel 10.8.3.141 = tun0 del cliente
+PASS  S2  usuario 1: nodo 'cibersistema-openvpn-node3' = el que lo atiende (node3)
+PASS  S1  usuario 2 aparece con su correo
+PASS  S2  usuario 2: IP de tunel 10.8.2.55 = tun0 del cliente
+PASS  S2  usuario 2: nodo 'cibersistema-openvpn-node2' = el que lo atiende (node2)
+PASS  S1  usuario 3 aparece con su correo
+PASS  S2  usuario 3: IP de tunel 10.8.1.3 = tun0 del cliente
+PASS  S2  usuario 3: nodo 'cibersistema-openvpn-node1' = el que lo atiende (node1)
+
+--- S3: los bytes crecen con trafico ---
+PASS  S3  bytes crecieron en 0 s tras el trafico (rx 3923->14443, tx 3771->14353; umbral 15 s)
+
+--- S4: control de acceso ---
+PASS  S4  usuario normal: 403
+PASS  S4  sin token: 401
+
+--- S5: una sesion cerrada desaparece ---
+PASS  S5  la sesion del usuario 2 desaparecio en 7 s tras detener su cliente (umbral 15 s)
+PASS  S5  las sesiones de los usuarios 1 y 3 siguen
+
+=== RESULTADO: 15 PASS, 0 FAIL ===
+[2026-12-17 10:33:49] LIMPIEZA
+borrado usuario de prueba 1: HTTP 200
+borrado usuario de prueba 2: HTTP 200
+borrado usuario de prueba 3: HTTP 200
+[2026-12-17 10:33:51] limpieza terminada

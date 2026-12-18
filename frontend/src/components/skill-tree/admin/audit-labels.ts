@@ -55,6 +55,8 @@ const ACTION_LABELS: Record<string, string> = {
   'admin.template_upload_machine': 'subió una máquina',
   'admin.instance_destroy': 'destruyó una instancia',
   'admin.user_toggle': 'activó/desactivó un usuario',
+  'admin.user_enable': 'activó un usuario',
+  'admin.user_disable': 'desactivó un usuario',
   'admin.user_delete': 'eliminó un usuario y su actividad',
   'admin.access_report': 'atendió un reporte de acceso',
   'ajustes.password_change': 'cambió su contraseña',

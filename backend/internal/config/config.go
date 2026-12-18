@@ -19,8 +19,11 @@ type Config struct {
 	DockerHost string
 	LabsPath   string
 
-	VPNServerURL string
-	PKIPath      string
+	VPNServerURL    string
+	VPNServerURLAlt string // segundo extremo del perfil; vacío = mismo host y puerto VPNAltPort; "off" lo desactiva
+	VPNAltPort      string
+	PKIPath         string
+	VPNNodePKIDirs  []string // carpetas de los volúmenes de los nodos (VPN_NODE_PKI_DIRS, separadas por comas); vacío = los nodos leen la CRL del volumen de la PKI
 
 	MinioEndpoint, MinioUser, MinioPassword, MinioBucket string
 	MinioPort                                            string
@@ -68,6 +71,17 @@ type Config struct {
 	// Phase 9A: at most CommunityMaxUploaded challenges per user, counting the ones in review, published
 	// and disabled by an admin (deleted, rejected and failed ones do not count). 0 or less: no limit.
 	CommunityMaxUploaded int
+}
+
+// splitList separa una lista por comas y descarta los elementos vacíos.
+func splitList(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func get(key, def string) string {
@@ -128,8 +142,11 @@ func Load() *Config {
 		DockerHost: get("DOCKER_HOST", ""),
 		LabsPath:   get("LABS_PATH", "/labs"),
 
-		VPNServerURL: get("VPN_SERVER_URL", "tcp://localhost:1194"),
-		PKIPath:      get("VPN_PKI_PATH", "/etc/openvpn/pki"),
+		VPNServerURL:    get("VPN_SERVER_URL", "tcp://localhost:1194"),
+		VPNServerURLAlt: get("VPN_SERVER_URL_ALT", ""),
+		VPNAltPort:      get("VPN_ALT_HOST_PORT", "443"),
+		PKIPath:         get("VPN_PKI_PATH", "/etc/openvpn/pki"),
+		VPNNodePKIDirs:  splitList(get("VPN_NODE_PKI_DIRS", "")),
 
 		MinioEndpoint: get("MINIO_ENDPOINT", "minio"),
 		MinioPort:     get("MINIO_PORT", "9000"),

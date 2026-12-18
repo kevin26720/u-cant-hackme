@@ -1,0 +1,19 @@
+=== vpn-iface-order-test.sh (RNF-03: nodo reiniciado con red de lab conectada)  2026-12-16 08:29:48 ===
+Docker: 29.7.2 | RESTARTS=10 MUTATE=0 | imagen openvpn-hardened:latest (a77231127dd3)
+PASS  I0  nodo de prueba arriba y con la red de lab conectada
+reinicio 1: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 2: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 3: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 4: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 5: app_network=eth1 (ruta por defecto: eth1) | 1194: SIN-RESPUESTA | regla INPUT=0 FORWARD-DROP=0
+reinicio 6: app_network=eth1 (ruta por defecto: eth1) | 1194: SIN-RESPUESTA | regla INPUT=0 FORWARD-DROP=0
+reinicio 7: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 8: app_network=eth1 (ruta por defecto: eth1) | 1194: SIN-RESPUESTA | regla INPUT=0 FORWARD-DROP=0
+reinicio 9: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+reinicio 10: app_network=eth0 (ruta por defecto: eth0) | 1194: responde | regla INPUT=1 FORWARD-DROP=1
+
+FAIL  I1  el 1194 no respondio en 3 de 10 reinicios (el nodo quedaba inalcanzable para HAProxy)
+FAIL  I2  en 3 de 10 reinicios las reglas no coinciden con la interfaz de app_network
+PASS  I3  la prueba discrimina: el orden de interfaces cambio en 3 de 10 reinicios (app_network no fue eth0)
+=== Resumen: PASS=2 FAIL=2 INFO=0  duracion=99 s ===
+[2026-12-16 08:31:28] limpieza terminada

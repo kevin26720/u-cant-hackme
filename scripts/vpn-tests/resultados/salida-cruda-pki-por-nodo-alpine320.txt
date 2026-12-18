@@ -1,0 +1,48 @@
+=== vpn-node-pki-test.sh (RNF-05.4 llave de la CA fuera de los nodos)  2026-12-16 23:07:57 ===
+Docker: 29.7.2 | THRESHOLD_S=60 MUTATE=0
+RestartCount de los nodos antes: 0,0,0,
+
+--- N0: init-pki.sh del repositorio (montado sobre el de la imagen) con volumenes de nodo temporales ---
+[INFO] PKI already initialised, skipping.
+[INFO] Material de node1 actualizado en /nodes/node1 (sin la llave de la CA).
+[INFO] Material de node2 actualizado en /nodes/node2 (sin la llave de la CA).
+[INFO] Material de node3 actualizado en /nodes/node3 (sin la llave de la CA).
+PASS  N0a  actualizacion: init-pki.sh sobre una PKI existente termina bien
+PASS  N0b  los 3 volumenes de nodo tienen solo su material, con el mismo ca.crt y la misma llave de nodo que la PKI
+PASS  N0c  es idempotente: repetirlo no cambia los volumenes de nodo
+[INFO] Initialising PKI...
+[INFO] Material de node1 actualizado en /nodes/node1 (sin la llave de la CA).
+[INFO] Material de node2 actualizado en /nodes/node2 (sin la llave de la CA).
+[INFO] Material de node3 actualizado en /nodes/node3 (sin la llave de la CA).
+[SUCCESS] PKI ready.
+PASS  N0d  instalacion desde cero: se crea la CA y termina bien
+PASS  N0e  los 3 volumenes de nodo tienen solo su material, con el mismo ca.crt y la misma llave de nodo que la PKI
+PASS  N0f  ningun volumen de nodo (instalado o actualizado) contiene ca.key ni private/
+
+--- N1: contenido de los volumenes de nodo ---
+node1 (zzzizzztemazziberzeguridad_node1_pki): ca.crt crl.pem dh.pem server-node1.crt server-node1.key tls-crypt.key 
+PASS  N1  node1: su volumen tiene exactamente su material (sin ca.key, sin private/, sin la llave de otro nodo)
+node2 (zzzizzztemazziberzeguridad_node2_pki): ca.crt crl.pem dh.pem server-node2.crt server-node2.key tls-crypt.key 
+PASS  N1  node2: su volumen tiene exactamente su material (sin ca.key, sin private/, sin la llave de otro nodo)
+node3 (zzzizzztemazziberzeguridad_node3_pki): ca.crt crl.pem dh.pem server-node3.crt server-node3.key tls-crypt.key 
+PASS  N1  node3: su volumen tiene exactamente su material (sin ca.key, sin private/, sin la llave de otro nodo)
+
+--- N2: la CRL de cada nodo es la de la PKI ---
+PASS  N2  node1: crl.pem identica a la de la PKI (7623ef74af09)
+PASS  N2  node2: crl.pem identica a la de la PKI (7623ef74af09)
+PASS  N2  node3: crl.pem identica a la de la PKI (7623ef74af09)
+
+--- N3: clientes de prueba (PKI temporal, copia de la real) conectan por HAProxy ---
+PASS  N3  los 2 clientes conectaron y alcanzan el servidor del tunel con nodos que solo ven su propio volumen (3 s)
+c2 (el que se revocara) lo atiende node2; c1 lo atiende node1
+
+--- N4: revocar c2, dejar la CRL nueva en los volumenes de los nodos y cortar su sesion ---
+PASS  N4a  la CRL temporal cambio tras revocar (7623ef74af09 -> e492a9ed15c2)
+PASS  N4c  un nodo registra 'certificate revoked: CN=a7np-c2' al reintentar (la CRL nueva llego por el volumen del nodo)
+PASS  N4d  c2 (revocado) no recupera el tunel
+PASS  N4e  c1 sigue conectado
+PASS  N4f  ningun nodo se reinicio (RestartCount 0,0,0,)
+
+=== Resumen: PASS=18 FAIL=0  duracion=81 s ===
+[2026-12-16 23:09:18] LIMPIEZA: se restaura la CRL real en los volumenes de los nodos
+[2026-12-16 23:09:21] limpieza terminada

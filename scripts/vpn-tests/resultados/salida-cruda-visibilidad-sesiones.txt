@@ -1,0 +1,24 @@
+=== vpn-session-visibility-test.sh (RNF-10.1)  2026-12-14 23:44:34 ===
+Docker: 29.7.2
+REPS=5 umbral=10s  cadencia del estado: status /run/openvpn-status.log 5
+RAM libre 4276 MB
+PKI temporal y 5 perfiles listos
+PASS  V1-1  sesion de a1vis-u1 visible con usuario y direccion en 5.1 s (umbral 10 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.5  IP en el estado=10.8.1.5
+PASS  V2-1  trafico de a1vis-u1 visible en el estado en 5.2 s (rx 3678->19530, tx 3659->19469)
+PASS  V1-2  sesion de a1vis-u2 visible con usuario y direccion en 3.6 s (umbral 10 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.6  IP en el estado=10.8.1.6
+PASS  V2-2  trafico de a1vis-u2 visible en el estado en 4.7 s (rx 3679->14271, tx 3659->14199)
+PASS  V1-3  sesion de a1vis-u3 visible con usuario y direccion en 3.7 s (umbral 10 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.7  IP en el estado=10.8.1.7
+PASS  V2-3  trafico de a1vis-u3 visible en el estado en 4.5 s (rx 3678->16374, tx 3659->16307)
+PASS  V1-4  sesion de a1vis-u4 visible con usuario y direccion en 3.9 s (umbral 10 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.8  IP en el estado=10.8.1.8
+PASS  V2-4  trafico de a1vis-u4 visible en el estado en 3.1 s (rx 3678->10062, tx 3659->9983)
+PASS  V1-5  sesion de a1vis-u5 visible con usuario y direccion en 4.1 s (umbral 10 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.9  IP en el estado=10.8.1.9
+PASS  V2-5  trafico de a1vis-u5 visible en el estado en 2.7 s (rx 3678->11114, tx 3659->11037)
+V1 (s): 5.1 3.6 3.7 3.9 4.1
+V2 (s): 5.2 4.7 4.5 3.1 2.7
+=== Resumen: PASS=10 FAIL=0  duracion=64 s ===
+[2026-12-14 23:45:41] limpieza terminada (contenedores a1vis-* y volumen de prueba eliminados)

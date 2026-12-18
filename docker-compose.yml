@@ -221,6 +221,13 @@ services:
       # set it to the server's public IP/hostname for remote users (protocol
       # must stay tcp — the nodes listen on tcp 1194, see server-node*.conf).
       VPN_SERVER_URL: ${VPN_SERVER_URL:-tcp://localhost:1194}
+      # Second entry to the VPN cluster (haproxy-alt below), added to the .ovpn as a second
+      # `remote`: same host as VPN_SERVER_URL on VPN_ALT_HOST_PORT. Set VPN_SERVER_URL_ALT to
+      # use another host/port, or to "off" to keep a single-remote profile.
+      VPN_SERVER_URL_ALT: ${VPN_SERVER_URL_ALT:-}
+      # Carpetas de los volumenes de los nodos a las que copiar la CRL al revocar (RNF-05.4).
+      VPN_NODE_PKI_DIRS: /etc/openvpn/node-pki/node1,/etc/openvpn/node-pki/node2,/etc/openvpn/node-pki/node3
+      VPN_ALT_HOST_PORT: ${VPN_ALT_HOST_PORT:-443}
       LABS_PATH: /labs
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY is required}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
@@ -275,6 +282,10 @@ services:
       # scripts/publish-labs.sh; uploaded ones are published by the backend itself.
       - labs_data:/labs
       - shared_pki:/etc/openvpn/pki
+      # Volumenes de los nodos: el backend les copia la CRL tras cada revocacion (RNF-05.4).
+      - node1_pki:/etc/openvpn/node-pki/node1
+      - node2_pki:/etc/openvpn/node-pki/node2
+      - node3_pki:/etc/openvpn/node-pki/node3
     depends_on:
       dockerproxy:
         condition: service_started
@@ -345,7 +356,9 @@ services:
 
   # One-shot: creates the CA, server certs, DH, tls-crypt key and CRL inside
   # shared_pki (easy-rsa layout) so the backend can issue client certs and the
-  # OpenVPN nodes can start. Idempotent.
+  # OpenVPN nodes can start. Idempotent. If the PKI is incomplete but user certificates already
+  # exist it ABORTS (exit 1, nothing touched) instead of creating a new CA that would invalidate
+  # them; restore a copy of the volume, or PKI_FORCE_REINIT=1 to start from scratch on purpose.
   pki-init:
     build:
       context: ./openvpn-cluster
@@ -354,6 +367,9 @@ services:
     entrypoint: ["/usr/local/bin/init-pki.sh"]
     volumes:
       - shared_pki:/pki
+      - node1_pki:/nodes/node1
+      - node2_pki:/nodes/node2
+      - node3_pki:/nodes/node3
     # Sin esto Compose crea una red "default" con una subred automática, que puede ser 172.20.0.0/16
     # y dejar sin rango a las redes de los labs (172.20.N.0/24).
     networks:
@@ -376,6 +392,8 @@ services:
       - "1194:1194"
     environment:
       - LB_ALGORITHM=${LB_ALGORITHM:-leastconn}
+      # Tope de conexiones por IP de origen (RNF-06.4); por que 20: ver el comentario de haproxy/haproxy.cfg.
+      - MAX_CONN_PER_IP=${VPN_MAX_CONN_PER_IP:-20}
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
@@ -383,7 +401,56 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
-    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp      # the command renders /tmp/haproxy.cfg
+      - /run
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g; s/\\$$MAX_CONN_PER_IP/$$MAX_CONN_PER_IP/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
+
+  # Second, independent HAProxy in front of the same 3 nodes (RNF-04 criterion 2 and RNF-11): the
+  # profile lists both entries, so a client keeps access if one HAProxy dies, and port 443 passes
+  # firewalls that only allow web ports. Same image, config and hardening as `haproxy`; it
+  # listens on 1194 inside the container and is published on VPN_ALT_HOST_PORT (default 443).
+  # If that host port is taken (e.g. by a local web server), only this container fails to start:
+  # set VPN_ALT_HOST_PORT in .env. Each HAProxy keeps its own stick-table, so after a switch a
+  # client may land on another node (new tunnel IP; LAB_ACL resyncs within ~10 s).
+  haproxy-alt:
+    image: haproxy:2.8-alpine
+    depends_on:
+      - openvpn-node1
+      - openvpn-node2
+      - openvpn-node3
+    container_name: cibersistema-haproxy-alt
+    ports:
+      - "${VPN_ALT_HOST_PORT:-443}:1194"
+    environment:
+      - LB_ALGORITHM=${LB_ALGORITHM:-leastconn}
+      # Tope de conexiones por IP de origen (RNF-06.4); por que 20: ver el comentario de haproxy/haproxy.cfg.
+      - MAX_CONN_PER_IP=${VPN_MAX_CONN_PER_IP:-20}
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - app_network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: ["sh", "-c", "sed \"s/\\$$LB_ALGORITHM/$$LB_ALGORITHM/g; s/\\$$MAX_CONN_PER_IP/$$MAX_CONN_PER_IP/g\" /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg && exec haproxy -f /tmp/haproxy.cfg"]
 
   openvpn-node1:
     build:
@@ -409,7 +476,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node1.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node1_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -445,7 +513,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node2.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node2_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -481,7 +550,8 @@ services:
       - /tmp
     volumes:
       - ./openvpn-cluster/config/server-node3.conf:/etc/openvpn/openvpn.conf:ro
-      - shared_pki:/etc/openvpn/pki:ro
+      # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
+      - node3_pki:/etc/openvpn/pki:ro
     networks:
       - app_network
     deploy:
@@ -540,6 +610,10 @@ volumes:
   rabbitmq_data:
   minio_data:
   shared_pki:
+  # Un volumen por nodo OpenVPN con solo su material (RNF-05 criterio 4): ningun nodo ve private/ca.key.
+  node1_pki:
+  node2_pki:
+  node3_pki:
   labs_data:
 
 networks:

@@ -22,7 +22,109 @@ type Service struct {
 	cli       *client.Client
 	pkiPath   string
 	serverURL string
+	altURL    string // VPN_SERVER_URL_ALT: segundo extremo explícito, o "off" para desactivarlo
+	altPort   string // VPN_ALT_HOST_PORT: puerto del segundo extremo en el mismo host (por defecto 443)
 	vpnNodes  []string
+	// nodePKIDirs: carpetas (volúmenes) donde cada nodo lee su material público, incluida la CRL.
+	// Vacío = los nodos leen la CRL directamente del volumen de la PKI (despliegue de un solo volumen).
+	nodePKIDirs []string
+}
+
+// WithAlt configura el segundo extremo (`remote`) del perfil: otra vía de entrada al clúster
+// (RNF-04 criterio 2 y RNF-11). Con altURL vacío se usa el mismo host que serverURL y el puerto
+// altPort; con altURL "off" se desactiva. Sin llamar a WithAlt el perfil tiene un solo extremo.
+func (s *Service) WithAlt(altURL, altPort string) *Service {
+	s.altURL, s.altPort = strings.TrimSpace(altURL), strings.TrimSpace(altPort)
+	return s
+}
+
+// WithNodeCRLDirs indica las carpetas de los nodos a las que hay que copiar la CRL cada vez que
+// cambia. Los nodos no montan el volumen de la PKI (ahí está la llave privada de la CA, RNF-05
+// criterio 4): cada uno monta solo su propio volumen, y esta copia es lo único que lo mantiene al
+// día. Sin carpetas no hace nada.
+func (s *Service) WithNodeCRLDirs(dirs []string) *Service {
+	s.nodePKIDirs = nil
+	for _, d := range dirs {
+		if d = strings.TrimSpace(d); d != "" {
+			s.nodePKIDirs = append(s.nodePKIDirs, d)
+		}
+	}
+	return s
+}
+
+// PublishCRL copia crl.pem de la PKI a cada carpeta de nodo. La copia es atómica (archivo
+// temporal en la misma carpeta y rename), de modo que un nodo nunca lee una CRL a medias. Intenta
+// con todas las carpetas y devuelve el error de las que fallen: una CRL que no llega a un nodo
+// deja entrar a un usuario revocado.
+func (s *Service) PublishCRL() error {
+	if len(s.nodePKIDirs) == 0 {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(s.pkiPath, "crl.pem"))
+	if err != nil {
+		return fmt.Errorf("leer crl.pem: %w", err)
+	}
+	var errs []error
+	for _, dir := range s.nodePKIDirs {
+		if err := writeFileAtomic(filepath.Join(dir, "crl.pem"), data, 0o644); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", dir, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".crl-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no-op si el rename ya lo movió
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+// parseServerURL separa "proto://host:port" con los valores por defecto del perfil.
+func parseServerURL(u string) (proto, host, port string) {
+	proto, host, port = "tcp", "localhost", "1194"
+	if parts := strings.SplitN(u, "://", 2); len(parts) == 2 {
+		proto = parts[0]
+		hp := strings.SplitN(parts[1], ":", 2)
+		host = hp[0]
+		if len(hp) == 2 && hp[1] != "" {
+			port = hp[1]
+		}
+	}
+	return proto, host, port
+}
+
+// altRemote devuelve el segundo extremo del perfil, o ok=false si no hay (desactivado,
+// sin configurar o igual al principal).
+func (s *Service) altRemote(mainHost, mainPort string) (host, port string, ok bool) {
+	switch strings.ToLower(s.altURL) {
+	case "off", "none", "false", "0":
+		return "", "", false
+	}
+	if s.altURL != "" {
+		_, host, port = parseServerURL(s.altURL)
+	} else if s.altPort != "" {
+		host, port = mainHost, s.altPort
+	} else {
+		return "", "", false
+	}
+	if host == mainHost && port == mainPort {
+		return "", "", false
+	}
+	return host, port, true
 }
 
 func New(cli *client.Client, pkiPath, serverURL string) *Service {
@@ -111,24 +213,29 @@ func (s *Service) OvpnConfig(userID string) (string, error) {
 	if err != nil {
 		return "", errors.New("invalid .ovpn output or missing certificates")
 	}
-	tlsCrypt, _ := read(filepath.Join(s.pkiPath, "tls-crypt.key"), false)
+	// Si la llave tls-crypt existe pero no se puede leer (p. ej. permisos), no se emite un perfil sin ella:
+	// los nodos lo rechazarían y el usuario no sabría por qué. Que no exista sí es válido (se usa ta.key).
+	tlsCryptB, terr := os.ReadFile(filepath.Join(s.pkiPath, "tls-crypt.key"))
+	if terr != nil && !os.IsNotExist(terr) {
+		return "", errors.New("invalid .ovpn output or missing certificates")
+	}
+	tlsCrypt := string(tlsCryptB)
 	ta, _ := read(filepath.Join(s.pkiPath, "ta.key"), false)
 
-	proto, host, port := "tcp", "localhost", "1194"
-	if parts := strings.SplitN(s.serverURL, "://", 2); len(parts) == 2 {
-		proto = parts[0]
-		hp := strings.SplitN(parts[1], ":", 2)
-		host = hp[0]
-		if len(hp) == 2 && hp[1] != "" {
-			port = hp[1]
-		}
+	proto, host, port := parseServerURL(s.serverURL)
+	remotes := fmt.Sprintf("remote %s %s", host, port)
+	if ah, ap, ok := s.altRemote(host, port); ok {
+		remotes += fmt.Sprintf("\nremote %s %s", ah, ap)
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `client
 dev tun
 proto %s
-remote %s %s
+%s
 resolv-retry infinite
+# Reintento de conexión acotado: sin esto OpenVPN 2.6 duplica la espera (1, 2, 4... hasta 300 s) y,
+# con varios nodos caídos, una reconexión tardó 123,7 s. Con 1 s inicial y tope de 5 s no pasa de ~5 s por intento.
+connect-retry 1 5
 nobind
 persist-key
 persist-tun
@@ -146,7 +253,7 @@ verb 3
 <key>
 %s
 </key>
-`, proto, host, port, strings.TrimSpace(ca), strings.TrimSpace(cert), strings.TrimSpace(key))
+`, proto, remotes, strings.TrimSpace(ca), strings.TrimSpace(cert), strings.TrimSpace(key))
 	if tlsCrypt != "" {
 		fmt.Fprintf(&b, "<tls-crypt>\n%s\n</tls-crypt>\n", strings.TrimSpace(tlsCrypt))
 	} else if ta != "" {
@@ -163,6 +270,8 @@ func (s *Service) RevokeCert(ctx context.Context, userID string) {
 	}
 	if err := s.easyrsa(ctx, "gen-crl"); err != nil {
 		slog.Warn("failed to regenerate CRL", "err", err)
+	} else if err := s.PublishCRL(); err != nil {
+		slog.Error("CRL not published to every node: a revoked user could still open new tunnels there", "err", err)
 	}
 	// The CRL only stops new handshakes; drop any tunnel the user already has.
 	s.KillSessions(ctx, userID)
@@ -200,7 +309,6 @@ func validCN(cn string) bool {
 	}
 	return true
 }
-
 
 // ConnectNetwork attaches every VPN node to a lab network (best effort).
 func (s *Service) ConnectNetwork(ctx context.Context, networkID string) {
@@ -368,6 +476,54 @@ func (s *Service) Traffic(ctx context.Context) map[string]int64 {
 		for cn, b := range ParseTraffic(content) {
 			out[cn] += b
 		}
+	}
+	return out
+}
+
+// SessionDetail is one live tunnel as the administrator sees it (RNF-10.1): who (CN = user ID),
+// where it is held, its VPN address, the bytes moved and since when. The "real address" column of the
+// status file is deliberately left out: behind HAProxy it is always the proxy's address, not the client's.
+type SessionDetail struct {
+	UserID         string `json:"user_id"`
+	Node           string `json:"node"`
+	TunnelIP       string `json:"tunnel_ip"`
+	BytesReceived  int64  `json:"bytes_received"`
+	BytesSent      int64  `json:"bytes_sent"`
+	ConnectedSince int64  `json:"connected_since"` // Unix seconds; 0 if the node did not report it
+}
+
+// ParseSessionDetails reads every CLIENT_LIST row of a status-version 3 file (tab-separated: CLIENT_LIST,
+// CN, real addr, virtual addr, virtual IPv6, bytes received, bytes sent, connected since, connected since
+// time_t, ...). Clients still authenticating (CN "UNDEF") or without a tunnel address are skipped.
+func ParseSessionDetails(node, content string) []SessionDetail {
+	var out []SessionDetail
+	for _, line := range strings.Split(content, "\n") {
+		f := strings.Split(strings.TrimRight(line, "\r"), "\t")
+		if len(f) < 7 || f[0] != "CLIENT_LIST" || f[1] == "" || f[1] == "UNDEF" || f[3] == "" {
+			continue
+		}
+		rx, _ := strconv.ParseInt(f[5], 10, 64)
+		tx, _ := strconv.ParseInt(f[6], 10, 64)
+		var since int64
+		if len(f) > 8 {
+			since, _ = strconv.ParseInt(f[8], 10, 64)
+		}
+		out = append(out, SessionDetail{UserID: f[1], Node: node, TunnelIP: f[3], BytesReceived: rx, BytesSent: tx, ConnectedSince: since})
+	}
+	return out
+}
+
+// SessionDetails returns every live tunnel across the cluster. Nodes that are down or unreadable are
+// skipped, as in Sessions.
+func (s *Service) SessionDetails(ctx context.Context) []SessionDetail {
+	out := []SessionDetail{}
+	for _, n := range s.vpnNodes {
+		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+		if err != nil {
+			slog.Debug("VPN node status unavailable", "node", n, "err", err)
+			continue
+		}
+		out = append(out, ParseSessionDetails(n, content)...)
 	}
 	return out
 }

@@ -1,0 +1,15 @@
+=== vpn-session-visibility-test.sh (RNF-10.1)  2026-12-14 23:45:45 ===
+Docker: 29.7.2
+REPS=2 umbral=3s  cadencia del estado: status /run/openvpn-status.log 5
+RAM libre 4111 MB
+PKI temporal y 2 perfiles listos
+PASS  V1-1  sesion de a1vis-u1 visible con usuario y direccion en 2.4 s (umbral 3 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.5  IP en el estado=10.8.1.5
+PASS  V2-1  trafico de a1vis-u1 visible en el estado en 2.9 s (rx 3678->12166, tx 3659->12091)
+FAIL  V1-2  sesion de a1vis-u2 visible con usuario y direccion en 5.1 s (umbral 3 s)
+        nodo=openvpn-node1  IP del cliente=10.8.1.6  IP en el estado=10.8.1.6
+FAIL  V2-2  trafico de a1vis-u2 visible en el estado en 4.6 s (rx 3679->17427, tx 3659->17361)
+V1 (s): 2.4 5.1
+V2 (s): 2.9 4.6
+=== Resumen: PASS=2 FAIL=2  duracion=26 s ===
+[2026-12-14 23:46:12] limpieza terminada (contenedores a1vis-* y volumen de prueba eliminados)

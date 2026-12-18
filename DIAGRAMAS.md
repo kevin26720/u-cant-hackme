@@ -104,7 +104,8 @@ graph TB
 | Frontend    | 3000        | 3000              | TCP/HTTP  |
 | Backend     | 4000        | 4000              | TCP/HTTP+WS |
 | PostgreSQL  | 5432        | 5432              | TCP       |
-| OpenVPN     | 1194        | 1194              | UDP       |
+| OpenVPN     | 1194        | 1194              | TCP       |
+| OpenVPN (2.ª entrada, `haproxy-alt`) | 443 (`VPN_ALT_HOST_PORT`) | 1194 | TCP |
 | Labs (dinámico) | aleatorio | 80 / 22 / etc. | TCP     |
 
 > El diagrama anterior es el diseño original. La topología de redes actual (infraestructura

@@ -19,13 +19,17 @@
 # commitear el cambio, el del arbol de trabajo anterior debe obtenerse con ENTRYPOINT_OLD=ruta); debe dar FAIL.
 # El orden cambia de forma aleatoria (en las pruebas, entre un 10 y un 30 % de los reinicios), por eso se hacen al menos RESTARTS
 # reinicios y se sigue hasta ver un cambio de orden (maximo MAX_RESTARTS): sin ningun cambio la prueba no demuestra nada.
-# Uso: scripts/vpn-tests/vpn-iface-order-test.sh      Variables: RESTARTS (12), MAX_RESTARTS (40), OUT, MUTATE, ENTRYPOINT_OLD
+# Uso: scripts/vpn-tests/vpn-iface-order-test.sh      Variables: RESTARTS (12), MAX_RESTARTS (40), WAIT_S (90), OUT, MUTATE, ENTRYPOINT_OLD
 # Codigo de salida: 0 si no hay FAIL.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 RESTARTS="${RESTARTS:-12}"            # reinicios minimos
 MAX_RESTARTS="${MAX_RESTARTS:-40}"    # tope: se sigue reiniciando hasta ver al menos un cambio de orden
+# Espera maxima (s) a que el nodo vuelva a estar listo tras cada muerte. Docker retrasa cada reinicio automatico un poco mas que el
+# anterior (100 ms, duplicandose, tope de 1 min): hacia el reinicio 10 seguido tarda ~53 s y despues ~62 s. Con 40 s la prueba daba un
+# FALSO FAIL en el reinicio 10 (servidor de la FIS, 18/12/2026; con 90 s: 20 reinicios, 4 PASS y 0 FAIL). Se mide y se registra el tiempo real.
+WAIT_S="${WAIT_S:-90}"
 MUTATE="${MUTATE:-0}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
@@ -63,7 +67,7 @@ docker run -d --name "$NODE" --restart unless-stopped --network "$NET" --memory 
   -v "$CONF_W":/etc/openvpn/openvpn.conf:ro -v "$NODE_VOL":/etc/openvpn/pki:ro "${EXTRA[@]}" \
   "$IMAGE" /etc/openvpn/openvpn.conf >/dev/null || { log "no se pudo arrancar el nodo de prueba"; exit 1; }
 docker run -d --name "$PROBE" --network "$NET" --memory 32m alpine:latest sleep 3600 >/dev/null
-wait_node() { local i; for i in $(seq 1 40); do [ "$(docker inspect -f '{{.State.Running}}' "$NODE" 2>/dev/null | tr -d '\r')" = true ] && docker exec "$NODE" sh -c 'ip link show tun0 >/dev/null 2>&1' && return 0; sleep 1; done; return 1; }
+wait_node() { local i; for i in $(seq 1 "$WAIT_S"); do [ "$(docker inspect -f '{{.State.Running}}' "$NODE" 2>/dev/null | tr -d '\r')" = true ] && docker exec "$NODE" sh -c 'ip link show tun0 >/dev/null 2>&1' && return 0; sleep 1; done; return 1; }
 wait_node || { bad "I0" "el nodo de prueba no arranca (log: $(docker logs --tail 3 "$NODE" 2>&1 | tr '\n' '|' | cut -c1-200))"; exit 1; }
 docker network connect "$LABNET" "$NODE"
 ok "I0" "nodo de prueba arriba y con la red de lab conectada"
@@ -73,8 +77,10 @@ for k in $(seq 1 "$MAX_RESTARTS"); do
   [ "$k" -gt "$RESTARTS" ] && [ "$FLIPS" -ge 1 ] && { k=$((k-1)); break; }
   RC=$(docker inspect -f '{{.RestartCount}}' "$NODE" | tr -d '\r'); PID=$(docker inspect -f '{{.State.Pid}}' "$NODE" | tr -d '\r')
   docker run --rm --pid=host --privileged --user root --entrypoint sh "$IMAGE" -c "kill -9 $PID" >/dev/null
+  TK=$(date +%s)
   for i in $(seq 1 40); do [ "$(docker inspect -f '{{.RestartCount}}' "$NODE" | tr -d '\r')" -gt "$RC" ] && break; sleep 1; done
-  wait_node || { bad "I1" "reinicio $k: el nodo no volvio a arrancar"; continue; }
+  wait_node || { bad "I1" "reinicio $k: el nodo no volvio a arrancar en ${WAIT_S} s"; continue; }
+  READY_S=$(( $(date +%s) - TK ))
   sleep 4   # margen para que el entrypoint termine de aplicar las reglas
   APPIP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'$NET'").IPAddress}}' "$NODE" | tr -d '\r')
   APP_DEV=$(docker exec "$NODE" sh -c "ip -o -4 addr show | awk -v a=$APPIP '\$4 ~ a\"/\" {print \$2}'" | tr -d '\r')
@@ -84,7 +90,7 @@ for k in $(seq 1 "$MAX_RESTARTS"); do
   REACH=1; echo "$R" | grep -q "open" && REACH=0
   INR=$(docker exec "$NODE" sh -c "iptables -S INPUT | grep -c -- \"-i $APP_DEV .*--dport 1194 -j ACCEPT\"" | tr -d '\r')
   FWR=$(docker exec "$NODE" sh -c "iptables -S FORWARD | grep -c -- \"-i tun+ -o $APP_DEV -j DROP\"" | tr -d '\r')
-  log "reinicio $k: app_network=$APP_DEV (ruta por defecto: $DEF_DEV) | 1194: $([ $REACH = 0 ] && echo responde || echo SIN-RESPUESTA) | regla INPUT=$INR FORWARD-DROP=$FWR"
+  log "reinicio $k: app_network=$APP_DEV (ruta por defecto: $DEF_DEV) | listo en ${READY_S} s | 1194: $([ $REACH = 0 ] && echo responde || echo SIN-RESPUESTA) | regla INPUT=$INR FORWARD-DROP=$FWR"
   [ "$REACH" = 0 ] || UNREACH=$((UNREACH+1))
   { [ "$INR" = 1 ] && [ "$FWR" = 1 ] && [ "$APP_DEV" = "$DEF_DEV" ]; } || BADRULES=$((BADRULES+1))
 done

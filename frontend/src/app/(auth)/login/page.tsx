@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { AccessReportModal } from '@/components/support/access-report-modal';
 import { GoogleIcon } from '@/components/icons/google-icon';
-import { Github, KeyRound, Loader2 } from 'lucide-react';
+import { Github, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { sanitizeRedirect } from '@/lib/utils';
@@ -207,8 +207,8 @@ function LoginForm() {
             </button>
           );
         })}
-        {/* Próximamente: Inicio de sesión único (SSO). Sin proveedor de identidad institucional conectado,
-            el botón se muestra deshabilitado y su lógica queda comentada hasta que exista el IdP. */}
+        {/* Inicio de sesión único (SSO): oculto y deshabilitado hasta que exista un IdP institucional.
+            Para reactivarlo, descomentar el bloque y volver a importar KeyRound.
         <button
           type="button"
           disabled
@@ -220,7 +220,7 @@ function LoginForm() {
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
-        {/* Próximamente: versión activa del botón SSO (se reactiva al conectar el IdP).
+        Versión activa (al conectar el IdP):
         <button type="button" onClick={() => comingSoon('SSO')} className={socialButton}>
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único

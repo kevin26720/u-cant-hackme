@@ -1,6 +1,7 @@
 'use client';
 
 import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { SurveyIntroBanner } from '@/components/survey/survey-intro-banner';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -259,10 +260,13 @@ export function SkillTreeScreen() {
               go last. */}
           <div className="map-zoom flex shrink-0 flex-col gap-3">
             <SurveyIntroBanner />
-            <ModuleTitle className="grid">
-              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
-              <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
-            </ModuleTitle>
+            <div className="flex items-center gap-3">
+              <ModuleTitle className="grid">
+                <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? 'invisible' : ''}`}>retos disponibles</span>
+                <span className={`col-start-1 row-start-1 ${source === 'comunidad' ? '' : 'invisible'}`}>retos de la comunidad</span>
+              </ModuleTitle>
+              <TutorialHelp topics={['retos']} />
+            </div>
             {/* Controls row, always below the title: three zones — source toggle (left), search + filter
                 (centre), view switch / community actions (right). On wide screens the outer zones share the
                 free space equally so the middle one is truly centred; on narrow ones everything wraps. */}

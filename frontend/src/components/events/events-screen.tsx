@@ -1,6 +1,7 @@
 'use client';
 
 import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { quitoWeek, useNow } from '@/lib/quito-time';
@@ -75,9 +76,12 @@ export function EventsScreen() {
 
         <main className="ui-scale flex min-w-0 flex-1 flex-col gap-[clamp(6px,1.2vh,14px)] px-[1.4vw] pb-3 pt-2">
           <div className="flex shrink-0 items-end justify-between gap-4">
-            <ModuleTitle>
-              {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
-            </ModuleTitle>
+            <div className="flex min-w-0 items-center gap-[0.8vw]">
+              <ModuleTitle>
+                {selected ? selected.title.toUpperCase() : 'CALENDARIO DE EVENTOS'}
+              </ModuleTitle>
+              <TutorialHelp topics={['eventos']} />
+            </div>
             {/* One general point for the whole module (the open event, if any, travels as context). */}
             <ReportButton
               scaled

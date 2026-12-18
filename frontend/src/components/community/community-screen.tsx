@@ -1,6 +1,7 @@
 'use client';
 
 import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { useAuth } from '@/lib/auth';
 import { canPublishOfficialPosts } from '@/lib/roles';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
@@ -32,9 +33,12 @@ export function CommunityScreen() {
 
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           <div className="[container-type:inline-size]">
-            <ModuleTitle>
-              FORO
-            </ModuleTitle>
+            <div className="flex items-center gap-[0.8vw]">
+              <ModuleTitle>
+                FORO
+              </ModuleTitle>
+              <TutorialHelp topics={['foro']} />
+            </div>
 
             <div
               className="mt-2 grid grid-cols-1 items-start lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"

@@ -1,6 +1,7 @@
 'use client';
 
 import { ModuleTitle } from '@/components/ui/module-title';
+import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -152,7 +153,10 @@ export function RewardsScreen() {
         <main className="ui-scale min-h-0 min-w-0 flex-1 overflow-y-auto px-[1.4vw] pb-8 pt-2">
           {/* ── Header: title left, points balance right ── */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <ModuleTitle>RECOMPENSAS</ModuleTitle>
+            <div className="flex items-center gap-[0.8vw]">
+              <ModuleTitle>RECOMPENSAS</ModuleTitle>
+              <TutorialHelp topics={['usoPuntos']} />
+            </div>
             <div className="flex flex-wrap items-end gap-x-[clamp(12px,1.6vw,32px)]">
               <p
                 role="status"

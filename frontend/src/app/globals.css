@@ -878,3 +878,8 @@
 .ui-scale .module-title {
   font-size: calc(30px * var(--map-scale) / var(--ui-scale));
 }
+
+/* ───────── TUTORIAL "?" BUTTON (Phase 21) ─────────
+   Same trick as .module-title: 28 px next to the title, ×--map-scale on large monitors and the Phase 9C zoom cancelled. */
+.tutorial-help { width: 28px; height: 28px; padding: 3px; }
+.ui-scale .tutorial-help { width: calc(28px * var(--map-scale) / var(--ui-scale)); height: calc(28px * var(--map-scale) / var(--ui-scale)); }

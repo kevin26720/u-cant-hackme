@@ -1,5 +1,16 @@
 # Frontend changelog
 
+## Phase 21 — usability tutorials (short consecutive modals)
+
+- **Topics (content only in `lib/tutorials.ts`):** `retos` (4 steps), `eventos` (3), `ranking` (2), `puntos` (2), `usoPuntos` (3), `foro` (3). No admin topic.
+- **Component:** `components/tutorial/tutorial-help.tsx` → `<TutorialHelp topics=[…]>`: a "?" button next to the module title plus the modal
+  (portal on `body`, `role="dialog"`, progress "n/N", back/next, Escape = skip). It opens by itself only for topics not seen yet; the "?" reopens all.
+- **Control:** "saltar" (and Escape/click outside) silences it for the browser session (`sessionStorage`); "no mostrar de nuevo" or finishing
+  ("¡entendido!") remembers it per account (`localStorage` `tutorial:<userId>:<topic>`).
+- **Where:** /mapa → retos · /eventos → eventos · /ranking → ranking + puntos (chained) · /recompensas → usoPuntos · /foro → foro.
+- `.tutorial-help` in globals.css keeps the "?" 28 px on screen at every size (×`--map-scale`, `--ui-scale` zoom cancelled).
+- Checks: jest 525/525 (`tutorial-help.test.tsx`, 6 new), build OK, `ui-21.sh` 21 ok (4 sizes × 5 modules); evidence `ui-21/`, `jest-21.txt`, `frontend-build-21.txt`.
+
 ## Phase 20 — one main title for every module (the one of /mapa)
 
 - **Reference:** the title of RETOS ("RETOS DISPONIBLES"): 30 px, bold, uppercase, `tracking-[0.04em]`, `leading-none`,

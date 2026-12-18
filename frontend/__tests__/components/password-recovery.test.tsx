@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ForgotPasswordPage from '@/app/(auth)/forgot-password/page';
 import RegisterPage from '@/app/(auth)/register/page';
@@ -247,29 +247,45 @@ describe('settings — security', () => {
 describe('admin users — delete', () => {
   const u = (over = {}) => ({ id: 'p1', email: 'p@x.io', nickname: 'pepe', role: 'user', is_active: true, created_at: '2026-01-01T00:00:00Z', ...over });
 
-  it('asks for confirmation naming the consequences, then deletes', async () => {
+  it('opens its own warning modal naming the consequences, then deletes (no native confirm)', async () => {
     useAuth.setState({ user: { id: 'a', email: 'a@x.io', role: 'admin' }, isLoading: false });
     admin.users.mockResolvedValue([u()]);
-    admin.deleteUser.mockResolvedValue({ id: 'p1', email: 'p@x.io' });
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    let finish!: () => void;
+    admin.deleteUser.mockReturnValue(new Promise((res) => { finish = () => res({ id: 'p1', email: 'p@x.io' }); }));
+    const confirm = jest.spyOn(window, 'confirm');
     render(<AdminUsersTab />);
     await userEvent.click(await screen.findByRole('button', { name: 'eliminar pepe' }));
-    expect(confirm).toHaveBeenCalledWith(deleteUserText({ email: 'p@x.io', nickname: 'pepe' }));
-    expect(deleteUserText({ email: 'p@x.io', nickname: 'pepe' })).toMatch(/TODA su actividad.*Auditoría/);
-    await waitFor(() => expect(admin.deleteUser).toHaveBeenCalledWith('p1'));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(confirm).not.toHaveBeenCalled();
+    expect(dialog).toHaveTextContent('¿Eliminar a pepe?');
+    expect(dialog).toHaveTextContent(/TODA su actividad \(retos, notas, comunidad, tickets, recompensas\)\. No se puede deshacer\. Quedará constancia en Auditoría\./);
+    expect(admin.deleteUser).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    // While it runs both buttons are disabled: no second request.
+    expect(within(dialog).getByRole('button', { name: 'Eliminar' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(admin.deleteUser).toHaveBeenCalledTimes(1);
+    expect(admin.deleteUser).toHaveBeenCalledWith('p1');
+    finish();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(admin.users).toHaveBeenCalledTimes(2); // the list is reloaded
     confirm.mockRestore();
   });
 
-  it('does nothing when the confirmation is declined, and offers no delete for admins or yourself', async () => {
+  it('does nothing when it is cancelled, and offers no delete for admins or yourself', async () => {
     useAuth.setState({ user: { id: 'a', email: 'a@x.io', role: 'admin' }, isLoading: false });
     admin.users.mockResolvedValue([u(), u({ id: 'a', role: 'admin', nickname: 'yo' }), u({ id: 'b', role: 'admin', nickname: 'otro' }), u({ id: 'c', role: 'moderador', nickname: 'modi' })]);
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
     render(<AdminUsersTab />);
     await userEvent.click(await screen.findByRole('button', { name: 'eliminar pepe' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'eliminar pepe' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(admin.deleteUser).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'eliminar otro' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'eliminar yo' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'eliminar modi' })).not.toBeInTheDocument();
-    confirm.mockRestore();
   });
 });

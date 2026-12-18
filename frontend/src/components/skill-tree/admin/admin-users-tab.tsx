@@ -6,15 +6,20 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { User } from '@/lib/types';
 import { withAlpha } from '@/lib/skill-tree-theme';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
-/** What the confirmation says before switching an admin account off. */
-export function deactivateAdminText(u: Pick<User, 'email' | 'nickname'>): string {
-  return `¿Desactivar la cuenta de personal (moderador/administrador) de ${u.nickname || u.email}? Perderá el acceso a la plataforma y a este panel.`;
-}
+/** What the warning modal says before switching a staff account off: its title and its body. */
+export const deactivateAdminTitle = (u: Pick<User, 'email' | 'nickname'>): string =>
+  `¿Desactivar la cuenta de personal (moderador/administrador) de ${u.nickname || u.email}?`;
+export const DEACTIVATE_ADMIN_DETAIL = 'Perderá el acceso a la plataforma y a este panel.';
+export const deactivateAdminText = (u: Pick<User, 'email' | 'nickname'>): string => `${deactivateAdminTitle(u)} ${DEACTIVATE_ADMIN_DETAIL}`;
 
-/** What the confirmation says before deleting an account for good. */
+/** What the warning modal says before deleting an account for good: its title and its body. */
+export const deleteUserTitle = (u: Pick<User, 'email' | 'nickname'>): string => `¿Eliminar a ${u.nickname || u.email}?`;
+export const DELETE_USER_DETAIL =
+  'Se borran su cuenta y TODA su actividad (retos, notas, comunidad, tickets, recompensas). No se puede deshacer. Quedará constancia en Auditoría.';
 export function deleteUserText(u: Pick<User, 'email' | 'nickname'>): string {
-  return `¿Eliminar a ${u.nickname || u.email}? Se borran su cuenta y TODA su actividad (retos, notas, comunidad, tickets, recompensas). No se puede deshacer. Quedará constancia en Auditoría.`;
+  return `${deleteUserTitle(u)} ${DELETE_USER_DETAIL}`;
 }
 
 /**
@@ -29,6 +34,10 @@ export function AdminUsersTab() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // The account the warning modal is about (null: closed). Deleting runs from the modal's confirm button.
+  const [pendingDelete, setPendingDelete] = useState<User | null>(null);
+  // Same for switching a staff account off.
+  const [pendingDeactivate, setPendingDeactivate] = useState<User | null>(null);
 
   const load = useCallback(() => {
     api.admin
@@ -45,8 +54,7 @@ export function AdminUsersTab() {
   }, [load]);
 
   async function handleToggle(u: User) {
-    if (u.id === me?.id) return;
-    if (u.is_active && u.role !== 'user' && !window.confirm(deactivateAdminText(u))) return;
+    if (u.id === me?.id || togglingId) return;
     setTogglingId(u.id);
     setActionError(null);
     try {
@@ -56,12 +64,12 @@ export function AdminUsersTab() {
       setActionError(err instanceof Error ? err.message : 'No se pudo cambiar el estado de la cuenta');
     } finally {
       setTogglingId(null);
+      setPendingDeactivate(null);
     }
   }
 
   async function handleDelete(u: User) {
-    if (u.id === me?.id || u.role !== 'user') return;
-    if (!window.confirm(deleteUserText(u))) return;
+    if (u.id === me?.id || u.role !== 'user' || deletingId) return;
     setDeletingId(u.id);
     setActionError(null);
     try {
@@ -71,6 +79,7 @@ export function AdminUsersTab() {
       setActionError(err instanceof Error ? err.message : 'No se pudo eliminar la cuenta');
     } finally {
       setDeletingId(null);
+      setPendingDelete(null);
     }
   }
 
@@ -152,7 +161,7 @@ export function AdminUsersTab() {
                 {!isMe && u.role === 'user' && (
                   <button
                     type="button"
-                    onClick={() => void handleDelete(u)}
+                    onClick={() => setPendingDelete(u)}
                     disabled={deletingId === u.id}
                     aria-label={`eliminar ${u.nickname || u.email}`}
                     className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold lowercase tracking-wide disabled:cursor-wait disabled:opacity-60"
@@ -165,7 +174,7 @@ export function AdminUsersTab() {
                 {!isMe && (
                   <button
                     type="button"
-                    onClick={() => void handleToggle(u)}
+                    onClick={() => (u.is_active && u.role !== 'user' ? setPendingDeactivate(u) : void handleToggle(u))}
                     disabled={togglingId === u.id}
                     aria-label={`${u.is_active ? 'desactivar' : 'activar'} ${u.nickname || u.email}`}
                     className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold lowercase tracking-wide disabled:cursor-wait disabled:opacity-60"
@@ -190,6 +199,28 @@ export function AdminUsersTab() {
             );
           })}
         </div>
+      )}
+      {pendingDeactivate && (
+        <ConfirmDialog
+          title={deactivateAdminTitle(pendingDeactivate)}
+          confirmLabel="Desactivar"
+          busy={togglingId === pendingDeactivate.id}
+          onCancel={() => setPendingDeactivate(null)}
+          onConfirm={() => void handleToggle(pendingDeactivate)}
+        >
+          {DEACTIVATE_ADMIN_DETAIL}
+        </ConfirmDialog>
+      )}
+      {pendingDelete && (
+        <ConfirmDialog
+          title={deleteUserTitle(pendingDelete)}
+          confirmLabel="Eliminar"
+          busy={deletingId === pendingDelete.id}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => void handleDelete(pendingDelete)}
+        >
+          {DELETE_USER_DETAIL}
+        </ConfirmDialog>
       )}
     </div>
   );

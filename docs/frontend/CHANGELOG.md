@@ -1,5 +1,29 @@
 # Frontend changelog
 
+## Phase 26 — every Admin warning uses `ConfirmDialog`
+
+- **Migrated** the three remaining native `window.confirm` of the Admin module to the Phase 25 modal: Usuarios → desactivar una cuenta de personal
+  (moderador/administrador), Instancias → destruir, Retos → eliminar. Same texts as before (title + body, sentence case), buttons Cancelar +
+  Desactivar / Destruir / Eliminar, spinner and disabled buttons while the action runs, the action runs from the modal's confirm button.
+  No `window.confirm` is left in `src`.
+- **Fix:** the delete-challenge warning had "los Jugadores" with a capital in the middle of the sentence (an over-eager capitalisation of Phase 22);
+  it reads "los jugadores" again.
+- Tests: `admin-ops-tabs.test.tsx` drives the three modals (no native confirm, cancel does nothing, confirm acts). jest 526/526, build OK;
+  evidence `jest-26.txt`, `frontend-build-26.txt`.
+
+## Phase 25 — own warning modal to delete a user (Admin → Usuarios)
+
+- **Change:** "eliminar" no longer calls `window.confirm`. It opens `ConfirmDialog` (new, `components/ui/confirm-dialog.tsx`): dark panel, red accent,
+  `role="alertdialog"`, Cancel focused by default (an accidental Enter never deletes), Escape / click outside cancel. The same warning is kept:
+  "¿Eliminar a {nombre}?" + "Se borran su cuenta y TODA su actividad (retos, notas, comunidad, tickets, recompensas). No se puede deshacer.
+  Quedará constancia en Auditoría."
+- **Busy state:** while the request runs both buttons are disabled, "Eliminar" shows a spinner and the handler ignores a second call, so the
+  deletion cannot be sent twice; on success the modal closes and the list is reloaded (an error is shown in the tab as before).
+- **Unchanged:** `handleDelete`, the API call, the audit entry (server side), who can be deleted (only `user`, never yourself) and the roles of the tab.
+  Switching a staff account off still asks with `window.confirm` (not part of this change).
+- Tests: the delete tests of `password-recovery.test.tsx` now drive the modal (no native confirm, busy state, cancel/Escape). jest 525/525, build OK;
+  evidence `jest-25.txt`, `frontend-build-25.txt`.
+
 ## Phase 24 — /mapa: more room between nodes, two-line labels
 
 - **Cause:** the traced layout was spread only 1.07× (Phase 9-era `MAP_SPREAD`) and labels hang under each disc (150 px wide, one line, ellipsis),

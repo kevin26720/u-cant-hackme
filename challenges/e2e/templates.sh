@@ -58,8 +58,9 @@ cleanup() {
 trap cleanup EXIT
 
 PWA=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
+ADMIN_EMAIL=$(grep -m1 "^ADMIN_EMAIL=" .env | cut -d= -f2- | tr -d '\r'); ADMIN_EMAIL=${ADMIN_EMAIL:-adminErick@uchm.com}   # el mismo administrador que el backend
 TA=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d "{\"identifier\":\"adminErick@uchm.com\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
+  -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$PWA\"}" | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
 [ -n "$TA" ] || { echo "login de admin fallido (si es 500 de Logto M2M, reinicia el backend)"; exit 1; }
 HA="Authorization: Bearer $TA"
 T1=$(user_token username $U1 "$PW"); T2=$(user_token username $U2 "$PW")

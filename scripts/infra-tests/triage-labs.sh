@@ -40,8 +40,9 @@ cleanup() {
 trap cleanup EXIT
 
 PW=$(grep ^ADMIN_PASSWORD .env | cut -d= -f2 | tr -d '\r')
+ADMIN_EMAIL=$(grep -m1 "^ADMIN_EMAIL=" .env | cut -d= -f2- | tr -d '\r'); ADMIN_EMAIL=${ADMIN_EMAIL:-adminErick@uchm.com}   # el mismo administrador que el backend
 TOK=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d "{\"identifier\":\"adminErick@uchm.com\",\"password\":\"$PW\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+  -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$PW\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 H="Authorization: Bearer $TOK"
 curl -s -X POST $API/vpn/generate -H "$H" >/dev/null
 curl -s $API/vpn/config -H "$H" | sed 's/^remote localhost 1194/remote cibersistema-haproxy-lb 1194/' > "$W/c.ovpn"

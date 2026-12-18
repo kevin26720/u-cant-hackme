@@ -3,6 +3,7 @@ import type {
   MyChallenges, RankingEntry, SolutionResponse, TemplateReview, UploadEligibility,
 } from './types';
 import type { SurveyPayload, SurveySummary } from './surveys';
+import type { AdminVpnSessions } from './vpn-sessions';
 import type { AccessReport, AccessReportPayload, AccessReportStatus } from './access-reports';
 import type { MyTicket, TicketDetail, TicketInput, TicketMessage, TicketNote, TicketPriority, TicketStatus, TicketSummary } from '@/components/support/ticket-model';
 
@@ -467,6 +468,8 @@ export const api = {
         body: JSON.stringify(data),
       }),
     instances: () => request<any[]>('/admin/instances'),
+    /** Live OpenVPN tunnels (staff only; RNF-10.1). */
+    vpnSessions: () => request<AdminVpnSessions>('/admin/vpn/sessions'),
     destroyInstance: (id: string) =>
       request<any>(`/admin/instances/${id}`, { method: 'DELETE' }),
     users: () => request<any[]>('/admin/users'),

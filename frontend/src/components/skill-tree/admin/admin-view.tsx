@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy, KeyRound, BarChart3 } from 'lucide-react';
+import { UserCog, CalendarPlus, UploadCloud, ListChecks, Boxes, FileText, LifeBuoy, KeyRound, BarChart3, Network } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { canViewLoginReports, canViewSurveys } from '@/lib/roles';
 import { GlowCard } from '@/components/ui/glow-card';
@@ -14,6 +14,7 @@ import { AdminEventsTab } from './admin-events-tab';
 import { AdminUploadTab } from './admin-upload-tab';
 import { AdminTemplatesTab } from './admin-templates-tab';
 import { AdminSurveysTab } from './admin-surveys-tab';
+import { AdminVpnSessionsTab } from './admin-vpn-sessions-tab';
 
 const TABS = [
   { id: 'instancias', label: 'instancias', icon: Boxes },
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'eventos', label: 'eventos', icon: CalendarPlus },
   { id: 'retos', label: 'retos', icon: ListChecks },
   { id: 'subir-reto', label: 'subir reto', icon: UploadCloud },
+  { id: 'sesiones-vpn', label: 'sesiones vpn', icon: Network },
   // Top-level admins only (filtered below, like the login reports): the satisfaction surveys.
   { id: 'satisfaccion', label: 'satisfacción', icon: BarChart3 },
 ] as const;
@@ -79,6 +81,7 @@ export function AdminView() {
       {tab === 'eventos' && <AdminEventsTab />}
       {tab === 'retos' && <AdminTemplatesTab />}
       {tab === 'subir-reto' && <AdminUploadTab />}
+      {tab === 'sesiones-vpn' && <AdminVpnSessionsTab />}
       {tab === 'satisfaccion' && canViewSurveys(user) && <AdminSurveysTab />}
     </GlowCard>
   );

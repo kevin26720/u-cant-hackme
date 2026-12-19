@@ -32,8 +32,9 @@ OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-pki-por-nodo.txt}"
 [ "$MUTATE" = "1" ] && OUT="${OUT%.txt}-mutacion.txt"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
-VOL_PREFIX="zzzizzztemazziberzeguridad_node"   # + N + _pki
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
+VOL_PREFIX="${COMPOSE_PREFIX}_node"   # + N + _pki
 TMP_VOL="a7np_pki"
 PFX="a7np-c"
 NET="ctf_app_network"

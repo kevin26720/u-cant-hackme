@@ -19,7 +19,7 @@
 # No toca la PKI original (volumen temporal que borra al terminar).
 #
 # Uso: scripts/vpn-tests/vpn-internet-test.sh
-# Variables: SITE (example.com), CLIENT_EXTRA, HAP, RAM_MIN_MB (1536), OUT
+# Variables: SITE (example.com), CLIENT_EXTRA, HAP, OUT
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL.
 # =============================================================================
 set -u
@@ -27,7 +27,6 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 SITE="${SITE:-example.com}"
 CLIENT_EXTRA="${CLIENT_EXTRA:-}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HAP="${HAP:-cibersistema-haproxy-lb}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -35,7 +34,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-salida-internet.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1net_pki"
 CL="a1net-cliente"
 CN="a1net-cli"
@@ -55,12 +55,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
 cx() { docker exec "$CL" sh -c "$1" 2>/dev/null | tr -d '\r'; }
 
 PASS_N=0; FAIL_N=0
@@ -72,7 +66,6 @@ check() {  # check <ID> <descripcion> <0|1> [detalle]
 
 log "=== vpn-internet-test.sh (RNF-13.1)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')   SITE=$SITE   CLIENT_EXTRA='${CLIENT_EXTRA}'"
-f=$(free_mb); log "RAM libre ${f} MB"; [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }
 
 docker volume create "$TMP_VOL" >/dev/null
 docker run --rm --memory 64m -v "$SRC_VOL":/src:ro -v "$TMP_VOL":/pki --entrypoint sh "$IMAGE" -c 'cp -a /src/. /pki/' || { log "fallo copiando PKI"; exit 1; }

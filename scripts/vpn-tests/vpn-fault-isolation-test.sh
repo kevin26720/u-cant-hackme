@@ -31,7 +31,6 @@ NCLI="${NCLI:-6}"
 THRESHOLD_S="${THRESHOLD_S:-60}"
 SILENT_S="${SILENT_S:-150}"
 OBS_S="${OBS_S:-90}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 MUTATE="${MUTATE:-0}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -39,7 +38,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-fallos-aislados.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a5ft_pki"
 PFX="a5ft-c"
 NET="ctf_app_network"
@@ -67,12 +67,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null | tr -d '\r'; }
 cx() { local c="$1"; shift; docker exec "$PFX$c" "$@"; }
 up() { cx 1 cut -d' ' -f1 /proc/uptime | tr -d '\r'; }       # reloj comun (kernel de la VM)
@@ -109,8 +103,6 @@ recover_of() {  # $1 cliente, $2 t0 -> "tfail trec" (primer fallo tras t0 y prim
 
 log "=== vpn-fault-isolation-test.sh (RNF-03.1 sin afectar a otros; C5)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | NCLI=$NCLI THRESHOLD_S=$THRESHOLD_S SILENT_S=$SILENT_S OBS_S=$OBS_S MUTATE=$MUTATE"
-F=$(free_mb); log "RAM libre ${F} MB (minimo ${RAM_MIN_MB})"
-[ "$F" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 
 log "--- PKI temporal (copia de $SRC_VOL; la real no se modifica) y $NCLI clientes ---"

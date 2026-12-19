@@ -17,14 +17,14 @@
 #
 # Como vpn-isolation-revocation-test.sh: nodo PROPIO (b2sec-node, 10.8.9.0/24) y PKI temporal; no modifica
 # el cluster, HAProxy ni la PKI real. Uso: scripts/vpn-tests/vpn-security-test.sh
-# Variables: RAM_MIN_MB (1536), OUT, SRC_VOL
+# Variables: OUT, SRC_VOL
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-seguridad-tunel.txt}"
-IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-zzzizzztemazziberzeguridad_shared_pki}"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-${COMPOSE_PREFIX}_shared_pki}"
 VOL="b2sec_pki"; ROGUE="b2sec_rogue"; NODE="b2sec-node"; NET="ctf_app_network"; LAB="b2sec_lab"; TARGET="b2sec-target"
 HAPROXY="cibersistema-haproxy-lb"
 CN_OK="c0c0c0c0-0000-4000-8000-000000000001"; CN_B="c0c0c0c0-0000-4000-8000-000000000002"
@@ -40,9 +40,6 @@ rmall() { docker rm -f "$NODE" $CLIENTS "$TARGET" >/dev/null 2>&1; docker networ
 cleanup() { log "[$(now)] LIMPIEZA"; rm -f "$OUT.conf.tmp"; rmall; log "[$(now)] contenedores, red y volumenes de prueba eliminados"; }
 rmall; trap cleanup EXIT
 
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); else awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999; fi; }
-ram_check() { local f; f=$(free_mb); log "[$(now)] RAM libre ${f} MB (minimo ${RAM_MIN_MB}) antes de: $1"; [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }; }
 ers() { docker run --rm --memory 128m -e EASYRSA_PKI="${PKI:-/pki}" -e EASYRSA_BATCH=1 -v "$VOL":/pki -v "$ROGUE":/rogue --entrypoint /usr/share/easy-rsa/easyrsa "$IMAGE" "$@" 2>&1; }
 tunip() { docker exec "$1" sh -c "ip -4 -o addr show tun0 2>/dev/null | awk '{print \$4}' | cut -d/ -f1" 2>/dev/null | tr -d '\r'; }
 wait_tun() { local i ip; for i in $(seq 1 "${2:-60}"); do ip=$(tunip "$1"); [ -n "$ip" ] && { echo "$ip"; return 0; }; sleep 2; done; return 1; }
@@ -75,7 +72,6 @@ start_client() { # $1=nombre $2=CN
 
 log "=== vpn-security-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | $(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1 | cut -c1-40)"
-ram_check "preparacion"
 docker volume create "$VOL" >/dev/null; docker volume create "$ROGUE" >/dev/null
 docker run --rm --memory 64m -v "$SRC_VOL":/src:ro -v "$VOL":/pki --entrypoint sh "$IMAGE" -c 'cp -a /src/. /pki/' || { log "fallo copiando PKI"; exit 1; }
 sed 's/^server 10.8.1.0 255.255.255.0/server 10.8.9.0 255.255.255.0/' "$REPO/openvpn-cluster/config/server-node1.conf" > "$OUT.conf.tmp"
@@ -109,7 +105,6 @@ profile "$CN_BADKEY" /pki 0 "" /pki/otra-tls-crypt.key
 # certificado de SERVIDOR (valido, firmado por la misma CA) usado como cliente: el nodo exige remote-cert-tls client
 sh_in "sed -e 's#^cert .*#cert /pki/server-node1.crt#; s#^key .*#key /pki/server-node1.key#' /pki/$CN_OK.ovpn > /pki/srv-as-client.ovpn"
 
-ram_check "nodo y clientes"
 docker run -d --name "$NODE" --network "$NET" --memory 256m --cap-drop ALL --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID \
   --device /dev/net/tun --read-only --tmpfs /run --tmpfs /var/log/openvpn --tmpfs /tmp --security-opt no-new-privileges:true \
   -v "$VOL":/etc/openvpn/pki:ro "$IMAGE" /etc/openvpn/pki/server-b2sec.conf >/dev/null

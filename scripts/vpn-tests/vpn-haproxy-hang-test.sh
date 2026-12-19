@@ -13,18 +13,18 @@
 #   H3  el HAProxy descongelado vuelve a aceptar conexiones y el cliente de H1 sigue con tunel (nada roto).
 #   H4  ningun nodo OpenVPN se reinicio durante la prueba (RestartCount igual).
 # No modifica la PKI real (copia en un volumen temporal) ni los nodos. El trap descongela ambos HAProxy.
-# Uso: scripts/vpn-tests/vpn-haproxy-hang-test.sh      Variables: RAM_MIN_MB (1536), OUT, REMOTE_MODE (host|names)
+# Uso: scripts/vpn-tests/vpn-haproxy-hang-test.sh      Variables: OUT, REMOTE_MODE (host|names)
 # Codigo de salida: 0 si todo PASS.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 CRITERIO_S=60
 RECOVER_TIMEOUT=240
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-haproxy-colgado.txt}"
-IMAGE="openvpn-hardened:latest"; SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"; TMP_VOL="a10hg_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"; TMP_VOL="a10hg_pki"
 CLIENT="a10hg-client"; CLIENT2="a10hg-client2"; CN="a10hg-client"; CN2="a10hg-client2"
 NET="ctf_app_network"; HAP_LB="cibersistema-haproxy-lb"; HAP_ALT="cibersistema-haproxy-alt"; NODES=(1 2 3)
 CL="$CLIENT"
@@ -53,23 +53,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 cexec() { docker exec "$CL" "$@" | tr -d '\r'; }
@@ -154,7 +137,6 @@ client_log_tail() { log "Log del cliente $CL (ultimas lineas):"; cexec tail -n 2
 # ---- preparacion -------------------------------------------------------------
 log "=== vpn-haproxy-hang-test.sh (HAProxy vivo pero colgado)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker image inspect -f '{{.Id}}' $IMAGE | cut -c8-19))"
-ram_check "preparacion"
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 for h in "$HAP_LB" "$HAP_ALT"; do hap_running "$h" || { log "$h no esta Running; abortando"; exit 1; }; done
 RC0=$(for n in "${NODES[@]}"; do docker inspect -f '{{.RestartCount}}' "cibersistema-openvpn-node$n" | tr -d '\r'; done | tr '\n' ',')
@@ -172,7 +154,7 @@ log "Perfil de dos remote ($REMOTE_MODE):"; docker run --rm -v "$TMP_VOL":/pki:r
 
 # ---- H2 (primero, con el cliente ya conectado) --------------------------------
 log ""; log "######## H2 - cliente conectado por el primer remote; HAProxy-lb se cuelga  $(now) ########"
-ram_check "H2"; CL="$CLIENT"; ALT0=$(hap_count "$HAP_ALT")
+CL="$CLIENT"; ALT0=$(hap_count "$HAP_ALT")
 start_client "$CLIENT" "two.ovpn"
 if wait_ok 90; then log "tunel establecido en ${WAIT_S} s"; else check "H2.0" "el cliente conecta antes de colgar el HAProxy" 1; client_log_tail; exit 1; fi
 sleep 8
@@ -204,7 +186,7 @@ docker rm -f "$CLIENT" >/dev/null 2>&1; sleep 5
 
 # ---- H1 (cliente NUEVO con el primer remote colgado) --------------------------
 log ""; log "######## H1 - cliente NUEVO con el primer remote colgado  $(now) ########"
-ram_check "H1"; CL="$CLIENT2"; ALT0=$(hap_count "$HAP_ALT")
+CL="$CLIENT2"; ALT0=$(hap_count "$HAP_ALT")
 docker pause "$HAP_LB" >/dev/null; log "[$(now)] docker pause $HAP_LB"
 start_client "$CLIENT2" "two2.ovpn"
 T1=$(date +%s.%N)

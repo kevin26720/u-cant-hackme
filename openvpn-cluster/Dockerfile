@@ -1,6 +1,9 @@
 # Hardened OpenVPN Container Image
 # Based on minimal Alpine Linux to reduce vulnerability footprint
-FROM alpine:3.20
+# Base fijada por digest (Alpine 3.20.10) para que la imagen no cambie sin aviso. Provisional: la rama 3.20
+# de Alpine ya no recibe correcciones (fin de soporte en 2026); migrar a una versión con soporte es la
+# recomendación V6-c (cambia OpenVPN y exige repetir la batería de pruebas).
+FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
 
 # Maintainer metadata
 LABEL maintainer="DevSecOps Team" \
@@ -25,8 +28,7 @@ COPY init-pki.sh /usr/local/bin/init-pki.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/init-pki.sh
 
-# Expose default OpenVPN port (can be TCP or UDP)
-EXPOSE 1194/udp
+# The nodes listen on TCP only (proto tcp-server in config/server-node*.conf)
 EXPOSE 1194/tcp
 
 # Healthcheck to verify the openvpn process is running

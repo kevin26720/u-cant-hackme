@@ -19,17 +19,17 @@
 # vpn-reconnect-test.sh, sec-probes.sh y las pruebas Go con daemon falso). Los perfiles se emiten con los mismos
 # comandos easyrsa del backend, pero el .ovpn lo arma el script (el formato de OvpnConfig lo cubren las pruebas Go).
 # Uso: scripts/vpn-tests/vpn-isolation-revocation-test.sh
-# Variables: RAM_MIN_MB (1536), OUT, SRC_VOL (volumen PKI), MUTATE_ISOLATION=1 (T3 debe fallar), MUTATE_T4=1 (T4 debe fallar)
+# Variables: OUT, SRC_VOL (volumen PKI), MUTATE_ISOLATION=1 (T3 debe fallar), MUTATE_T4=1 (T4 debe fallar)
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-integracion-aislamiento.txt}"
 [ "${MUTATE_ISOLATION:-0}" = 1 ] && OUT="${OUT%.txt}-mutacion.txt"
 [ "${MUTATE_T4:-0}" = 1 ] && OUT="${OUT%.txt}-mutacion-t4.txt"
 docker rm -f a2it-node a2it-ca a2it-cb >/dev/null 2>&1; docker volume rm -f a2it_pki >/dev/null 2>&1   # restos de una corrida interrumpida
-IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-zzzizzztemazziberzeguridad_shared_pki}"; VOL="a2it_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-${COMPOSE_PREFIX}_shared_pki}"; VOL="a2it_pki"
 NODE="a2it-node"; CA="a2it-ca"; CB="a2it-cb"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
 CN_A="a2a2a2a2-0000-4000-8000-00000000000a"; CN_B="b2b2b2b2-0000-4000-8000-00000000000b"   # UUID: pasan validCN como los de usuarios reales
 : > "$OUT"
@@ -43,10 +43,6 @@ cleanup() { log "[$(now)] LIMPIEZA"; rm -f "$OUT.conf.tmp"; docker rm -f "$NODE"
   log "[$(now)] contenedores y volumen de prueba eliminados"; }
 trap cleanup EXIT
 
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); else awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999; fi; }
-ram_check() { local f; f=$(free_mb); log "[$(now)] RAM libre ${f} MB (minimo ${RAM_MIN_MB}) antes de: $1"
-  [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }; }
 
 easyrsa() { docker run --rm --memory 128m -e EASYRSA_PKI=/pki -e EASYRSA_BATCH=1 -v "$VOL":/pki --entrypoint /usr/share/easy-rsa/easyrsa "$IMAGE" "$@" 2>&1; }
 tunip() { docker exec "$1" sh -c "ip -4 -o addr show tun0 2>/dev/null | awk '{print \$4}' | cut -d/ -f1" 2>/dev/null | tr -d '\r'; }
@@ -56,7 +52,6 @@ ping_ok() { docker exec "$1" ping -c 3 -W 2 "${@:2}" >/dev/null 2>&1; }   # 0 = 
 
 log "=== vpn-isolation-revocation-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | imagen: $IMAGE ($(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1))"
-ram_check "preparacion"
 
 log "--- PKI temporal (copia de $SRC_VOL; la PKI real no se modifica) y configuracion del nodo de prueba ---"
 docker volume create "$VOL" >/dev/null
@@ -87,7 +82,6 @@ EOF"; done
 docker run --rm -v "$VOL":/pki --entrypoint sh "$IMAGE" -c "test -s /pki/issued/$CN_A.crt -a -s /pki/private/$CN_A.key -a -s /pki/issued/$CN_B.crt -a -s /pki/private/$CN_B.key"; check T1a "certificado y llave emitidos para los 2 usuarios" $?
 
 log "--- nodo de prueba (mismas capacidades/read-only que el nodo 1 del compose) ---"
-ram_check "nodo y clientes"
 docker run -d --name "$NODE" --network "$NET" --memory 256m --cap-drop ALL --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID \
   --device /dev/net/tun --read-only --tmpfs /run --tmpfs /var/log/openvpn --tmpfs /tmp --security-opt no-new-privileges:true \
   -v "$VOL":/etc/openvpn/pki:ro "$IMAGE" /etc/openvpn/pki/server-a2it.conf | tee -a "$OUT"

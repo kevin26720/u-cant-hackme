@@ -18,14 +18,13 @@
 # durante la prueba y los deja arriba y healthy.
 #
 # Uso: scripts/vpn-tests/vpn-reconnect-test.sh [REPS] [REPS_C]
-# Variables: RAM_MIN_MB (1536), OUT (archivo de salida cruda)
+# Variables: OUT (archivo de salida cruda)
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPS="${1:-3}"
 REPS_C="${2:-3}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 THRESHOLD_S=60
 RECOVER_TIMEOUT=240
 
@@ -34,7 +33,8 @@ REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-reconexion.txt}"
 
 IMAGE="openvpn-hardened:latest"        # imagen existente (no se construye nada)
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1rc_pki"
 CLIENT="a1rc-client"
 CN="a1rc-client"
@@ -60,23 +60,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 cexec() { docker exec "$CLIENT" "$@"; }
@@ -123,8 +106,7 @@ recovery_after_fail() {  # $1=t0 ; imprime "tfail trec" cuando hay fallo y luego
 log "=== vpn-reconnect-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | $(docker info --format '{{.OperatingSystem}}, {{.NCPU}} CPU, {{.MemTotal}} bytes' 2>/dev/null)"
 log "Imagen: $IMAGE ($(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1))"
-log "REPS=$REPS REPS_C=$REPS_C umbral=${THRESHOLD_S}s RAM_MIN_MB=$RAM_MIN_MB"
-ram_check "preparacion"
+log "REPS=$REPS REPS_C=$REPS_C umbral=${THRESHOLD_S}s"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 
@@ -177,7 +159,6 @@ declare -a A_TIMES A_TIMES_STOPEND
 # ---- CASO A ------------------------------------------------------------------
 for i in $(seq 1 "$REPS"); do
   log ""; log "######## CASO A - repeticion $i/$REPS  $(now) ########"
-  ram_check "caso A rep $i"
   wait_connected || { log "cliente no conectado al inicio de la rep $i"; A_TIMES+=("NA"); continue; }
   SN=$(serving_node); log "Nodo que atiende antes: node$SN"
   cexec tail -n 2 /tmp/mon.log | raw
@@ -213,7 +194,6 @@ done
 
 # ---- CASO B ------------------------------------------------------------------
 log ""; log "######## CASO B - nodo que NO atiende al cliente  $(now) ########"
-ram_check "caso B"
 wait_connected || log "cliente no conectado al inicio del caso B"
 SN=$(serving_node); log "Nodo que atiende: node$SN"
 for n in "${NODES[@]}"; do [ "$n" != "$SN" ] && { OTHER="$n"; break; }; done
@@ -235,7 +215,6 @@ log "Estado nodos: $(for n in "${NODES[@]}"; do echo -n "node$n=$(node_health $n
 declare -a C_TIMES
 for i in $(seq 1 "$REPS_C"); do
   log ""; log "######## CASO C - interrupcion de red del cliente 60 s, rep $i/$REPS_C  $(now) ########"
-  ram_check "caso C rep $i"
   wait_connected || { log "cliente no conectado al inicio de C rep $i"; C_TIMES+=("NA"); continue; }
   SN=$(serving_node); log "Nodo que atiende antes: node$SN"
   RS_B=$(cexec grep -c -E "SIGUSR1|Restart" /tmp/ovpn.log | tr -d '\r')

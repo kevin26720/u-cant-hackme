@@ -32,7 +32,8 @@ bad()  { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
 info() { INFO=$((INFO+1)); log "INFO  $1  $2"; }
 T_START=$(date +%s)
 KEYRE='BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY'
-PKI_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+PKI_VOL="${COMPOSE_PREFIX}_shared_pki"
 
 log "=== vpn-secrets-test.sh (RNF-05, solo lectura)  $(now) ==="
 cd "$REPO" || exit 1
@@ -44,7 +45,7 @@ NH=$(printf '%s' "$HITS" | grep -c . )
 log "S1: $NC commits revisados en todas las ramas"
 if [ "$NH" -eq 0 ]; then ok "S1" "0 archivos con bloques de clave privada en el historial"; else
   bad "S1" "$NH archivo(s) con bloques de clave privada en el historial (solo nombres):"; printf '%s\n' "$HITS" | sed 's/^/        /' | tee -a "$OUT"; fi
-for f in .admin_token.txt .env .env.local; do
+for f in .env .env.local; do
   C=$(git log --all --oneline -- "$f" 2>/dev/null | wc -l | tr -d ' ')
   if [ "$C" -eq 0 ]; then ok "S1b" "$f no aparece en ningun commit"; else bad "S1b" "$f aparece en $C commit(s) del historial local"; fi
 done

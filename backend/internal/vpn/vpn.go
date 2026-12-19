@@ -10,8 +10,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/docker/docker/client"
 
@@ -146,9 +148,13 @@ func fileNonEmpty(p string) bool {
 	return err == nil && st.Size() > 0
 }
 
+// clientCertDays is the validity of issued client certificates.
+const clientCertDays = "365"
+
 func (s *Service) easyrsa(ctx context.Context, args ...string) error {
 	cmd := exec.CommandContext(ctx, "easyrsa", args...)
-	cmd.Env = append(os.Environ(), "EASYRSA_PKI="+s.pkiPath)
+	// Client certificates last at most one year (RF-02, criterion 4); easyrsa's default is 825 days.
+	cmd.Env = append(os.Environ(), "EASYRSA_PKI="+s.pkiPath, "EASYRSA_CERT_EXPIRE="+clientCertDays)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("easyrsa %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
@@ -325,9 +331,25 @@ func (s *Service) DisconnectNetwork(ctx context.Context, networkID string) {
 	}
 }
 
-// statusFile is where each node writes its client list (status-version 3,
-// refreshed every 5s — see server-node*.conf).
+// statusFile is where each node writes its client list (status-version 3). OpenVPN rewrites it about every
+// 10 s even though server-node*.conf asks for 5 s (measured), so it can be up to 10 s old: sessions are read
+// live from the management interface instead and the file is only the fallback.
 const statusFile = "/run/openvpn-status.log"
+
+// liveStatusCmd asks a node's loopback-only management interface (127.0.0.1:7505) for its current client
+// list. The pauses are needed: closing the connection right after the command drops the reply.
+const liveStatusCmd = `(sleep 0.1; echo "status 3"; sleep 0.4; echo quit) | nc -w 3 127.0.0.1 7505`
+
+var statusEnd = regexp.MustCompile(`(?m)^END\r?$`)
+
+// nodeStatus returns the client list of node n: live from the management interface, or from the status
+// file when that reply is missing or incomplete.
+func (s *Service) nodeStatus(ctx context.Context, n string) (string, error) {
+	if out, err := docker.Exec(ctx, s.cli, n, []string{"sh", "-c", liveStatusCmd}, ""); err == nil && statusEnd.MatchString(out) {
+		return out, nil
+	}
+	return docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+}
 
 // Session is one connected VPN client: which node holds it and the tunnel IP
 // OpenVPN assigned it. The client cert CN is the user ID.
@@ -364,14 +386,30 @@ func ParseStatus(content string) map[string]string {
 // Sessions returns every connected client across the cluster, keyed by user
 // ID. Nodes that are down or unreadable are skipped.
 func (s *Service) Sessions(ctx context.Context) map[string][]Session {
+	type reply struct {
+		content string
+		err     error
+	}
+	// One goroutine per node (each live read takes ~0.5 s); the answers are merged in node order so the
+	// result does not depend on which node answered first.
+	replies := make([]reply, len(s.vpnNodes))
+	var wg sync.WaitGroup
+	for i, n := range s.vpnNodes {
+		wg.Add(1)
+		go func(i int, n string) {
+			defer wg.Done()
+			c, err := s.nodeStatus(ctx, n)
+			replies[i] = reply{c, err}
+		}(i, n)
+	}
+	wg.Wait()
 	out := map[string][]Session{}
-	for _, n := range s.vpnNodes {
-		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
-		if err != nil {
-			slog.Debug("VPN node status unavailable", "node", n, "err", err)
+	for i, n := range s.vpnNodes {
+		if replies[i].err != nil {
+			slog.Debug("VPN node status unavailable", "node", n, "err", replies[i].err)
 			continue
 		}
-		for cn, ip := range ParseStatus(content) {
+		for cn, ip := range ParseStatus(replies[i].content) {
 			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
 		}
 	}

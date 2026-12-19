@@ -14,7 +14,7 @@
 # borra los usuarios y los contenedores (trap).
 # MUTATE=1: se inserta "-j ACCEPT" al inicio de LAB_ACL en los 3 nodos justo antes de cada comprobacion cruzada de M2
 # (el backend reescribe LAB_ACL cada 5 s y borraria la regla); M2 debe FALLAR.
-# Variables: NUSERS (3), TEMPLATE_ID, API, OUT, RAM_MIN_MB (1536), MUTATE (0)
+# Variables: NUSERS (3), TEMPLATE_ID, API, OUT, MUTATE (0)
 # Codigo de salida: 0 si todo PASS.
 # =============================================================================
 set -u
@@ -22,10 +22,9 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 : "${LAB_ADMIN_USER:?falta LAB_ADMIN_USER}"; : "${LAB_ADMIN_PASS:?falta LAB_ADMIN_PASS}"
 LAB_ADMIN_NICK="${LAB_ADMIN_NICK:-ops-admin-qa}"
 API="${API:-http://127.0.0.1:4000/api}"
-TEMPLATE_ID="${TEMPLATE_ID:-120805b9-2a73-4e67-b4c0-ce77d8f9bcc3}"
+TEMPLATE_ID="${TEMPLATE_ID:-}"   # vacio: se elige una plantilla desbloqueada para un usuario nuevo (puerto 80, contenedor)
 NUSERS="${NUSERS:-3}"
 MUTATE="${MUTATE:-0}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-laboratorios-simultaneos.txt}"
@@ -40,7 +39,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); log "PASS  $1  $2"; }
 bad() { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
 T_START=$(date +%s)
-pj() { python -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
+pj() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
 AT=""; declare -A UID_ UT LABID LABIP
 http() {  # http METODO RUTA [TOKEN] [JSON] -> cuerpo; el codigo queda en $WORK/code
   local m="$1" p="$2" t="${3:-}" b="${4:-}"
@@ -52,7 +51,6 @@ http() {  # http METODO RUTA [TOKEN] [JSON] -> cuerpo; el codigo queda en $WORK/
 code() { cat "$WORK/code"; }
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null | tr -d '\r'; }
 restarts() { for n in "${NODES[@]}"; do docker inspect -f '{{.RestartCount}}' "cibersistema-openvpn-node$n" | tr -d '\r'; done | tr '\n' ','; }
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n '); [[ "$kb" =~ ^[0-9]+$ ]] && echo $((kb/1024)) || echo 9999; }
 reach() { docker exec "$PFX$1" wget -q -T 3 -O /dev/null "http://$2:80/" >/dev/null 2>&1; }   # reach <cliente> <ip>
 tunnel_ok() { docker exec "$PFX$1" sh -c 'ip=$(ip -4 -o addr show tun0 2>/dev/null | awk "{print \$4}" | cut -d/ -f1); [ -n "$ip" ] && ping -c1 -W1 "${ip%.*}.1" >/dev/null 2>&1' >/dev/null 2>&1; }
 serving_node() { local n; for n in "${NODES[@]}"; do docker exec "cibersistema-openvpn-node$n" grep -q "^CLIENT_LIST.$1" /run/openvpn-status.log 2>/dev/null && { echo "$n"; return; }; done; }
@@ -86,8 +84,7 @@ cleanup() {
 trap cleanup EXIT
 
 log "=== vpn-multilab-test.sh (laboratorios simultaneos de $NUSERS usuarios)  $(now) ==="
-log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker image inspect -f '{{.Id}}' $IMAGE | cut -c8-19)) | plantilla $TEMPLATE_ID"
-F=$(free_mb); log "RAM libre ${F} MB (minimo ${RAM_MIN_MB})"; [ "$F" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente"; exit 2; }
+log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker image inspect -f '{{.Id}}' $IMAGE | cut -c8-19)) | plantilla ${TEMPLATE_ID:-(automatica)}"
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 RC_BEFORE=$(restarts)
 
@@ -107,7 +104,11 @@ for u in $(seq 1 "$NUSERS"); do
   R=$(http POST /auth/register "" "{\"email\":\"$EM\",\"password\":\"$PW\",\"nickname\":\"a11ml$u$(echo "$TSN" | tail -c 6)\"}")
   [ "$(code)" = "201" ] || { bad "M0" "registro del usuario $u: HTTP $(code)"; exit 1; }
   UT[$u]=$(echo "$R" | pj "d.get('access_token','')"); UID_[$u]=$(echo "$R" | pj "(d.get('user') or {}).get('id','')")
-  curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+  # el backend emite el certificado en segundo plano tras el primer acceso del usuario: se reintenta hasta 30 s
+  for _t in $(seq 1 30); do
+    curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+    [ "$(code)" = "200" ] && break; sleep 1
+  done
   [ "$(code)" = "200" ] || { bad "M0" "perfil del usuario $u: HTTP $(code)"; exit 1; }
   { grep -v '^remote ' "$WORK/$u.ovpn"; echo "remote $HAPROXY 1194"; } | docker run --rm -i -v "$TMP_VOL":/cfg --entrypoint sh "$IMAGE" -c "cat > /cfg/c$u.ovpn"
   docker run -d --name "$PFX$u" --network "$NET" --memory 64m --cap-add NET_ADMIN --device /dev/net/tun \
@@ -121,6 +122,11 @@ for u in $(seq 1 "$NUSERS"); do
 done
 
 # ---- M1: todos inician su laboratorio a la vez ----
+if [ -z "$TEMPLATE_ID" ]; then
+  TEMPLATE_ID=$(curl -s -m 30 "$API/labs/templates/unlocks" -H "Authorization: Bearer ${UT[1]}" | pj "next((t['id'] for t in d if t.get('unlocked') and str(t.get('ports'))=='80' and t.get('delivery_mode')=='container'),'')")
+  TEMPLATE_ID="${TEMPLATE_ID:-120805b9-2a73-4e67-b4c0-ce77d8f9bcc3}"
+  log "plantilla elegida (desbloqueada para un usuario nuevo, puerto 80): $TEMPLATE_ID"
+fi
 log ""; log "--- M1: los $NUSERS usuarios inician su laboratorio a la vez ---"
 for u in $(seq 1 "$NUSERS"); do
   ( R=$(curl -s -m 120 -X POST -H "Authorization: Bearer ${UT[$u]}" -H 'Content-Type: application/json' -d "{\"templateId\":\"$TEMPLATE_ID\"}" -w '\n%{http_code}' "$API/labs/start"); echo "$u $(echo "$R" | tail -n 1) $(echo "$R" | sed '$d' | head -c 160 | tr -d '\n')" > "$WORK/start_$u.txt" ) &

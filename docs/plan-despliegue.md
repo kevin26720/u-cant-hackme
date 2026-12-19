@@ -16,7 +16,7 @@ Estado al 14/12/2026: **aplicado**. Esquema `master`/`produccion` en marcha y pr
 ## 2. Hecho
 
 - [x] Merge de la rama de hardening con `kreighner-last-front-v1.2` (sin conflictos) y PR #1 a `master`.
-- [x] Historial purgado de `.admin_token.txt` y `frontend/.env.local` (force-push el 13/12/2026).
+- [x] Historial purgado de `frontend/.env.local` (force-push el 13/12/2026).
 - [x] `produccion` creada desde `master`; trigger de `deploy.yml` cambiado.
 - [x] Primer deploy desde `produccion` en verde (`test` y `deploy`); 12 contenedores arriba, puertos hacia la LAN solo 1194, 3000 y 22.
 - [x] `check-prod-secrets.sh` pasó dentro del deploy (si fallara, el deploy se detiene).

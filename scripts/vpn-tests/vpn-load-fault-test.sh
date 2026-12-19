@@ -10,19 +10,19 @@
 #   F3  EXTRA clientes NUEVOS se conectan a los 10 s del fallo, con la masa reconectando: todos obtienen tunel
 #   F4  los nodos que no se detuvieron no se reiniciaron; al final los N+EXTRA clientes se reparten entre los 2 nodos vivos
 # Cada cliente lleva su propio monitor (ping a x.x.x.1 cada ~1 s con la hora del VM de Docker); al final se lee en lotes
-# de 10 (no 100 docker exec a la vez). Antes de cada lote se espera a que haya RAM libre (RAM_MIN_MB): la prueba se pausa
-# en lugar de colapsar el equipo. No modifica la PKI real (volumen temporal) ni el resto del cluster. El trap borra los
+# de 10 (no 100 docker exec a la vez). No modifica la PKI real (volumen temporal) ni el resto del cluster. El trap borra los
 # clientes y vuelve a arrancar el nodo detenido.
-# Variables: N (100), EXTRA (5), THRESHOLD_S (60), RAM_MIN_MB (2200), CLIENT_MEM (48m), OUT, MODE (stop|kill)
+# Variables: N (100), EXTRA (5), THRESHOLD_S (60), CLIENT_MEM (48m), OUT, MODE (stop|kill)
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 N="${N:-100}"; EXTRA="${EXTRA:-5}"; THRESHOLD_S="${THRESHOLD_S:-60}"
-RAM_MIN_MB="${RAM_MIN_MB:-2200}"; CLIENT_MEM="${CLIENT_MEM:-48m}"; BATCH=10; MODE="${MODE:-stop}"
+CLIENT_MEM="${CLIENT_MEM:-48m}"; BATCH=10; MODE="${MODE:-stop}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-caida-nodo-bajo-carga.txt}"
-IMAGE="openvpn-hardened:latest"; SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a12lf_pki"; PFX="a12lf-c"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"; NODES=(1 2 3)
 TOTAL=$((N+EXTRA)); WORK="$(mktemp -d)"
 : > "$OUT"
@@ -32,17 +32,6 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); log "PASS  $1  $2"; }
 bad() { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
 T_START=$(date +%s); VICTIM=""
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n '); [[ "$kb" =~ ^[0-9]+$ ]] && echo $((kb/1024)) || echo 0; }
-RAM_MIN_SEEN=999999; RAM_WAITS=0
-ram_wait() {  # espera (hasta 10 min) a que haya RAM libre; registra el minimo visto
-  local f t=0
-  while :; do
-    f=$(free_mb); [ "$f" -lt "$RAM_MIN_SEEN" ] && RAM_MIN_SEEN=$f
-    [ "$f" -ge "$RAM_MIN_MB" ] && return 0
-    RAM_WAITS=$((RAM_WAITS+1)); log "   [RAM] libre ${f} MB < ${RAM_MIN_MB}: pausa antes de '$1'"
-    t=$((t+1)); [ "$t" -gt 60 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }; sleep 10
-  done
-}
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null | tr -d '\r'; }
 restarts() { for n in "${NODES[@]}"; do docker inspect -f '{{.RestartCount}}' "cibersistema-openvpn-node$n" | tr -d '\r'; done | tr '\n' ','; }
 node_cns() { docker exec "cibersistema-openvpn-node$1" sh -c "grep '^CLIENT_LIST.$PFX' /run/openvpn-status.log | tr '\\t' ',' | cut -d, -f2" 2>/dev/null | tr -d '\r' | sort -u; }
@@ -57,8 +46,7 @@ cleanup() {
 trap cleanup EXIT
 
 log "=== vpn-load-fault-test.sh (caida de un nodo con $N tuneles activos)  $(now) ==="
-log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker run --rm --entrypoint openvpn $IMAGE --version 2>/dev/null | head -1 | cut -c1-24)) | N=$N EXTRA=$EXTRA MODE=$MODE THRESHOLD_S=$THRESHOLD_S RAM_MIN_MB=$RAM_MIN_MB"
-ram_wait "preparacion"; log "RAM libre inicial: $(free_mb) MB"
+log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker run --rm --entrypoint openvpn $IMAGE --version 2>/dev/null | head -1 | cut -c1-24)) | N=$N EXTRA=$EXTRA MODE=$MODE THRESHOLD_S=$THRESHOLD_S"
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 RC0=$(restarts)
 
@@ -104,10 +92,9 @@ start_client() {  # monitor: "epoch OK|FAIL|NOTUN ip" cada ~1 s en /tmp/mon.log 
     sleep 1
   done >> /tmp/mon.log' >/dev/null
 }
-launch() {  # launch <desde> <hasta> en lotes de BATCH, con espera de RAM
+launch() {  # launch <desde> <hasta> en lotes de BATCH
   local i=$1 j
   while [ "$i" -le "$2" ]; do
-    ram_wait "lote desde cliente $i"
     j=$i; while [ "$j" -lt $((i+BATCH)) ] && [ "$j" -le "$2" ]; do start_client "$j" & j=$((j+1)); done; wait; i=$j
   done
 }
@@ -126,7 +113,7 @@ node_cns "$VICTIM" > "$WORK/victim_cns.txt"
 for n in "${NODES[@]}"; do node_cns "$n" > "$WORK/cns_$n.txt"; done
 log "nodo con mas clientes: node$VICTIM ($VC clientes; $(grep -c "^$PFX" "$WORK/victim_cns.txt") nombres leidos del estado); estabilizando 20 s antes del fallo"
 [ "$(grep -c "^$PFX" "$WORK/victim_cns.txt")" = "$VC" ] || { bad "F0b" "no se pudo leer la lista de clientes del nodo (formato del estado)"; exit 1; }
-sleep 20; ram_wait "fallo"
+sleep 20
 
 # ---- F1/F2/F3: el fallo ----
 log ""; log "######## FALLO: $MODE de node$VICTIM con $VC clientes  $(now) ########"
@@ -148,7 +135,6 @@ sleep 15   # margen para que los monitores registren la recuperacion
 # ---- lectura de monitores en lotes ----
 log ""; log "--- lectura de los monitores en lotes de $BATCH ---"
 i=1; while [ "$i" -le "$TOTAL" ]; do
-  ram_wait "lectura desde cliente $i"
   j=$i; while [ "$j" -lt $((i+BATCH)) ] && [ "$j" -le "$TOTAL" ]; do docker exec "${PFX}$j" cat /tmp/mon.log 2>/dev/null | tr -d '\r' > "$WORK/mon_$j.txt" & j=$((j+1)); done; wait; i=$j
 done
 # analisis: por cliente, muestras no OK a partir de T0-1 y segundos hasta la ultima recuperacion
@@ -185,6 +171,5 @@ RC1=$(restarts); log "RestartCount antes: $RC0 despues: $RC1"
 OTH_OK=1; k=0; for n in "${NODES[@]}"; do a=$(echo "$RC0" | cut -d, -f$((n))); b=$(echo "$RC1" | cut -d, -f$((n))); [ "$n" = "$VICTIM" ] && continue; [ "$a" = "$b" ] || OTH_OK=0; done
 [ "$OTH_OK" = 1 ] && ok "F4a" "los nodos que no se detuvieron no se reiniciaron" || bad "F4a" "algun nodo vivo se reinicio"
 log "reparto final:$(dist)"
-log "RAM libre minima vista: ${RAM_MIN_SEEN} MB (umbral ${RAM_MIN_MB}); pausas por falta de RAM: $RAM_WAITS"
 log ""; log "=== Resumen: PASS=$PASS FAIL=$FAIL  duracion=$(( $(date +%s) - T_START )) s ==="
 [ "$FAIL" -eq 0 ]

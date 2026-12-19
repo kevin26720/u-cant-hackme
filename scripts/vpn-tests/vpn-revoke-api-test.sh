@@ -30,7 +30,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-revocacion-api.txt}"
 IMAGE="openvpn-hardened:latest"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"; VOL_PREFIX="zzzizzztemazziberzeguridad_node"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"; VOL_PREFIX="${COMPOSE_PREFIX}_node"
 TMP_VOL="a8rv_cfg"; PFX="a8rv-c"
 NODES=(1 2 3)
 WORK="$(mktemp -d)"; WORKW="$(cygpath -m "$WORK" 2>/dev/null || echo "$WORK")"   # curl es de Windows: -o necesita la ruta de Windows
@@ -41,7 +42,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); log "PASS  $1  $2"; }
 bad() { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
 T_START=$(date +%s)
-pj() { python -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
+pj() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
 AT=""; declare -A UID_ UT PWS
 http() {  # http METODO RUTA [TOKEN] [JSON] -> imprime el cuerpo; el codigo queda en $WORK/code
   local m="$1" p="$2" t="${3:-}" b="${4:-}"
@@ -99,7 +100,11 @@ for u in A B; do
   [ "$(code)" = "201" ] || { bad "R1" "registro de $u: HTTP $(code)"; exit 1; }
   UT[$u]=$(echo "$R" | pj "d.get('access_token','')"); UID_[$u]=$(echo "$R" | pj "(d.get('user') or {}).get('id','')")
   [ -n "${UT[$u]}" ] && [ -n "${UID_[$u]}" ] || { bad "R1" "registro de $u sin token o sin id"; exit 1; }
-  curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+  # el backend emite el certificado en segundo plano tras el primer acceso del usuario: se reintenta hasta 30 s
+  for _t in $(seq 1 30); do
+    curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+    [ "$(code)" = "200" ] && break; sleep 1
+  done
   NREM=$(grep -c '^remote ' "$WORK/$u.ovpn"); log "usuario $u: id ${UID_[$u]}, perfil HTTP $(code), $NREM remote"
   [ "$(code)" = "200" ] && [ "$NREM" -ge 2 ] && ok "R1$u" "perfil descargado con $NREM remote (segunda entrada por el 443)" || bad "R1$u" "perfil HTTP $(code) con $NREM remote"
   idx=$([ "$u" = A ] && echo 1 || echo 2)

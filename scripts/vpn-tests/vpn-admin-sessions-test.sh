@@ -10,7 +10,7 @@
 #   S5  al desconectar un cliente, su sesion desaparece de la lista (<= 15 s) y las demas siguen
 # Necesita un administrador LOCAL (LAB_ADMIN_USER, LAB_ADMIN_PASS por variables de entorno; no se escriben en archivos
 # ni en la salida; LAB_ADMIN_NICK si la cuenta no tiene nickname). Siempre borra los usuarios y contenedores (trap).
-# Variables: NUSERS (3), API, OUT, RAM_MIN_MB (1536), THRESHOLD_S (15)
+# Variables: NUSERS (3), API, OUT, THRESHOLD_S (15)
 # Codigo de salida: 0 si todo PASS.
 # =============================================================================
 set -u
@@ -18,7 +18,7 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 : "${LAB_ADMIN_USER:?falta LAB_ADMIN_USER}"; : "${LAB_ADMIN_PASS:?falta LAB_ADMIN_PASS}"
 LAB_ADMIN_NICK="${LAB_ADMIN_NICK:-ops-admin-qa}"
 API="${API:-http://127.0.0.1:4000/api}"
-NUSERS="${NUSERS:-3}"; RAM_MIN_MB="${RAM_MIN_MB:-1536}"; THRESHOLD_S="${THRESHOLD_S:-15}"
+NUSERS="${NUSERS:-3}"; THRESHOLD_S="${THRESHOLD_S:-15}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-sesiones-admin.txt}"
@@ -31,7 +31,7 @@ now() { date '+%Y-%m-%d %H:%M:%S'; }
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); log "PASS  $1  $2"; }
 bad() { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
-pj() { python -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
+pj() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
 AT=""; declare -A UID_ UT UMAIL
 http() {
   local m="$1" p="$2" t="${3:-}" b="${4:-}"
@@ -42,7 +42,6 @@ http() {
 }
 code() { cat "$WORK/code"; }
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null | tr -d '\r'; }
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n '); [[ "$kb" =~ ^[0-9]+$ ]] && echo $((kb/1024)) || echo 9999; }
 tun_ip() { docker exec "$PFX$1" sh -c 'ip -4 -o addr show tun0 2>/dev/null | awk "{print \$4}" | cut -d/ -f1' 2>/dev/null | tr -d '\r'; }
 tunnel_ok() { docker exec "$PFX$1" sh -c 'ip=$(ip -4 -o addr show tun0 2>/dev/null | awk "{print \$4}" | cut -d/ -f1); [ -n "$ip" ] && ping -c1 -W1 "${ip%.*}.1" >/dev/null 2>&1' >/dev/null 2>&1; }
 serving_node() { local n; for n in "${NODES[@]}"; do docker exec "cibersistema-openvpn-node$n" grep -q "^CLIENT_LIST.$1" /run/openvpn-status.log 2>/dev/null && { echo "$n"; return; }; done; }
@@ -67,7 +66,6 @@ trap cleanup EXIT
 
 log "=== vpn-admin-sessions-test.sh (GET /admin/vpn/sessions con $NUSERS tuneles reales)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | imagen $IMAGE ($(docker image inspect -f '{{.Id}}' $IMAGE | cut -c8-19)) | umbral ${THRESHOLD_S} s"
-F=$(free_mb); log "RAM libre ${F} MB (minimo ${RAM_MIN_MB})"; [ "$F" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente"; exit 2; }
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 
 L=$(http POST /auth/login "" "{\"identifier\":\"$LAB_ADMIN_USER\",\"password\":\"$LAB_ADMIN_PASS\"}")
@@ -84,7 +82,11 @@ for u in $(seq 1 "$NUSERS"); do
   R=$(http POST /auth/register "" "{\"email\":\"${UMAIL[$u]}\",\"password\":\"$PW\",\"nickname\":\"a1adm$u$(echo "$TSN" | tail -c 6)\"}")
   [ "$(code)" = "201" ] || { bad "S0" "registro del usuario $u: HTTP $(code)"; exit 1; }
   UT[$u]=$(echo "$R" | pj "d.get('access_token','')"); UID_[$u]=$(echo "$R" | pj "(d.get('user') or {}).get('id','')")
-  curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+  # el backend emite el certificado en segundo plano tras el primer acceso del usuario: se reintenta hasta 30 s
+  for _t in $(seq 1 30); do
+    curl -s -o "$WORKW/$u.ovpn" -w "%{http_code}" "$API/vpn/config" -H "Authorization: Bearer ${UT[$u]}" > "$WORK/code"
+    [ "$(code)" = "200" ] && break; sleep 1
+  done
   [ "$(code)" = "200" ] || { bad "S0" "perfil del usuario $u: HTTP $(code)"; exit 1; }
   { grep -v '^remote ' "$WORK/$u.ovpn"; echo "remote $HAPROXY 1194"; } | docker run --rm -i -v "$TMP_VOL":/cfg --entrypoint sh "$IMAGE" -c "cat > /cfg/c$u.ovpn"
   docker run -d --name "$PFX$u" --network "$NET" --memory 64m --cap-add NET_ADMIN --device /dev/net/tun \

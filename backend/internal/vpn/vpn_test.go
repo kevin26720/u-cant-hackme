@@ -273,3 +273,23 @@ func TestRevokeCertPublishesTheNewCRLToEveryNode(t *testing.T) {
 		}
 	}
 }
+
+// The management interface answers with a banner and CRLF line ends before the same rows as the status file;
+// the reply is complete only when its END line arrives.
+func TestLiveStatusReplyFromManagementInterface(t *testing.T) {
+	live := ">INFO:OpenVPN Management Interface Version 5 -- type 'help' for more info\r\n" +
+		"TITLE\tOpenVPN 2.6.20\r\n" +
+		"CLIENT_LIST\tuser-a\t203.0.113.7:51000\t10.8.1.2\t\t1000\r\n" +
+		"END\r\n"
+	if !statusEnd.MatchString(live) {
+		t.Fatal("a complete reply must be recognised by its END line")
+	}
+	if got := ParseStatus(live); len(got) != 1 || got["user-a"] != "10.8.1.2" {
+		t.Errorf("unexpected sessions: %+v", got)
+	}
+	banner := ">INFO:OpenVPN Management Interface Version 5 -- type 'help' for more info\r\n"
+	if statusEnd.MatchString(banner) {
+		t.Fatal("a reply with only the banner is incomplete and must fall back to the status file")
+	}
+}
+

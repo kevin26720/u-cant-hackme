@@ -25,7 +25,6 @@ TEMPLATE_ID="${TEMPLATE_ID:-120805b9-2a73-4e67-b4c0-ce77d8f9bcc3}"
 THRESHOLD_S="${THRESHOLD_S:-60}"
 JUMP="${JUMP:-0}"
 LAB_THRESHOLD_S="${LAB_THRESHOLD_S:-$((THRESHOLD_S+10))}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-acceso-laboratorio.txt}"
@@ -39,7 +38,7 @@ ok()  { PASS=$((PASS+1)); log "PASS  $1  $2"; }
 bad() { FAIL=$((FAIL+1)); log "FAIL  $1  $2"; }
 T_START=$(date +%s)
 TOK=""; LAB_ID=""; LAB_IP=""
-jget() { python -c "import sys,json,re
+jget() { python3 -c "import sys,json,re
 try:
     d=json.load(sys.stdin)
 except Exception: print(''); sys.exit()
@@ -68,7 +67,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-free_mb() { local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n '); [[ "$kb" =~ ^[0-9]+$ ]] && echo $((kb/1024)) || echo 99999; }
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null | tr -d '\r'; }
 elapsed() { awk -v a="$1" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}'; }
 reach() { docker exec "$CL" wget -q -T 2 -O /dev/null "http://$LAB_IP:80/" >/dev/null 2>&1; }
@@ -77,13 +75,12 @@ serving_node() { local n; for n in "${NODES[@]}"; do docker exec "cibersistema-o
 
 log "=== vpn-lab-access-test.sh (acceso a un laboratorio real; actividad 17)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | API=$API THRESHOLD_S=$THRESHOLD_S"
-F=$(free_mb); log "RAM libre ${F} MB (minimo ${RAM_MIN_MB})"; [ "$F" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente"; exit 2; }
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy"; exit 1; }; done
 
 # --- sesion (el usuario y la contrasena no se imprimen) ---
-LOGIN=$(curl -s -m 20 -X POST -H 'Content-Type: application/json' -d "$(python -c "import json,os;print(json.dumps({'identifier':os.environ['LAB_ADMIN_USER'],'password':os.environ['LAB_ADMIN_PASS']}))")" "$API/auth/login")
-TOK=$(printf '%s' "$LOGIN" | python -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d.get('access_token',''))" 2>/dev/null)
-UID_=$(printf '%s' "$LOGIN" | python -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d.get('user',{}).get('id',''))" 2>/dev/null)
+LOGIN=$(curl -s -m 20 -X POST -H 'Content-Type: application/json' -d "$(python3 -c "import json,os;print(json.dumps({'identifier':os.environ['LAB_ADMIN_USER'],'password':os.environ['LAB_ADMIN_PASS']}))")" "$API/auth/login")
+TOK=$(printf '%s' "$LOGIN" | python3 -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d.get('access_token',''))" 2>/dev/null)
+UID_=$(printf '%s' "$LOGIN" | python3 -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d.get('user',{}).get('id',''))" 2>/dev/null)
 [ -n "$TOK" ] && [ -n "$UID_" ] || { log "no se pudo iniciar sesion en la plataforma local"; exit 1; }
 log "sesion iniciada (usuario de la plataforma local; CN del certificado = su id)"
 
@@ -93,7 +90,7 @@ if [ "$C" = "412" ]; then ok "A0a" "sin tunel activo la plataforma rechaza inici
 
 # --- perfil real emitido por el backend y cliente de prueba ---
 PROF=$(curl -s -m 30 -H "Authorization: Bearer $TOK" "$API/vpn/config")
-case "$PROF" in "{"*) PROF=$(printf '%s' "$PROF" | python -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d if isinstance(d,str) else d.get('config',''))");; esac
+case "$PROF" in "{"*) PROF=$(printf '%s' "$PROF" | python3 -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d if isinstance(d,str) else d.get('config',''))");; esac
 printf '%s' "$PROF" | grep -q '^remote ' || { log "el backend no devolvio un perfil .ovpn"; exit 1; }
 log "perfil del backend: $(printf '%s\n' "$PROF" | grep -c .) lineas; remote(s) originales: $(printf '%s\n' "$PROF" | grep '^remote ' | tr '\n' ';')"
 # Dentro de Docker el cliente llega a HAProxy por su nombre; el resto del perfil es el del backend

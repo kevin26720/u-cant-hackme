@@ -25,19 +25,20 @@
 #
 # Uso: scripts/vpn-tests/vpn-lab-rtt-test.sh
 # Variables: N (100), SETS (3), SAMPLES (300), LOAD_INT (0.5), THRESHOLD_MS (50),
-#            RAM_MIN_MB (1500), CLIENT_MEM (48m), OUT
+#            CLIENT_MEM (48m), OUT
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL, 2/3 si no se pudo medir.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 N="${N:-100}"; SETS="${SETS:-3}"; SAMPLES="${SAMPLES:-300}"; LOAD_INT="${LOAD_INT:-0.5}"
-THRESHOLD_MS="${THRESHOLD_MS:-50}"; RAM_MIN_MB="${RAM_MIN_MB:-1500}"; CLIENT_MEM="${CLIENT_MEM:-48m}"
+THRESHOLD_MS="${THRESHOLD_MS:-50}"; CLIENT_MEM="${CLIENT_MEM:-48m}"
 CONNECT_TIMEOUT=240; BATCH=10
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-rtt-laboratorio.txt}"
-IMAGE="openvpn-hardened:latest"; SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1rtt_pki"; PFX="a1rtt-c"; NET="ctf_app_network"; HAP="cibersistema-haproxy-lb"
 LABNET="a1rtt_lab"; LABSUB="172.20.250.0/24"; LABIP="172.20.250.10"; LABC="a1rtt-lab"
 NODES=(1 2 3)
@@ -65,10 +66,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-free_mb() {
-  local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); else echo 0; fi
-}
 summ() {  # lee RTTs (ms) por stdin
   sort -n | awk '{v[NR]=$1; s+=$1} END{ if(!NR){print "n=0 p95=NA"; exit}
     p50=v[int((NR-1)*0.50)+1]; p95=v[int((NR-1)*0.95+0.999999)]; if(!p95)p95=v[NR];
@@ -80,11 +77,9 @@ check() {
   if [ "$3" = "0" ]; then PASS_N=$((PASS_N+1)); log "PASS  $1  $2"; else FAIL_N=$((FAIL_N+1)); log "FAIL  $1  $2"; fi
   [ -n "${4:-}" ] && log "        $4"
 }
-ram_guard() { local f; f=$(free_mb); [ "$f" -lt "$RAM_MIN_MB" ] && { log "RAM libre ${f} MB < ${RAM_MIN_MB}: ABORTO"; exit 3; }; }
 
 log "=== vpn-lab-rtt-test.sh (RNF-06.2)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r') | N=$N SETS=$SETS SAMPLES=$SAMPLES LOAD_INT=${LOAD_INT}s umbral=${THRESHOLD_MS} ms"
-ram_guard; log "RAM libre $(free_mb) MB"
 for n in "${NODES[@]}"; do [ "$(docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$n" | tr -d '\r')" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 2; }; done
 
 # ---- laboratorio de prueba ----
@@ -162,9 +157,9 @@ i=2; T_L0=$(date +%s)
 while [ "$i" -le "$N" ]; do
   j=$i
   while [ "$j" -lt $((i+BATCH)) ] && [ "$j" -le "$N" ]; do start_client "$j" & j=$((j+1)); done
-  wait; i=$j; ram_guard
+  wait; i=$j
 done
-log "lanzados $N clientes en $(( $(date +%s) - T_L0 )) s ; RAM libre $(free_mb) MB"
+log "lanzados $N clientes en $(( $(date +%s) - T_L0 )) s"
 UP=0; for k in $(seq 1 12); do
   UP=$(docker ps -q --filter "name=^${PFX}" | wc -l)   # contenedores vivos
   n_ok=0; for n in "${NODES[@]}"; do c=$(docker exec "cibersistema-openvpn-node$n" sh -c "grep -c '^CLIENT_LIST.$PFX' /run/openvpn-status.log" 2>/dev/null | tr -d '\r'); n_ok=$((n_ok+${c:-0})); done
@@ -179,7 +174,7 @@ for k in $(seq 2 "$N"); do
   [ $((k % 10)) -eq 0 ] && wait
 done; wait
 sleep 5
-log "nodos: $(for n in "${NODES[@]}"; do docker exec cibersistema-openvpn-node$n sh -c "grep -c '^CLIENT_LIST' /run/openvpn-status.log" | tr -d '\r'; done | tr '\n' ' ') clientes por nodo; RAM libre $(free_mb) MB"
+log "nodos: $(for n in "${NODES[@]}"; do docker exec cibersistema-openvpn-node$n sh -c "grep -c '^CLIENT_LIST' /run/openvpn-status.log" | tr -d '\r'; done | tr '\n' ' ') clientes por nodo"
 # comprobar que la carga circula: paquetes que entran por tun0 en los nodos durante 10 s (esperado ~ (N-1)*10/LOAD_INT; se exige >= 50 %)
 tun_rx() { local t=0 n c; for n in "${NODES[@]}"; do c=$(docker exec "cibersistema-openvpn-node$n" cat /sys/class/net/tun0/statistics/rx_packets 2>/dev/null | tr -d '\r'); t=$((t+${c:-0})); done; echo "$t"; }
 RX0=$(tun_rx); sleep 10; RX1=$(tun_rx)

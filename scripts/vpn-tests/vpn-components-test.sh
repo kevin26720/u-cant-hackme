@@ -21,7 +21,7 @@
 #           (primer arranque interrumpido), como antes
 #
 # Uso: scripts/vpn-tests/vpn-components-test.sh
-# Variables: INIT_PKI_SCRIPT (script alternativo para K2), BACKEND (zzzizzztemazziberzeguridad-backend-1), HAP, RAM_MIN_MB, OUT,
+# Variables: INIT_PKI_SCRIPT (script alternativo para K2), BACKEND (<prefijo>-backend-1), HAP, OUT,
 #            THRESHOLD_S (60)
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL.
 # =============================================================================
@@ -29,8 +29,8 @@ set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 THRESHOLD_S="${THRESHOLD_S:-60}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
-BACKEND="${BACKEND:-zzzizzztemazziberzeguridad-backend-1}"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+BACKEND="${BACKEND:-${COMPOSE_PREFIX}-backend-1}"
 BACKEND_URL="${BACKEND_URL:-http://127.0.0.1:4000/}"
 HAP="${HAP:-cibersistema-haproxy-lb}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,7 +39,7 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-componentes-backend-pki.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1comp_pki"
 TMP_VOL2="a1comp_pki2"
 CL="a1comp-cliente"
@@ -65,12 +65,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
 el() { awk -v a="$1" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}'; }
 
 PASS_N=0; FAIL_N=0
@@ -82,7 +76,6 @@ check() {  # check <ID> <descripcion> <0|1> [detalle]
 
 log "=== vpn-components-test.sh (RNF-03.3: backend y PKI)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-f=$(free_mb); log "RAM libre ${f} MB"; [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }
 backend_running || { log "$BACKEND no esta Running; abortando"; exit 1; }
 http_up || { log "el backend no responde en $BACKEND_URL; abortando"; exit 1; }
 log "Politica de reinicio del backend: $(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$BACKEND" | tr -d '\r')  RestartCount inicial=$(docker inspect -f '{{.RestartCount}}' "$BACKEND" | tr -d '\r')"

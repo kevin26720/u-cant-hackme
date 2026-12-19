@@ -12,13 +12,12 @@
 # Umbral de referencia: 60 s (RNF-03). El criterio 3 de RNF-03 pide la caida de cada componente POR SEPARADO: los nodos
 # por separado ya los cubre vpn-reconnect-test.sh; aqui se cubre HAProxy y los escenarios multiples.
 # SIEMPRE restaura nodos y HAProxy al terminar (trap). No toca la PKI real ni la configuracion del repositorio.
-# Uso: scripts/vpn-tests/vpn-availability-test.sh [REPS]      Variables: RAM_MIN_MB (1536), OUT
+# Uso: scripts/vpn-tests/vpn-availability-test.sh [REPS]      Variables: OUT
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPS="${1:-2}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 THRESHOLD_S=60
 RECOVER_TIMEOUT=240
 
@@ -27,7 +26,8 @@ REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-disponibilidad.txt}"
 
 IMAGE="openvpn-hardened:latest"        # imagen existente (no se construye nada)
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="c3av_pki"
 CLIENT="c3av-client"
 CN="c3av-client"
@@ -54,23 +54,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 cexec() { docker exec "$CLIENT" "$@"; }
@@ -117,8 +100,7 @@ recovery_after_fail() {  # $1=t0 ; imprime "tfail trec" cuando hay fallo y luego
 log "=== vpn-availability-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | $(docker info --format '{{.OperatingSystem}}, {{.NCPU}} CPU, {{.MemTotal}} bytes' 2>/dev/null)"
 log "Imagen: $IMAGE ($(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1))"
-log "REPS=$REPS umbral=${THRESHOLD_S}s RAM_MIN_MB=$RAM_MIN_MB"
-ram_check "preparacion"
+log "REPS=$REPS umbral=${THRESHOLD_S}s"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 
@@ -186,7 +168,6 @@ for i in $(seq 1 "$REPS"); do
   if want C1; then
   # ---------------- C1: caida de HAProxy ----------------
   log ""; log "######## C1 - caida de HAProxy, repeticion $i/$REPS  $(now) ########"
-  ram_check "C1 rep $i"
   wait_connected || { log "cliente no conectado al inicio de C1 rep $i"; C1T+=("NA"); continue; }
   T0=$(uptime_c); log "[t0 uptime=$T0] docker stop $HAPROXY"; docker stop "$HAPROXY" | raw
   sleep 20
@@ -206,7 +187,6 @@ for i in $(seq 1 "$REPS"); do
   # Muerte real del proceso con kill -9 del PID del host (USR1 es parada suave; TERM/KILL desde dentro no hacen nada porque HAProxy es PID 1. NO docker stop/kill: la API de Docker los marca como parada manual y desactiva el reinicio
   # automatico; verificado). La politica restart: unless-stopped debe levantarlo sola. Aqui el script NO arranca nada.
   log ""; log "######## C1b - HAProxy sale por fallo del proceso, recuperacion automatica, repeticion $i/$REPS  $(now) ########"
-  ram_check "C1b rep $i"
   wait_connected || { log "cliente no conectado al inicio de C1b rep $i"; C1K+=("NA"); continue; }
   RC0=$(docker inspect -f '{{.RestartCount}}' "$HAPROXY" | tr -d '\r'); T0=$(uptime_c); TK=$(date +%s.%N)
   log "[t0 uptime=$T0] muerte del proceso de HAProxy (kill -9 del PID real desde el host; sin docker start posterior; RestartCount=$RC0)"
@@ -235,7 +215,6 @@ for i in $(seq 1 "$REPS"); do
   if want C2; then
   # ---------------- C2: caida de dos de los tres nodos ----------------
   log ""; log "######## C2 - caida de DOS nodos, repeticion $i/$REPS  $(now) ########"
-  ram_check "C2 rep $i"
   wait_connected || { log "cliente no conectado al inicio de C2 rep $i"; C2T+=("NA"); continue; }
   SN=$(serving_node); for n in "${NODES[@]}"; do [ "$n" != "$SN" ] && { OTHER=$n; break; }; done
   for n in "${NODES[@]}"; do [ "$n" != "$SN" ] && [ "$n" != "$OTHER" ] && SURV=$n; done
@@ -265,7 +244,6 @@ for i in $(seq 1 "$REPS"); do
   if want C3; then
   # ---------------- C3: reinicio completo de los 3 nodos ----------------
   log ""; log "######## C3 - reinicio completo del cluster (3 nodos), repeticion $i/$REPS  $(now) ########"
-  ram_check "C3 rep $i"
   wait_connected || { log "cliente no conectado al inicio de C3 rep $i"; C3T+=("NA"); continue; }
   T0=$(uptime_c); docker stop "${NODES[@]/#/cibersistema-openvpn-node}" | raw
   sleep 20

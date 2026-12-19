@@ -5,7 +5,6 @@ dist/
 # Variables de entorno locales (p. ej. frontend/.env.local): cada persona tiene las suyas
 .env.local
 # Token de administrador pegado a mano para pruebas: es una credencial
-.admin_token.txt
 *.log
 .DS_Store
 coverage/

@@ -281,3 +281,21 @@ func TestSettingsPatchStoresReduceMotion(t *testing.T) {
 		t.Errorf("PATCH false: %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestCertOrphanedWhenUserIsGoneOrDisabled(t *testing.T) {
+	conn := testutil.DB(t)
+	active := testutil.User(t, conn, "user", true, 0)
+	off := testutil.User(t, conn, "user", false, 0)
+	s := NewService(conn, nil, fakeVerifier{}, fakeDir{})
+	ctx := context.Background()
+	if s.certOrphaned(ctx, active) {
+		t.Fatal("an active user's certificate must be kept")
+	}
+	if !s.certOrphaned(ctx, off) {
+		t.Fatal("a disabled user's certificate must be revoked")
+	}
+	if !s.certOrphaned(ctx, "00000000-0000-0000-0000-000000000000") {
+		t.Fatal("the certificate of a deleted user must be revoked")
+	}
+}
+

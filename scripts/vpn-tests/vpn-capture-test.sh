@@ -20,13 +20,12 @@
 # No toca la PKI original (volumen temporal que borra al terminar).
 #
 # Uso: scripts/vpn-tests/vpn-capture-test.sh
-# Variables: HAP (cibersistema-haproxy-lb), RAM_MIN_MB (1536), OUT
+# Variables: HAP (cibersistema-haproxy-lb), OUT
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HAP="${HAP:-cibersistema-haproxy-lb}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -35,7 +34,8 @@ OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-captura-trafico.txt}
 
 IMAGE="openvpn-hardened:latest"
 SNIFF_IMAGE="python:3.11-slim-bookworm"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1cap_pki"
 CL="a1cap-cliente"
 SN="a1cap-sniffer"
@@ -58,12 +58,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
 
 PASS_N=0; FAIL_N=0
 check() {  # check <ID> <descripcion> <0|1> [detalle]
@@ -74,7 +68,6 @@ check() {  # check <ID> <descripcion> <0|1> [detalle]
 
 log "=== vpn-capture-test.sh (RNF-01.3)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-f=$(free_mb); log "RAM libre ${f} MB"; [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }
 [ "$(docker inspect -f '{{.State.Running}}' "$HAP" 2>/dev/null | tr -d '\r')" = "true" ] || { log "$HAP no esta Running"; exit 1; }
 docker image inspect "$SNIFF_IMAGE" >/dev/null 2>&1 || { log "falta la imagen $SNIFF_IMAGE (sin acceso a registro)"; exit 1; }
 
@@ -142,7 +135,7 @@ for k in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Running}}' "$SN" 2>/de
 RES=$(docker logs "$SN" 2>&1 | tail -n 1)
 log "Resultado del sniffer: $RES"
 
-val() { echo "$RES" | python -c "import sys,json; r=json.load(sys.stdin); print(r['$1']['$2'])" 2>/dev/null; }
+val() { echo "$RES" | python3 -c "import sys,json; r=json.load(sys.stdin); print(r['$1']['$2'])" 2>/dev/null; }
 T_M=$(val tun0 marcador); E_M=$(val eth0 marcador); E_C=$(val eth0 control_exterior); E_G=$(val eth0 GET); E_H=$(val eth0 HTTP11); E_N=$(val eth0 paquetes); T_N=$(val tun0 paquetes)
 check "C0" "control: el marcador SI aparece dentro del tunel (tun0: $T_N paquetes, $T_M con marcador)" "$([ "${T_M:-0}" -ge 1 ] && echo 0 || echo 1)"
 check "C0b" "control: un texto enviado en claro fuera del tunel SI aparece en eth0 ($E_C veces)" "$([ "${E_C:-0}" -ge 1 ] && echo 0 || echo 1)"

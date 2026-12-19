@@ -84,8 +84,26 @@ func (s *Service) generateCertAsync(userID string) {
 		defer cancel()
 		if err := s.vpn.GenerateClientCert(ctx, userID); err != nil {
 			slog.Warn("VPN cert generation failed — user can retry via /vpn/generate", "user", userID, "err", err)
+			return
+		}
+		// The account may have been deleted or disabled while the certificate was being issued; its own
+		// revocation then ran before the certificate existed and failed. Revoke it now so it is not left valid.
+		if s.certOrphaned(ctx, userID) {
+			slog.Warn("VPN cert issued for a deleted or disabled user: revoking it", "user", userID)
+			s.vpn.RevokeCert(ctx, userID)
 		}
 	}()
+}
+
+// certOrphaned reports whether userID no longer exists or is deactivated. On a database error it answers
+// false: a certificate is never revoked on a guess.
+func (s *Service) certOrphaned(ctx context.Context, userID string) bool {
+	var active bool
+	err := s.db.GetContext(ctx, &active, `SELECT is_active FROM users WHERE id = $1`, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return true
+	}
+	return err == nil && !active
 }
 
 // Authenticate verifies the bearer token and returns the local user it

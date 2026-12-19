@@ -19,7 +19,7 @@
 #
 # No toca la PKI original (volumen temporal que borra al terminar).
 # Uso: scripts/vpn-tests/vpn-session-visibility-test.sh [REPS]
-# Variables: REPS (5), THRESHOLD_S (10), HAP, RAM_MIN_MB (1536), OUT
+# Variables: REPS (5), THRESHOLD_S (10), HAP, OUT
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL.
 # =============================================================================
 set -u
@@ -27,7 +27,6 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPS="${1:-${REPS:-5}}"
 THRESHOLD_S="${THRESHOLD_S:-10}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 HAP="${HAP:-cibersistema-haproxy-lb}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -35,7 +34,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-visibilidad-sesiones.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1vis_pki"
 NET="ctf_app_network"
 NODES=(cibersistema-openvpn-node1 cibersistema-openvpn-node2 cibersistema-openvpn-node3)
@@ -56,12 +56,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
 el() { awk -v a="$1" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}'; }
 
 PASS_N=0; FAIL_N=0
@@ -83,7 +77,6 @@ find_row() {
 log "=== vpn-session-visibility-test.sh (RNF-10.1)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
 log "REPS=$REPS umbral=${THRESHOLD_S}s  cadencia del estado: $(docker exec "${NODES[0]}" sh -c 'grep -h "^status " /etc/openvpn/server.conf /etc/openvpn/*.conf 2>/dev/null | head -n1' | tr -d '\r')"
-f=$(free_mb); log "RAM libre ${f} MB"; [ "$f" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente; abortando"; exit 2; }
 [ "$(docker inspect -f '{{.State.Running}}' "$HAP" 2>/dev/null | tr -d '\r')" = "true" ] || { log "$HAP no esta Running"; exit 1; }
 
 docker volume create "$TMP_VOL" >/dev/null

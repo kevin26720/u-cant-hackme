@@ -23,14 +23,13 @@
 # dos HAProxy si alguno no esta Running. No toca los nodos OpenVPN ni otros contenedores.
 #
 # Uso: scripts/vpn-tests/vpn-alt-remote-test.sh [REPS]      (REPS por defecto 3, aplica a R3)
-# Variables: RAM_MIN_MB (1536), OUT (archivo de salida cruda), CLIENT_EXTRA (directivas extra del perfil)
+# Variables: OUT (archivo de salida cruda), CLIENT_EXTRA (directivas extra del perfil)
 # Codigo de salida: 0 si todo PASS, 1 si algun FAIL.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPS="${1:-3}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 THRESHOLD_S=60
 RECOVER_TIMEOUT=120
 STABLE_S=20
@@ -41,7 +40,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-remote-alterno.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1alt_pki"
 CLIENT="a1alt-client"
 CLIENT2="a1alt-client2"
@@ -78,23 +78,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 cexec() { docker exec "$CL" "$@" | tr -d '\r'; }
@@ -177,8 +160,7 @@ client_log_tail() { log "Log del cliente $CL (ultimas lineas):"; cexec tail -n 2
 # ---- preparacion -------------------------------------------------------------
 log "=== vpn-alt-remote-test.sh (RNF-04 criterio 2, RNF-11)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-log "REPS=$REPS umbral=${THRESHOLD_S}s RAM_MIN_MB=$RAM_MIN_MB"
-ram_check "preparacion"
+log "REPS=$REPS umbral=${THRESHOLD_S}s"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 for h in "$HAP_LB" "$HAP_ALT"; do hap_running "$h" || { log "$h no esta Running; abortando"; exit 1; }; done
@@ -208,7 +190,6 @@ log ""; log "================ COMPROBACIONES ================"
 
 # ---- R1: solo remote host.docker.internal 443 ---------------------------------
 log ""; log "######## R1 - remote unico host.docker.internal:443 (RNF-11)  $(now) ########"
-ram_check "R1"
 CL="$CLIENT"
 ALT0=$(hap_count "$HAP_ALT")
 start_client "$CLIENT" "p443.ovpn"
@@ -229,7 +210,6 @@ docker rm -f "$CLIENT" >/dev/null 2>&1
 
 # ---- R2: dos remote, ambos HAProxy arriba -------------------------------------
 log ""; log "######## R2 - perfil con dos remote, ambos HAProxy arriba  $(now) ########"
-ram_check "R2"
 LB0=$(hap_count "$HAP_LB"); ALT0=$(hap_count "$HAP_ALT")
 start_client "$CLIENT" "two.ovpn"
 if wait_ok 120; then
@@ -247,7 +227,6 @@ fi
 R3T=()
 for i in $(seq 1 "$REPS"); do
   log ""; log "######## R3 - parada de $HAP_LB, repeticion $i/$REPS  $(now) ########"
-  ram_check "R3 rep $i"
   hap_running "$HAP_LB" && hap_running "$HAP_ALT" || { log "algun HAProxy no esta Running antes de R3 rep $i"; docker start "$HAP_LB" "$HAP_ALT" >/dev/null 2>&1; }
   wait_accept "$HAP_LB" || log "AVISO: $HAP_LB no acepta conexiones antes de R3 rep $i"
   wait_accept "$HAP_ALT" || log "AVISO: $HAP_ALT no acepta conexiones antes de R3 rep $i"
@@ -304,7 +283,6 @@ done
 
 # ---- R5: caida de haproxy-alt con el cliente por el primer remote -------------
 log ""; log "######## R5 - parada de $HAP_ALT con el cliente conectado por $HAP_LB  $(now) ########"
-ram_check "R5"
 hap_running "$HAP_LB" && hap_running "$HAP_ALT" || { log "algun HAProxy no esta Running antes de R5"; docker start "$HAP_LB" "$HAP_ALT" >/dev/null 2>&1; }
 wait_accept "$HAP_LB" || log "AVISO: $HAP_LB no acepta conexiones antes de R5"
 wait_accept "$HAP_ALT" || log "AVISO: $HAP_ALT no acepta conexiones antes de R5"
@@ -338,7 +316,6 @@ docker rm -f "$CLIENT" >/dev/null 2>&1
 
 # ---- R4: cliente nuevo con haproxy-lb parado ----------------------------------
 log ""; log "######## R4 - cliente nuevo con $HAP_LB parado  $(now) ########"
-ram_check "R4"
 CL="$CLIENT2"
 wait_accept "$HAP_ALT" || log "AVISO: $HAP_ALT no acepta conexiones antes de R4"
 ALT0=$(hap_count "$HAP_ALT")

@@ -26,13 +26,12 @@
 # configuracion del repositorio ni detiene ningun nodo.
 #
 # Uso: scripts/vpn-tests/vpn-splittunnel-test.sh
-# Variables: RAM_MIN_MB (1536), OUT (archivo de salida cruda)
+# Variables: OUT (archivo de salida cruda)
 # Codigo de salida: 0 si todo PASS, 1 si algun FAIL.
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 LAB_NET="172.20.0.0"; LAB_MASK="255.255.0.0"; LAB_CIDR="172.20.0.0/16"
 EXT_IP="1.1.1.1"
 EXT_NAME="example.com"
@@ -43,7 +42,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-splittunnel.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1st_pki"
 CLIENT="a1st-client"
 CN="a1st-client"
@@ -64,23 +64,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 cexec() { docker exec "$CLIENT" "$@" | tr -d '\r'; }
@@ -96,7 +79,6 @@ check() {  # check <ID> <descripcion> <0|1> [detalle]
 # ---- preparacion -------------------------------------------------------------
 log "=== vpn-splittunnel-test.sh (RNF-13)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-ram_check "preparacion"
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 
 log "--- PKI temporal (copia del volumen $SRC_VOL; la PKI original no se modifica) ---"

@@ -5,19 +5,18 @@
 # Mismo metodo que vpn-load-test.sh (un contenedor por cliente, CN y certificado
 # propios en un volumen temporal copiado de shared_pki, limite de memoria, lotes
 # de 10). No modifica ese script, la PKI original ni el cluster; no detiene nodos.
-# Si la RAM libre del host baja de RAM_MIN_MB durante el mantenimiento, ABORTA
-# limpiamente (borra clientes) y lo registra.
-# Variables: N (100) HOLD_S (1800) INTERVAL (60) RAM_MIN_MB (1500) PINGS (150)
+# Variables: N (100) HOLD_S (1800) INTERVAL (60) PINGS (150)
 #            CLIENT_MEM (48m) OUT
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 N="${N:-100}"; HOLD_S="${HOLD_S:-1800}"; INTERVAL="${INTERVAL:-60}"
-RAM_MIN_MB="${RAM_MIN_MB:-1500}"; PINGS="${PINGS:-150}"; PING_INT=0.2
+PINGS="${PINGS:-150}"; PING_INT=0.2
 CLIENT_MEM="${CLIENT_MEM:-48m}"; CONNECT_TIMEOUT=180; BATCH=10
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-carga-100.txt}"
-IMAGE="openvpn-hardened:latest"; SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a3ld_pki"; PFX="a3ld-c"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 CTRL=(cibersistema-openvpn-node1 cibersistema-openvpn-node2 cibersistema-openvpn-node3 "$HAPROXY")
@@ -35,10 +34,6 @@ cleanup() {
   log "[$(now)] limpieza terminada (clientes y volumen de prueba eliminados)"
 }
 trap cleanup EXIT
-free_mb() {
-  local kb; kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); else echo 0; fi
-}
 stats_raw() { docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}' "${CTRL[@]}" | raw; }
 clients_mem() {
   docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}' $(docker ps -q --filter "name=^${PFX}") 2>/dev/null | awk '
@@ -58,9 +53,7 @@ summ() {
 log "=== vpn-load-100-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | $(docker info --format '{{.OperatingSystem}}, {{.NCPU}} CPU, {{.MemTotal}} bytes' 2>/dev/null)"
 log "Imagen: $IMAGE ($(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1))"
-log "N=$N HOLD_S=$HOLD_S INTERVAL=$INTERVAL PINGS=$PINGS CLIENT_MEM=$CLIENT_MEM RAM_MIN_MB=$RAM_MIN_MB"
-F=$(free_mb); log "RAM libre inicial: ${F} MB"
-[ "$F" -ge "$RAM_MIN_MB" ] || { log "RAM insuficiente para iniciar; abortado"; exit 2; }
+log "N=$N HOLD_S=$HOLD_S INTERVAL=$INTERVAL PINGS=$PINGS CLIENT_MEM=$CLIENT_MEM"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no healthy; abortando"; exit 1; }; done
 HAIP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'$NET'").IPAddress}}' "$HAPROXY")
@@ -112,14 +105,13 @@ start_client() {
 
 log ""; log "######## LANZAMIENTO N=$N  $(now) ########"
 log "--- docker stats ANTES ---"; stats_raw
-FREE_BEFORE=$(free_mb); T_L0=$(date +%s); i=1; LAUNCHED=0
+T_L0=$(date +%s); i=1; LAUNCHED=0
 while [ "$i" -le "$N" ]; do
   j=$i
   while [ "$j" -lt $((i+BATCH)) ] && [ "$j" -le "$N" ]; do start_client "$j" & j=$((j+1)); done
   wait; LAUNCHED=$((j-1)); i=$j
-  F=$(free_mb); [ "$F" -lt "$RAM_MIN_MB" ] && { log "RAM libre ${F} MB < ${RAM_MIN_MB} tras $LAUNCHED clientes: ABORTO"; exit 3; }
 done
-log "lanzados $LAUNCHED de $N en $(( $(date +%s) - T_L0 )) s ; RAM libre $(free_mb) MB"
+log "lanzados $LAUNCHED de $N en $(( $(date +%s) - T_L0 )) s"
 tot() { local t=0 n c; for n in "${NODES[@]}"; do c=$(node_count "$n"); t=$((t+${c:-0})); done; echo "$t"; }
 dist() { local n o=""; for n in "${NODES[@]}"; do o="$o node$n=$(node_count "$n")"; done; echo "$o"; }
 W=0; TOT=0
@@ -138,7 +130,6 @@ FAILED=$(awk 'NF!=4{print $1}' "$WORK/up.txt" | sort -n | tr '\n' ' ')
 [ -n "$FAILED" ] && log "clientes SIN tunel: $FAILED"
 log "reparto:$(dist)"
 log "--- docker stats (tuneles establecidos, sin trafico) ---"; stats_raw; log "clientes: $(clients_mem)"
-log "RAM libre con $UPOK tuneles: $(free_mb) MB (antes: ${FREE_BEFORE})"
 
 rtt_phase() {  # $1 = etiqueta
   rm -f "$WORK"/pt_*.txt
@@ -164,7 +155,7 @@ rtt_phase inicio
 # ---- mantenimiento con comprobacion cada INTERVAL s ----
 log ""; log "######## MANTENIMIENTO ${HOLD_S}s, comprobacion cada ${INTERVAL}s  $(now) ########"
 for k in $(seq 1 "$LAUNCHED"); do echo 0 > "$WORK/miss_$k"; : > "$WORK/missmin_$k"; done
-T0=$(date +%s); M=0; ABORTED=0; MINFREE=999999
+T0=$(date +%s); M=0; ABORTED=0
 while :; do
   M=$((M+1)); TARGET=$((T0 + M*INTERVAL))
   while [ "$(date +%s)" -lt "$TARGET" ]; do sleep 1; done
@@ -181,18 +172,14 @@ while :; do
   done
   LIST=$(tot); DIST=$(dist)
   RUN=$(docker ps -q --filter "name=^${PFX}" | wc -l)
-  FR=$(free_mb); [ "$FR" -lt "$MINFREE" ] && MINFREE=$FR
   H=""; for n in "${NODES[@]}"; do H="$H$(node_health $n | cut -c1)"; done
-  log "[$(now)] min=$M t=${EL}s listados=$LIST/$LAUNCHED ping_ok=$OKP/$LAUNCHED cont_up=$RUN reparto:$DIST salud=$H RAMlibre=${FR}MB"
+  log "[$(now)] min=$M t=${EL}s listados=$LIST/$LAUNCHED ping_ok=$OKP/$LAUNCHED cont_up=$RUN reparto:$DIST salud=$H"
   [ -n "$MISS" ] && log "   clientes sin respuesta de ping en min $M:$MISS"
   log "   stats: $(docker stats --no-stream --format '{{.Name}} {{.MemUsage}} cpu={{.CPUPerc}}' "${CTRL[@]}" | sed 's/cibersistema-//; s/ \/ [0-9.]*[A-Za-z]*//' | tr '\n' ';')"
   log "   $(clients_mem) | restarts: $(restarts | sed 's/cibersistema-//g')"
-  if [ "$FR" -lt "$RAM_MIN_MB" ]; then
-    log "!!! RAM libre ${FR} MB < ${RAM_MIN_MB}: ABORTO LIMPIO en min $M (t=${EL}s)"; ABORTED=1; break
-  fi
   [ "$EL" -ge "$HOLD_S" ] && break
 done
-log "mantenimiento terminado: minutos=$M abortado=$ABORTED duracion_real=$(( $(date +%s) - T0 )) s ; RAM libre minima observada: ${MINFREE} MB"
+log "mantenimiento terminado: minutos=$M abortado=$ABORTED duracion_real=$(( $(date +%s) - T0 )) s"
 
 # ---- cierre ----
 log ""; log "######## EVALUACION FINAL $(now) ########"
@@ -216,7 +203,7 @@ done
 log "CLIENTES OPERATIVOS DURANTE TODO EL PERIODO (ping OK en los $M controles): $GOOD / $N"
 [ -n "$BAD" ] && { log "clientes con algun control fallido:$BAD"; for k in $(echo "$BAD" | tr ' ' '\n' | sed 's/(.*//' | grep . | head -3); do log "--- log ${PFX}$k ---"; docker inspect -f 'estado={{.State.Status}} desde={{.State.StartedAt}} oom={{.State.OOMKilled}}' "${PFX}$k" | raw; docker exec "${PFX}$k" tail -n 15 /tmp/ovpn.log 2>&1 | raw; done; }
 log "logs HAProxy (eventos de servidor en la ventana):"; docker logs --since "$START_EPOCH" "$HAPROXY" 2>&1 | grep -i "Server openvpn_backend" | tail -n 6 | raw
-log "RESUMEN: N=$N lanzados=$LAUNCHED tunel_inicial=$UPOK operativos_todo_periodo=$GOOD minutos=$M abortado=$ABORTED RAM_min=${MINFREE}MB"
+log "RESUMEN: N=$N lanzados=$LAUNCHED tunel_inicial=$UPOK operativos_todo_periodo=$GOOD minutos=$M abortado=$ABORTED"
 log "RTT inicio: $(summ < "$WORK/rtt_inicio.txt") | perdida=${LOSS_inicio}%"
 log "RTT fin:    $(summ < "$WORK/rtt_fin.txt") | perdida=${LOSS_fin}%"
 log "Fin: $(now)"

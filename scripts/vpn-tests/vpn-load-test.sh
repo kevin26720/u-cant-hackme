@@ -8,7 +8,7 @@
 # Docker), mide establecimiento del tunel, reparto por nodo, latencia (ping al
 # lado servidor del tunel, todos los clientes a la vez), estabilidad durante un
 # periodo de mantenimiento y consumo de los nodos/HAProxy; despues borra todos los
-# clientes y espera a que la RAM libre se recupere antes del siguiente escalon.
+# clientes antes del siguiente escalon.
 # El escalon 1 hace de linea base ("sin carga").
 #
 # Un contenedor por cliente (y no varios procesos openvpn en un contenedor): el
@@ -19,15 +19,13 @@
 # del repositorio ni del cluster. No detiene ningun nodo.
 #
 # Uso: scripts/vpn-tests/vpn-load-test.sh [escalones...]   (defecto: 1 10 25 50)
-# Variables: RAM_MIN_MB (1536), RAM_ABORT_MB (900), HOLD_S (120), PINGS (150),
+# Variables: HOLD_S (120), PINGS (150),
 #            CLIENT_MEM (48m), OUT (archivo de salida cruda)
 # =============================================================================
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 if [ $# -gt 0 ]; then STEPS=("$@"); else STEPS=(1 10 25 50); fi
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
-RAM_ABORT_MB="${RAM_ABORT_MB:-900}"
 HOLD_S="${HOLD_S:-120}"
 PINGS="${PINGS:-150}"
 PING_INT="${PING_INT:-0.2}"
@@ -40,7 +38,8 @@ REPO="$(cd "$HERE/../.." && pwd)"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-carga.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a2ld_pki"
 PFX="a2ld-c"
 NET="ctf_app_network"
@@ -64,23 +63,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  echo 0
-}
-ram_check() {  # pausa (hasta 5 min) bajo RAM_MIN_MB; devuelve 1 si no se recupera
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 20 ] && { log "RAM no se recupera tras 5 min"; return 1; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 node_health() { docker inspect -f '{{.State.Health.Status}}' "cibersistema-openvpn-node$1" 2>/dev/null; }
@@ -115,8 +97,7 @@ MAXN=0; for s in "${STEPS[@]}"; do [ "$s" -gt "$MAXN" ] && MAXN=$s; done
 log "=== vpn-load-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null) | $(docker info --format '{{.OperatingSystem}}, {{.NCPU}} CPU, {{.MemTotal}} bytes' 2>/dev/null)"
 log "Imagen: $IMAGE ($(docker run --rm --entrypoint openvpn "$IMAGE" --version 2>/dev/null | head -1))"
-log "Escalones: ${STEPS[*]} | HOLD_S=$HOLD_S PINGS=$PINGS (intervalo $PING_INT s) CLIENT_MEM=$CLIENT_MEM RAM_MIN_MB=$RAM_MIN_MB RAM_ABORT_MB=$RAM_ABORT_MB"
-ram_check "preparacion" || exit 2
+log "Escalones: ${STEPS[*]} | HOLD_S=$HOLD_S PINGS=$PINGS (intervalo $PING_INT s) CLIENT_MEM=$CLIENT_MEM"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 HAIP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'$NET'").IPAddress}}' "$HAPROXY")
@@ -174,28 +155,18 @@ ABORT_ALL=0
 for N in "${STEPS[@]}"; do
   [ "$ABORT_ALL" = 1 ] && { log "Escalon $N omitido: la prueba se detuvo antes"; RESULTS+=("N=$N|NO EJECUTADO (prueba detenida antes)"); continue; }
   log ""; log "######## ESCALON N=$N  $(now) ########"
-  if ! ram_check "inicio escalon $N"; then
-    log "ESCALON $N NO VIABLE: RAM no se recupera; se detiene la prueba"; ABORT_ALL=1
-    RESULTS+=("N=$N|NO VIABLE (RAM)"); continue
-  fi
   log "--- docker stats ANTES ---"; stats_raw
-  FREE_BEFORE=$(free_mb)
 
   log "--- lanzando $N clientes (lotes de $BATCH) ---"
-  T_L0=$(date +%s); LAUNCHED=0; LIMITED=0
+  T_L0=$(date +%s); LAUNCHED=0
   i=1
   while [ "$i" -le "$N" ]; do
     j=$i
     while [ "$j" -lt $((i+BATCH)) ] && [ "$j" -le "$N" ]; do start_client "$j" & j=$((j+1)); done
     wait
     LAUNCHED=$((j-1)); i=$j
-    F=$(free_mb)
-    if [ "$F" -lt "$RAM_ABORT_MB" ]; then
-      log "RAM libre ${F} MB < ${RAM_ABORT_MB} (limite duro) tras lanzar $LAUNCHED clientes: se detiene el lanzamiento"
-      LIMITED=1; break
-    fi
   done
-  log "lanzados: $LAUNCHED de $N en $(( $(date +%s) - T_L0 )) s ; RAM libre: $(free_mb) MB"
+  log "lanzados: $LAUNCHED de $N en $(( $(date +%s) - T_L0 )) s"
 
   # esperar a que los nodos listen a todos (status se refresca cada 5 s)
   W=0; TOT=0
@@ -224,7 +195,6 @@ for N in "${STEPS[@]}"; do
   log "reparto de clientes de prueba por nodo (status log):$(dist_line)"
   log "--- docker stats DURANTE (tunel establecido, sin trafico) ---"; stats_raw
   log "clientes: $(clients_mem)"
-  log "RAM libre del host con $UPOK tuneles: $(free_mb) MB (antes de lanzar: ${FREE_BEFORE} MB)"
 
   # latencia: ping a la IP del lado servidor del tunel, todos a la vez
   log "--- latencia por el tunel: $PINGS pings (intervalo $PING_INT s) desde $UPOK clientes a la vez ---"
@@ -281,13 +251,8 @@ for N in "${STEPS[@]}"; do
   W=0; while [ "$W" -lt 120 ] && [ "$(total_count)" -gt 0 ]; do sleep 5; W=$((W+5)); done
   log "clientes listados por los nodos tras desconectar: $(total_count) (espera ${W} s)"
   log "--- docker stats DESPUES ---"; stats_raw
-  RECOVERED="si"
-  ram_check "recuperacion tras escalon $N" || RECOVERED="NO"
-  log "RAM libre tras el escalon: $(free_mb) MB (antes: ${FREE_BEFORE} MB)"
 
-  RESULTS+=("N=$N|lanzados=$LAUNCHED tunel=$UPOK/$N conectado_tras=${W}s|reparto:${DIST_FINAL}|establecimiento: $(summ < "$WORK/uptimes.txt")|RTT tunel: $(summ < "$WORK/rtt_t.txt")|RTT eth0: $(summ < "$WORK/rtt_e.txt")|delta_p95=${DELTA}ms|perdida=${LOSS}%|tras_hold=$TOT2|${CL_MEM}|RAM_recuperada=$RECOVERED")
-  [ "$LIMITED" = 1 ] && { log "Escalon limitado por RAM; no se continua con escalones mayores"; ABORT_ALL=1; }
-  [ "$RECOVERED" = "NO" ] && ABORT_ALL=1
+  RESULTS+=("N=$N|lanzados=$LAUNCHED tunel=$UPOK/$N conectado_tras=${W}s|reparto:${DIST_FINAL}|establecimiento: $(summ < "$WORK/uptimes.txt")|RTT tunel: $(summ < "$WORK/rtt_t.txt")|RTT eth0: $(summ < "$WORK/rtt_e.txt")|delta_p95=${DELTA}ms|perdida=${LOSS}%|tras_hold=$TOT2|${CL_MEM}")
   [ "$UPOK" -lt "$N" ] && { log "no todos los clientes conectaron en el escalon $N; no se fuerzan escalones mayores"; ABORT_ALL=1; }
 done
 

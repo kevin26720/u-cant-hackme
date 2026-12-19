@@ -28,7 +28,7 @@
 # configuracion del repositorio. Solo reinicia un nodo en P3 y lo deja arriba.
 #
 # Uso: scripts/vpn-tests/vpn-persistence-test.sh [REPS]
-# Variables: REPS (3), RAM_MIN_MB (1536), OUT (archivo de salida cruda),
+# Variables: REPS (3), OUT (archivo de salida cruda),
 #            CLIENT_RETRY_LINE (por defecto "connect-retry 1 5")
 # Codigo de salida: 0 si no hay FAIL, 1 si algun FAIL.
 # =============================================================================
@@ -36,7 +36,6 @@ set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPS="${1:-${REPS:-3}}"
-RAM_MIN_MB="${RAM_MIN_MB:-1536}"
 CONNECT_TIMEOUT=120      # s para que un cliente quede conectado
 RECONNECT_TIMEOUT=240    # s para la reconexion tras reiniciar el nodo (P3)
 
@@ -46,7 +45,8 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-persistencia.txt}"
 
 IMAGE="openvpn-hardened:latest"
-SRC_VOL="zzzizzztemazziberzeguridad_shared_pki"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
+SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1pers_pki"
 CA="a1pers-a"            # contenedor y CN del cliente A
 CB="a1pers-b"            # contenedor y CN del cliente B
@@ -70,23 +70,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- RAM ---------------------------------------------------------------------
-free_mb() {
-  local kb
-  kb=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory" 2>/dev/null | tr -d '\r\n ')
-  if [[ "$kb" =~ ^[0-9]+$ ]]; then echo $((kb/1024)); return; fi
-  awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999
-}
-ram_check() {
-  local tries=0 f
-  while :; do
-    f=$(free_mb)
-    if [ "$f" -ge "$RAM_MIN_MB" ]; then log "[$(now)] RAM libre ${f} MB (>= ${RAM_MIN_MB}): OK ($1)"; return 0; fi
-    log "[$(now)] RAM libre ${f} MB < ${RAM_MIN_MB}: PAUSA antes de '$1'"
-    tries=$((tries+1)); [ $tries -gt 40 ] && { log "RAM insuficiente tras 10 min; abortando"; exit 2; }
-    sleep 15
-  done
-}
 
 # ---- utilidades --------------------------------------------------------------
 dx() { local c="$1"; shift; docker exec "$c" "$@" | tr -d '\r'; }
@@ -147,8 +130,7 @@ vpn_stop() {  # mata openvpn del cliente y espera a que el servidor lo olvide
 # ---- preparacion -------------------------------------------------------------
 log "=== vpn-persistence-test.sh  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-log "REPS=$REPS RAM_MIN_MB=$RAM_MIN_MB"
-ram_check "preparacion"
+log "REPS=$REPS"
 docker ps --format '{{.Names}} {{.Status}}' | tr -d '\r' | grep -E 'openvpn-node|haproxy' | raw
 for n in "${NODES[@]}"; do [ "$(node_health "$n")" = "healthy" ] || { log "node$n no esta healthy; abortando"; exit 1; }; done
 log "Aviso: sin ifconfig-pool-persist en los server-node*.conf; si hay clientes reales conectados a los nodos, el pool compartido puede influir en las IP."
@@ -193,7 +175,6 @@ P3_RESULT="no ejecutado"
 
 # ---- CASO P1 -----------------------------------------------------------------
 log ""; log "######## CASO P1 - reconexion simple del mismo cliente (x $REPS)  $(now) ########"
-ram_check "P1"
 log "--- cliente A (128m, NET_ADMIN, /dev/net/tun) ---"
 start_client_container "$CA"
 vpn_start "$CA"
@@ -233,7 +214,6 @@ vpn_stop "$CA"
 
 # ---- CASO P2 -----------------------------------------------------------------
 log ""; log "######## CASO P2 - A y B conectados; A se reconecta  $(now) ########"
-ram_check "P2"
 log "--- cliente B (128m, NET_ADMIN, /dev/net/tun) ---"
 start_client_container "$CB"
 vpn_start "$CA"
@@ -276,7 +256,6 @@ docker rm -f "$CB" >/dev/null 2>&1
 
 # ---- CASO P3 -----------------------------------------------------------------
 log ""; log "######## CASO P3 - reinicio del nodo que atiende a A  $(now) ########"
-ram_check "P3"
 vpn_start "$CA"
 if vpn_wait_up "$CA" 0; then
   SN=$(node_of_wait "$CA" || echo "?")

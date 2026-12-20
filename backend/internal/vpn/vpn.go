@@ -4,6 +4,8 @@ package vpn
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/docker/docker/client"
 
@@ -162,14 +165,54 @@ func (s *Service) easyrsa(ctx context.Context, args ...string) error {
 	return nil
 }
 
-// GenerateClientCert issues a client certificate for userID (idempotent).
+// certExpired reports whether the PEM certificate at path is past its NotAfter. A file that cannot be
+// read or parsed counts as not expired: it is left alone rather than replaced on a guess.
+func certExpired(path string, now time.Time) bool {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	block, _ := pem.Decode(data) // easyrsa writes a text dump before the PEM block; Decode skips it
+	if block == nil {
+		return false
+	}
+	c, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return false
+	}
+	return now.After(c.NotAfter)
+}
+
+// dropExpiredClientCert removes the files of an expired client certificate so easyrsa can issue a new one
+// for the same CN (it refuses while issued/, private/ or reqs/ still hold the old files). Nothing is
+// revoked: an expired certificate is rejected by OpenVPN on its own, and the old entry in index.txt is
+// harmless (easyrsa allows several entries per CN).
+func (s *Service) dropExpiredClientCert(userID string) {
+	for _, f := range []string{
+		filepath.Join(s.pkiPath, "issued", userID+".crt"),
+		filepath.Join(s.pkiPath, "private", userID+".key"),
+		filepath.Join(s.pkiPath, "reqs", userID+".req"),
+		filepath.Join(s.pkiPath, "inline", userID+".inline"),
+	} {
+		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
+			slog.Warn("could not remove the expired VPN cert file", "file", f, "err", err)
+		}
+	}
+}
+
+// GenerateClientCert issues a client certificate for userID (idempotent). A certificate that already
+// expired is replaced by a new one; a valid one is returned as it is.
 func (s *Service) GenerateClientCert(ctx context.Context, userID string) error {
 	slog.Info("generating VPN cert", "user", userID)
 	cert := filepath.Join(s.pkiPath, "issued", userID+".crt")
 	key := filepath.Join(s.pkiPath, "private", userID+".key")
 	if fileNonEmpty(cert) && fileNonEmpty(key) {
-		slog.Info("VPN cert already exists", "user", userID)
-		return nil
+		if !certExpired(cert, time.Now()) {
+			slog.Info("VPN cert already exists", "user", userID)
+			return nil
+		}
+		slog.Info("VPN cert expired: issuing a new one", "user", userID)
+		s.dropExpiredClientCert(userID)
 	}
 	for _, d := range []string{"issued", "private", "reqs", "certs_by_serial"} {
 		if err := os.MkdirAll(filepath.Join(s.pkiPath, d), 0o755); err != nil {

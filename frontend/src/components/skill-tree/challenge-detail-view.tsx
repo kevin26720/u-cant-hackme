@@ -161,8 +161,10 @@ export function ChallengeBriefingCard({
           mission briefing
         </div>
         <div className="relative p-4 min-[1920px]:min-h-[14vh]">
-          <p className="text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
-            <Typewriter text={node.description} speedMs={12} />
+          {/* The longer introduction (context + objective + where to start); a challenge with none (community) shows its
+              plain description. `whitespace-pre-line` keeps the blank line between paragraphs. */}
+          <p data-testid="node-intro" className="whitespace-pre-line text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
+            <Typewriter text={node.introDescription ?? node.description} speedMs={8} />
           </p>
         </div>
       </div>

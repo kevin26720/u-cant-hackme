@@ -1,3 +1,4 @@
+import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
@@ -146,5 +147,54 @@ describe('nickname step', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /continuar/i })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: /continuar/i }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+  });
+});
+
+describe('register — quick access buttons (same ones as the login)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const RegisterPage = require('@/app/(auth)/register/page').default as React.ComponentType;
+
+  it('shows the "ó" separator and Google / GitHub side by side, as links to the same start route', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: ['google', 'github'] });
+    search = 'redirect=/ranking';
+    render(<RegisterPage />);
+    await waitFor(() => expect(screen.getByTestId('social-google').tagName).toBe('A'));
+    expect(screen.getByTestId('social-google')).toHaveAttribute('href', '/api/auth/google/start?redirect=%2Franking');
+    expect(screen.getByTestId('social-github')).toHaveAttribute('href', '/api/auth/github/start?redirect=%2Franking');
+    expect(screen.getByText('ó')).toBeInTheDocument();
+    // One row, two equal columns: both buttons are children of the same two-column grid.
+    const grid = screen.getByTestId('social-google').parentElement as HTMLElement;
+    expect(grid).toBe(screen.getByTestId('social-github').parentElement);
+    expect(grid.className).toContain('grid-cols-2');
+  });
+
+  it('a redirect that is not a local path falls back to /mapa', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: ['google', 'github'] });
+    search = 'redirect=https://evil.example/x';
+    render(<RegisterPage />);
+    await waitFor(() => expect(screen.getByTestId('social-google').tagName).toBe('A'));
+    expect(screen.getByTestId('social-google')).toHaveAttribute('href', '/api/auth/google/start?redirect=%2Fmapa');
+  });
+
+  it('a provider without credentials is disabled, and so are both while the list is unavailable', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: ['google'] });
+    const { unmount } = render(<RegisterPage />);
+    await waitFor(() => expect(screen.getByTestId('social-google').tagName).toBe('A'));
+    expect(screen.getByTestId('social-github')).toBeDisabled();
+    unmount();
+    auth.socialProviders.mockRejectedValue(new Error('down'));
+    render(<RegisterPage />);
+    await waitFor(() => expect(screen.getByTestId('social-google')).toHaveAttribute('title', 'Google no está configurado'));
+    expect(screen.getByTestId('social-google')).toBeDisabled();
+    expect(screen.getByTestId('social-github')).toBeDisabled();
+  });
+
+  it('keeps the manual form: its fields are still there', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: [] });
+    render(<RegisterPage />);
+    for (const id of ['email', 'nickname', 'password', 'confirmPassword']) {
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+    await waitFor(() => expect(auth.socialProviders).toHaveBeenCalled());
   });
 });

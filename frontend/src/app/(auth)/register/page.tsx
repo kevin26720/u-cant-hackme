@@ -1,23 +1,25 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { RecoveryCodeModal } from '@/components/support/recovery-code-modal';
+import { AuthSeparator, SocialAuthButtons } from '@/components/auth/social-auth';
+import { LegalLinks } from '@/components/auth/legal-links';
 import { isStaffEmail } from '@/lib/roles';
 import { NICKNAME_MAX, NICKNAME_MIN, sanitizeNickname, validateNickname } from '@/lib/nickname';
-
-function comingSoon(label: string) {
-  toast.info(`${label} — página aún no disponible`);
-}
+import { sanitizeRedirect } from '@/lib/utils';
 
 function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setUser } = useAuth();
+  // Where a quick access (Google / GitHub) lands after signing up; the same sanitized `redirect` the login uses.
+  const redirect = sanitizeRedirect(searchParams.get('redirect'));
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
   const [nicknameTouched, setNicknameTouched] = useState(false);
@@ -197,6 +199,12 @@ function RegisterForm() {
         </button>
       </form>
 
+      {/* Quick registration / access with Google or GitHub: the same buttons as /login (components/auth/social-auth),
+          side by side so the form does not grow. The e-mail domain reserved for the staff and the "this e-mail already
+          has an account" notice are enforced by the backend and shown on /login, where every failed round trip returns. */}
+      <AuthSeparator />
+      <SocialAuthButtons redirect={redirect} columns={2} />
+
       {recoveryCode && (
         <RecoveryCodeModal code={recoveryCode} email={email.trim()} onDone={() => router.replace('/mapa')} />
       )}
@@ -209,20 +217,8 @@ function RegisterForm() {
         </Link>
       </div>
 
-      {/* Separator Lines (Optional, based on design. The design showed lines next to the text but typically they are just simple separators) */}
-      <div className="my-10 flex w-full items-center gap-4 hidden">
-        <div className="h-[1px] flex-1 bg-black" />
-        <div className="h-[1px] flex-1 bg-black" />
-      </div>
-
-      {/* Footer Links */}
-      <div className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50">
-        <button type="button" onClick={() => comingSoon('Términos')} className="hover:text-black transition-colors">Términos</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Privacidad')} className="hover:text-black transition-colors">Privacidad</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Ayuda')} className="hover:text-black transition-colors">Ayuda</button>
-      </div>
+      {/* Footer Links: dedicated sections of /documentation */}
+      <LegalLinks className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50" linkClassName="hover:text-black transition-colors" />
     </div>
   );
 }

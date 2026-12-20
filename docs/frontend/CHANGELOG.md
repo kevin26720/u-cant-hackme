@@ -1,5 +1,75 @@
 # Frontend changelog
 
+## Phase 31 — two levels of description for every challenge
+
+- **Why:** beginners (no Hack The Box background) did not know where to start: the one-line descriptions were too short and some of them named the
+  technique ("…un login que concatena la entrada en la consulta"). Each of the 52 official challenges now has two texts, written once and never mixed.
+- **Short description (`SkillNode.description`, in `skill-tree/data.ts`):** ONE paragraph (≤ 200 characters) that sums up what the challenge offers and
+  its general focus. It is what the terminal of the side panel types when a node is clicked on the map (`skill-node-detail-panel.tsx`, unchanged). The
+  52 strings were rewritten in place.
+- **Introduction (`SkillNode.introDescription`, new, from `skill-tree/challenge-intros.ts`):** shown in the "mission briefing" of the challenge view
+  (`challenge-detail-view.tsx`: `node.introDescription ?? node.description`, `whitespace-pre-line`, typed at 8 ms/char). Three short paragraphs:
+  1. *context* — the idea behind the topic, for someone who has never done a CTF;
+  2. *objective* — what has to be achieved ("Tu meta es…"), not how;
+  3. *where to start* — by delivery mode: download the files and read them calmly, or start the lab, connect over the VPN and explore it as a normal user.
+  The catalog is keyed by the lab's `templateSlug` (the same key that links a node to its lab), so `arrange()` in `data.ts` attaches it with one line.
+  Community challenges have no entry: the view falls back to their own description.
+- **Anti-spoiler rule:** no hints, payloads, commands, tools, exact paths, flag format or the name of the technique beyond what the node title already says.
+  `__tests__/lib/challenge-intros.test.ts` enforces it with a list of forbidden fragments (CTF{, backticks, `../`, `sudo`, `curl`, `wireshark`, `sqlmap`,
+  `/etc/`, `robots.txt`…), plus: 52 official challenges with both texts and no orphan catalog entry, short = one paragraph in sentence case, intro = three
+  paragraphs with an objective and the delivery-specific closing line, and the two texts of a challenge are different.
+- **Unchanged:** flag validation, VPN, hints, solution, roles and every existing test (no fixture depended on the old text).
+- **Note:** the texts follow what each lab really is (its template in `lab_templates`), not only its node title; a few nodes were assigned to labs that
+  differ from their title (e.g. *Correlación de eventos* → `forensic-file-analysis`), and there the text describes the lab.
+- **Tests:** +9 (`challenge-intros.test.ts`). Jest 565/565, build OK. Browser check `ui-31.sh` + `ui/ui_31.py`: on the root challenge of each branch the side
+  terminal shows only the short paragraph, and "Intentar" opens a briefing with the three paragraphs; screenshots in `evidence/ui-31/`.
+
+## Phase 30 — Términos, Privacidad and Ayuda connected to `/documentation`
+
+- **The three links** of `/login`, `/register` and the auth footer (`auth-legal-footer.tsx`) used to answer with a toast ("aún no está conectado" /
+  "página aún no disponible"). They are now plain links to `/documentation#terminos`, `#privacidad` and `#ayuda`. No modal: a second copy of the text
+  would have to be kept in sync with the page, and the guide already has the index, the "Volver" button and the anchors. The toasts and their
+  `comingSoon` helpers are gone (only the commented-out SSO block keeps its own `toast.info`).
+- **New shared piece:** `components/auth/legal-links.tsx` (`LegalLinks`, `LEGAL_LINKS`): each screen passes its own classes, so the white form panels and
+  the dark footer look as they did.
+- **New sections** (`components/documentation/doc-legal-sections.tsx`, also in the side index as 10–12), written for an internal university CTF range
+  (EPN, private server) and limited to what the platform does:
+  - *Términos de uso:* educational and internal use, scope limited to the labs and IPs assigned, prohibited conduct (attacking the platform or other
+    players, traffic outside the assigned labs, resource abuse and multiple accounts, spreading flags of running events, malicious community
+    challenges), conduct and the `@uchm.com` reserved domain, sanctions (suspension or deletion, VPN revocation, notice to the academic authorities).
+  - *Privacidad y datos:* Logto as the identity service on the same server, no mail sent (hence the one-time recovery code), what is stored (account,
+    progress, session, settings and support data), Google / GitHub (verified e-mail and account id only, scopes `read:user user:email` / `openid email
+    profile`; a password account is never linked automatically), and traceability (audit log, active VPN sessions, access reports).
+  - *Ayuda y soporte:* link to the guide, the VPN steps in short, recovery with the code, help when the code is lost, the e-mail-dispute report
+    ("Contacta a soporte" of the login notice), the "reportar" links and the ticket history, and a button to `/forgot-password`.
+- **Shared helpers:** `doc-ui.tsx` (`Section`, `Panel`, `SubTitle`, `Bullets`, `Strong`) moved out of `doc-sections.tsx` so both section files use them.
+- **Note:** these texts describe the current behaviour of the platform; if the institution has its own regulations or data policy, they prevail and the
+  text should be reviewed by whoever is responsible for it.
+- **Tests:** `documentation.test.tsx` +7 (login, register and the footer link each entry to its section and show no notice; the three anchors and their
+  index entries; content of each section). Jest 556/556, build OK. Browser check `ui-30.sh` + `ui/ui_30.py`: from `/login` and `/register` each link lands on
+  its section in view, no toast, "Volver" returns to the form; evidence in `evidence/ui-30/`.
+
+## Phase 29 — Google and GitHub quick access also on `/register`
+
+- **What the player sees:** at the end of the `/register` form, the same "ó" separator as the login and the **Google** and **GitHub** buttons side
+  by side (a two-column grid, equal width, 24 px gap). The manual form fields, their order and the look of the page are untouched.
+- **Reuse, no copies:** new `components/auth/social-auth.tsx` holds what both screens share: `SOCIAL_BUTTON_CLASS` (the look), `useSocialProviders()`
+  (which providers have credentials on the backend; the others are drawn disabled, "Cargando…" while the list loads, all disabled if it fails),
+  `AuthSeparator` and `SocialAuthButtons` (`columns` 1 = stacked as in the login, 2 = the register row). `/login` now uses them and keeps its
+  behaviour, test ids and the commented-out SSO block.
+- **Flow and security unchanged:** each button is a plain link to `/api/auth/<provider>/start?redirect=…` (the route handlers sanitize `redirect`;
+  `/register` reads `?redirect=` through the same `sanitizeRedirect`, default `/mapa`). The backend still refuses the reserved `@uchm.com` domain in
+  public and provider sign-ups, still gives federated accounts the base role `user`, and every failed round trip still comes back through
+  `/login?error=<code>`, so the "an account with this e-mail already exists" notice with the support report (anti pre-hijacking) lives only on the
+  login and was not duplicated. Nothing in the backend changed.
+- **Layout:** `min-w-0` on the buttons and `shrink-0` on the icons keep the row inside the form column; the dead, `hidden` separator that `/register`
+  carried was removed.
+- **Tests:** `social-login.test.tsx` +4 (separator and two-column grid with both links, local-only `redirect`, disabled states, manual fields still
+  there). Jest 549/549, build OK.
+- **Browser check:** `scripts/infra-tests/ui-29.sh` + `ui/ui_29.py` at 1366, 1920, 2560 and 3840 px: both buttons on one row, same width (209 / 294 /
+  391 / 587 px), gap > 0, inside the form column, below the separator, no horizontal overflow or clipped text; `/login` still stacks them. Evidence in
+  `evidence/ui-29/`.
+
 ## Phase 28 — user guide: `/documentation` (Nielsen heuristic #10)
 
 - **Route:** `/documentation` (kept as requested; the other routes are Spanish nouns, but a second alias would only duplicate the page). Public like the

@@ -1,53 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Download, FileText, Lightbulb, Megaphone, MessageSquare, ShieldCheck, TerminalSquare, Wifi } from 'lucide-react';
 import { FIGMA } from '@/components/skill-tree/app-shell';
 import { DOC_CATEGORIES } from './doc-data';
+import { Bullets, Panel, Section, Strong, SubTitle } from './doc-ui';
+import { LegalSections } from './doc-legal-sections';
 import { EventBannersPreview, MapPreview, RewardsPreview, VpnIndicatorsPreview } from './doc-previews';
-
-const TEXT = '#C8CBD3';
-
-/** One block of the page: anchor target, green-edged heading and the content. The heading is the section's name. */
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-b py-10 first:pt-2 last:border-b-0" style={{ borderColor: FIGMA.edge }}>
-      <h2 id={`${id}-title`} className="font-terminal text-2xl font-bold" style={{ color: FIGMA.accent }}>
-        {title}
-      </h2>
-      <div className="mt-4 space-y-4 text-base leading-relaxed" style={{ color: TEXT }}>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-lg border p-5 ${className}`} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-      {children}
-    </div>
-  );
-}
-
-function SubTitle({ children }: { children: ReactNode }) {
-  return <h3 className="pt-2 font-terminal text-lg font-bold text-white">{children}</h3>;
-}
-
-function Bullets({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className="list-disc space-y-1.5 pl-5 marker:text-[#9BE801]">
-      {items.map((it, i) => (
-        <li key={i}>{it}</li>
-      ))}
-    </ul>
-  );
-}
-
-/** Inline emphasis: white and bold against the grey body text. */
-function Strong({ children }: { children: ReactNode }) {
-  return <strong className="text-white">{children}</strong>;
-}
 
 export function DocSections() {
   return (
@@ -287,6 +245,8 @@ export function DocSections() {
           </Link>
         </Panel>
       </Section>
+
+      <LegalSections />
     </>
   );
 }

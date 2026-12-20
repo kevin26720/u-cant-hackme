@@ -23,6 +23,9 @@ export const DOC_INDEX: readonly DocIndexEntry[] = [
   { id: 'vpn', label: 'Conexión OpenVPN' },
   { id: 'foro', label: 'Foro' },
   { id: 'soporte', label: 'Soporte y tickets' },
+  { id: 'terminos', label: 'Términos de uso' },
+  { id: 'privacidad', label: 'Privacidad y datos' },
+  { id: 'ayuda', label: 'Ayuda y soporte' },
 ];
 
 export interface DocCategory {

@@ -5,8 +5,13 @@ import { DocumentationScreen } from '@/components/documentation/documentation-sc
 import { DOC_INDEX } from '@/components/documentation/doc-data';
 import { LandingNav, LandingFooter, COPY } from '@/components/landing';
 import { SettingsScreen } from '@/components/settings/settings-screen';
+import LoginPage from '@/app/(auth)/login/page';
+import RegisterPage from '@/app/(auth)/register/page';
+import { AuthLegalFooter } from '@/components/auth-legal-footer';
+import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 
+jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn(), info: jest.fn() } }));
 const push = jest.fn();
 const back = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -15,7 +20,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/lib/api', () => {
   const actual = jest.requireActual('@/lib/api');
-  return { ...actual, api: { ...actual.api, auth: { ...actual.api.auth, me: jest.fn(), updateSettings: jest.fn() } } };
+  return { ...actual, api: { ...actual.api, auth: { ...actual.api.auth, me: jest.fn(), updateSettings: jest.fn(), socialProviders: jest.fn().mockResolvedValue({ providers: [] }) } } };
 });
 
 beforeEach(() => {
@@ -117,5 +122,67 @@ describe('accesses to the documentation', () => {
   it('Ajustes has a direct link to the documentation', () => {
     render(<SettingsScreen />);
     expect(screen.getByTestId('ajustes-documentation-link')).toHaveAttribute('href', '/documentation');
+  });
+});
+
+describe('Términos, Privacidad y Ayuda', () => {
+  const LINKS: [string, string][] = [
+    ['Términos', '/documentation#terminos'],
+    ['Privacidad', '/documentation#privacidad'],
+    ['Ayuda', '/documentation#ayuda'],
+  ];
+
+  it.each([
+    ['login', <LoginPage key="l" />],
+    ['register', <RegisterPage key="r" />],
+    ['auth footer', <AuthLegalFooter key="f" />],
+  ])('%s links the three entries to their sections, with no "not connected" notice', async (_name, ui) => {
+    render(ui);
+    const nav = screen.getByRole('navigation', { name: 'Información legal y ayuda' });
+    for (const [label, href] of LINKS) {
+      const a = within(nav).getByRole('link', { name: label });
+      expect(a).toHaveAttribute('href', href);
+      a.addEventListener('click', (e) => e.preventDefault()); // jsdom cannot navigate: the click must still not warn
+      await userEvent.click(a);
+    }
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(document.body).not.toHaveTextContent(/no disponible|aún no está conectado/i);
+  });
+
+  it('the three anchors exist on /documentation and are in the index', () => {
+    render(<DocumentationScreen />);
+    for (const id of ['terminos', 'privacidad', 'ayuda']) {
+      expect(document.getElementById(id)).not.toBeNull();
+      expect(DOC_INDEX.map((e) => e.id)).toContain(id);
+    }
+  });
+
+  it('Términos states scope, prohibitions, the reserved domain and sanctions', () => {
+    render(<DocumentationScreen />);
+    const t = document.getElementById('terminos') as HTMLElement;
+    expect(t).toHaveTextContent(/educativo e interno/i);
+    expect(t).toHaveTextContent(/únicamente/i);
+    expect(t).toHaveTextContent(/@uchm\.com/);
+    expect(t).toHaveTextContent(/Sanciones/);
+  });
+
+  it('Privacidad names Logto, the stored data, the provider linking rule and the audit trail', () => {
+    render(<DocumentationScreen />);
+    const p = document.getElementById('privacidad') as HTMLElement;
+    expect(p).toHaveTextContent('Logto');
+    expect(p).toHaveTextContent(/correo, alias/i);
+    expect(p).toHaveTextContent(/nunca/i);
+    expect(p).toHaveTextContent(/auditoría/i);
+    expect(p).toHaveTextContent(/reportes de acceso/i);
+  });
+
+  it('Ayuda links the guide, the VPN summary, the recovery flow and the email-dispute report', () => {
+    render(<DocumentationScreen />);
+    const a = document.getElementById('ayuda') as HTMLElement;
+    expect(within(a).getByRole('link', { name: /el inicio de la guía/i })).toHaveAttribute('href', '#ciberseguridad');
+    expect(within(a).getByRole('link', { name: 'Recuperar mi cuenta' })).toHaveAttribute('href', '/forgot-password');
+    expect(a).toHaveTextContent('.ovpn');
+    expect(a).toHaveTextContent(/Contacta a soporte/);
+    expect(a).toHaveTextContent(/Disputa de correo/);
   });
 });

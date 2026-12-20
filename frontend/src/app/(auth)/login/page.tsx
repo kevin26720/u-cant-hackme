@@ -5,15 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AccessReportModal } from '@/components/support/access-report-modal';
-import { GoogleIcon } from '@/components/icons/google-icon';
-import { Github, Loader2 } from 'lucide-react';
+import { AuthSeparator, SocialAuthButtons } from '@/components/auth/social-auth';
+import { LegalLinks } from '@/components/auth/legal-links';
+import { Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { sanitizeRedirect } from '@/lib/utils';
-
-function comingSoon(provider: string) {
-  toast.info(`${provider} — aún no está conectado`);
-}
 
 // What the quick-access callback reports through /login?error=<code>.
 const SOCIAL_ERRORS: Record<string, string> = {
@@ -27,9 +24,6 @@ const SOCIAL_ERRORS: Record<string, string> = {
   social_unavailable: 'El acceso con ese proveedor no está disponible por ahora.',
 };
 
-const socialButton =
-  'flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors';
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,12 +36,6 @@ function LoginForm() {
   // A provider sign-in found an account made with a password for that e-mail: it is not linked automatically.
   const [existing, setExisting] = useState<{ email: string; provider: 'google' | 'github' | undefined } | null>(null);
   const [reporting, setReporting] = useState(false);
-  // Providers with credentials configured on the backend; the others are shown disabled.
-  const [providers, setProviders] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    api.auth.socialProviders().then((r) => setProviders(r.providers)).catch(() => setProviders([]));
-  }, []);
 
   // A failed quick access comes back here with ?error=<code>.
   const errorCode = searchParams.get('error');
@@ -172,56 +160,28 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Separator */}
-      <div className="my-10 flex w-full items-center gap-4">
-        <div className="h-[1px] flex-1 bg-black" />
-        <span className="text-[24px] text-black/50 font-normal">ó</span>
-        <div className="h-[1px] flex-1 bg-black" />
-      </div>
+      <AuthSeparator />
 
-      {/* Federated Auth */}
+      {/* Federated Auth (shared with /register: components/auth/social-auth.tsx). A plain link, so the browser leaves
+          for the provider and comes back through /api/auth/<provider>/callback; without credentials on the backend
+          the button stays disabled. */}
       <div className="flex w-full flex-col gap-6">
-        {/* Quick access: a plain link, so the browser leaves for the provider and comes back through
-            /api/auth/<provider>/callback. Without credentials on the backend the button stays disabled. */}
-        {(['google', 'github'] as const).map((id) => {
-          const enabled = providers?.includes(id) ?? false;
-          const label = id === 'google' ? 'Google' : 'GitHub';
-          const icon = id === 'google' ? <GoogleIcon className="h-10 w-10" /> : <Github className="h-10 w-10" />;
-          return enabled ? (
-            <a key={id} href={`/api/auth/${id}/start?redirect=${encodeURIComponent(redirect)}`} className={socialButton} data-testid={`social-${id}`}>
-              {icon}
-              {label}
-            </a>
-          ) : (
-            <button
-              key={id}
-              type="button"
-              disabled
-              aria-disabled="true"
-              title={providers === null ? 'Cargando…' : `${label} no está configurado`}
-              className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
-              data-testid={`social-${id}`}
-            >
-              {icon}
-              {label}
-            </button>
-          );
-        })}
+        <SocialAuthButtons redirect={redirect} />
         {/* Inicio de sesión único (SSO): oculto y deshabilitado hasta que exista un IdP institucional.
-            Para reactivarlo, descomentar el bloque y volver a importar KeyRound.
+            Para reactivarlo, descomentar el bloque, importar KeyRound y SOCIAL_BUTTON_CLASS (components/auth/social-auth).
         <button
           type="button"
           disabled
           aria-disabled="true"
           title="Próximamente"
-          className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
+          className={`${SOCIAL_BUTTON_CLASS} cursor-not-allowed opacity-50 hover:bg-white`}
           data-testid="social-sso"
         >
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
         Versión activa (al conectar el IdP):
-        <button type="button" onClick={() => comingSoon('SSO')} className={socialButton}>
+        <button type="button" onClick={() => toast.info('SSO — aún no está conectado')} className={SOCIAL_BUTTON_CLASS}>
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
@@ -235,13 +195,7 @@ function LoginForm() {
         </Link>
       </div>
 
-      <div className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50">
-        <button type="button" onClick={() => comingSoon('Términos')} className="hover:text-black">Términos</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Privacidad')} className="hover:text-black">Privacidad</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Ayuda')} className="hover:text-black">Ayuda</button>
-      </div>
+      <LegalLinks className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50" linkClassName="hover:text-black" />
     </div>
   );
 }

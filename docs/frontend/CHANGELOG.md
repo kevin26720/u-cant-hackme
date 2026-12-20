@@ -1,5 +1,26 @@
 # Frontend changelog
 
+## Phase 28 — user guide: `/documentation` (Nielsen heuristic #10)
+
+- **Route:** `/documentation` (kept as requested; the other routes are Spanish nouns, but a second alias would only duplicate the page). Public like the
+  landing (`middleware.ts` `publicPaths`): it can be read before signing up, needs no session and calls no API. Roles, protected routes, auth and VPN
+  logic are untouched.
+- **Accesses:** landing nav and footer (`navDocs` in `landing/content.ts`, ES/EN) and a card "documentación y ayuda" in **Ajustes**, right under the
+  first setting so it is not buried under password and linked accounts. Inside the guide, "Volver" goes back (landing when there is no history) and
+  "Ir a Ajustes" leads to the support section.
+- **Structure (`components/documentation/`):** `documentation-screen.tsx` (header, sticky index with scroll-spy, `ModuleTitle` "DOCUMENTACIÓN Y AYUDA",
+  compact index on small windows), `doc-sections.tsx` (the prose), `doc-data.ts` (index + the three categories, colours from `BRANCH_INFO`),
+  `doc-previews.tsx` (pictures built with the app's own pieces). Page: `app/documentation/page.tsx`.
+- **Sections (index anchors):** ciberseguridad, laboratorios y CTF, forense/cripto/web (what each is + skills), el mapa de retos, gamificación (puntos,
+  ranking, cofres, encuestas, tutoriales), eventos, conexión OpenVPN (TCP), foro, soporte y tickets. Nothing about infrastructure beyond what the frontend
+  already says (OpenVPN over TCP, `.ovpn` profile, ONLINE/OFFLINE indicator).
+- **Real app resources:** `SkillNodeView` (map example with resolved/available/almost/locked nodes and the category artwork), `EventBanner` with the
+  banners of `EVENT_BANNERS` in its live/blocked/ended looks, `VpnStatusIndicator` in both states, `COSMETIC_POOL` badge, chest and medal images from `public/`.
+- **Tests:** new `__tests__/components/documentation.test.tsx` (11: sections and index anchors, Volver, categories, VPN, foro/tickets, map and banners,
+  sentence case, landing nav/footer in both languages, Ajustes link); `middleware.test.ts` allows `/documentation` without a session. Jest 545/545, build OK.
+- **Browser check:** `scripts/infra-tests/ui-28.sh` + `ui/ui_28.py` (title, 9 sections, no horizontal overflow, images loaded, every index link lands on its
+  section at 1366/1920/2560; landing → guide; Ajustes → guide → Volver). Evidence in `evidence/ui-28/`.
+
 ## Phase 27 — the admin account moves to the reserved @uchm.com domain
 
 - **Data (not code):** the only admin (`AdminErick`) had `admin@ops.range`; its address is now `adminErick@uchm.com` in the database

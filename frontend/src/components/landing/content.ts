@@ -22,6 +22,7 @@ export interface LandingCopy {
   howSub: string;
   steps: Array<{ title: string; desc: string }>;
   newsTitle: string;
+  navDocs: string;
   finalTitle: string;
   finalBody: string;
   footer: string;
@@ -60,6 +61,7 @@ export const COPY: Record<Lang, LandingCopy> = {
       { title: 'Rompe, aprende, sube', desc: 'Resuelve retos, gana recompensas y sube en el ranking.' },
     ],
     newsTitle: 'Noticias',
+    navDocs: 'Documentación',
     finalTitle: '¿Listo para entrar al sistema?',
     finalBody: 'Tu primer laboratorio está a un clic.',
     footer: 'Entorno de práctica autorizado. Úsalo solo contra los laboratorios de la plataforma.',
@@ -96,6 +98,7 @@ export const COPY: Record<Lang, LandingCopy> = {
       { title: 'Break, learn, rank up', desc: 'Solve challenges, earn rewards and climb the ranking.' },
     ],
     newsTitle: 'News',
+    navDocs: 'Documentation',
     finalTitle: 'Ready to enter the system?',
     finalBody: 'Your first lab is one click away.',
     footer: 'Authorized practice environment. Use it only against the platform’s own labs.',

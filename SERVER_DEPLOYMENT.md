@@ -387,11 +387,20 @@ ni slug cambia.
 | `LAB_MAX_TOTAL_MINUTES` | 240 | …y nunca más de estos minutos desde la creación (se aplica el menor de los dos topes). |
 
 Sin actividad, el laboratorio se cierra al llegar a `expires_at` como antes. En un compartido la prórroga es de
-cada usuario. El cierre por inactividad (`LAB_IDLE_MINUTES`) no cambia. Una flag correcta (primera vez) cierra en
-segundo plano el laboratorio de ese usuario en ese reto. En un compartido solo termina su sesión, y el último en
+cada usuario. El cierre por inactividad (`LAB_IDLE_MINUTES`) no cambia. Una flag correcta que suma puntos (primer
+acierto o mejora de la puntuación) cierra en segundo plano el laboratorio de ese usuario en ese reto. En un compartido solo termina su sesión, y el último en
 salir deja el contenedor aparcado `SHARED_EMPTY_GRACE_SECONDS`. La respuesta de `POST /api/flags/submit` trae
 `lab_released`. xss-attack no puede marcarse como compartido (el backend lo rechaza con 400): cada jugador
 necesita su propio bot.
+
+**Repeticiones y penalización por pistas.** Un reto sigue pudiendo repetirse y nunca paga dos veces: una repetición
+solo suma la mejora sobre lo ya conseguido. Desde este cambio, la mejora exige demostrar que se ha vuelto a resolver:
+- **Flag fija** (retos de descarga y contenedores sin `ctf.flag_base`): reenviarla se acepta, pero no suma nada ni
+  borra las pistas abiertas. Antes, un reto de descarga resuelto con todas las pistas llegaba al 100 % reenviando la
+  misma flag.
+- **Flag por instancia:** la mejora solo se paga con la flag del contenedor del intento actual ("volver a jugar"
+  arranca uno nuevo), y solo si esa flag no salió ya en un intento anterior (volver al mismo contenedor compartido
+  no cuenta). La flag de un contenedor anterior responde "Flag already submitted".
 
 **Pasos de publicación** (en este orden):
 

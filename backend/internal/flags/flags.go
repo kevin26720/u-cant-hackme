@@ -103,8 +103,8 @@ func (s *Service) SetSolveHook(h SolveHook) { s.onSolve = h }
 // is removed in the background: a failure there never affects the submission.
 type LabRelease func(ctx context.Context, userID, templateID string) (bool, error)
 
-// SetLabRelease makes the first correct flag of a challenge close the user's lab on it, so they can open
-// the next one (only one lab runs at a time). Without it (unit tests) the lab is left to expire.
+// SetLabRelease makes a correct flag that credits points (the first solve or an improvement) close the
+// user's lab on the challenge, so they can open the next one (only one lab runs at a time). Without it (unit tests) the lab is left to expire.
 func (s *Service) SetLabRelease(r LabRelease) { s.labRelease = r }
 
 // ErrLocked is the 403 for a flag sent to a locked challenge (same text as labs.ErrLocked).
@@ -152,17 +152,26 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	}
 	// A static flag (forensics, crypto…) is the same on every attempt, so sending it again is a legitimate
 	// replay, never an error. Only a dynamic flag (web: one per container) keeps the "already submitted" answer.
-	static, download, err := s.flagKind(ctx, req.TemplateID)
+	static, err := s.isStatic(ctx, req.TemplateID)
 	if err != nil {
 		return nil, err
 	}
-	// A replay of a download challenge solved below its full points starts clean: it has no "start" (a lab
-	// container's start is what clears the hints of the others), so the hints opened on the earlier attempt
-	// are cleared here and the new solve pays the improvement. At full points nothing is cleared.
-	if static && download && hadPrev && prev < flag.Points {
-		if _, err := s.db.ExecContext(ctx, `DELETE FROM user_hint_reveals WHERE user_id::text = $1 AND template_id::text = $2`,
-			userID, req.TemplateID); err != nil {
+	if hadPrev {
+		// An attempt after the first solve pays only an improvement, and only when it proves a new solve.
+		// A static flag cannot: the player already knows it, so resending it (with the hints cleared or not)
+		// would turn the hint penalty into a delay. It is accepted and pays nothing more.
+		if static {
+			return s.acceptedReplay(ctx, userID, req.TemplateID), nil
+		}
+		// A dynamic flag proves it only if it is the flag of this attempt's container (the user's latest lease)
+		// and that container was not already used on an earlier attempt (e.g. rejoining the same shared one).
+		// An older container's flag is the earlier solve sent again.
+		current, err := s.currentAttemptFlag(ctx, userID, req.TemplateID, Hash(req.Flag))
+		if err != nil {
 			return nil, err
+		}
+		if !current {
+			return nil, httpx.BadRequest("Flag already submitted")
 		}
 	}
 	awarded, err := s.awardedPoints(ctx, userID, req.TemplateID, flag.Points)
@@ -171,11 +180,9 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	}
 	credited, message := awarded, "Correct flag!"
 	if hadPrev {
+		// Only dynamic flags get here (a static one returned above).
 		if awarded <= prev {
-			if !static {
-				return nil, httpx.BadRequest("Flag already submitted")
-			}
-			return s.acceptedReplay(ctx, userID, req.TemplateID), nil
+			return nil, httpx.BadRequest("Flag already submitted")
 		}
 		// The guard on points_awarded makes two concurrent improvements credit the difference once.
 		res, err := s.db.ExecContext(ctx, `UPDATE user_flags SET points_awarded = $3 WHERE user_id::text = $1 AND flag_id = $2
@@ -184,10 +191,7 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 			return nil, err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			if !static {
-				return nil, httpx.BadRequest("Flag already submitted")
-			}
-			return s.acceptedReplay(ctx, userID, req.TemplateID), nil
+			return nil, httpx.BadRequest("Flag already submitted")
 		}
 		credited, message = awarded-prev, "Score improved!"
 	} else if _, err := s.db.ExecContext(ctx, `INSERT INTO user_flags (user_id, flag_id, points_awarded) VALUES ($1, $2, $3)`,
@@ -198,8 +202,9 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
 	}
 	resp := &SubmitResponse{Message: message, Points: credited}
-	// First solve, points saved: close the user's lab on this challenge. Never an error for the user.
-	if !hadPrev && s.labRelease != nil {
+	// Points saved (first solve or an improvement): close the user's lab on this challenge. Never an error
+	// for the user.
+	if s.labRelease != nil {
 		released, err := s.labRelease(ctx, userID, req.TemplateID)
 		if err != nil {
 			slog.Warn("failed to release the lab after a solve", "user", userID, "template", req.TemplateID, "err", err)
@@ -223,17 +228,28 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 	return resp, nil
 }
 
-// flagKind says whether the template's flag is the same for everybody on every attempt (static, not one
-// per container) and whether the challenge is delivered as files (download, no lab to start).
-func (s *Service) flagKind(ctx context.Context, templateID string) (static, download bool, err error) {
-	var t struct {
-		Mode     string `db:"flag_mode"`
-		Delivery string `db:"delivery_mode"`
+// isStatic says whether the template's flag is the same for everybody on every attempt (not one per container).
+func (s *Service) isStatic(ctx context.Context, templateID string) (bool, error) {
+	var mode string
+	if err := s.db.GetContext(ctx, &mode, `SELECT flag_mode FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
+		return false, err
 	}
-	if err := s.db.GetContext(ctx, &t, `SELECT flag_mode, delivery_mode FROM lab_templates WHERE id::text = $1`, templateID); err != nil {
-		return false, false, err
-	}
-	return t.Mode != ModeDynamic, t.Delivery == "download", nil
+	return mode != ModeDynamic, nil
+}
+
+// currentAttemptFlag reports whether hash is the flag of userID's latest lease on templateID (the current
+// attempt) and of no earlier lease of theirs there.
+func (s *Service) currentAttemptFlag(ctx context.Context, userID, templateID, hash string) (bool, error) {
+	var ok bool
+	err := s.db.GetContext(ctx, &ok, `
+		SELECT COALESCE((
+			SELECT last.flag_hash = $3 AND NOT EXISTS (
+				SELECT 1 FROM lab_instances o WHERE o.user_id = last.user_id AND o.template_id = last.template_id
+					AND o.flag_hash = $3 AND o.id <> last.id AND o.started_at <= last.started_at)
+			FROM lab_instances last
+			WHERE last.user_id::text = $1 AND last.template_id::text = $2
+			ORDER BY last.started_at DESC LIMIT 1), false)`, userID, templateID, hash)
+	return ok, err
 }
 
 // acceptedReplay answers a correct static flag that earns nothing more: it is accepted, with no new points

@@ -3,6 +3,7 @@ package labs
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -201,16 +202,32 @@ func TestPublicViewsCarryNoHintsNorSolution(t *testing.T) {
 }
 
 // Points never add up across attempts: a replay pays only the improvement, a full-points solve earns
-// exactly one chest, and nothing more is paid once the challenge is at its full points.
+// exactly one chest, and nothing more is paid once the challenge is at its full points. Improvements need a
+// dynamic flag: each attempt ("volver a jugar") runs a new container with its own flag (see flags.Submit).
 func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	s := newSvc(t)
 	ctx := context.Background()
 	tpl := hintedTemplate(t, s)
+	if _, err := s.db.Exec(`UPDATE lab_templates SET flag_mode = 'dynamic', flag_base = 'CTF{h}' WHERE id = $1`, tpl); err != nil {
+		t.Fatal(err)
+	}
 	fs := flags.NewService(s.db, bitacora.NewService(s.db))
 	u := testutil.User(t, s.db, "user", true, 0)
-	submit := func() (*flags.SubmitResponse, error) {
-		return fs.Submit(ctx, u, "user", flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"})
+	attempt := 0
+	flag := ""
+	// newAttempt records the container of a new attempt, older ones first (started_at strictly increasing).
+	newAttempt := func() {
+		attempt++
+		flag = fmt.Sprintf("CTF{h_%04d}", attempt)
+		if _, err := s.db.Exec(`INSERT INTO lab_instances (user_id, template_id, expires_at, status, flag_hash, started_at)
+			VALUES ($1, $2, now(), 'stopped', $3, now() - make_interval(mins => $4))`, u, tpl, flags.Hash(flag), 60-attempt); err != nil {
+			t.Fatal(err)
+		}
 	}
+	submit := func() (*flags.SubmitResponse, error) {
+		return fs.Submit(ctx, u, "user", flags.SubmitRequest{TemplateID: tpl, Flag: flag})
+	}
+	newAttempt()
 	total := func() int {
 		var n int
 		s.db.Get(&n, `SELECT COALESCE(SUM(uf.points_awarded),0) FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
@@ -227,15 +244,16 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	if res, err := submit(); err != nil || res.Points != 53 || res.Chest != "" {
 		t.Fatalf("first attempt: %+v %v", res, err)
 	}
-	// Submitting the same static flag again is accepted but pays nothing (it used to be refused).
-	if res, err := submit(); err != nil || res.Points != 0 || res.Chest != "" {
-		t.Fatalf("same score again: want accepted with 0 points, got %+v %v", res, err)
+	// The same dynamic flag again: refused as already submitted.
+	if _, err := submit(); err == nil {
+		t.Fatal("the same dynamic flag again must be refused")
 	}
 
 	// New attempt with one hint: 77, so only +24 is credited (never 53 + 77).
 	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
 		t.Fatal(err)
 	}
+	newAttempt()
 	if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
 		t.Fatal(err)
 	}
@@ -246,11 +264,12 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
 		t.Fatal(err)
 	}
+	newAttempt()
 	for i := 0; i < 2; i++ {
 		s.RevealNextHint(ctx, u, models.RoleUser, tpl)
 	}
-	if res, err := submit(); err != nil || res.Points != 0 {
-		t.Fatalf("worse attempt: want accepted with 0 points, got %+v %v", res, err)
+	if res, err := submit(); err == nil {
+		t.Fatalf("worse attempt: want refused (nothing to improve), got %+v", res)
 	}
 	if total() != 77 {
 		t.Fatalf("a worse attempt changed the score: %d", total())
@@ -260,17 +279,41 @@ func TestReplayPaysOnlyTheImprovementAndOneChest(t *testing.T) {
 	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
 		t.Fatal(err)
 	}
+	newAttempt()
 	res, err := submit()
 	if err != nil || res.Points != 23 || total() != 100 || (res.Chest != flags.ChestCommon && res.Chest != flags.ChestSpecial) {
 		t.Fatalf("full-points attempt: %+v %v total=%d", res, err, total())
 	}
-	// At the maximum nothing more is paid, nothing is cleared and no second chest appears.
-	if res, err := submit(); err != nil || res.Points != 0 || res.Chest != "" {
-		t.Fatalf("attempt at the maximum: want accepted with 0 points and no chest, got %+v %v", res, err)
+	// At the maximum nothing more is paid and no second chest appears.
+	if res, err := submit(); err == nil {
+		t.Fatalf("attempt at the maximum: want refused, got %+v", res)
 	}
 	var chests int
 	s.db.Get(&chests, `SELECT count(*) FROM user_chests WHERE user_id = $1 AND template_id = $2`, u, tpl)
 	if chests != 1 {
 		t.Fatalf("chests for the challenge: %d, want 1", chests)
+	}
+}
+
+// On a static-flag template a replay pays no improvement (flags.Submit), so "volver a jugar" keeps the
+// hints opened before instead of making the challenge look improvable.
+func TestResetHintsForReplayKeepsHintsOfStaticFlags(t *testing.T) {
+	s := newSvc(t)
+	ctx := context.Background()
+	tpl := hintedTemplate(t, s) // static flag CTF{h}
+	fs := flags.NewService(s.db, bitacora.NewService(s.db))
+	u := testutil.User(t, s.db, "user", true, 0)
+	if _, err := s.RevealNextHint(ctx, u, models.RoleUser, tpl); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := fs.Submit(ctx, u, "user", flags.SubmitRequest{TemplateID: tpl, Flag: "CTF{h}"}); err != nil || res.Points != 77 {
+		t.Fatalf("solve with one hint: %+v %v", res, err)
+	}
+	if err := s.resetHintsForReplay(ctx, u, tpl); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := s.db.Get(&n, `SELECT count(*) FROM user_hint_reveals WHERE user_id = $1 AND template_id = $2`, u, tpl); err != nil || n != 1 {
+		t.Fatalf("hints of a static-flag challenge must stay: %d %v", n, err)
 	}
 }

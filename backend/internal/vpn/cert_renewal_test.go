@@ -98,3 +98,20 @@ func TestGenerateClientCertDropsExpiredCert(t *testing.T) {
 		}
 	}
 }
+
+// Simultaneous calls for the same user must not corrupt the certificate: the first one drops the expired
+// files and the others see the new state (here easyrsa is missing, so none can finish issuing, but the
+// run must not panic or race; `go test -race` checks the lock).
+func TestGenerateClientCertConcurrent(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	writeCert(t, dir, "u3", now.AddDate(-2, 0, 0), now.AddDate(-1, 0, 0))
+	s := New(nil, dir, "tcp://localhost:1194")
+	done := make(chan struct{})
+	for i := 0; i < 8; i++ {
+		go func() { _ = s.GenerateClientCert(context.Background(), "u3"); done <- struct{}{} }()
+	}
+	for i := 0; i < 8; i++ {
+		<-done
+	}
+}

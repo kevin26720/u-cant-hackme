@@ -33,6 +33,9 @@ type Service struct {
 	// nodePKIDirs: carpetas (volúmenes) donde cada nodo lee su material público, incluida la CRL.
 	// Vacío = los nodos leen la CRL directamente del volumen de la PKI (despliegue de un solo volumen).
 	nodePKIDirs []string
+	// issueMu serialises GenerateClientCert: two requests for the same user (the background issuance at
+	// sign-up and the profile download) used to race inside easyrsa and one of them failed.
+	issueMu sync.Mutex
 }
 
 // WithAlt configura el segundo extremo (`remote`) del perfil: otra vía de entrada al clúster
@@ -203,6 +206,8 @@ func (s *Service) dropExpiredClientCert(userID string) {
 // GenerateClientCert issues a client certificate for userID (idempotent). A certificate that already
 // expired is replaced by a new one; a valid one is returned as it is.
 func (s *Service) GenerateClientCert(ctx context.Context, userID string) error {
+	s.issueMu.Lock()
+	defer s.issueMu.Unlock()
 	slog.Info("generating VPN cert", "user", userID)
 	cert := filepath.Join(s.pkiPath, "issued", userID+".crt")
 	key := filepath.Join(s.pkiPath, "private", userID+".key")

@@ -13,6 +13,7 @@ const STATE_CHIP: Record<MyChallengeState, { label: string; color: string }> = {
   deshabilitado: { label: 'reto deshabilitado por un admin', color: 'var(--st-color-critical)' },
   rechazado: { label: 'rechazado', color: 'var(--st-text-secondary)' },
   fallido: { label: 'falló', color: 'var(--st-text-secondary)' },
+  cancelado: { label: 'cancelado', color: 'var(--st-text-secondary)' },
 };
 
 const DIFFICULTY: Record<string, string> = { easy: 'fácil', medium: 'media', hard: 'difícil', insane: 'extrema' };
@@ -29,8 +30,8 @@ function details(c: MyChallenge) {
 
 /**
  * "Mis retos" (Phase 9B): every challenge the user uploaded, with its state, and the quota. Published and
- * disabled ones can be deleted (with a confirmation); reviews in progress cannot be cancelled; rejected
- * and failed ones are listed dimmed and do not count.
+ * disabled ones can be deleted (with a confirmation); a review in progress can be cancelled; rejected,
+ * failed and cancelled ones are listed dimmed and do not count.
  */
 export function MyChallenges({
   onChanged,
@@ -49,6 +50,7 @@ export function MyChallenges({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api.labs
@@ -87,6 +89,19 @@ export function MyChallenges({
     }
   }
 
+  async function cancelReview(jobId: string) {
+    setCancelling(jobId);
+    setDeleteError(null);
+    try {
+      await api.labs.communityCancelReview(jobId);
+    } catch (err) {
+      setDeleteError(err instanceof ApiError ? err.message : 'No se pudo cancelar la revisión.');
+    } finally {
+      setCancelling(null);
+      load();
+    }
+  }
+
   const limited = !!data && !isAdmin && data.max_uploaded > 0;
   const full = limited && data.uploaded >= data.max_uploaded;
 
@@ -116,8 +131,8 @@ export function MyChallenges({
             ? 'Como admin no tienes cupo de retos.'
             : full
               ? 'Tienes el cupo lleno: borra uno de tus retos publicados o deshabilitados para subir otro.'
-              : 'Cuentan para el cupo los retos en revisión, publicados y deshabilitados por un admin; los rechazados y fallidos no.'}{' '}
-          Las revisiones en curso no se pueden cancelar.
+              : 'Cuentan para el cupo los retos en revisión, publicados y deshabilitados por un admin; los rechazados, fallidos y cancelados no.'}{' '}
+          Una revisión en curso se puede cancelar desde aquí.
         </p>
       )}
 
@@ -154,29 +169,41 @@ export function MyChallenges({
                   <p className="truncate text-sm font-semibold" style={{ color: 'var(--st-text-primary)' }} title={c.name}>
                     {c.name}
                   </p>
-                  {details(c) && <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>{details(c)}</p>}
+                  {details(c) && <p className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>{details(c)}</p>}
                   {c.state === 'deshabilitado' && (
-                    <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+                    <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>
                       Un admin decidió que no se puede desplegar. Sigue contando para tu cupo hasta que lo borres.
                     </p>
                   )}
-                  {(c.state === 'rechazado' || c.state === 'fallido') && (
-                    <p className="text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                  {(c.state === 'rechazado' || c.state === 'fallido' || c.state === 'cancelado') && (
+                    <p className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
                       {c.message ? `${c.message}. ` : ''}no cuenta para tu cupo.
                     </p>
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span
-                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold lowercase"
+                    className="rounded-full px-2.5 py-1 text-xs font-semibold lowercase"
                     style={{ color: chip.color, border: `1px solid ${chip.color}`, background: 'var(--st-bg-panel)' }}
                   >
                     {chip.label}
                     {c.state === 'en_revision' ? ` · ${c.progress}%` : ''}
                   </span>
+                  {c.state === 'en_revision' && c.job_id && (
+                    <button
+                      type="button"
+                      onClick={() => cancelReview(c.job_id!)}
+                      disabled={cancelling === c.job_id}
+                      aria-label={`cancelar la revisión de ${c.name}`}
+                      className="rounded px-2 py-1 text-xs lowercase disabled:opacity-60"
+                      style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}
+                    >
+                      {cancelling === c.job_id ? 'cancelando…' : 'cancelar revisión'}
+                    </button>
+                  )}
                   {c.can_delete && c.id && (
                     confirming === c.id ? (
-                      <span className="flex items-center gap-2 text-[11px] lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                      <span className="flex items-center gap-2 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
                         ¿Borrar? No se puede deshacer
                         <button
                           type="button"
@@ -204,7 +231,7 @@ export function MyChallenges({
                           setDeleteError(null);
                         }}
                         aria-label={`borrar ${c.name}`}
-                        className="flex items-center gap-1 rounded px-2 py-1 text-[11px] lowercase"
+                        className="flex items-center gap-1 rounded px-2 py-1 text-xs lowercase"
                         style={{ border: `1px solid ${withAlpha('#ff4d4d', 0.6)}`, color: 'var(--st-color-critical)' }}
                       >
                         <Trash2 size={12} /> borrar

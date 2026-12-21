@@ -71,7 +71,7 @@ describe('login — quick access buttons', () => {
     auth.login.mockResolvedValue({ status: 'needs_nickname' });
     render(<LoginPage />);
     await userEvent.type(screen.getByLabelText(/email o usuario/i), 'old@x.io');
-    await userEvent.type(screen.getByLabelText(/contraseña/i), 'secret123');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'secret123');
     await userEvent.click(screen.getByRole('button', { name: /^ingresar$/i }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/auth/nickname?redirect=%2Fmapa'));
     expect(useAuth.getState().user).toBeNull();
@@ -154,14 +154,14 @@ describe('register — quick access buttons (same ones as the login)', () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const RegisterPage = require('@/app/(auth)/register/page').default as React.ComponentType;
 
-  it('shows the "ó" separator and Google / GitHub side by side, as links to the same start route', async () => {
+  it('shows the "o" separator and Google / GitHub side by side, as links to the same start route', async () => {
     auth.socialProviders.mockResolvedValue({ providers: ['google', 'github'] });
     search = 'redirect=/ranking';
     render(<RegisterPage />);
     await waitFor(() => expect(screen.getByTestId('social-google').tagName).toBe('A'));
     expect(screen.getByTestId('social-google')).toHaveAttribute('href', '/api/auth/google/start?redirect=%2Franking');
     expect(screen.getByTestId('social-github')).toHaveAttribute('href', '/api/auth/github/start?redirect=%2Franking');
-    expect(screen.getByText('ó')).toBeInTheDocument();
+    expect(screen.getByText('o')).toBeInTheDocument();
     // One row, two equal columns: both buttons are children of the same two-column grid.
     const grid = screen.getByTestId('social-google').parentElement as HTMLElement;
     expect(grid).toBe(screen.getByTestId('social-github').parentElement);
@@ -196,5 +196,37 @@ describe('register — quick access buttons (same ones as the login)', () => {
       expect(document.getElementById(id)).not.toBeNull();
     }
     await waitFor(() => expect(auth.socialProviders).toHaveBeenCalled());
+  });
+});
+
+describe('login — the failure stays next to the form', () => {
+
+  it('lets the person show and hide the password', async () => {
+    render(<LoginPage />);
+    const field = screen.getByLabelText('Contraseña');
+    expect(field).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(field).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+  it('shows the reason in an alert and marks both fields invalid (the toast alone would vanish)', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: [] });
+    auth.login.mockRejectedValue(new ApiError(401, 'Credenciales inválidas'));
+    render(<LoginPage />);
+    await userEvent.type(screen.getByLabelText('Email o usuario'), 'ana@x.com');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'mala-clave');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+
+    const alert = await screen.findByTestId('login-error');
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveTextContent('Credenciales inválidas');
+    expect(screen.getByLabelText('Email o usuario')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).toHaveBeenCalledWith('Credenciales inválidas');
+
+    // Editing a field clears its invalid mark.
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'x');
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('aria-invalid', 'false');
   });
 });

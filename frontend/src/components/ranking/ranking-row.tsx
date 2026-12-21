@@ -21,14 +21,14 @@ const STANDARD = { height: 163, avatarW: 165, cardLeft: 149, cardW: 1468, pillTo
  *
  *  `player` is null while nobody holds that place: the row keeps its exact
  *  geometry but renders as a faint empty slot, with no data at all. */
-export function RankingRow({ rank, player }: { rank: number; player: RankingPlayer | null }) {
+export function RankingRow({ rank, player, className = '' }: { rank: number; player: RankingPlayer | null; className?: string }) {
   const featured = rank <= 3;
   const g = featured ? FEATURED : STANDARD;
   const color = placeColor(rank);
   const empty = player === null;
 
   return (
-    <li className="relative" style={{ height: cq(g.height) }} aria-label={empty ? `Puesto ${rank}: vacío` : undefined}>
+    <li className={`relative ${className}`} style={{ height: cq(g.height) }} aria-label={empty ? `Puesto ${rank}: vacío` : undefined}>
       <span
         className="absolute top-1/2 -translate-y-1/2 text-center leading-none text-white"
         style={{
@@ -40,7 +40,7 @@ export function RankingRow({ rank, player }: { rank: number; player: RankingPlay
           opacity: empty ? 0.35 : 1,
         }}
       >
-        {rank}.
+        {player?.rankLabel ?? `${rank}.`}
       </span>
 
       <div

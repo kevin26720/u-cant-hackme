@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { LifeBuoy, ScrollText, ShieldAlert } from 'lucide-react';
+import { LifeBuoy, Mail, ScrollText, ShieldAlert } from 'lucide-react';
+import { BRAND_NAME } from '@/lib/brand';
+import { ContactUs } from '@/components/support/contact-us';
 import { FIGMA } from '@/components/skill-tree/app-shell';
 import { Bullets, Panel, Section, Strong, SubTitle } from './doc-ui';
 
@@ -14,7 +16,7 @@ export function LegalSections() {
     <>
       <Section id="terminos" title="Términos de uso">
         <p>
-          <Strong>U can&apos;t hackme</Strong> es un laboratorio de ciberseguridad de uso <Strong>educativo e interno</Strong>, alojado en un servidor
+          <Strong>{BRAND_NAME}</Strong> es un laboratorio de ciberseguridad de uso <Strong>educativo e interno</Strong>, alojado en un servidor
           privado de la universidad (EPN). Al registrarte o iniciar sesión aceptas estas reglas.
         </p>
         <SubTitle>Alcance permitido</SubTitle>
@@ -167,6 +169,13 @@ export function LegalSections() {
           >
             Recuperar mi cuenta
           </Link>
+        </Panel>
+        <Panel className="flex flex-wrap items-center justify-between gap-4">
+          <p className="flex items-center gap-3">
+            <Mail size={20} className="shrink-0" style={{ color: FIGMA.accent }} aria-hidden="true" />
+            ¿Tienes una consulta y no tienes sesión? Escríbenos.
+          </p>
+          <ContactUs className="rounded-full border px-5 py-2 font-terminal text-sm font-bold transition-colors hover:bg-[#9BE801]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]" />
         </Panel>
         <p className="flex items-center gap-2 text-sm">
           <ScrollText size={16} className="shrink-0" style={{ color: FIGMA.muted }} aria-hidden="true" />

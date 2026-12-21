@@ -421,6 +421,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/templates/review", httpx.H(h.submitReview))
 	r.Post("/templates/review/metadata", httpx.H(h.inferMetadata))
 	r.Get("/templates/review/{jobId}", httpx.H(h.reviewStatus))
+	r.Delete("/templates/review/{jobId}", httpx.H(h.cancelReview))
 	r.Post("/templates/upload-machine", httpx.H(h.uploadMachine))
 	r.Get("/templates", httpx.H(h.templates))
 	r.Patch("/templates/{id}", httpx.H(h.updateTemplate))
@@ -536,6 +537,29 @@ func (h *Handler) inferMetadata(w http.ResponseWriter, r *http.Request) error {
 //	@Router		/admin/templates/review/{jobId} [get]
 func (h *Handler) reviewStatus(w http.ResponseWriter, r *http.Request) error {
 	res, err := h.review.Status(r.Context(), chi.URLParam(r, "jobId"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
+// cancelReview godoc
+//
+//	@Summary	Cancelar un trabajo de revisión en curso
+//	@Tags		Admin
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		jobId	path		string	true	"ID del trabajo"
+//	@Success	200		{object}	models.TemplateReview
+//	@Failure	404		{object}	httpx.ErrorBody
+//	@Failure	409		{object}	httpx.ErrorBody
+//	@Router		/admin/templates/review/{jobId} [delete]
+func (h *Handler) cancelReview(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	res, err := h.review.Cancel(r.Context(), u, chi.URLParam(r, "jobId"))
 	if err != nil {
 		return err
 	}

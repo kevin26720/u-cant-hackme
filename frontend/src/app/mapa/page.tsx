@@ -1,4 +1,7 @@
 import { SkillTreeScreen } from '@/components/skill-tree';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Retos' };
 
 /**
  * Standalone skill-tree screen — deliberately decoupled from the backend

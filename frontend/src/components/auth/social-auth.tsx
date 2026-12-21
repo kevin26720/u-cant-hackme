@@ -30,12 +30,12 @@ export function useSocialProviders(): string[] | null {
   return providers;
 }
 
-/** "──── ó ────" between the e-mail form and the providers. */
+/** "──── o ────" between the e-mail form and the providers. */
 export function AuthSeparator({ className = 'my-10' }: { className?: string }) {
   return (
     <div className={`${className} flex w-full items-center gap-4`}>
       <div className="h-[1px] flex-1 bg-black" />
-      <span className="text-[24px] font-normal text-black/50">ó</span>
+      <span className="text-[24px] font-normal text-black/60">o</span>
       <div className="h-[1px] flex-1 bg-black" />
     </div>
   );
@@ -48,7 +48,9 @@ export function AuthSeparator({ className = 'my-10' }: { className?: string }) {
  */
 export function SocialAuthButtons({ redirect, columns = 1 }: { redirect: string; columns?: 1 | 2 }) {
   const providers = useSocialProviders();
+  const unavailable = providers !== null && (['google', 'github'] as const).some((id) => !providers.includes(id));
   return (
+    <div className="w-full">
     <div className={columns === 2 ? 'grid w-full grid-cols-2 gap-6' : 'flex w-full flex-col gap-6'}>
       {(['google', 'github'] as const).map((id) => {
         const enabled = providers?.includes(id) ?? false;
@@ -79,6 +81,12 @@ export function SocialAuthButtons({ redirect, columns = 1 }: { redirect: string;
           </button>
         );
       })}
+    </div>
+      {unavailable && (
+        <p className="mt-3 text-[20px] text-black/60" data-testid="social-unavailable">
+          El acceso con un proveedor atenuado no está disponible por ahora: entra con tu correo y contraseña.
+        </p>
+      )}
     </div>
   );
 }

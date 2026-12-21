@@ -81,7 +81,7 @@ export interface UploadEligibility {
 }
 
 /** State of one of the user's own challenges (GET /labs/community/mine). */
-export type MyChallengeState = 'en_revision' | 'publicado' | 'deshabilitado' | 'rechazado' | 'fallido';
+export type MyChallengeState = 'en_revision' | 'publicado' | 'deshabilitado' | 'rechazado' | 'fallido' | 'cancelado';
 
 /** One row of GET /labs/community/mine. `deshabilitado` means an admin decided it cannot be deployed. */
 export interface MyChallenge {
@@ -127,7 +127,7 @@ export interface TemplateReview {
   job_id: string;
   verdict: ReviewVerdict | null;
   score: number;
-  status: 'queued' | 'running' | 'completed' | 'failed';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   stage: string;
   progress: number;
   message?: string;

@@ -26,6 +26,9 @@ import (
 const (
 	KindLinkedAccount = "linked_account_email" // "an account with my e-mail exists and I did not create it"
 	KindLostCode      = "lost_recovery_code"   // "I lost my recovery code"
+	// KindContact is a general message from the "Contáctanos" form (landing and documentation): the person is
+	// not reporting a login problem, they write to support. It travels through the same table and admin module.
+	KindContact = "contact"
 )
 
 // Statuses of attention.
@@ -36,7 +39,7 @@ const (
 	StatusDismissed = "dismissed"
 )
 
-var validKinds = map[string]bool{KindLinkedAccount: true, KindLostCode: true}
+var validKinds = map[string]bool{KindLinkedAccount: true, KindLostCode: true, KindContact: true}
 var validStatuses = map[string]bool{StatusPending: true, StatusReviewing: true, StatusResolved: true, StatusDismissed: true}
 
 // phonePattern: digits, spaces and the usual separators, 7-20 characters.
@@ -65,10 +68,11 @@ func NewService(conn *sqlx.DB) *Service { return &Service{db: conn} }
 
 // CreateRequest is the body of POST /auth/access-reports.
 type CreateRequest struct {
-	// linked_account_email | lost_recovery_code
+	// linked_account_email | lost_recovery_code | contact
 	Kind string `json:"kind" validate:"required,max=32"`
-	// The e-mail of the account the person cannot enter.
-	AffectedEmail string `json:"affected_email" validate:"required,email,max=254"`
+	// The e-mail of the account the person cannot enter. For kind "contact" it may be left out: the contact
+	// e-mail is used instead.
+	AffectedEmail string `json:"affected_email" validate:"omitempty,email,max=254"`
 	// google | github, when the problem came from a quick-access sign-in.
 	Provider    string `json:"provider" validate:"omitempty,oneof=google github"`
 	Description string `json:"description" validate:"required,min=10,max=1000"`
@@ -89,7 +93,17 @@ func Normalize(in CreateRequest) (CreateRequest, error) {
 	if len(in.Description) < 10 {
 		return in, httpx.BadRequest("Cuéntanos un poco más (mínimo 10 caracteres)")
 	}
-	if in.ContactEmail == "" && in.ContactPhone == "" {
+	if in.Kind == KindContact {
+		// A contact message needs a way to answer: the e-mail is required, the phone is optional.
+		if in.ContactEmail == "" {
+			return in, httpx.BadRequest("Escribe un correo de contacto para que soporte pueda responderte")
+		}
+		in.AffectedEmail = in.ContactEmail
+		in.Provider = ""
+	} else if in.AffectedEmail == "" {
+		return in, httpx.BadRequest("Escribe el correo de la cuenta afectada")
+	}
+	if in.Kind != KindContact && in.ContactEmail == "" && in.ContactPhone == "" {
 		return in, httpx.BadRequest("Deja un correo o un teléfono de contacto para que soporte pueda responderte")
 	}
 	if in.ContactPhone != "" && !phonePattern.MatchString(in.ContactPhone) {

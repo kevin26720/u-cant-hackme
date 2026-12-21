@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { DocumentationScreen } from '@/components/documentation/documentation-screen';
 
-export const metadata: Metadata = { title: 'Documentación y ayuda · U can’t hackme' };
+export const metadata: Metadata = { title: 'Documentación y ayuda' };
 
 /**
  * User guide (/documentation). Public like the landing (see middleware.ts): it can be read before signing up and

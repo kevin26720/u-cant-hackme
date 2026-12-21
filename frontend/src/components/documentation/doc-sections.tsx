@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { Download, FileText, Lightbulb, Megaphone, MessageSquare, ShieldCheck, TerminalSquare, Wifi } from 'lucide-react';
 import { FIGMA } from '@/components/skill-tree/app-shell';
+import { BRAND_NAME } from '@/lib/brand';
 import { DOC_CATEGORIES } from './doc-data';
-import { Bullets, Panel, Section, Strong, SubTitle } from './doc-ui';
+import { Bullets, Kbd, Panel, Section, Strong, SubTitle } from './doc-ui';
 import { LegalSections } from './doc-legal-sections';
 import { EventBannersPreview, MapPreview, RewardsPreview, VpnIndicatorsPreview } from './doc-previews';
 
@@ -12,7 +13,7 @@ export function DocSections() {
     <>
       <Section id="ciberseguridad" title="Ciberseguridad educativa y hacking ético">
         <p>
-          <Strong>U can&apos;t hackme</Strong> es una plataforma para aprender ciberseguridad practicando. Aquí atacas sistemas vulnerables
+          <Strong>{BRAND_NAME}</Strong> es una plataforma para aprender ciberseguridad practicando. Aquí atacas sistemas vulnerables
           que fueron construidos a propósito para eso, de modo que puedes equivocarte, probar y repetir sin afectar a nadie.
         </p>
         <p>
@@ -40,10 +41,17 @@ export function DocSections() {
           marca como resuelto y ganas sus puntos.
         </p>
         <Panel>
-          <SubTitle>El flujo de un reto en cuatro pasos</SubTitle>
+          <SubTitle>El flujo de un reto en cinco pasos</SubTitle>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[#9BE801]">
             <li>Elige un reto en el mapa y lee su descripción.</li>
-            <li>Pulsa «iniciar reto» para desplegar tu laboratorio y conéctate por VPN.</li>
+            <li>
+              Conecta tu VPN: pulsa el botón de VPN, descarga tu certificado y ábrelo con OpenVPN (los pasos están en{' '}
+              <a href="#vpn" className="font-bold underline underline-offset-4" style={{ color: FIGMA.accent }}>
+                Conexión OpenVPN
+              </a>
+              ). Sin la VPN activa no puedes iniciar el reto.
+            </li>
+            <li>Pulsa «iniciar reto» para desplegar tu laboratorio.</li>
             <li>Encuentra la flag y envíala en el campo del reto.</li>
             <li>Detén el laboratorio cuando termines.</li>
           </ol>
@@ -111,6 +119,24 @@ export function DocSections() {
             <>Hay retos extra secretos que solo aparecen en tu mapa si un cofre te los entrega.</>,
           ]}
         />
+        <SubTitle>Atajos de teclado</SubTitle>
+        <p>
+          Dentro de la plataforma puedes moverte sin el ratón (no funcionan mientras escribes en un campo). Pulsa <Kbd>?</Kbd> para ver la lista.
+        </p>
+        <Bullets
+          items={[
+            <>
+              <Kbd>/</Kbd> busca un reto por nombre.
+            </>,
+            <>
+              <Kbd>g</Kbd> y luego una letra va a una sección: <Kbd>m</Kbd> retos, <Kbd>e</Kbd> eventos, <Kbd>r</Kbd> ranking, <Kbd>f</Kbd> foro,{' '}
+              <Kbd>c</Kbd> recompensas, <Kbd>h</Kbd> esta guía y <Kbd>a</Kbd> ajustes.
+            </>,
+            <>
+              <Kbd>Esc</Kbd> cierra el cuadro abierto.
+            </>,
+          ]}
+        />
       </Section>
 
       <Section id="gamificacion" title="Gamificación: puntos, ranking, cofres y más">
@@ -131,7 +157,7 @@ export function DocSections() {
             <SubTitle>Ranking</SubTitle>
             <p className="mt-2 text-sm">
               Ordena a los jugadores por los puntos ganados durante el mes. Los tres primeros ocupan el podio y lo que tengas equipado se muestra
-              junto a tu nombre.
+              junto a tu nombre. Si no estás entre los diez primeros, tu posición aparece en una fila aparte debajo de la lista.
             </p>
           </Panel>
           <Panel>

@@ -32,9 +32,15 @@ function RegisterForm() {
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
 
   const nicknameError = validateNickname(nickname);
+  // Errors shown next to the field while typing (the toast alone vanishes in a few seconds).
+  const emailReserved = email.trim().length > 0 && isStaffEmail(email.trim());
+  const passwordMismatch = confirmPassword.length > 0 && password !== confirmPassword;
+  // The reason the server refused the sign-up, kept above the submit button.
+  const [formError, setFormError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
     // Same cleanup the field applies while typing, repeated here so nothing
     // unsanitized (autofill, paste) can reach the request.
     const cleanNickname = sanitizeNickname(nickname);
@@ -64,6 +70,7 @@ function RegisterForm() {
       else router.replace('/mapa');
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'No se pudo crear la cuenta';
+      setFormError(message);
       toast.error(message);
     } finally {
       setLoading(false);
@@ -76,8 +83,8 @@ function RegisterForm() {
         Crear cuenta
       </h1>
       
-      <p className="mb-14 text-[24px] text-black/50 text-center max-w-[563px]">
-        Adentrate en el mundo de la ciberseguridad y desarrolla habilidades
+      <p className="mb-14 text-[24px] text-black/60 text-center max-w-[563px]">
+        Adéntrate en el mundo de la ciberseguridad y desarrolla habilidades
       </p>
 
       <form onSubmit={handleSubmit} className="w-full flex flex-col gap-8">
@@ -96,8 +103,15 @@ function RegisterForm() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="tucorreo@email.com"
             required
-            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
+            aria-invalid={emailReserved}
+            aria-describedby={emailReserved ? 'email-error' : undefined}
+            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
           />
+          {emailReserved && (
+            <p id="email-error" role="alert" className="text-[18px] text-red-600">
+              Ese dominio de correo está reservado y no se puede usar para registrarse.
+            </p>
+          )}
         </div>
 
         {/* Nickname Field */}
@@ -121,11 +135,11 @@ function RegisterForm() {
             required
             aria-invalid={nicknameTouched && nicknameError !== null}
             aria-describedby="nickname-hint"
-            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
+            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
           />
           <p
             id="nickname-hint"
-            className={`text-[18px] ${nicknameTouched && nicknameError ? 'text-red-600' : 'text-black/50'}`}
+            className={`text-[18px] ${nicknameTouched && nicknameError ? 'text-red-600' : 'text-black/60'}`}
           >
             {nicknameTouched && nicknameError
               ? nicknameError
@@ -147,18 +161,24 @@ function RegisterForm() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 8 caractéres"
+              placeholder="Mínimo 8 caracteres"
+              aria-describedby="password-hint"
               required
-              className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 pr-14 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
+              className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 pr-14 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/50 hover:text-black outline-none"
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/60 hover:text-black outline-none"
             >
               {showPassword ? <EyeOff className="h-8 w-8" /> : <Eye className="h-8 w-8" />}
             </button>
           </div>
+          {/* The rule stays visible while typing (the placeholder disappears) and says whether it is met. */}
+          <p id="password-hint" data-testid="password-hint" className="text-[20px]" style={{ color: password.length >= 8 ? '#15803d' : 'rgba(0,0,0,0.6)' }}>
+            {password.length >= 8 ? 'Longitud correcta: 8 o más caracteres.' : `Mínimo 8 caracteres (llevas ${password.length}).`}
+          </p>
         </div>
 
         {/* Confirm Password Field */}
@@ -176,17 +196,31 @@ function RegisterForm() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repite la contraseña"
               required
-              className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 pr-14 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
+              aria-invalid={passwordMismatch}
+              aria-describedby={passwordMismatch ? 'confirm-error' : undefined}
+              className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 pr-14 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/50 hover:text-black outline-none"
+              aria-label={showConfirmPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/60 hover:text-black outline-none"
             >
               {showConfirmPassword ? <EyeOff className="h-8 w-8" /> : <Eye className="h-8 w-8" />}
             </button>
           </div>
+          {passwordMismatch && (
+            <p id="confirm-error" role="alert" className="text-[18px] text-red-600">
+              Las contraseñas no coinciden.
+            </p>
+          )}
         </div>
+
+        {formError && (
+          <p role="alert" data-testid="register-error" className="border-2 border-red-500 bg-red-50 p-4 text-[20px] text-red-700">
+            {formError}
+          </p>
+        )}
 
         {/* Submit Button */}
         <button
@@ -195,7 +229,7 @@ function RegisterForm() {
           className="w-full h-[63px] rounded-[20px] bg-[#0C1222] text-[#9BE801] text-[32px] font-bold transition-opacity hover:opacity-90 mt-8 flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <Loader2 className="h-8 w-8 animate-spin" />}
-          {loading ? 'Creando cuenta…' : 'Ingresar'}
+          {loading ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>
 
@@ -211,14 +245,14 @@ function RegisterForm() {
 
       {/* Login Link */}
       <div className="mt-14 flex items-center gap-2">
-        <span className="text-[24px] text-black/50">¿Ya tienes cuenta?</span>
+        <span className="text-[24px] text-black/60">¿Ya tienes cuenta?</span>
         <Link href="/login" className="text-[24px] font-bold text-[#0C1222] hover:underline">
           Iniciar Sesión
         </Link>
       </div>
 
       {/* Footer Links: dedicated sections of /documentation */}
-      <LegalLinks className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50" linkClassName="hover:text-black transition-colors" />
+      <LegalLinks className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/60" linkClassName="hover:text-black transition-colors" />
     </div>
   );
 }

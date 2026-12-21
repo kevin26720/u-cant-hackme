@@ -68,6 +68,15 @@ describe('RecoveryCodeModal', () => {
 });
 
 describe('register', () => {
+  it('keeps the password rule visible while typing and says when it is met', async () => {
+    render(<RegisterPage />);
+    expect(screen.getByTestId('password-hint')).toHaveTextContent('Mínimo 8 caracteres (llevas 0)');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'corta');
+    expect(screen.getByTestId('password-hint')).toHaveTextContent('llevas 5');
+    await userEvent.type(screen.getByLabelText('Contraseña'), '-ya-larga');
+    expect(screen.getByTestId('password-hint')).toHaveTextContent('Longitud correcta');
+  });
+
   it('shows the recovery code before leaving and only then goes to the map', async () => {
     auth.register.mockResolvedValue({ user: { id: 'u', email: 'n@x.io', role: 'user' }, recovery_code: 'ABCD-EFGH-JKLM-NPQR' });
     render(<RegisterPage />);
@@ -75,12 +84,43 @@ describe('register', () => {
     await userEvent.type(screen.getByLabelText('Nickname'), 'nuevo_user');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
     await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'Passw0rd-ok');
-    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('recovery-code')).toHaveTextContent('ABCD-EFGH-JKLM-NPQR');
     expect(replace).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(replace).toHaveBeenCalledWith('/mapa');
+  });
+});
+
+describe('register — errors next to the field', () => {
+  it('flags the reserved domain and a password mismatch while typing, without waiting for the submit', async () => {
+    render(<RegisterPage />);
+    await userEvent.type(screen.getByLabelText('Email'), 'nuevo@uchm.com');
+    expect(await screen.findByText(/dominio de correo está reservado/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
+    await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'otra-clave');
+    expect(await screen.findByText('Las contraseñas no coinciden.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirmar contraseña')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps the server refusal on screen above the button', async () => {
+    auth.register.mockRejectedValue(new ApiError(409, 'Ese correo ya está registrado'));
+    render(<RegisterPage />);
+    await userEvent.type(screen.getByLabelText('Email'), 'n@x.io');
+    await userEvent.type(screen.getByLabelText('Nickname'), 'nuevo_user');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
+    await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'Passw0rd-ok');
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(await screen.findByTestId('register-error')).toHaveTextContent('Ese correo ya está registrado');
+  });
+
+  it('the show-password buttons have an accessible name', () => {
+    render(<RegisterPage />);
+    expect(screen.getByRole('button', { name: 'Mostrar contraseña' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar confirmación de contraseña' })).toBeInTheDocument();
   });
 });
 
@@ -96,7 +136,7 @@ describe('Phase 13D — moderador restrictions', () => {
     await userEvent.type(screen.getByLabelText('Nickname'), 'falso_mod');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
     await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'Passw0rd-ok');
-    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('reservado'));
     expect(auth.register).not.toHaveBeenCalled();
   });

@@ -5,7 +5,7 @@ import { TutorialHelp } from '@/components/tutorial/tutorial-help';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { RankingPodium } from './ranking-podium';
 import { RankingRow } from './ranking-row';
-import { MONO_BOLD, RANKING_SIZE, cq } from './ranking-data';
+import { MONO_BOLD, RANKING_SIZE, cq, fs } from './ranking-data';
 import { useRanking } from './use-ranking';
 import { ReportButton } from '@/components/support/report-button';
 
@@ -18,7 +18,7 @@ export function RankingScreen() {
 
   // One slot per place: the player holding that rank, or null while it's vacant.
   // Matching by `rank` means every place that isn't filled stays an empty slot.
-  const { players, error } = useRanking();
+  const { players, mine, loading, error } = useRanking();
   const places = Array.from({ length: RANKING_SIZE }, (_, i) => players.find((p) => p.rank === i + 1) ?? null);
 
   return (
@@ -39,6 +39,11 @@ export function RankingScreen() {
             <ReportButton scaled className="mb-2 shrink-0" context={{ module: 'ranking', moduleLabel: 'Ranking' }} />
           </div>
 
+          {loading && (
+            <p role="status" data-testid="ranking-loading" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#C8CBD3' }}>
+              Cargando el ranking…
+            </p>
+          )}
           {error && (
             <p role="alert" className="mt-1 text-sm" style={{ ...MONO_BOLD, color: '#ff6b6b' }}>
               No se pudo cargar el ranking.
@@ -56,6 +61,22 @@ export function RankingScreen() {
                   <RankingRow key={i + 1} rank={i + 1} player={player} />
                 ))}
               </ol>
+
+              {/* A player outside the top 10 still sees where they stand: their own row under the last place,
+                  with the same card, artwork and order as everyone else. */}
+              {mine && (
+                <section aria-label="Tu posición" data-testid="ranking-mine" style={{ marginTop: cq(24) }}>
+                  <p
+                    className="text-center uppercase tracking-[0.3em] text-white/70"
+                    style={{ ...MONO_BOLD, fontSize: fs(28), marginBottom: cq(16) }}
+                  >
+                    · · · tu posición · · ·
+                  </p>
+                  <ol className="flex flex-col">
+                    <RankingRow rank={mine.rank} player={mine} />
+                  </ol>
+                </section>
+              )}
             </div>
           </div>
         </main>

@@ -55,11 +55,11 @@ export function ChallengeCard({
         <span className="block truncate text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--st-text-primary)' }}>
           {node.title}
         </span>
-        <span className="block truncate text-[10px] lowercase tracking-wide" style={{ color: branch.color }}>
+        <span className="block truncate text-xs lowercase tracking-wide" style={{ color: branch.color }}>
           {meta}
         </span>
         {(node.points != null || node.author) && (
-          <span className="block truncate text-[10px] tracking-wide" style={{ color: 'var(--st-text-secondary)' }}>
+          <span className="block truncate text-xs tracking-wide" style={{ color: 'var(--st-text-secondary)' }}>
             {node.points != null && (
               <span className="font-semibold" style={{ color: branch.color }}>
                 {node.points} pts

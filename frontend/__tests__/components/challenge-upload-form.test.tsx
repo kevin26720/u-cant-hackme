@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ChallengeUploadForm } from '@/components/skill-tree/challenge-upload-form';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 jest.mock('@/lib/api', () => {
   const actual = jest.requireActual('@/lib/api');
@@ -10,6 +11,7 @@ jest.mock('@/lib/api', () => {
     api: {
       ...actual.api,
       labs: { ...actual.api.labs, communityEligibility: jest.fn() },
+      admin: { ...actual.api.admin, inferTemplateMetadata: jest.fn(), reviewTemplate: jest.fn(), templateReviewStatus: jest.fn(), cancelTemplateReview: jest.fn() },
     },
   };
 });
@@ -86,5 +88,44 @@ describe('ChallengeUploadForm — quota (Phase 9B)', () => {
     render(<ChallengeUploadForm mode="community" onShowMine={jest.fn()} />);
     expect(await screen.findByText(/en revisión; espera/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ver mis retos' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ChallengeUploadForm — cancel the AI review', () => {
+  const admin = () => api.admin as unknown as Record<string, jest.Mock>;
+  async function startReview(onShowMine?: () => void) {
+    admin().inferTemplateMetadata.mockResolvedValue({});
+    admin().reviewTemplate.mockResolvedValue({ jobId: 'j1', review: { status: 'running', progress: 10, message: 'Analizando' } });
+    admin().templateReviewStatus.mockResolvedValue({ status: 'running', progress: 20, message: 'Analizando', stage: 'analysis' });
+    const { container } = render(<ChallengeUploadForm mode="admin" onShowMine={onShowMine} />);
+    await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(['x'], 'reto.zip'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /verificar y crear/i })).not.toBeDisabled());
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    return screen.findByRole('button', { name: 'cancelar revisión' });
+  }
+
+  it('asks the server to cancel and says nothing was published', async () => {
+    admin().cancelTemplateReview.mockResolvedValue({ status: 'cancelled' });
+    await userEvent.click(await startReview());
+    expect(admin().cancelTemplateReview).toHaveBeenCalledWith('j1');
+    expect(await screen.findByText(/Cancelaste la revisión: no se publicó nada/, undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'cancelar revisión' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'nuevo' })).toBeInTheDocument();
+  });
+
+  it('when the server cannot cancel, stops waiting and says it keeps going, to be found in «mis retos»', async () => {
+    admin().cancelTemplateReview.mockRejectedValue(new Error('sin red'));
+    const onShowMine = jest.fn();
+    await userEvent.click(await startReview(onShowMine));
+    expect(await screen.findByText(/La revisión sigue en curso, consúltala en «mis retos»/, undefined, { timeout: 4000 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'ver mis retos' }));
+    expect(onShowMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('when the review already finished (409) it keeps waiting and explains why', async () => {
+    admin().cancelTemplateReview.mockRejectedValue(new ApiError(409, 'La revisión ya terminó'));
+    await userEvent.click(await startReview());
+    expect(await screen.findByText(/La revisión ya terminó\. En unos segundos verás el resultado/)).toBeInTheDocument();
+    expect(screen.queryByText(/Cancelaste la revisión/)).not.toBeInTheDocument();
   });
 });

@@ -23,6 +23,7 @@ export interface LandingCopy {
   steps: Array<{ title: string; desc: string }>;
   newsTitle: string;
   navDocs: string;
+  contact: string;
   finalTitle: string;
   finalBody: string;
   footer: string;
@@ -35,7 +36,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     signIn: 'Iniciar sesión',
     getStarted: 'Registrarse',
     heroTag: 'CYBER RANGE · SEGURIDAD OFENSIVA',
-    heroTitle: ['U CAN’T', 'HACK ME'],
+    heroTitle: ['U CAN\'T', 'HACK ME'],
     heroBody:
       'Despliega laboratorios aislados, explota vulnerabilidades reales desde tu propia consola y escala posiciones en el ranking.',
     ctaSecondary: 'Ver módulos',
@@ -62,6 +63,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     ],
     newsTitle: 'Noticias',
     navDocs: 'Documentación',
+    contact: 'Contáctanos',
     finalTitle: '¿Listo para entrar al sistema?',
     finalBody: 'Tu primer laboratorio está a un clic.',
     footer: 'Entorno de práctica autorizado. Úsalo solo contra los laboratorios de la plataforma.',
@@ -72,7 +74,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     signIn: 'Sign in',
     getStarted: 'Sign up',
     heroTag: 'CYBER RANGE · OFFENSIVE SECURITY',
-    heroTitle: ['U CAN’T', 'HACK ME'],
+    heroTitle: ['U CAN\'T', 'HACK ME'],
     heroBody:
       'Deploy isolated labs, exploit real vulnerabilities from your own console, and climb the leaderboard.',
     ctaSecondary: 'See modules',
@@ -99,6 +101,7 @@ export const COPY: Record<Lang, LandingCopy> = {
     ],
     newsTitle: 'News',
     navDocs: 'Documentation',
+    contact: 'Contact us',
     finalTitle: 'Ready to enter the system?',
     finalBody: 'Your first lab is one click away.',
     footer: 'Authorized practice environment. Use it only against the platform’s own labs.',

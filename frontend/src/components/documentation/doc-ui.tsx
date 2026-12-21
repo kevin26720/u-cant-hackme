@@ -41,6 +41,15 @@ export function Bullets({ items }: { items: ReactNode[] }) {
   );
 }
 
+/** A key of the keyboard, for the shortcuts. */
+export function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="rounded border px-1.5 py-0.5 font-terminal text-sm font-bold" style={{ borderColor: FIGMA.accent, color: FIGMA.accent }}>
+      {children}
+    </kbd>
+  );
+}
+
 /** Inline emphasis: white and bold against the grey body text. */
 export function Strong({ children }: { children: ReactNode }) {
   return <strong className="text-white">{children}</strong>;

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LoginPage from '@/app/(auth)/login/page';
 import { AccessReportModal } from '@/components/support/access-report-modal';
@@ -73,6 +73,42 @@ describe('access report model', () => {
       kind: 'linked_account_email', affected_email: 'a@b.io', provider: 'github',
       description: 'No creé esa cuenta, ayuda.', contact_email: 'c@d.io',
     });
+  });
+});
+
+describe('«Contáctanos» (kind contact)', () => {
+  const contact: AccessReportInput = { kind: 'contact', affectedEmail: '', description: 'Quiero saber cómo participar.', contactEmail: 'yo@mail.com', contactPhone: '' };
+  it('asks for no account; the e-mail is required and the phone is optional', () => {
+    expect(validateAccessReport(contact)).toEqual({});
+    expect(validateAccessReport({ ...contact, contactPhone: '+593 99 123 4567' })).toEqual({});
+    expect(validateAccessReport({ ...contact, contactEmail: '' }).contactEmail).toBeTruthy();
+    expect(validateAccessReport({ ...contact, contactEmail: 'x' }).contactEmail).toBeTruthy();
+    expect(validateAccessReport({ ...contact, description: 'corto' }).description).toBeTruthy();
+    expect(validateAccessReport({ ...contact, contactPhone: 'abc' }).contactPhone).toBeTruthy();
+  });
+  it('sends the payload without an affected e-mail', () => {
+    expect(toPayload(contact)).toEqual({ kind: 'contact', description: 'Quiero saber cómo participar.', contact_email: 'yo@mail.com' });
+  });
+  it('the dialog has no account field, validates, sends and confirms', async () => {
+    auth.reportAccessProblem.mockResolvedValue({ id: 'x', message: 'Recibimos tu reporte.' });
+    const onClose = jest.fn();
+    render(<AccessReportModal kind="contact" onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Contáctanos' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Correo de la cuenta')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(await screen.findByText(/Escribe un correo para que podamos responderte/)).toBeInTheDocument();
+    expect(auth.reportAccessProblem).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText(/Correo de contacto/), 'yo@mail.com');
+    await userEvent.type(screen.getByLabelText('Motivo de tu mensaje'), 'No puedo ver los eventos de esta semana.');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(await screen.findByText(/Recibimos tu mensaje/)).toBeInTheDocument();
+    expect(auth.reportAccessProblem).toHaveBeenCalledWith({
+      kind: 'contact', description: 'No puedo ver los eventos de esta semana.', contact_email: 'yo@mail.com',
+    });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cerrar' }).at(-1)!);
+    expect(onClose).toHaveBeenCalled();
   });
 });
 
@@ -188,6 +224,32 @@ describe('AccessReportsScreen (administrators only)', () => {
     await userEvent.type(screen.getByLabelText('nota interna'), 'Hablé con la persona.');
     await userEvent.click(screen.getByRole('button', { name: 'marcar resuelto' }));
     expect(reports.update).toHaveBeenCalledWith('r1', 'resolved', 'Hablé con la persona.');
+  });
+
+  it('tells a contact message from an access report: badge, no affected account, and a filter by type', async () => {
+    useAuth.setState({ user: { id: 'a', email: 'adminErick@uchm.com', role: 'admin' }, isLoading: false });
+    reports.list.mockResolvedValue({
+      pending: 2,
+      items: [
+        row(),
+        row({ id: 'c1', kind: 'contact', affected_email: 'yo@mail.com', provider: null, contact_email: 'yo@mail.com', contact_phone: null, description: 'Una consulta general.' }),
+      ],
+    });
+    render(<AccessReportsScreen />);
+    expect(await screen.findByText('REPORTES DE ACCESO/CONTACTO')).toBeInTheDocument();
+    const cards = await screen.findAllByTestId('access-report');
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent('correo afectado');
+    expect(within(cards[0]).getByTestId('report-type')).toHaveTextContent('acceso');
+    expect(within(cards[1]).getByTestId('report-type')).toHaveTextContent('contacto');
+    expect(cards[1]).toHaveTextContent('Contacto');
+    expect(cards[1]).not.toHaveTextContent('correo afectado');
+    expect(cards[1]).toHaveTextContent('Una consulta general.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Contacto' }));
+    expect(screen.getAllByTestId('access-report')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Acceso' }));
+    expect(screen.getAllByTestId('access-report')[0]).toHaveTextContent('victima@mail.com');
   });
 
   it('changes the filter and says so when there is nothing', async () => {

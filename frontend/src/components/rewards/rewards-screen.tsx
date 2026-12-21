@@ -22,6 +22,7 @@ import { InventorySection, InventorySlot } from './inventory-section';
 import { BannerItem, ExtraChallengeItem, NicknameItem, RoundRewardItem } from './inventory-items';
 import { buildInventory, CATEGORY_OF, equippedFromServer, toggleEquipped, type Equipped } from './inventory';
 import { ReportButton } from '@/components/support/report-button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   LOOTBOXES,
   MONO_BOLD,
@@ -46,6 +47,9 @@ export function RewardsScreen() {
   const user = useAuth((st) => st.user);
   const [status, setStatus] = useState<CrateStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [statusFailed, setStatusFailed] = useState(false);
+  // The chest whose redeem is waiting for the player's confirmation: points are the only currency and the spend has no undo.
+  const [confirmRedeem, setConfirmRedeem] = useState<LootboxKind | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   // The chests being opened right now, for the opening animation (null when none is playing).
   const [opening, setOpening] = useState<{ kind: LootboxKind; rewards: OpeningReward[] } | null>(null);
@@ -62,7 +66,13 @@ export function RewardsScreen() {
   // INSIGNIAS: the Creador badge shows once the player has the status (300 points or 3 solved challenges).
   const isCreator = useCreatorStatus(!!user);
   const refresh = useCallback(() => {
-    api.labs.crateStatus().then(setStatus).catch(() => {});
+    api.labs
+      .crateStatus()
+      .then((s) => {
+        setStatus(s);
+        setStatusFailed(false);
+      })
+      .catch(() => setStatusFailed(true));
   }, []);
   useEffect(() => {
     if (user) refresh();
@@ -142,10 +152,29 @@ export function RewardsScreen() {
   };
 
   const navigate = useShellNavigate('recompensas');
+  const redeemBox = LOOTBOXES.find((b) => b.kind === confirmRedeem);
+  const redeemCost = redeemBox ? (status?.costs?.[redeemBox.kind] ?? redeemBox.redeemCost) : 0;
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>
       <AppHeader userInitial={userInitial} />
+
+      {redeemBox && (
+        <ConfirmDialog
+          tone="accent"
+          title={`¿Canjear ${redeemBox.label.toLowerCase()}?`}
+          confirmLabel={`Canjear por ${redeemCost} pts`}
+          busy={busy}
+          onCancel={() => setConfirmRedeem(null)}
+          onConfirm={async () => {
+            await redeem(redeemBox.kind);
+            setConfirmRedeem(null);
+          }}
+        >
+          Se descontarán <strong className="text-white">{redeemCost} pts</strong> de tu saldo y te quedarán{' '}
+          <strong className="text-white">{Math.max(0, points - redeemCost)} pts</strong>. Esta acción no se puede deshacer.
+        </ConfirmDialog>
+      )}
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <AppSidebar active="recompensas" isAdmin={isAdmin} onNavigate={navigate} />
@@ -164,7 +193,7 @@ export function RewardsScreen() {
                 className={`${TEXT_POINTS} pb-1 text-white`}
                 style={{ ...MONO_BOLD, textShadow: '0 2px 26px #00ABDD' }}
               >
-                {points} pts disponibles
+                {status === null ? (statusFailed ? 'puntos no disponibles' : 'cargando puntos…') : `${points} pts disponibles`}
               </p>
             </div>
           </div>
@@ -187,7 +216,7 @@ export function RewardsScreen() {
                 disabled={busy || !user}
                 onOpen={() => open(box.kind)}
                 onOpenAll={() => open(box.kind, counts[box.kind])}
-                onRedeem={() => redeem(box.kind)}
+                onRedeem={() => setConfirmRedeem(box.kind)}
               />
             ))}
           </div>

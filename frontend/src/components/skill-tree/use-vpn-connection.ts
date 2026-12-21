@@ -1,50 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useVpnStatus, useVpnStatusPolling } from '@/lib/vpn-status.store';
 
-export type VpnStatus = 'disconnected' | 'connected';
-
-/** Matches the VPN nodes' status-file refresh (status ... 5). */
-const POLL_MS = 5000;
+export type { VpnStatus } from '@/lib/vpn-status.store';
 
 /**
  * VPN state for the /mapa screen. The status comes from the backend, which
  * reads the OpenVPN nodes' client list: "connected" means this user's own
  * tunnel is up, and tunnelIp is the address the server assigned it. Container
- * labs can only be started (and reached) while connected.
+ * labs can only be started (and reached) while connected. The poll itself is shared with the header
+ * (lib/vpn-status.store.ts), so the status is the same on every screen.
  *
  * "Descargar certificado" issues the user's client certificate (idempotent on
  * the backend) and saves the .ovpn profile. Lives on the screen (not on the
  * challenge card) so the status survives opening/closing challenges.
  */
 export function useVpnConnection() {
-  // Session lives in an HttpOnly cookie; `user` (loaded via /auth/me) is the signed-in signal.
-  const { user } = useAuth();
+  useVpnStatusPolling();
+  const vpnStatus = useVpnStatus((s) => s.status);
+  const tunnelIp = useVpnStatus((s) => s.tunnelIp);
   const [isVpnModalOpen, setIsVpnModalOpen] = useState(false);
-  const [vpnStatus, setVpnStatus] = useState<VpnStatus>('disconnected');
-  const [tunnelIp, setTunnelIp] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  // The profile was saved in this session: the modal stays open and walks the player to "connected".
+  const [downloaded, setDownloaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    const poll = () =>
-      api.vpn
-        .status()
-        .then((s) => {
-          if (cancelled) return;
-          setVpnStatus(s.connected ? 'connected' : 'disconnected');
-          setTunnelIp(s.tunnel_ip);
-        })
-        .catch(() => {});
-    poll();
-    const id = setInterval(poll, POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [user]);
 
   const openVpnModal = useCallback(() => {
     setError(null);
@@ -66,7 +45,7 @@ export function useVpnConnection() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setIsVpnModalOpen(false);
+      setDownloaded(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo descargar el certificado VPN');
     } finally {
@@ -74,7 +53,7 @@ export function useVpnConnection() {
     }
   }, []);
 
-  return { isVpnModalOpen, vpnStatus, tunnelIp, downloading, error, openVpnModal, closeVpnModal, connectVpn };
+  return { isVpnModalOpen, vpnStatus, tunnelIp, downloading, downloaded, error, openVpnModal, closeVpnModal, connectVpn };
 }
 
 export type VpnConnection = ReturnType<typeof useVpnConnection>;

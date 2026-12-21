@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Loader2, CheckCircle2, XCircle, AlertTriangle, Lock } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import type { ReviewVerdict, TemplateReview, UploadEligibility } from '@/lib/types';
@@ -29,11 +29,13 @@ const ENDPOINTS = {
     metadata: api.admin.inferTemplateMetadata,
     review: api.admin.reviewTemplate,
     status: api.admin.templateReviewStatus,
+    cancel: api.admin.cancelTemplateReview,
   },
   community: {
     metadata: api.labs.communityMetadata,
     review: api.labs.communityReview,
     status: api.labs.communityReviewStatus,
+    cancel: api.labs.communityCancelReview,
   },
 } as const;
 
@@ -81,6 +83,16 @@ export function ChallengeUploadForm({
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState('');
   const [creating, setCreating] = useState(false);
+  /** The review being waited on (null until the server accepts the upload). */
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNote, setCancelNote] = useState<string | null>(null);
+  /** Set when the server confirmed the cancellation: the review was stopped and nothing will be published. */
+  const cancelled = useRef(false);
+  /** Set when the author stops waiting but the server could not cancel: the review keeps running there. */
+  const stopWaiting = useRef(false);
+  const [stillRunning, setStillRunning] = useState(false);
+  const [wasCancelled, setWasCancelled] = useState(false);
 
   function loadEligibility() {
     if (!community) return;
@@ -105,8 +117,29 @@ export function ChallengeUploadForm({
   const quotaFull = !!eligibility && !eligibility.admin && (eligibility.max_uploaded ?? 0) > 0
     && (eligibility.uploaded ?? 0) >= (eligibility.max_uploaded ?? 0);
 
+  /** Asks the server to cancel the review. If it already finished or is publishing (409) the wait goes on and the
+   *  outcome arrives as usual; if the server cannot be reached the author stops waiting and is told it continues. */
+  async function cancelReview() {
+    if (!jobId || cancelling) return;
+    setCancelling(true);
+    setCancelNote(null);
+    try {
+      await endpoint.cancel(jobId);
+      cancelled.current = true;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setCancelNote(err.message);
+      else stopWaiting.current = true;
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   function resetForm() {
     setReview(null);
+    setStillRunning(false);
+    setWasCancelled(false);
+    setCancelNote(null);
+    setJobId(null);
     setProgress(0);
     setStage('');
     setChallengeFiles([]);
@@ -181,6 +214,12 @@ export function ChallengeUploadForm({
     e.preventDefault();
     if (!challengeFiles.length || blocked) return;
     setCreating(true);
+    stopWaiting.current = false;
+    cancelled.current = false;
+    setStillRunning(false);
+    setWasCancelled(false);
+    setCancelNote(null);
+    setJobId(null);
     setReview(null);
     setProgress(2);
     setStage('Subiendo archivos del reto…');
@@ -199,15 +238,31 @@ export function ChallengeUploadForm({
 
       const submitted = await endpoint.review(formData);
       let current: TemplateReview = submitted.review;
+      setJobId(submitted.jobId);
       setProgress(current.progress);
       setStage(current.message || 'Trabajo en cola…');
 
-      for (let attempt = 0; attempt < 190; attempt += 1) {
+      for (let attempt = 0; attempt < 190 && !stopWaiting.current && !cancelled.current; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 1000));
+        if (stopWaiting.current || cancelled.current) break;
         current = await endpoint.status(submitted.jobId);
         setProgress(current.progress);
         setStage(current.message || current.stage);
-        if (current.status === 'completed' || current.status === 'failed') break;
+        if (current.status === 'completed' || current.status === 'failed' || current.status === 'cancelled') break;
+      }
+
+      // Cancelled (here or elsewhere): the server stopped it and nothing is published.
+      if (cancelled.current || current.status === 'cancelled') {
+        setWasCancelled(true);
+        setStage('Revisión cancelada');
+        return;
+      }
+
+      // The wait ran out, or the server could not cancel and the author stopped waiting: the review keeps going there.
+      if (current.status !== 'completed' && current.status !== 'failed') {
+        setStillRunning(true);
+        setStage('Esperando en segundo plano');
+        return;
       }
 
       setReview(current);
@@ -278,7 +333,7 @@ export function ChallengeUploadForm({
             1. Sube los archivos del reto (zip, o Dockerfile + código si es de contenedor) — la IA completa el resto de los campos.
           </p>
           {community && (
-            <p className="text-[11px]" style={{ color: 'var(--st-text-secondary)' }}>
+            <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>
               Obligatorio en la raíz: HINTS.json (array de pistas, de orientación a casi solución) y SOLUTION.md (la guía,
               sin la flag). Los jugadores ven las pistas a cambio de puntos y la guía al resolver.
             </p>
@@ -399,7 +454,27 @@ export function ChallengeUploadForm({
             </span>
             <span className="font-mono" style={{ color: 'var(--st-text-secondary)' }}>{progress}%</span>
           </div>
-          <div className="grid grid-cols-5 gap-1 text-center text-[9px] lowercase">
+          {wasCancelled && (
+            <p role="status" className="text-xs" style={{ color: 'var(--st-text-primary)' }}>
+              Cancelaste la revisión: no se publicó nada y puedes volver a subir el reto cuando quieras.
+            </p>
+          )}
+          {cancelNote && (
+            <p role="status" className="text-xs" style={{ color: 'var(--st-color-warning)' }}>
+              {cancelNote}. En unos segundos verás el resultado.
+            </p>
+          )}
+          {stillRunning && (
+            <p role="status" className="text-xs" style={{ color: 'var(--st-text-primary)' }}>
+              La revisión sigue en curso, consúltala en «mis retos».{' '}
+              {onShowMine && (
+                <button type="button" onClick={onShowMine} className="underline" style={{ color: 'var(--st-accent)' }}>
+                  ver mis retos
+                </button>
+              )}
+            </p>
+          )}
+          <div className="grid grid-cols-5 gap-1 text-center text-xs lowercase">
             {reviewPhases.map((phase) => {
               const active = progress >= phase.threshold;
               return (
@@ -447,7 +522,18 @@ export function ChallengeUploadForm({
           {creating ? <Loader2 size={14} className="animate-spin" /> : null}
           {creating ? 'verificando…' : review?.verdict === 'valid' ? 'reto creado' : 'verificar y crear'}
         </button>
-        {review && (
+        {creating && (
+          <button
+            type="button"
+            onClick={() => (jobId ? void cancelReview() : (stopWaiting.current = true))}
+            disabled={cancelling}
+            className="px-4 py-2.5 text-xs font-semibold lowercase tracking-wide disabled:opacity-60"
+            style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-secondary)' }}
+          >
+            {cancelling ? 'cancelando…' : 'cancelar revisión'}
+          </button>
+        )}
+        {(review || stillRunning || wasCancelled) && !creating && (
           <button type="button" onClick={resetForm} className="px-4 py-2.5 text-xs font-semibold lowercase tracking-wide" style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-secondary)' }}>
             nuevo
           </button>

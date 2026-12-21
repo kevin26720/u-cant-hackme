@@ -136,7 +136,7 @@ export function MarkdownView({ source, accent }: { source: string; accent?: stri
             );
           case 'code':
             return (
-              <pre key={i} className="max-w-full overflow-x-auto p-2 font-mono text-[11px]" style={{ background: 'var(--st-bg-base)', border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}>
+              <pre key={i} className="max-w-full overflow-x-auto p-2 font-mono text-xs" style={{ background: 'var(--st-bg-base)', border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}>
                 <code>{b.text}</code>
               </pre>
             );

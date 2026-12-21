@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import type { SkillNode, Branch } from './types';
+import { FOCUS_SEARCH_EVENT } from './keyboard-shortcuts';
 import { BRANCH_INFO, challengeLevel, type ChallengeLevel } from './data';
 import { skillTreeTheme, withAlpha } from '@/lib/skill-tree-theme';
 
@@ -44,6 +45,14 @@ export function SearchFilterBar({
   const [levels, setLevels] = useState<Set<ChallengeLevel>>(new Set());
   const [statuses, setStatuses] = useState<Set<'locked' | 'unlocked'>>(new Set());
   const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // «/» (keyboard-shortcuts.tsx) jumps to the search box.
+  useEffect(() => {
+    const focus = () => inputRef.current?.focus();
+    window.addEventListener(FOCUS_SEARCH_EVENT, focus);
+    return () => window.removeEventListener(FOCUS_SEARCH_EVENT, focus);
+  }, []);
   const filterRef = useRef<HTMLDivElement>(null);
 
   // Click-outside closes whichever dropdown is open, like any normal menu.
@@ -134,6 +143,7 @@ export function SearchFilterBar({
         >
           <Search size={13} style={{ color: 'var(--st-accent)' }} />
           <input
+            ref={inputRef}
             type="text"
             value={query}
             onFocus={() => setSearchOpen(true)}
@@ -196,7 +206,7 @@ export function SearchFilterBar({
           filtrar
           {activeFilterCount > 0 && (
             <span
-              className="grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold"
+              className="grid h-4 w-4 place-items-center rounded-full text-xs font-semibold"
               style={{ background: 'var(--st-accent)', color: skillTreeTheme.bgBase }}
             >
               {activeFilterCount}
@@ -265,7 +275,7 @@ export function SearchFilterBar({
 function FilterGroup({ label, last, children }: { label: string; last?: boolean; children: React.ReactNode }) {
   return (
     <div className={last ? 'py-2' : 'border-b py-2'} style={{ borderColor: 'var(--st-border)' }}>
-      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--st-text-secondary)' }}>
+      <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--st-text-secondary)' }}>
         {label}
       </p>
       {children}

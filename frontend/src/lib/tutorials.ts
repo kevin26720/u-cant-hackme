@@ -17,8 +17,8 @@ export const TUTORIALS: Record<TutorialTopic, { label: string; steps: TutorialSt
   retos: {
     label: 'retos',
     steps: [
-      { icon: Compass, title: 'elige un reto', body: 'Toca un nodo del mapa para ver su detalle. Puedes alternar entre retos oficiales y retos de la comunidad con el selector de arriba.' },
-      { icon: Play, title: 'lanza tu laboratorio', body: 'Pulsa «iniciar reto» para desplegar tu entorno y conéctate por VPN. Cuando termines, «detener reto» lo apaga.' },
+      { icon: Compass, title: 'elige un reto', body: 'Toca un nodo del mapa para ver su detalle. Arrastra el mapa para moverte y usa la rueda del ratón (o los botones +, − y «ver todo») para acercar o alejar. Pulsa / para buscar y ? para ver todos los atajos de teclado. Puedes alternar entre retos oficiales y de la comunidad con el selector de arriba.' },
+      { icon: Play, title: 'lanza tu laboratorio', body: 'Primero conecta tu VPN: pulsa el botón de VPN, descarga el certificado y sigue «¿Cómo conectarse?». Con la VPN activa, pulsa «iniciar reto» para desplegar tu entorno. Cuando termines, «detener reto» lo apaga.' },
       { icon: Flag, title: 'valida tu flag', body: 'Al encontrar la flag, escríbela en el campo del reto y envíala. Si es correcta, el reto se marca como resuelto y ganas sus puntos.' },
       { icon: Lightbulb, title: 'pide apoyo si lo necesitas', body: 'Cada reto tiene pistas y una solución. Las pistas cuestan puntos (te pedimos confirmar antes); una vez resuelto el reto, son gratis.' },
     ],

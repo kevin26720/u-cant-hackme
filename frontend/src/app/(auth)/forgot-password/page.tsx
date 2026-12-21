@@ -10,7 +10,7 @@ import { AccessReportModal } from '@/components/support/access-report-modal';
 import { RecoveryCodeModal } from '@/components/support/recovery-code-modal';
 
 const FIELD =
-  'w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]';
+  'w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]';
 
 /**
  * Forgot password WITHOUT e-mail: the platform has no mail server, so the way back is the one-time recovery
@@ -83,7 +83,7 @@ function ForgotPasswordForm() {
             placeholder="XXXX-XXXX-XXXX-XXXX"
             aria-describedby="code-hint"
           />
-          <p id="code-hint" className="text-[18px] text-black/50">
+          <p id="code-hint" className="text-[18px] text-black/60">
             Puedes escribirlo en minúsculas o sin guiones. Cada código sirve una sola vez.
           </p>
         </div>
@@ -107,7 +107,7 @@ function ForgotPasswordForm() {
               type="button"
               onClick={() => setShow(!show)}
               aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/50 hover:text-black outline-none"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-black/60 hover:text-black outline-none"
             >
               {show ? <EyeOff className="h-8 w-8" /> : <Eye className="h-8 w-8" />}
             </button>

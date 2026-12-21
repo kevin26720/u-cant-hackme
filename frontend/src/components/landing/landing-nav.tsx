@@ -12,6 +12,7 @@ export function LandingNav({ lang, t }: { lang: Lang; t: LandingCopy }) {
     { href: '#modules', label: t.navModules },
     { href: '#how', label: t.navHow },
     { href: '#news', label: t.newsTitle },
+    { href: '/documentation', label: t.navDocs },
   ];
 
   return (

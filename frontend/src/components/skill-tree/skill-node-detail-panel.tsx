@@ -57,27 +57,27 @@ export function SkillNodeDetailPanel({
             type="button"
             onClick={onClose}
             aria-label="cerrar"
-            className="shrink-0 text-[11px] leading-none"
+            className="shrink-0 text-xs leading-none"
             style={{ color: '#9CA3AF' }}
           >
             <X size={12} />
           </button>
         </div>
         <div className="min-h-36 p-3">
-          <p className="text-[11px] font-semibold normal-case tracking-wide" style={{ color: node.color }}>
+          <p className="text-xs font-semibold normal-case tracking-wide" style={{ color: node.color }}>
             <span style={{ color: '#9BE801' }}>$ </span>
             <Typewriter text={node.title} speedMs={32} />
           </p>
-          <p className="mt-3 text-[11px] leading-relaxed text-white">
+          <p className="mt-3 text-xs leading-relaxed text-white">
             <Typewriter text={node.description} speedMs={15} />
           </p>
           {node.isExtra && (
-            <p className="mt-3 text-[10px] tracking-wide" style={{ color: EXTRA_COLOR }}>
+            <p className="mt-3 text-xs tracking-wide" style={{ color: EXTRA_COLOR }}>
               reto extra · desbloqueado con un cofre
             </p>
           )}
           {node.author && (
-            <p className="mt-3 text-[10px] tracking-wide" style={{ color: '#9CA3AF' }}>
+            <p className="mt-3 text-xs tracking-wide" style={{ color: '#9CA3AF' }}>
               reto de la comunidad · por {node.author}
             </p>
           )}
@@ -145,7 +145,7 @@ export function SkillNodeDetailPanel({
 
       {suggested.length > 0 && node.status !== 'locked' && (
         <p
-          className="mt-4 border-l-2 pl-2 text-[11px] leading-snug"
+          className="mt-4 border-l-2 pl-2 text-xs leading-snug"
           style={{ borderColor: EXTRA_COLOR, color: '#7B8194' }}
           data-testid="extra-suggestion"
         >

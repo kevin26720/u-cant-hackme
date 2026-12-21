@@ -5,15 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AccessReportModal } from '@/components/support/access-report-modal';
-import { GoogleIcon } from '@/components/icons/google-icon';
-import { Github, Loader2 } from 'lucide-react';
+import { AuthSeparator, SocialAuthButtons } from '@/components/auth/social-auth';
+import { LegalLinks } from '@/components/auth/legal-links';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { BRAND_NAME } from '@/lib/brand';
 import { sanitizeRedirect } from '@/lib/utils';
-
-function comingSoon(provider: string) {
-  toast.info(`${provider} — aún no está conectado`);
-}
 
 // What the quick-access callback reports through /login?error=<code>.
 const SOCIAL_ERRORS: Record<string, string> = {
@@ -27,27 +25,23 @@ const SOCIAL_ERRORS: Record<string, string> = {
   social_unavailable: 'El acceso con ese proveedor no está disponible por ahora.',
 };
 
-const socialButton =
-  'flex w-full h-[70px] items-center justify-center gap-4 bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] text-[32px] text-black hover:bg-gray-50 transition-colors';
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setUser } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // The reason the last attempt failed, kept on screen next to the form (the toast alone vanishes in a few seconds).
+  const [error, setError] = useState<string | null>(null);
+  // True only when the server rejected the credentials, so both fields can be marked invalid.
+  const [credentialsRejected, setCredentialsRejected] = useState(false);
 
   const redirect = sanitizeRedirect(searchParams.get('redirect'));
   // A provider sign-in found an account made with a password for that e-mail: it is not linked automatically.
   const [existing, setExisting] = useState<{ email: string; provider: 'google' | 'github' | undefined } | null>(null);
   const [reporting, setReporting] = useState(false);
-  // Providers with credentials configured on the backend; the others are shown disabled.
-  const [providers, setProviders] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    api.auth.socialProviders().then((r) => setProviders(r.providers)).catch(() => setProviders([]));
-  }, []);
 
   // A failed quick access comes back here with ?error=<code>.
   const errorCode = searchParams.get('error');
@@ -59,6 +53,7 @@ function LoginForm() {
       setExisting({ email: errorEmail, provider: errorProvider === 'google' || errorProvider === 'github' ? errorProvider : undefined });
       setEmail(errorEmail);
     } else if (SOCIAL_ERRORS[errorCode]) {
+      setError(SOCIAL_ERRORS[errorCode]);
       toast.error(SOCIAL_ERRORS[errorCode]);
     } else return;
     // The address is not kept in the URL / history.
@@ -67,6 +62,8 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+    setCredentialsRejected(false);
     setLoading(true);
     try {
       // The backend signs the user in; the server stores the session in HttpOnly cookies.
@@ -81,6 +78,8 @@ function LoginForm() {
       router.replace(redirect === '/' ? '/mapa' : redirect);
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'No se pudo iniciar sesión';
+      setError(message);
+      setCredentialsRejected(true);
       toast.error(message);
     } finally {
       setLoading(false);
@@ -131,10 +130,15 @@ function LoginForm() {
             id="email"
             name="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setCredentialsRejected(false);
+            }}
             required
             autoComplete="username"
-            className="w-full h-[70px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-2xl text-black outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
+            aria-invalid={credentialsRejected}
+            aria-describedby={error ? 'login-error' : undefined}
+            className="w-full h-[70px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-2xl text-black outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
           />
         </div>
 
@@ -143,23 +147,45 @@ function LoginForm() {
           <label htmlFor="password" className="text-[32px] text-black">
             Contraseña
           </label>
+          <div className="relative">
           <input
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             id="password"
             name="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setCredentialsRejected(false);
+            }}
             required
             autoComplete="current-password"
-            className="w-full h-[70px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-2xl text-black outline-none border-2 border-transparent transition-colors focus:border-[#9BE801]"
+            aria-invalid={credentialsRejected}
+            aria-describedby={error ? 'login-error' : undefined}
+            className="w-full h-[70px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] pl-6 pr-14 text-2xl text-black outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
           />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            aria-pressed={showPassword}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-black/60 hover:text-black outline-none"
+          >
+            {showPassword ? <EyeOff className="h-8 w-8" /> : <Eye className="h-8 w-8" />}
+          </button>
+          </div>
         </div>
 
         <div className="text-center w-full">
-          <Link href="/forgot-password" className="text-[24px] text-black/50 hover:text-black transition-colors">
+          <Link href="/forgot-password" className="text-[24px] text-black/60 hover:text-black transition-colors">
             ¿Olvidaste tu contraseña?
           </Link>
         </div>
+
+        {error && (
+          <p id="login-error" role="alert" data-testid="login-error" className="border-2 border-red-500 bg-red-50 p-4 text-[20px] text-red-700">
+            {error}
+          </p>
+        )}
 
         {/* Ingresar Button */}
         <button
@@ -172,56 +198,28 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Separator */}
-      <div className="my-10 flex w-full items-center gap-4">
-        <div className="h-[1px] flex-1 bg-black" />
-        <span className="text-[24px] text-black/50 font-normal">ó</span>
-        <div className="h-[1px] flex-1 bg-black" />
-      </div>
+      <AuthSeparator />
 
-      {/* Federated Auth */}
+      {/* Federated Auth (shared with /register: components/auth/social-auth.tsx). A plain link, so the browser leaves
+          for the provider and comes back through /api/auth/<provider>/callback; without credentials on the backend
+          the button stays disabled. */}
       <div className="flex w-full flex-col gap-6">
-        {/* Quick access: a plain link, so the browser leaves for the provider and comes back through
-            /api/auth/<provider>/callback. Without credentials on the backend the button stays disabled. */}
-        {(['google', 'github'] as const).map((id) => {
-          const enabled = providers?.includes(id) ?? false;
-          const label = id === 'google' ? 'Google' : 'GitHub';
-          const icon = id === 'google' ? <GoogleIcon className="h-10 w-10" /> : <Github className="h-10 w-10" />;
-          return enabled ? (
-            <a key={id} href={`/api/auth/${id}/start?redirect=${encodeURIComponent(redirect)}`} className={socialButton} data-testid={`social-${id}`}>
-              {icon}
-              {label}
-            </a>
-          ) : (
-            <button
-              key={id}
-              type="button"
-              disabled
-              aria-disabled="true"
-              title={providers === null ? 'Cargando…' : `${label} no está configurado`}
-              className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
-              data-testid={`social-${id}`}
-            >
-              {icon}
-              {label}
-            </button>
-          );
-        })}
+        <SocialAuthButtons redirect={redirect} />
         {/* Inicio de sesión único (SSO): oculto y deshabilitado hasta que exista un IdP institucional.
-            Para reactivarlo, descomentar el bloque y volver a importar KeyRound.
+            Para reactivarlo, descomentar el bloque, importar KeyRound y SOCIAL_BUTTON_CLASS (components/auth/social-auth).
         <button
           type="button"
           disabled
           aria-disabled="true"
           title="Próximamente"
-          className={`${socialButton} cursor-not-allowed opacity-50 hover:bg-white`}
+          className={`${SOCIAL_BUTTON_CLASS} cursor-not-allowed opacity-50 hover:bg-white`}
           data-testid="social-sso"
         >
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
         Versión activa (al conectar el IdP):
-        <button type="button" onClick={() => comingSoon('SSO')} className={socialButton}>
+        <button type="button" onClick={() => toast.info('SSO — aún no está conectado')} className={SOCIAL_BUTTON_CLASS}>
           <KeyRound className="h-10 w-10" />
           Inicio de sesión único
         </button>
@@ -229,19 +227,13 @@ function LoginForm() {
       </div>
 
       <div className="mt-14 text-center">
-        <span className="text-[24px] text-black/50">¿Eres nuevo en U Can´t Hack Me? </span>
+        <span className="text-[24px] text-black/60">¿Eres nuevo en {BRAND_NAME}? </span>
         <Link href="/register" className="text-[24px] font-bold text-[#0C1222] hover:underline">
           Registrarse
         </Link>
       </div>
 
-      <div className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/50">
-        <button type="button" onClick={() => comingSoon('Términos')} className="hover:text-black">Términos</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Privacidad')} className="hover:text-black">Privacidad</button>
-        <span>.</span>
-        <button type="button" onClick={() => comingSoon('Ayuda')} className="hover:text-black">Ayuda</button>
-      </div>
+      <LegalLinks className="mt-10 flex items-center justify-center gap-4 text-[24px] text-black/60" linkClassName="hover:text-black" />
     </div>
   );
 }

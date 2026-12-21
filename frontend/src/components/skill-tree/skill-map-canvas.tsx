@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TransformWrapper, TransformComponent, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
+import { Maximize2, Minus, Plus } from 'lucide-react';
 import type { BranchInfo, SkillNode, SkillEdge, TrunkLine } from './types';
 import { SkillTreeSvgLayer } from './skill-tree-svg-layer';
 import { SkillNodeView } from './skill-node';
@@ -119,6 +120,18 @@ export function SkillMapCanvas({
     // the complete map instead of getting stuck cropped.
     setMinScale(fitScale);
   }, [nodes, trunkLines]);
+
+  // "Ver todo": eases out to the whole tree, centered (the zoom-out floor), for anyone lost after panning or zooming in.
+  const showWholeTree = useCallback(() => {
+    const el = wrapperRef.current;
+    if (!el || !transformRef.current) return;
+    const { width, height } = el.getBoundingClientRect();
+    const { minX, minY, maxX, maxY } = computeContentBounds(nodes, trunkLines);
+    const scale = minScale;
+    const x = width / 2 - ((minX + maxX) / 2) * scale;
+    const y = height / 2 - ((minY + maxY) / 2) * scale;
+    transformRef.current.setTransform(x, y, scale, 350);
+  }, [nodes, trunkLines, minScale]);
 
   useEffect(() => {
     fitToContent();
@@ -245,6 +258,43 @@ export function SkillMapCanvas({
           </div>
         </TransformComponent>
       </TransformWrapper>
+
+      {/* Zoom controls + a hint: the map pans and zooms, but nothing on screen used to say so. */}
+      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 font-terminal">
+        <div className="flex overflow-hidden rounded border" style={{ borderColor: 'var(--st-border)', background: 'var(--st-bg-panel)' }}>
+          <button
+            type="button"
+            aria-label="Acercar el mapa"
+            onClick={() => transformRef.current?.zoomIn(0.4, 250)}
+            className="p-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+            style={{ color: 'var(--st-text-primary)' }}
+          >
+            <Plus size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Alejar el mapa"
+            onClick={() => transformRef.current?.zoomOut(0.4, 250)}
+            className="border-l p-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+            style={{ color: 'var(--st-text-primary)', borderColor: 'var(--st-border)' }}
+          >
+            <Minus size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Ver todo el mapa"
+            onClick={showWholeTree}
+            className="flex items-center gap-1.5 border-l px-2.5 py-2 text-xs lowercase transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+            style={{ color: 'var(--st-text-primary)', borderColor: 'var(--st-border)' }}
+          >
+            <Maximize2 size={13} aria-hidden="true" />
+            ver todo
+          </button>
+        </div>
+        <p className="pointer-events-none hidden text-xs lowercase md:block" style={{ color: 'var(--st-text-secondary)' }}>
+          arrastra para mover · rueda para ampliar
+        </p>
+      </div>
     </div>
   );
 }

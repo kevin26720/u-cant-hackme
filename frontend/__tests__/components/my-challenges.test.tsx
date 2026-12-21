@@ -11,7 +11,7 @@ jest.mock('@/lib/api', () => {
     ...actual,
     api: {
       ...actual.api,
-      labs: { ...actual.api.labs, communityMine: jest.fn(), communityDelete: jest.fn() },
+      labs: { ...actual.api.labs, communityMine: jest.fn(), communityDelete: jest.fn(), communityCancelReview: jest.fn() },
     },
   };
 });
@@ -40,6 +40,22 @@ const item = (name: string) => screen.getByText(name).closest('li') as HTMLEleme
 beforeEach(() => jest.clearAllMocks());
 
 describe('MyChallenges (Phase 9B)', () => {
+  it('cancels a review in progress for real, and lists a cancelled one as not counting', async () => {
+    (api.labs.communityMine as jest.Mock)
+      .mockResolvedValueOnce(mine())
+      .mockResolvedValue(mine({ challenges: [row({ job_id: 'j1', name: 'En cola', state: 'cancelado', counts: false })] }));
+    (api.labs.communityCancelReview as jest.Mock).mockResolvedValue({ status: 'cancelled' });
+    const user = userEvent.setup();
+    render(<MyChallenges />);
+    await screen.findByText('En cola');
+    // Only a review in progress can be cancelled.
+    expect(screen.getAllByRole('button', { name: /cancelar la revisión de/ })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'cancelar la revisión de En cola' }));
+    expect(api.labs.communityCancelReview).toHaveBeenCalledWith('j1');
+    expect(await within(await screen.findByText('En cola').then((e) => e.closest('li') as HTMLElement)).findByText('cancelado')).toBeInTheDocument();
+    expect(screen.getByText(/no cuenta para tu cupo/)).toBeInTheDocument();
+  });
+
   it('shows the quota and one row per challenge with its state', async () => {
     (api.labs.communityMine as jest.Mock).mockResolvedValue(mine());
     render(<MyChallenges />);

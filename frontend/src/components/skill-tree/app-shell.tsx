@@ -3,31 +3,34 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Award, Calendar, LogOut, Map, MessagesSquare, Settings, ShieldCheck, Trophy } from 'lucide-react';
+import { Award, BookOpen, Calendar, LogOut, Map, MessagesSquare, Settings, ShieldCheck, Trophy } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { nicknameInitial } from '@/lib/nickname';
 import { isStaff } from '@/lib/roles';
 import { NOTICES_POLL_MS, useNotices } from '@/lib/notices.store';
 import { withAlpha } from '@/lib/skill-tree-theme';
+import { useVpnStatus, useVpnStatusPolling } from '@/lib/vpn-status.store';
+import { ShortcutsDialog, useKeyboardShortcuts } from './keyboard-shortcuts';
 
 // Palette from the "PROTOTIPOS DE BAJA FIDELIDAD" frames: `accent`, `base`,
 // `panel` and `muted` are read straight from the Figma nodes (categories /
-// primary tokens, #222b42 panels, #686b76 inactive text); `edge` and `gold`
-// are estimated from the frame renders.
+// primary tokens, #222b42 panels); `edge` and `gold` are estimated from the
+// frame renders. `muted` is the Figma grey (#686b76) lightened to #9AA0B0 so the
+// inactive text reaches WCAG AA (≥ 4,5:1) on the #222B42 panel and on #0C1222.
 export const FIGMA = {
   accent: '#9BE801',
   base: '#0C1222',
   panel: '#222B42',
   edge: '#2A3350',
-  muted: '#686B76',
+  muted: '#9AA0B0',
   gold: '#C9A227',
 } as const;
 
 const SIDEBAR_ITEM =
-  'flex w-full flex-col items-center gap-1 px-2 py-2 text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
+  'flex w-full flex-col items-center gap-1 px-2 py-2 text-[13px] font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
-export type NavKey = 'retos' | 'eventos' | 'ranking' | 'foro' | 'recompensas' | 'ajustes' | 'admin';
+export type NavKey = 'retos' | 'eventos' | 'ranking' | 'foro' | 'recompensas' | 'ayuda' | 'ajustes' | 'admin';
 
 /** Route behind each sidebar entry. Admin is an in-page view of /mapa. */
 const NAV_ROUTES: Record<NavKey, string> = {
@@ -36,6 +39,7 @@ const NAV_ROUTES: Record<NavKey, string> = {
   ranking: '/ranking',
   foro: '/foro',
   recompensas: '/recompensas',
+  ayuda: '/documentation',
   ajustes: '/ajustes',
   admin: '/mapa',
 };
@@ -174,6 +178,75 @@ function UserMenu({ userInitial }: { userInitial: string }) {
   );
 }
 
+/** True while the browser has a network connection (it follows the online/offline events). */
+function useBrowserOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+}
+
+/** The header's "STATUS": what is really going on, not a fixed word. In order of priority: the browser has no network,
+ *  the server stopped answering, and (for a signed-in player) whether their VPN tunnel is up — the one thing that decides
+ *  if a lab can be reached. It reuses the poll that /mapa already ran (lib/vpn-status.store.ts). */
+function HeaderStatus() {
+  const signedIn = useAuth((s) => !!s.user);
+  useVpnStatusPolling();
+  const vpn = useVpnStatus((s) => s.status);
+  const known = useVpnStatus((s) => s.known);
+  const serverReachable = useVpnStatus((s) => s.serverReachable);
+  const online = useBrowserOnline();
+
+  let label: string;
+  let color: string = FIGMA.accent;
+  let title: string;
+  if (!online) {
+    label = 'sin red';
+    color = '#F87171';
+    title = 'Tu navegador no tiene conexión a internet.';
+  } else if (signedIn && !serverReachable) {
+    label = 'servidor sin respuesta';
+    color = '#F59E0B';
+    title = 'La plataforma no responde por ahora; reintentamos cada pocos segundos.';
+  } else if (signedIn && !known) {
+    label = 'verificando…';
+    color = FIGMA.muted;
+    title = 'Comprobando el estado de tu conexión.';
+  } else if (signedIn && vpn === 'connected') {
+    label = 'vpn online';
+    title = 'Tu túnel VPN está activo: puedes alcanzar tus laboratorios.';
+  } else if (signedIn) {
+    label = 'vpn offline';
+    color = '#F87171';
+    title = 'Tu túnel VPN no está activo. Solo lo necesitan los retos con laboratorio; descárgalo desde un reto.';
+  } else {
+    label = 'online';
+    title = 'Conectado a la plataforma.';
+  }
+
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      title={title}
+      data-testid="header-status"
+      className="text-xl font-bold uppercase leading-none tracking-[0.08em]"
+      style={{ color: '#fff' }}
+    >
+      status: <span style={{ color }}>{label}</span>
+    </span>
+  );
+}
+
 /** Top bar spans the full width — pantera head + wordmark on the left,
  *  status and the session avatar on the right. */
 export function AppHeader({ userInitial }: { userInitial: string }) {
@@ -201,9 +274,7 @@ export function AppHeader({ userInitial }: { userInitial: string }) {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="text-xl font-bold uppercase leading-none tracking-[0.08em]" style={{ color: '#fff' }}>
-          status: <span style={{ color: FIGMA.accent }}>online</span>
-        </span>
+        <HeaderStatus />
         <UserMenu userInitial={userInitial} />
       </div>
     </header>
@@ -221,11 +292,19 @@ export function AppSidebar({
   onNavigate: (key: NavKey) => void;
 }) {
   useNoticesPolling();
+  const { helpOpen, closeHelp } = useKeyboardShortcuts(onNavigate);
   // RECOMPENSAS: only chests waiting to be opened (points never light it). AJUSTES: an unread ticket answer.
   const chests = useNotices((s) => s.chests);
   const ticketReplies = useNotices((s) => s.ticketReplies);
   const forumUnread = useNotices((s) => s.forumUnread);
-  const color = (key: NavKey) => (active === key ? FIGMA.accent : FIGMA.muted);
+  // The active entry is told apart by more than colour: a lime bar on the rail's edge (no layout shift) and aria-current.
+  const itemProps = (key: NavKey) => ({
+    'aria-current': active === key ? ('page' as const) : undefined,
+    style: {
+      color: active === key ? FIGMA.accent : FIGMA.muted,
+      boxShadow: active === key ? `inset 3px 0 0 ${FIGMA.accent}` : undefined,
+    },
+  });
   return (
     // font-terminal (JetBrains Mono) is set here, not inherited: /mapa sets it on its root, the other screens do
     // not, and the rail used to fall back to Inter there.
@@ -233,54 +312,61 @@ export function AppSidebar({
       className="relative z-20 flex w-[120px] shrink-0 flex-col items-center gap-3 py-4 font-terminal"
       style={{ background: FIGMA.panel }}
     >
-      <button type="button" onClick={() => onNavigate('retos')} className={SIDEBAR_ITEM} style={{ color: color('retos') }}>
-        <Map size={30} />
-        retos
-      </button>
-      <button type="button" onClick={() => onNavigate('eventos')} className={SIDEBAR_ITEM} style={{ color: color('eventos') }}>
-        <Calendar size={30} />
-        eventos
-      </button>
-      <button type="button" onClick={() => onNavigate('ranking')} className={SIDEBAR_ITEM} style={{ color: color('ranking') }}>
-        <Award size={30} />
-        ranking
-      </button>
-      <button type="button" onClick={() => onNavigate('foro')} className={SIDEBAR_ITEM} style={{ color: color('foro') }}>
-        <span className="relative">
-          <MessagesSquare size={30} />
-          {forumUnread && <AlertBadge label="Hay publicaciones nuevas en el Foro" />}
-        </span>
-        foro
-      </button>
-      <button type="button" onClick={() => onNavigate('recompensas')} className={SIDEBAR_ITEM} style={{ color: color('recompensas') }}>
-        <span className="relative">
-          <Trophy size={30} />
-          {chests > 0 && <AlertBadge label="Tienes cofres por abrir" />}
-        </span>
-        recompensas
-      </button>
-      <button
-        type="button"
-        onClick={() => onNavigate('ajustes')}
-        className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'}`}
-        style={{ color: color('ajustes') }}
-      >
-        <span className="relative">
-          <Settings size={30} />
-          {ticketReplies > 0 && <AlertBadge label="Tienes respuestas nuevas en tus tickets" />}
-        </span>
-        ajustes
-      </button>
-
-      {/* Only rendered for real admins — a non-admin never even sees this
-          icon, on top of the backend's own RolesGuard rejecting the
-          underlying API calls either way. */}
-      {isAdmin && (
-        <button type="button" onClick={() => onNavigate('admin')} className={SIDEBAR_ITEM} style={{ color: color('admin') }}>
-          <ShieldCheck size={30} />
-          admin
+      {helpOpen && <ShortcutsDialog onClose={closeHelp} />}
+      <nav aria-label="Principal" className="flex w-full flex-1 flex-col items-center gap-3">
+        <button type="button" onClick={() => onNavigate('retos')} className={SIDEBAR_ITEM} {...itemProps('retos')}>
+          <Map size={30} />
+          retos
         </button>
-      )}
+        <button type="button" onClick={() => onNavigate('eventos')} className={SIDEBAR_ITEM} {...itemProps('eventos')}>
+          <Calendar size={30} />
+          eventos
+        </button>
+        <button type="button" onClick={() => onNavigate('ranking')} className={SIDEBAR_ITEM} {...itemProps('ranking')}>
+          <Award size={30} />
+          ranking
+        </button>
+        <button type="button" onClick={() => onNavigate('foro')} className={SIDEBAR_ITEM} {...itemProps('foro')}>
+          <span className="relative">
+            <MessagesSquare size={30} />
+            {forumUnread && <AlertBadge label="Hay publicaciones nuevas en el Foro" />}
+          </span>
+          foro
+        </button>
+        <button type="button" onClick={() => onNavigate('recompensas')} className={SIDEBAR_ITEM} {...itemProps('recompensas')}>
+          <span className="relative">
+            <Trophy size={30} />
+            {chests > 0 && <AlertBadge label="Tienes cofres por abrir" />}
+          </span>
+          recompensas
+        </button>
+        <button type="button" onClick={() => onNavigate('ayuda')} className={SIDEBAR_ITEM} {...itemProps('ayuda')}>
+          <BookOpen size={30} />
+          ayuda
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('ajustes')}
+          className={`${SIDEBAR_ITEM} ${isAdmin ? '' : 'mt-auto'}`}
+          {...itemProps('ajustes')}
+        >
+          <span className="relative">
+            <Settings size={30} />
+            {ticketReplies > 0 && <AlertBadge label="Tienes respuestas nuevas en tus tickets" />}
+          </span>
+          ajustes
+        </button>
+
+        {/* Only rendered for real admins — a non-admin never even sees this
+            icon, on top of the backend's own RolesGuard rejecting the
+            underlying API calls either way. */}
+        {isAdmin && (
+          <button type="button" onClick={() => onNavigate('admin')} className={SIDEBAR_ITEM} {...itemProps('admin')}>
+            <ShieldCheck size={30} />
+            admin
+          </button>
+        )}
+      </nav>
     </aside>
   );
 }

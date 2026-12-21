@@ -7,6 +7,7 @@ import { Toaster } from 'sonner';
 import { MotionProvider } from '@/components/motion-provider';
 import { CreatorUnlockHost } from '@/components/creator-unlock/creator-unlock-host';
 import { SurveyHost } from '@/components/survey/survey-host';
+import { BRAND_NAME } from '@/lib/brand';
 import './globals.css';
 
 const inter = Inter({
@@ -65,7 +66,8 @@ const doto = Doto({
 });
 
 export const metadata: Metadata = {
-  title: "U can't hackme",
+  // Each route adds its own name in front ("Retos · U Can't Hack Me") so several open tabs can be told apart.
+  title: { default: BRAND_NAME, template: `%s · ${BRAND_NAME}` },
   description: 'Plataforma de entrenamiento ofensivo con retos aislados en contenedores.',
 };
 

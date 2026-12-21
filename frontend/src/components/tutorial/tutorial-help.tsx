@@ -15,6 +15,16 @@ import {
 
 const ACCENT = '#9BE801';
 
+/** The section of /documentation (ids in documentation/doc-data.ts) that explains each tutorial topic. */
+const DOC_SECTION: Record<TutorialTopic, string> = {
+  retos: 'mapa',
+  eventos: 'eventos',
+  ranking: 'gamificacion',
+  puntos: 'gamificacion',
+  usoPuntos: 'gamificacion',
+  foro: 'foro',
+};
+
 interface FlatStep extends TutorialStep {
   topic: TutorialTopic;
 }
@@ -133,6 +143,14 @@ export function TutorialHelp({ topics, className = '' }: { topics: TutorialTopic
                   <button type="button" onClick={dismissForGood} className="underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]">
                     no mostrar de nuevo
                   </button>
+                  <a
+                    href={`/documentation#${DOC_SECTION[step.topic]}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+                  >
+                    ver en la guía
+                  </a>
                 </div>
                 <div className="flex items-center gap-2">
                   {index > 0 && (

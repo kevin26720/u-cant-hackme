@@ -29,6 +29,8 @@ export function LootboxCard({
 }) {
   const hasBoxes = count > 0;
   const canRedeem = points >= cost;
+  // Why a button is dimmed, in words (a dimmed button alone does not say it). Nothing is said while an action is in flight.
+  const reasons = disabled ? [] : [!hasBoxes && 'No tienes cajas para abrir.', !canRedeem && `Te faltan ${cost - points} pts para canjear.`].filter(Boolean);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center">
@@ -53,6 +55,11 @@ export function LootboxCard({
         <button type="button" onClick={onRedeem} disabled={disabled || !canRedeem} className={ACTION_BUTTON} style={MONO_BOLD}>
           CANJEAR: {cost} PTS
         </button>
+        {reasons.length > 0 && (
+          <p data-testid={`lootbox-reason-${box.kind}`} className="text-center text-[clamp(14px,0.9vw,18px)] text-white/70">
+            {reasons.join(' ')}
+          </p>
+        )}
       </div>
     </div>
   );

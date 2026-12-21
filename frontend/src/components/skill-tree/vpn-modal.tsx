@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, Loader2, ShieldCheck, X } from 'lucide-react';
+import type { VpnStatus } from './use-vpn-connection';
 
 const MONO = 'var(--font-jetbrains-mono), ui-monospace, monospace';
 const ACCENT = '#9BE801';
@@ -20,16 +21,29 @@ export function VpnModal({
   onClose,
   onDownload,
   downloading,
+  downloaded = false,
+  status = 'disconnected',
+  tunnelIp = null,
   error,
 }: {
   open: boolean;
   onClose: () => void;
   onDownload: () => void;
   downloading: boolean;
+  /** The profile was already saved: the steps open by themselves and the modal waits for the tunnel. */
+  downloaded?: boolean;
+  status?: VpnStatus;
+  tunnelIp?: string | null;
   error: string | null;
 }) {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const [showHowTo, setShowHowTo] = useState(false);
+  const connected = status === 'connected';
+
+  // Once the certificate is saved the next step is connecting, so the instructions open by themselves.
+  useEffect(() => {
+    if (downloaded) setShowHowTo(true);
+  }, [downloaded]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,6 +101,34 @@ export function VpnModal({
           </p>
         </div>
 
+        {(downloaded || connected) && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="vpn-progress"
+            className="mt-4 flex items-start gap-3 rounded-lg border p-3 text-xs leading-relaxed"
+            style={{ background: connected ? 'rgba(155,232,1,0.08)' : '#222B42', borderColor: connected ? 'rgba(155,232,1,0.5)' : '#2A3350', color: '#fff' }}
+          >
+            {connected ? (
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" style={{ color: ACCENT }} aria-hidden="true" />
+            ) : (
+              <Loader2 size={18} className="mt-0.5 shrink-0 animate-spin" style={{ color: ACCENT }} aria-hidden="true" />
+            )}
+            <p>
+              {connected ? (
+                <>
+                  <strong style={{ color: ACCENT }}>Conectado.</strong> Tu túnel está activo{tunnelIp ? <> (IP: {tunnelIp})</> : null}; ya puedes iniciar el reto.
+                </>
+              ) : (
+                <>
+                  <strong style={{ color: ACCENT }}>Certificado descargado.</strong> Ahora conéctate con tu cliente OpenVPN (pasos abajo); este aviso
+                  cambia solo cuando detectemos tu túnel.
+                </>
+              )}
+            </p>
+          </div>
+        )}
+
         {error && (
           <p role="alert" className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300">
             {error}
@@ -106,7 +148,7 @@ export function VpnModal({
           ) : (
             <Download size={16} strokeWidth={2.5} aria-hidden="true" />
           )}
-          {downloading ? 'Generando certificado…' : 'Descargar Certificado'}
+          {downloading ? 'Generando certificado…' : downloaded ? 'Descargar de nuevo' : 'Descargar Certificado'}
         </button>
 
         <button
@@ -129,6 +171,16 @@ export function VpnModal({
             <li>Con la VPN conectada, inicia el reto: su laboratorio queda accesible por el túnel.</li>
           </ol>
         )}
+
+        <a
+          href="/documentation#vpn"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/70 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+        >
+          Ver la guía de conexión completa
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
       </div>
     </div>
   );

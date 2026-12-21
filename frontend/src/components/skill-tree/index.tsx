@@ -159,16 +159,23 @@ export function SkillTreeScreen() {
   }, [nodes]);
   const imagesReady = usePreloadImages(imageSrcs);
 
-  // Floors the splash at 2.5s regardless of how fast the images actually
-  // load — on a warm cache imagesReady can flip true almost immediately,
-  // which reads as a flicker rather than an intentional splash beat.
-  const SPLASH_MIN_MS = 2500;
-  // With "menos animaciones" (account or OS, Phase 9B) there is no floor: the map shows as soon as the
-  // images are in.
+  // The splash is a brand beat, not a loading step: it holds for a short floor the first time the map opens in a
+  // browser session (so a warm cache does not read as a flicker) and, after that, the map shows as soon as its
+  // images are in — /mapa is where every login and reload lands, so a fixed wait there is paid on each visit.
+  const SPLASH_MIN_MS = 800;
+  const SPLASH_SEEN_KEY = 'uchm:splash-seen';
+  // With "menos animaciones" (account or OS, Phase 9B) there is no floor either.
   const reducedMotion = useReducedMotionPref();
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   useEffect(() => {
-    if (reducedMotion) {
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(SPLASH_SEEN_KEY) === '1';
+      window.sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+    } catch {
+      /* storage blocked: behave as the first visit */
+    }
+    if (reducedMotion || seen) {
       setMinTimeElapsed(true);
       return;
     }
@@ -215,6 +222,9 @@ export function SkillTreeScreen() {
         onClose={vpn.closeVpnModal}
         onDownload={vpn.connectVpn}
         downloading={vpn.downloading}
+        downloaded={vpn.downloaded}
+        status={vpn.vpnStatus}
+        tunnelIp={vpn.tunnelIp}
         error={vpn.error}
       />
       <div
@@ -237,6 +247,7 @@ export function SkillTreeScreen() {
               else if (key === 'ranking') router.push('/ranking');
               else if (key === 'foro') router.push('/foro');
               else if (key === 'recompensas') router.push('/recompensas');
+              else if (key === 'ayuda') router.push('/documentation');
               else if (key === 'ajustes') router.push('/ajustes');
               else setView(key === 'retos' ? 'map' : key);
             }}
@@ -348,7 +359,7 @@ export function SkillTreeScreen() {
               {/* Map ⇄ grid toggle — same nodes, same detail panel, just a
                   flat scrollable card list instead of the pannable canvas
                   for anyone who'd rather scan a list than navigate a map. */}
-              <span className="hidden text-[11px] font-semibold uppercase tracking-wide sm:inline" style={{ color: FIGMA.muted }}>
+              <span className="hidden text-xs font-semibold uppercase tracking-wide sm:inline" style={{ color: FIGMA.muted }}>
                 cambiar vista: {layoutMode === 'map' ? 'mapa' : 'lista'}
               </span>
               <div
@@ -498,7 +509,7 @@ export function SkillTreeScreen() {
                     >
                       {source === 'comunidad' ? 'selecciona un reto' : 'selecciona un nodo del mapa'}
                     </span>
-                    <span className="max-w-[210px] text-[11px] leading-relaxed" style={{ color: FIGMA.muted }}>
+                    <span className="max-w-[210px] text-xs leading-relaxed" style={{ color: FIGMA.muted }}>
                       Para ver el nivel, la duración y requisitos del reto
                     </span>
                   </div>

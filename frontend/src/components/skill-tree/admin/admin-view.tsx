@@ -69,7 +69,7 @@ export function AdminView() {
             style={{ color: 'var(--st-text-secondary)', border: '1px solid var(--st-border)' }}
           >
             <KeyRound size={13} />
-            reportes de acceso
+            reportes de acceso/contacto
           </Link>
         )}
       </div>

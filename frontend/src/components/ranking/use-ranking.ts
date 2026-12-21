@@ -4,8 +4,8 @@ import { useAuth } from '@/lib/auth';
 import { useCosmetics } from '@/lib/cosmetics-store';
 import { PROGRESS_EVENT } from '@/lib/progress-events';
 import type { RankingEntry } from '@/lib/types';
-import { RANKING_SIZE, type RankingPlayer } from './ranking-data';
-import { buildRanking } from './ranking-model';
+import { RANKING_FETCH_SIZE, type RankingPlayer } from './ranking-data';
+import { buildRanking, viewerBelowTop } from './ranking-model';
 
 /** How often the board is read again while the screen stays open. */
 const REFRESH_MS = 30_000;
@@ -14,9 +14,10 @@ const REFRESH_MS = 30_000;
  * The leaderboard of the month for /ranking: read from GET /ranking each time the screen opens, again every
  * 30 s, when the tab comes back and when the player earns points (PROGRESS_EVENT); mixed with the signed-in
  * player's live cosmetics (the shared store /recompensas edits) and their nickname. `loading` is true until
- * the first answer, `error` when the board could not be read.
+ * the first answer, `error` when the board could not be read. `mine` is the player's own row when they are outside the
+ * places on screen (see viewerBelowTop), null otherwise.
  */
-export function useRanking(): { players: RankingPlayer[]; loading: boolean; error: boolean } {
+export function useRanking(): { players: RankingPlayer[]; mine: RankingPlayer | null; loading: boolean; error: boolean } {
   const user = useAuth((s) => s.user);
   const cosmetics = useCosmetics((s) => s.state);
   const [entries, setEntries] = useState<RankingEntry[] | null>(null);
@@ -24,7 +25,7 @@ export function useRanking(): { players: RankingPlayer[]; loading: boolean; erro
 
   const load = useCallback(() => {
     api.ranking
-      .get(RANKING_SIZE, 'month')
+      .get(RANKING_FETCH_SIZE, 'month')
       .then((rows) => {
         setEntries(rows);
         setError(false);
@@ -50,6 +51,8 @@ export function useRanking(): { players: RankingPlayer[]; loading: boolean; erro
     if (user && useCosmetics.getState().forUser !== user.id) useCosmetics.getState().load(user.id).catch(() => {});
   }, [user]);
 
-  const players = entries ? buildRanking(entries, user ? { id: user.id, nickname: user.nickname, cosmetics } : null) : [];
-  return { players, loading: entries === null && !error, error };
+  const viewer = user ? { id: user.id, nickname: user.nickname, cosmetics } : null;
+  const players = entries ? buildRanking(entries, viewer) : [];
+  const mine = entries ? viewerBelowTop(entries, viewer) : null;
+  return { players, mine, loading: entries === null && !error, error };
 }

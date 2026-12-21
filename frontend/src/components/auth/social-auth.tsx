@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { Github } from 'lucide-react';
 import { GoogleIcon } from '@/components/icons/google-icon';
+import Link from 'next/link';
 import { api } from '@/lib/api';
+import { TERMS_HREF } from '@/components/auth/legal-links';
 
 /**
  * The federated quick access (Google and GitHub) shared by /login and /register: one provider list, one look and
@@ -88,5 +90,23 @@ export function SocialAuthButtons({ redirect, columns = 1 }: { redirect: string;
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Notice under the Google / GitHub buttons. The same button signs in an existing account and creates a new one, and
+ * the terms checkbox of the e-mail form cannot apply to a round trip through the provider, so the acceptance is stated
+ * here before the click: "Al continuar con Google o GitHub aceptas los términos y condiciones de la plataforma."
+ * (the link opens in a new tab). Informational only: the buttons, their links and the backend flow are untouched.
+ */
+export function SocialTermsNotice({ className = 'mt-6' }: { className?: string }) {
+  return (
+    <p className={`${className} w-full text-center text-[20px] leading-snug text-black/60`} data-testid="social-terms-notice">
+      Al continuar con Google o GitHub aceptas los{' '}
+      <Link href={TERMS_HREF} target="_blank" rel="noopener noreferrer" className="font-bold text-[#0C1222] underline decoration-[#9BE801] decoration-2 underline-offset-4 hover:bg-[#9BE801]/30">
+        términos y condiciones
+      </Link>{' '}
+      de la plataforma.
+    </p>
   );
 }

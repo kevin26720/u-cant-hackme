@@ -10,6 +10,7 @@ import { osPrefersReducedMotion } from '@/lib/reduced-motion';
 import { ReportButton } from '@/components/support/report-button';
 import { TicketHistoryButton } from '@/components/support/history-button';
 import { SecuritySection } from './security-section';
+import { BODY, BODY_COLOR, CARD, CARD_STYLE, NOTE, SETTINGS_GRID, TITLE } from './settings-ui';
 
 
 /** On/off switch (role="switch"), the platform's lime accent when on. */
@@ -94,23 +95,24 @@ export function SettingsScreen() {
             AJUSTES
             </ModuleTitle>
 
+          <div className={SETTINGS_GRID}>
           <section
             aria-labelledby="ajustes-reduce-motion"
-            className="mt-8 max-w-[1800px] border-2 p-10 font-terminal"
-            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+            className={CARD}
+            style={CARD_STYLE}
           >
             <div className="flex items-start justify-between gap-12">
               <div className="space-y-4">
-                <h2 id="ajustes-reduce-motion" className="text-[36px] font-bold lowercase" style={{ color: '#fff' }}>
-                  menos animaciones
+                <h2 id="ajustes-reduce-motion" className={TITLE}>
+                  Menos animaciones
                 </h2>
-                <p id="ajustes-reduce-motion-desc" className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+                <p id="ajustes-reduce-motion-desc" className={BODY} style={{ color: BODY_COLOR }}>
                   Quita las luces que recorren las ramas del árbol, el cursor verde que parpadea, la escritura
                   animada de las descripciones (el texto aparece entero) y el resto de animaciones decorativas.
                   Se guarda en tu cuenta, así que se aplica en cualquier navegador donde inicies sesión.
                 </p>
                 {osReduces && (
-                  <p className="text-[24px]" style={{ color: FIGMA.accent }} data-testid="os-reduce-motion">
+                  <p className={NOTE} style={{ color: FIGMA.accent }} data-testid="os-reduce-motion">
                     Tu sistema operativo ya pide reducir el movimiento: la plataforma lo respeta siempre, con
                     este ajuste encendido o apagado.
                   </p>
@@ -124,39 +126,35 @@ export function SettingsScreen() {
                 describedBy="ajustes-reduce-motion-desc"
               />
             </div>
-            <div className="mt-6 min-h-[2.5rem] text-[24px]" aria-live="polite">
+            <div className={`mt-6 min-h-[2.5rem] ${NOTE}`} aria-live="polite">
               {!user && !isLoading && <span style={{ color: FIGMA.muted }}>Inicia sesión para cambiar tus ajustes.</span>}
-              {saving && <span style={{ color: FIGMA.muted }}>guardando…</span>}
-              {saved && !saving && <span style={{ color: FIGMA.accent }}>guardado.</span>}
+              {saving && <span style={{ color: FIGMA.muted }}>Guardando…</span>}
+              {saved && !saving && <span style={{ color: FIGMA.accent }}>Guardado.</span>}
               {error && <span style={{ color: '#ff6b6b' }}>{error}</span>}
             </div>
           </section>
 
           <section
             aria-labelledby="ajustes-documentacion"
-            className="mt-8 max-w-[1800px] border-2 p-10 font-terminal"
-            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+            className={CARD}
+            style={CARD_STYLE}
           >
-            <div className="flex items-start justify-between gap-12">
-              <div className="space-y-4">
-                <h2 id="ajustes-documentacion" className="text-[36px] font-bold lowercase" style={{ color: '#fff' }}>
-                  documentación y ayuda
-                </h2>
-                <p className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-                  ¿Primera vez en la plataforma? La guía explica qué es un laboratorio, cómo se resuelve un reto, cómo
-                  conectarte por VPN y qué hace cada módulo, con ejemplos de la propia aplicación.
-                </p>
-              </div>
-              <div className="shrink-0 pt-2">
-                <Link
-                  href="/documentation"
-                  data-testid="ajustes-documentation-link"
-                  className="inline-block rounded-full border-2 px-8 py-3 text-[28px] font-bold transition-colors hover:bg-[#9BE801]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
-                  style={{ borderColor: FIGMA.accent, color: FIGMA.accent }}
-                >
-                  abrir la documentación
-                </Link>
-              </div>
+            <h2 id="ajustes-documentacion" className={TITLE}>
+              Documentación y ayuda
+            </h2>
+            <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
+              ¿Primera vez en la plataforma? La guía explica qué es un laboratorio, cómo se resuelve un reto, cómo
+              conectarte por VPN y qué hace cada módulo, con ejemplos de la propia aplicación.
+            </p>
+            <div className="mt-auto pt-8">
+              <Link
+                href="/documentation"
+                data-testid="ajustes-documentation-link"
+                className="inline-block rounded-full border-2 px-8 py-3 text-[30px] font-bold transition-colors hover:bg-[#9BE801]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+                style={{ borderColor: FIGMA.accent, color: FIGMA.accent }}
+              >
+                abrir la documentación
+              </Link>
             </div>
           </section>
 
@@ -167,34 +165,29 @@ export function SettingsScreen() {
 
           <section
             aria-labelledby="ajustes-soporte"
-            className="mt-8 max-w-[1800px] border-2 p-10 font-terminal"
-            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+            className={CARD}
+            style={CARD_STYLE}
           >
-            <div className="flex items-start justify-between gap-12">
-              <div className="space-y-4">
-                <h2 id="ajustes-soporte" className="text-[36px] font-bold lowercase" style={{ color: '#fff' }}>
-                  soporte
-                </h2>
-                <p className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
-                  ¿Algo no funciona con tu cuenta, un ajuste o la plataforma? Cuéntanoslo y el equipo lo revisará.
-                  Para problemas de un reto, los eventos, el ranking o las recompensas, usa el enlace
-                  «reportar» de esa pantalla: así llega con su contexto.
-                </p>
-              </div>
-              <div className="shrink-0 pt-2">
-                <ReportButton
-                  variant="solid"
-                  label="reportar un problema"
-                  className="!text-[28px]"
-                  context={{ module: 'ajustes', moduleLabel: 'Ajustes' }}
-                />
-              </div>
-            </div>
-            {/* Bottom-right corner of the card: the player's ticket history (answers from the team). */}
-            <div className="mt-8 flex justify-end">
+            <h2 id="ajustes-soporte" className={TITLE}>
+              Soporte
+            </h2>
+            <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
+              ¿Algo no funciona con tu cuenta, un ajuste o la plataforma? Cuéntanoslo y el equipo lo revisará.
+              Para problemas de un reto, los eventos, el ranking o las recompensas, usa el enlace
+              «reportar» de esa pantalla: así llega con su contexto.
+            </p>
+            {/* The report button and, at the bottom right, the player's ticket history (answers from the team). */}
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-8">
+              <ReportButton
+                variant="solid"
+                label="reportar un problema"
+                className="!text-[28px]"
+                context={{ module: 'ajustes', moduleLabel: 'Ajustes' }}
+              />
               <TicketHistoryButton className="!text-[28px]" />
             </div>
           </section>
+          </div>
         </main>
       </div>
     </div>

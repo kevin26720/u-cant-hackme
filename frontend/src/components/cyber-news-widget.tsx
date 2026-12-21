@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { api } from '@/lib/api';
 import type { CyberNewsItem } from '@/lib/types';
+import { InauguralPost } from '@/components/landing/inaugural-post';
 
 type Lang = 'es' | 'en';
 
@@ -16,21 +17,18 @@ const TEXTS: Record<Lang, {
   viewAll: string;
   loadingAria: string;
   loadError: string;
-  empty: string;
 }> = {
   es: {
     title: 'Resumen de Amenazas',
     viewAll: 'VER TODO',
     loadingAria: 'Cargando inteligencia de amenazas',
     loadError: 'No se pudo cargar el feed de inteligencia en este momento.',
-    empty: 'El feed esta tranquilo por ahora. Revisa la vista completa para mas novedades.',
   },
   en: {
     title: 'Threat Intel Snapshot',
     viewAll: 'VIEW ALL',
     loadingAria: 'Loading threat intel',
     loadError: 'Unable to load threat intel feed right now.',
-    empty: 'Threat feed currently quiet. Check full feed for latest updates.',
   },
 };
 
@@ -52,8 +50,6 @@ export function CyberNewsWidget({ lang = 'es' }: CyberNewsWidgetProps) {
       })
       .finally(() => setLoading(false));
   }, [t.loadError]);
-
-  const hasItems = items.length > 0;
 
   return (
     <motion.section 
@@ -89,15 +85,12 @@ export function CyberNewsWidget({ lang = 'es' }: CyberNewsWidgetProps) {
         </div>
       )}
 
-      {!loading && !error && !hasItems && (
-        <div className="border border-green-400/20 bg-[#0d2418] p-4 text-green-200/80 text-base tracking-wide">
-          {t.empty}
-        </div>
-      )}
-
-      {!loading && hasItems && (
+      {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {items.map((item, idx) => (
+          {/* The inaugural post is always the first entry; with news loaded it leaves room for two of them,
+              so the block keeps the height it had with four. */}
+          <InauguralPost lang={lang} />
+          {items.slice(0, 2).map((item, idx) => (
             <article
               key={`${item.source}-${item.id}`}
               className="border border-green-400/20 bg-[#0d2418] p-4 ui-hover-lift"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Typewriter } from '@/components/skill-tree/typewriter';
 import { SkillTreeSvgLayer } from '@/components/skill-tree/skill-tree-svg-layer';
@@ -130,11 +130,11 @@ describe('SettingsScreen (/ajustes)', () => {
     signedIn(false);
     (api.auth.updateSettings as jest.Mock).mockResolvedValue({ id: '1', email: 'a@b.c', role: 'user', reduce_motion: true });
     render(<MotionProvider><SettingsScreen /></MotionProvider>);
-    const sw = await screen.findByRole('switch', { name: 'menos animaciones' });
+    const sw = await screen.findByRole('switch', { name: 'Menos animaciones' });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     await user.click(sw);
     expect(api.auth.updateSettings).toHaveBeenCalledWith({ reduce_motion: true });
-    expect(await screen.findByText('guardado.')).toBeInTheDocument();
+    expect(await screen.findByText('Guardado.')).toBeInTheDocument();
     expect(sw).toHaveAttribute('aria-checked', 'true');
     expect(useAuth.getState().user?.reduce_motion).toBe(true);
     expect(html().hasAttribute(REDUCE_MOTION_ATTR)).toBe(true);
@@ -146,7 +146,7 @@ describe('SettingsScreen (/ajustes)', () => {
     const { ApiError } = jest.requireActual('@/lib/api');
     (api.auth.updateSettings as jest.Mock).mockRejectedValue(new ApiError(500, 'Error interno'));
     render(<SettingsScreen />);
-    const sw = await screen.findByRole('switch', { name: 'menos animaciones' });
+    const sw = await screen.findByRole('switch', { name: 'Menos animaciones' });
     await user.click(sw);
     expect(await screen.findByText('Error interno')).toBeInTheDocument();
     expect(sw).toHaveAttribute('aria-checked', 'true');
@@ -169,5 +169,52 @@ describe('AppSidebar', () => {
     render(<AppSidebar active="eventos" isAdmin={false} onNavigate={jest.fn()} />);
     const rail = screen.getByRole('button', { name: /retos/ }).closest('aside');
     expect(rail).toHaveClass('font-terminal');
+  });
+});
+
+describe('SettingsScreen (/ajustes) — layout and sentence case', () => {
+  const titles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const Wrapped = () => <MotionProvider><SettingsScreen /></MotionProvider>;
+  const me = { id: '1', email: 'a@b.c', role: 'user', nickname: 'ana', reduce_motion: false, has_password: true };
+  beforeEach(() => {
+    (api.auth.me as jest.Mock).mockResolvedValue(me);
+    useAuth.setState({ user: me as never, isLoading: false });
+  });
+
+  it('every card title starts with a capital letter and none uses the lowercase class', async () => {
+    render(<Wrapped />);
+    await screen.findByRole('switch', { name: 'Menos animaciones' });
+    const expected = ['Menos animaciones', 'Documentación y ayuda', 'Cambiar contraseña', 'Código de recuperación', 'Cuentas vinculadas', 'Soporte'];
+    for (const t of expected) expect(titles()).toContain(t);
+    for (const h of screen.getAllByRole('heading', { level: 2 })) {
+      expect(h.textContent?.[0]).toBe(h.textContent?.[0].toUpperCase());
+      expect(h.className).not.toMatch(/\blowercase\b/);
+    }
+  });
+
+  it('the cards sit in one two-column grid, in pairs, with the documentation link and the support actions inside', async () => {
+    render(<Wrapped />);
+    await screen.findByRole('switch', { name: 'Menos animaciones' });
+    const grid = screen.getByText('Menos animaciones').closest('section')!.parentElement!;
+    expect(grid.className).toMatch(/grid-cols-2/);
+    expect(grid.className).toMatch(/gap-8/);
+    const cards = [...grid.children].filter((c) => c.tagName === 'SECTION');
+    expect(cards).toHaveLength(6);
+    expect(cards.map((c) => c.querySelector('h2')?.textContent)).toEqual([
+      'Menos animaciones', 'Documentación y ayuda', 'Cambiar contraseña', 'Código de recuperación', 'Cuentas vinculadas', 'Soporte',
+    ]);
+    expect(within(cards[1] as HTMLElement).getByTestId('ajustes-documentation-link')).toHaveAttribute('href', '/documentation');
+    expect(within(cards[5] as HTMLElement).getByRole('button', { name: /reportar un problema/i })).toBeInTheDocument();
+  });
+
+  it('an odd number of cards leaves no half-empty row: the last one takes the whole row', async () => {
+    const social = { ...me, has_password: false }; // signed up with Google: no password card
+    (api.auth.me as jest.Mock).mockResolvedValue(social);
+    useAuth.setState({ user: social as never, isLoading: false });
+    render(<Wrapped />);
+    await screen.findByRole('switch', { name: 'Menos animaciones' });
+    const grid = screen.getByText('Menos animaciones').closest('section')!.parentElement!;
+    expect([...grid.children].filter((c) => c.tagName === 'SECTION')).toHaveLength(5);
+    expect(grid.className).toContain('[&>section:last-of-type:nth-of-type(odd)]:col-span-2');
   });
 });

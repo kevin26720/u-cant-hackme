@@ -16,7 +16,7 @@ jest.mock('@/lib/api', () => {
       community: {
         feed: jest.fn(), topCreators: jest.fn(), activeAdmins: jest.fn(), presence: jest.fn(), unread: jest.fn(), markSeen: jest.fn(),
         createPost: jest.fn(), uploadImage: jest.fn(), likePost: jest.fn(), unlikePost: jest.fn(),
-        react: jest.fn(), postForMe: jest.fn(), addComment: jest.fn(),
+        react: jest.fn(),
       },
     },
   };
@@ -25,7 +25,7 @@ jest.mock('@/lib/api', () => {
 const c = api.community as unknown as Record<string, jest.Mock>;
 const me = { id: 'me', email: 'k@k.k', nickname: 'Kreighner', role: 'user' };
 const post = (over: Record<string, unknown> = {}) => ({
-  id: 'p1', title: 'Hola mundo', content: 'Hola mundo desde la comunidad', likesCount: 3, commentsCount: 0, likedByMe: false,
+  id: 'p1', title: 'Hola mundo', content: 'Hola mundo desde la comunidad', likesCount: 3, likedByMe: false,
   reactions: { meh: 1, laugh: 2 }, myReactions: [], hasImage: false,
   author: { id: 'u1', nickname: 'ana', avatar: null, badge: null }, ...over,
 });

@@ -5,6 +5,7 @@
 # package-lock.json into the named volume ctf-frontend-node-modules (reinstalled when the lock changes).
 #   scripts/infra-tests/frontend-test.sh [jest args...]     e.g. --testPathPattern=community
 #   BUILD=1 scripts/infra-tests/frontend-test.sh            runs `npm run build` (type check + Next build)
+#   TSC=1 scripts/infra-tests/frontend-test.sh              runs `tsc --noEmit` (type check only)
 #   JEST_TZ=Asia/Tokyo scripts/infra-tests/frontend-test.sh  runs the tests with another time zone in the container (default UTC)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -12,6 +13,7 @@ export MSYS_NO_PATHCONV=1
 ROOT=$(pwd -W 2>/dev/null || pwd)
 CMD='npx jest --ci "$@"'
 [ "${BUILD:-0}" = 1 ] && CMD='npm run build'
+[ "${TSC:-0}" = 1 ] && CMD='npx tsc --noEmit'
 # Phase 8H: the skill tree's structure lives in backend/internal/labs/skilltree.json; the jest test
 # __tests__/lib/skilltree-sync.test.ts reads it there (read-only, unless WRITE_SKILLTREE=1, which
 # scripts/infra-tests/export-skilltree.sh sets to regenerate it).

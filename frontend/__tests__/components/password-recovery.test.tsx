@@ -84,10 +84,11 @@ describe('register', () => {
     await userEvent.type(screen.getByLabelText('Nickname'), 'nuevo_user');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
     await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'Passw0rd-ok');
+    await userEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('recovery-code')).toHaveTextContent('ABCD-EFGH-JKLM-NPQR');
     expect(replace).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getAllByRole('checkbox').pop()!); // the one of the recovery-code modal (after the form's)
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(replace).toHaveBeenCalledWith('/mapa');
   });
@@ -113,6 +114,7 @@ describe('register — errors next to the field', () => {
     await userEvent.type(screen.getByLabelText('Nickname'), 'nuevo_user');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Passw0rd-ok');
     await userEvent.type(screen.getByLabelText('Confirmar contraseña'), 'Passw0rd-ok');
+    await userEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('register-error')).toHaveTextContent('Ese correo ya está registrado');
   });

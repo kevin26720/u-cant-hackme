@@ -1774,7 +1774,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
+                "description": "El identificador es un correo (si contiene @) o el nickname de la cuenta, sin distinguir mayúsculas. Un identificador o una contraseña incorrectos dan siempre el mismo 401 genérico. El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1784,7 +1784,7 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Iniciar sesión con correo (o usuario) y contraseña",
+                "summary": "Iniciar sesión con correo (o nickname) y contraseña",
                 "parameters": [
                     {
                         "description": "Credenciales",
@@ -5945,7 +5945,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "identifier": {
-                    "description": "Correo electrónico o nombre de usuario",
+                    "description": "Correo electrónico o nickname (sin distinguir mayúsculas)",
                     "type": "string",
                     "maxLength": 254
                 },

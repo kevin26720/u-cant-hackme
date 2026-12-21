@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { AccessReportModal } from '@/components/support/access-report-modal';
-import { AuthSeparator, SocialAuthButtons } from '@/components/auth/social-auth';
+import { AuthSeparator, SocialAuthButtons, SocialTermsNotice } from '@/components/auth/social-auth';
 import { LegalLinks } from '@/components/auth/legal-links';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
@@ -135,7 +135,11 @@ function LoginForm() {
               setCredentialsRejected(false);
             }}
             required
+            maxLength={254}
+            placeholder="Correo electrónico o nickname"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             aria-invalid={credentialsRejected}
             aria-describedby={error ? 'login-error' : undefined}
             className="w-full h-[70px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-2xl text-black outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
@@ -205,6 +209,7 @@ function LoginForm() {
           the button stays disabled. */}
       <div className="flex w-full flex-col gap-6">
         <SocialAuthButtons redirect={redirect} />
+        <SocialTermsNotice />
         {/* Inicio de sesión único (SSO): oculto y deshabilitado hasta que exista un IdP institucional.
             Para reactivarlo, descomentar el bloque, importar KeyRound y SOCIAL_BUTTON_CLASS (components/auth/social-auth).
         <button

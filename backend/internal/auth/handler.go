@@ -73,7 +73,7 @@ func (h *Handler) Routes(r chi.Router) {
 
 // LoginRequest is the body of POST /auth/login.
 type LoginRequest struct {
-	// Correo electrónico o nombre de usuario
+	// Correo electrónico o nickname (sin distinguir mayúsculas)
 	Identifier string `json:"identifier" validate:"required,max=254"`
 	Password   string `json:"password" validate:"required,max=256"`
 }
@@ -130,8 +130,8 @@ func (h *Handler) session(r *http.Request, t *logto.Tokens, withUser bool) (*Ses
 
 // login godoc
 //
-//	@Summary		Iniciar sesión con correo (o usuario) y contraseña
-//	@Description	El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
+//	@Summary		Iniciar sesión con correo (o nickname) y contraseña
+//	@Description	El identificador es un correo (si contiene @) o el nickname de la cuenta, sin distinguir mayúsculas. Un identificador o una contraseña incorrectos dan siempre el mismo 401 genérico. El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
 //	@Tags			Auth
 //	@Accept			json
 //	@Produce		json
@@ -146,14 +146,27 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	in.Identifier = strings.TrimSpace(in.Identifier)
-	if !h.loginLimit.allow(in.Identifier) {
-		return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
-	}
-	tokens, err := h.creds.Login(r.Context(), in.Identifier, in.Password)
+	// The throttle is per account, whichever way it is named: the same budget for "Ana", "ana" and her e-mail.
+	email, err := h.svc.LoginEmailFor(r.Context(), in.Identifier)
 	if err != nil {
 		return err
 	}
-	h.loginLimit.reset(in.Identifier)
+	keys := []string{strings.ToLower(in.Identifier)}
+	if k := strings.ToLower(email); k != keys[0] {
+		keys = append(keys, k)
+	}
+	for _, k := range keys {
+		if !h.loginLimit.allow(k) {
+			return httpx.TooManyRequests("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.")
+		}
+	}
+	tokens, err := h.creds.Login(r.Context(), email, in.Password)
+	if err != nil {
+		return err
+	}
+	for _, k := range keys {
+		h.loginLimit.reset(k)
+	}
 	res, err := h.session(r, tokens, true)
 	if err != nil {
 		return err

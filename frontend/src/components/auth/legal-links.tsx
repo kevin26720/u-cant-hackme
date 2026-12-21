@@ -7,6 +7,9 @@ export const LEGAL_LINKS = [
   { label: 'Ayuda', href: '/documentation#ayuda' },
 ] as const;
 
+/** Where the terms of use live (the section of the guide the "Términos" links open). */
+export const TERMS_HREF = '/documentation#terminos';
+
 /**
  * "Términos · Privacidad · Ayuda" of the sign-in screens and the auth footer. Plain links to the dedicated sections of
  * the user guide: no notices of "not connected yet", no modal to keep in sync with the page. Each screen passes its own

@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { CommunityScreen } from '@/components/community/community-screen';
 import { toPost, challengeHref } from '@/components/community/community-model';
 import { AppSidebar } from '@/components/skill-tree/app-shell';
@@ -19,7 +20,7 @@ jest.mock('@/lib/api', () => {
       tickets: { ...actual.api.tickets, unread: jest.fn() },
       community: {
         feed: jest.fn(), topCreators: jest.fn(), activeAdmins: jest.fn(), presence: jest.fn(), unread: jest.fn(), markSeen: jest.fn(),
-        createPost: jest.fn(), uploadImage: jest.fn(), likePost: jest.fn(), unlikePost: jest.fn(), react: jest.fn(), postForMe: jest.fn(), addComment: jest.fn(),
+        createPost: jest.fn(), uploadImage: jest.fn(), likePost: jest.fn(), unlikePost: jest.fn(), react: jest.fn(),
       },
     },
   };
@@ -27,7 +28,7 @@ jest.mock('@/lib/api', () => {
 const c = api.community as unknown as Record<string, jest.Mock>;
 const me = { id: 'me', email: 'k@k.k', nickname: 'Kreighner', role: 'user' };
 const base = (over: Record<string, unknown> = {}) => ({
-  id: 'p', title: 'T', content: 'cuerpo', likesCount: 0, commentsCount: 0, likedByMe: false, reactions: { meh: 0, laugh: 0 }, myReactions: [],
+  id: 'p', title: 'T', content: 'cuerpo', likesCount: 0, likedByMe: false, reactions: { meh: 0, laugh: 0 }, myReactions: [],
   hasImage: false, author: { id: 'u1', nickname: 'ana', avatar: null, badge: null }, kind: 'user', ...over,
 });
 const official = base({ id: 'o1', title: 'Mantenimiento', content: 'Mantenimiento programado', kind: 'official', category: 'news', author: { id: 'a', nickname: 'AdminErick', avatar: null, badge: null } });
@@ -106,6 +107,43 @@ describe('Foro — official vs automatic posts', () => {
     expect(toPost(official)).toMatchObject({ kind: 'official', category: 'news' });
     expect(toPost(auto).challenge).toEqual({ id: 'tpl-9', name: 'SQLi básico', difficulty: 'easy', available: true });
     expect(toPost(base({ kind: 'hax', category: 'hax' }))).toMatchObject({ kind: 'user', category: undefined });
+  });
+});
+
+describe('Foro — no comments (Phase 33)', () => {
+  // A post that still carries the numbers and replies of the old Comunidad: none of it may reach the screen.
+  const legacy = (over: Record<string, unknown>) => ({ ...over, commentsCount: 3, comments: [{ id: 'k1', content: 'respuesta antigua', author: { nickname: 'zoe' } }] });
+
+  it('no card (official, automatic or plain) has the comments toggle, the list or the send form; the reactions stay', async () => {
+    c.feed.mockResolvedValue({ items: [legacy(auto), legacy(official), legacy(base({ id: 'u9', content: 'post libre de siempre' }))] });
+    render(<CommunityScreen />);
+    await screen.findByText('Mantenimiento programado');
+    const cards = screen.getAllByRole('article');
+    expect(cards).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /comentarios/i })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /comentario/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ENVIAR' })).toBeNull();
+    expect(screen.queryByText(/respuesta antigua/)).toBeNull();
+    expect(document.body).not.toHaveTextContent(/comentario/i);
+    for (const card of cards) expect(within(card).getAllByRole('button', { name: /: \d+$/ })).toHaveLength(3);
+  });
+
+  it('reacting still works and never asks the server for comments', async () => {
+    c.feed.mockResolvedValue({ items: [official] });
+    c.likePost.mockResolvedValue({ liked: true });
+    render(<CommunityScreen />);
+    const card = (await screen.findByText('Mantenimiento programado')).closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: /^Me gusta: 0$/ }));
+    expect(c.likePost).toHaveBeenCalledWith('o1');
+    expect(within(card).getByRole('button', { name: /^Me gusta: 1$/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(c).not.toHaveProperty('addComment');
+    expect(c).not.toHaveProperty('postForMe');
+  });
+
+  it('the post model and the API client no longer know about comments', () => {
+    expect(toPost(legacy(official))).not.toHaveProperty('commentsCount');
+    expect(Object.keys(api.community)).not.toContain('addComment');
+    expect(Object.keys(api.community)).not.toContain('postForMe');
   });
 });
 

@@ -1,5 +1,86 @@
 # Frontend changelog
 
+## Phase 39 — Favicon con la cabeza de la pantera
+
+- La pestaña usa la misma silueta que el encabezado (`public/logo-pantera-cabeza.png`), recortada y centrada: `src/app/icon.png` (64×64, fondo transparente), `src/app/favicon.ico` (16/32/48 px) y `src/app/apple-icon.png` (180×180 sobre #0C1222, porque iOS vuelve negra la transparencia). Next.js emite las etiquetas `<link rel="icon">` y `apple-touch-icon` con hash para la caché.
+- Se eliminó `public/favicon.ico`, que era un archivo vacío de 1 byte y chocaba con el nuevo.
+- Prueba nueva `__tests__/lib/favicon.test.ts` (5). `frontend-test.sh` admite `TSC=1` (solo `tsc --noEmit`).
+- Verificación: jest 647/647, `next build` OK, iconos servidos con 200 (evidencia `jest-39.txt`, `frontend-build-39.txt`, `favicon-served-39.txt`, `favicon-preview-x4.png`). `tsc --noEmit` completo marca 5 errores previos, todos en archivos de `__tests__` ajenos a esta fase (el build los excluye).
+
+## Phase 38 — terms and conditions checkbox on /register
+
+- **Change (`(auth)/register/page.tsx`):** a required checkbox "Acepto los términos y condiciones de la plataforma" between the last field and the "Crear cuenta" button, with a link "Leer los términos" to `/documentation#terminos` (`TERMS_HREF`, new in `auth/legal-links.tsx`). The link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), so what has been typed is not lost, and it sits outside the `<label>`, so clicking it never ticks or unticks the box. Neon focus ring like the other controls; `aria-required`, `aria-invalid` and `aria-describedby` on the error.
+- **Validation:** submitting without the box is blocked in `handleSubmit` (after the existing nickname, reserved-domain and password checks, before any request): a visible `role="alert"` message "Debes aceptar los términos y condiciones para crear tu cuenta." under the box, the box gets the focus and a red outline; ticking it clears the error. The button is not disabled, so the reason is always shown. Nothing else changed: the request is the same `register(email, password, nickname)`, the backend still creates the account with the base role `user`.
+- **Google / GitHub:** the same buttons sign in and register, and they leave for the provider, so a checkbox cannot apply. New `SocialTermsNotice` (`auth/social-auth.tsx`) under the buttons on `/register` and `/login`: "Al continuar con Google o GitHub aceptas los términos y condiciones de la plataforma." (link in a new tab). Informational only: buttons, links, redirects and the backend flow are untouched.
+- **Limit:** the acceptance is enforced in the interface only; the backend does not store or require it (a direct API call can still register). Recording it (for example `terms_accepted_at` plus a required field in `POST /auth/register`) would be a backend change.
+- **Tests:** `__tests__/components/register-terms.test.tsx` (8: unchecked labelled box right before the button, link target and no toggling, blocked submit with error and focus and no request, ticking clears it and the request is unchanged, Space key and re-blocking, other checks still first, the notice on `/register` and `/login`); the two existing register tests that submit now tick the box (and pick the recovery-code modal's checkbox, the last one). Jest 642/642, production build OK.
+- **Browser check:** `scripts/infra-tests/ui-38.sh` + `ui/ui_38.py` at 1366, 1920 and 2560 px (no account is created: the form is only submitted without the box): order, label, link, blocked with error and focus and no request to `/api/auth/register`, error cleared by ticking, no overflow; the notice on `/register` and `/login`. Captures in `evidence/ui-38/`.
+
+## Phase 37 — the left rail scrolls on short windows
+
+- **Problem:** the rail's list had no scroll, so on short windows the entries at the bottom (AJUSTES and, for staff, ADMIN) were cut off and could not be reached.
+- **Change:** in `AppSidebar` (`components/skill-tree/app-shell.tsx`) the `<nav>` gets `min-h-0 overflow-y-auto overflow-x-hidden` and the class `sidebar-scroll`; every entry gets `shrink-0`, so icons, text size and spacing stay as they were and the list scrolls instead of squeezing. `globals.css`: `.sidebar-scroll` has a thin 4 px scrollbar with a transparent track and a dark-blue thumb (`#3A4466`, neon on hover), and `scrollbar-width: thin` for Firefox. No horizontal scroll.
+- **Unchanged:** navigation, the active mark (lime bar and `aria-current`), the Foro news badge, the chest and ticket badges, the ADMIN entry only for staff, and the look at 100 % on a tall window (no scrollbar appears when everything fits).
+- **Tests:** `__tests__/components/sidebar-scroll.test.tsx` (4: scroll classes, every entry `shrink-0` including AJUSTES and ADMIN, no ADMIN for a player, active mark and Foro badge kept). Jest 634/634, production build OK.
+- **Browser check:** `scripts/infra-tests/ui-37.sh` + `ui/ui_37.py`: at 1366 × 420 the list is 559 px tall in a 316 px area, scrolls vertically, has no horizontal scroll, AJUSTES is out of view before scrolling and fully visible after, all entries keep 70 px; at 1920 × 1080 nothing scrolls and AJUSTES is still last and marked. Captures in `evidence/ui-37/`.
+
+## Phase 36 — /ajustes in two columns, bigger type, titles in sentence case
+
+- **Problem:** the cards were stacked in one column capped at 1800 px, leaving a large empty area on the right; the type felt small and the card titles were lowercase.
+- **Layout (new `components/settings/settings-ui.ts`, used by `settings-screen.tsx` and `security-section.tsx`):** one grid of two equal columns (`grid-cols-2 gap-8`, full width of the page, no cap), cards stretched to the same height in each row. Order: *Menos animaciones | Documentación y ayuda*, *Cambiar contraseña | Código de recuperación*, *Cuentas vinculadas | Soporte*. The two forms are paired; the documentation link and the support actions sit at the bottom of their cards (`mt-auto`), so paired cards align. Accounts that see a different set (a moderador sees the "managed by an administrator" notices, a Google/GitHub account has no password card) still fill the grid: when the number of cards is odd the last one takes the whole row (`[&>section:last-of-type:nth-of-type(odd)]:col-span-2`; `of-type` because the recovery-code modal is also a child).
+- **Type scale:** titles 36 → 40 px, descriptions 28/26 → 30 px, notes and statuses 24 → 26 px, inputs 26 → 28 px (height 64 → 68), buttons 26 → 28 px, documentation link 28 → 30 px (design px, as the rest of the screen: the Phase 9C zoom still scales everything).
+- **Sentence case:** titles "Menos animaciones", "Documentación y ayuda", "Cambiar contraseña", "Contraseña", "Código de recuperación", "Cuentas vinculadas", "Soporte" (no `lowercase` class); the feedback lines "Guardando…", "Guardado." and "Cuenta de X vinculada." start with a capital. Explanatory texts, labels, placeholders and the buttons (lowercase by design) keep their content.
+- **Unchanged:** the "menos animaciones" switch and its persistence, the link to `/documentation`, the role rules (a moderador cannot change the password, does not link accounts, no recovery code for staff), the ticket history and the report button.
+- **Tests:** `reduce-motion.test.tsx` looks the switch up as "Menos animaciones" and the status as "Guardado."; 3 new tests (titles with capital and no `lowercase` class, six cards in a two-column grid in the expected pairs with the documentation link and the report button inside, odd number of cards → last one spans the row). Jest 630/630, production build OK.
+- **Browser check:** `scripts/infra-tests/ui-36.sh` + `ui/ui_36.py` at 1366, 1920 and 2560 px: six cards in pairs with the same top and height, equal column widths, the right column ends where the grid ends, no overflow, titles 40 px and text 30 px before the zoom, no page errors. Captures in `evidence/ui-36/`.
+
+## Phase 35 — inaugural post in the landing's "Resumen de amenazas", with a POV tunnel scene (20 s loop)
+
+- **Problem:** with no news loaded the section showed only the line "El feed esta tranquilo por ahora…"; the first version of the replacement (a small flat 2D strip) had no POV and no impact.
+- **Card:** `components/landing/inaugural-post.tsx` (ES/EN): same green card as the news but taller (about 1080 × 399 px at 1920) and centred with `max-w-[1080px]`, so it keeps about 100 px of margin on each side of the section. Left: the phrase "U Can't Hack Me da inicio: laboratorios prácticos donde podrás aprender ciberseguridad." and the link to `/documentation`; right: a 2:1 stage (714 × 357 px). `cyber-news-widget.tsx` shows it first and keeps two news beside it; "VER TODO" and the rest of the landing are untouched.
+- **Scene (2D canvas with perspective projection, no new dependency):** a pinhole camera flies down a curved tunnel of light (wireframe rings every 4 units, tapering into the mouth), banking into the bends like a snake, with a glowing track along the axis and light streaks whose length follows the speed. It passes **five nodes** with the app's own artwork (`nodo`, `ojo`, `candadoLLave`, `bandera`, `calavera`), each lighting up as it approaches and bursting as the camera goes through, accelerates and dives into the open mouth of the frontal panther (`public/pantera-frontal.svg`, the supplied vector; only `width`/`height` attributes were added to its root so canvas can draw it), which grows from a small figure at the end of the tunnel to filling the stage. Flash, a short tremor and then the canvas goes **black** until the next play.
+- **Files:** `tunnel-geometry.ts` (world, nodes, projection; pure), `panther-timeline.ts` (script as a pure function of time: 8.2 s per play), `panther-draw.ts` (one frame on a canvas), `panther-scene.tsx` (the canvas component: images, sizing with `ResizeObserver` capped at 2× DPR, loop).
+- **Timer (`lib/use-timed-loop.ts`):** first play after 600 ms, then one every 20 s chained with `setTimeout`; during a play `requestAnimationFrame` calls `onFrame(t)` and stops by itself at the end; nothing runs in the ~11.8 s of rest (8.2 s of play + 11.8 s of black = 20 s); plays are skipped while the tab is hidden. Cleanup: `clearTimeout`, `cancelAnimationFrame` and `ResizeObserver.disconnect` on unmount.
+- **Reduced motion:** with the OS preference or the account setting "menos animaciones" the hook is disabled (no timer, no frames) and the scene is drawn once, still (panther at the end of the tunnel, nodes in place), never black. The stage is hidden below `md` (desktop focus).
+- **Tests:** `__tests__/lib/panther-timeline.test.ts` (7: ≤ 5 nodes, 20 s period, black at both ends, camera forward and accelerating through the nodes in order, flash only at the impact, still picture, tunnel lands on the axis, perspective) and `__tests__/components/inaugural-post.test.tsx` (11, with a stand-in for the canvas context: first entry, order and two-news limit, error notice kept, black → play → black → play again 20 s later, five nodes passed in order, cancellation on unmount and nothing fires afterwards, hidden tab, reduced motion draws once with no timers or frames, card size classes and accessible label, English). Jest 627/627, production build OK; the browser check also measures the second play 19.9 s after the first.
+- **Loop length:** 20 s per cycle (it was 30 s): the play itself is unchanged (0.5 s fade-in, 6.5 s of travel through the five nodes, impact at 7.0 s, flash, fade to black at 8.2 s), only the black rest was shortened from 21.8 s to 11.8 s.
+- **Browser check:** `scripts/infra-tests/ui-35.sh` + `ui/ui_35.py` at 1920 px: card 1080 × 399 with 100 px side margins, stage inside, no overflow; canvas starts pure black, `data-passed` goes 0→5 in order, lit pixels during the play, pure black at the end and 4 s later; with `prefers-reduced-motion` the scene is drawn and stays. Captures of each moment in `evidence/ui-35/`.
+
+## Phase 34 — login with e-mail or nickname
+
+- **Problem:** the field says "Email o usuario" but the nickname lives only in the platform's database (`users.nickname`); Logto knows the account by e-mail, so a nickname was sent to Logto as a username and always rejected.
+- **Backend (`internal/auth`):** `Service.LoginEmailFor` — an identifier with `@` goes through unchanged; anything else is looked up in `users` by `lower(nickname)` (the unique index `users_nickname_lower_key` already exists) and replaced by the account's e-mail before calling Logto. If no account has it, the typed value goes through and fails with the same generic 401 "Credenciales inválidas" (no user enumeration). Password check, suspended accounts, inactive accounts (`Authenticate`), staff-domain policy and the needs-nickname flow are untouched. The attempt limiter now counts per account whichever way it is named (typed identifier and resolved e-mail share the budget, case-insensitive). Swagger (`swagger.json`, `swagger.yaml`, `docs.go`) updated by hand: summary, description and the `identifier` field.
+- **Frontend (`(auth)/login/page.tsx`):** the field was already `type="text"` with no e-mail check; added the placeholder "Correo electrónico o nickname", `maxLength` 254, `autoCapitalize="none"` and `spellCheck={false}`. Label, loading state ("Ingresando…" + disabled button) and 401 handling unchanged.
+- **Tests:** Go `login_identifier_test.go` (e-mail, nickname, upper/lower case and spaces; inactive account by e-mail and nickname; wrong password / unknown e-mail / unknown nickname give the same 401; shared throttle → 429); jest +4 in `social-login.test.tsx` (nickname sent as typed, e-mail, placeholder, 401 keeps the user on /login). Jest 610/610, build OK, full Go suite OK.
+- **Real-stack check:** `scripts/infra-tests/ui-34.sh` (throw-away player, Logto + backend): login with e-mail, with the nickname in other case, wrong password and unknown nickname (same 401): 4 ok.
+
+## Phase 33 — the Foro has no comments
+
+- **Problem:** the Foro (only admins publish official posts; challenge posts are automatic) still carried the comment machinery of the old Comunidad: a
+  "Comentarios (n)" toggle, the list, a textbox with a counter and an ENVIAR button on every card.
+- **Change:** removed the `Comments` component and the `loadComments` / `onComment` props from `post-feed-card.tsx`, `loadComments` / `comment` from
+  `use-community.ts` and `community-screen.tsx`, `PostComment`, `toComment`, `commentsCount` and `MAX/MIN_COMMENT_CHARS` from `community-model.ts`,
+  `addComment` and `postForMe` from `lib/api.ts`, `CommunityComment`, `comments` and `commentsCount` from `lib/types.ts`; wording in `lib/roles.ts` and doc comments updated.
+- **Unchanged:** reactions (like, meh, laugh, with their rollback), official-post permissions (admins only), the right sidebar (top creators and active admins),
+  the news "!" indicator, the audit label `comunidad.comment` (old entries may exist).
+- **Backend:** untouched. `POST /forum/posts/:id/comments` and the stored comments still exist on the server; the frontend simply no longer calls them.
+- **Tests:** mocks without `postForMe` / `addComment` in `community.test.tsx` and `forum.test.tsx`; new block "Foro — no comments" (3 tests: no toggle, list,
+  textbox or ENVIAR on official, automatic and plain cards even if the API sends legacy comments; reacting still works; the model and the API client no longer
+  know about comments). Jest 606/606, production build OK.
+- **Browser check:** `scripts/infra-tests/ui-33.sh` + `ui/ui_33.py`: no toggle, textbox, ENVIAR or the word "comentario" on `/foro`; the like toggles and undoes. Capture in `evidence/ui-33/`.
+
+## Phase 32 — more air around the 1st place of the ranking podium
+
+- **Problem:** with the frame's numbers the 1st place was squeezed: its 48 px name ran into the top of the 194 px medal (the name line box overlapped it by
+  about 17 % of the column's width at 1366–1920 px), the avatar sat close to the step, and the medals (which hang 34 units below the steps) touched the first row.
+- **Change (only `components/ranking/ranking-podium.tsx`):** for the 1st place the step goes from 227 to 270 units, the name offset from 18 to 22 and the gap
+  between avatar and step from 14 to 30 (new `avatarGap` in `PLACES`, 14 for 2nd and 3rd as before); the podium's bottom margin goes from 33 to 55 so the
+  medals no longer touch the list. Same units (`cq`) as the rest, so everything scales together; bottoms stay aligned (`items-end`).
+- **Unchanged:** ranking data, logic, the lower rows' content and styles, and the 2nd and 3rd columns.
+- **Browser check:** `scripts/infra-tests/ui-32.sh` + `ui/ui_32.py` at 1366, 1920, 2560 and 3840 px: avatar-step 6.1 % of the column (2nd place 2.8 %), name-medal
+  gap 5.6 % (was −17.3 % at 1920), 13–26 px between medals and the list, the three steps end on the same line, nothing clipped, no horizontal overflow. Before/after
+  captures in `evidence/ui-32/`. Jest 565/565.
+
 ## Phase 31 — two levels of description for every challenge
 
 - **Why:** beginners (no Hack The Box background) did not know where to start: the one-line descriptions were too short and some of them named the

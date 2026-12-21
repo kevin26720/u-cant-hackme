@@ -11,6 +11,8 @@ export interface RankingPlayer {
   points: number;
   /** 1-based position. */
   rank: number;
+  /** What to print instead of the number when the exact place is unknown ("100+": further down than the board reads). */
+  rankLabel?: string;
   /** Equipped avatar artwork; without one the green circle with the initial is shown. */
   avatarUrl?: string;
   /** Equipped estandarte, drawn as the card's background; without one the card keeps its plain dark fill. */
@@ -19,6 +21,9 @@ export interface RankingPlayer {
 
 /** Leaderboard places shown on screen (podium + list). */
 export const RANKING_SIZE = 10;
+
+/** Places read from the server: enough to tell a player outside the top 10 where they stand. */
+export const RANKING_FETCH_SIZE = 100;
 
 export const RANKING_ASSETS = {
   medals: {

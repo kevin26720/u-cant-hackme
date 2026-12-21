@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -93,7 +94,13 @@ type Service struct {
 	store *labstore.Store
 	// launch replaces the asynchronous review in tests (nil: send it to the worker).
 	launch func(jobID string, req Request, files []File)
+	// running holds the cancel function of every review this process is waiting on (job id -> context.CancelFunc),
+	// so Cancel can stop the wait for the worker's verdict.
+	running sync.Map
 }
+
+// errCancelled is what process returns when the author cancelled the review: not a failure.
+var errCancelled = errors.New("review cancelled")
 
 func NewService(d *sqlx.DB, cfg *config.Config, l *labs.Service, f *flags.Service, m *storage.Minio, ls *labstore.Store) *Service {
 	return &Service{db: d, cfg: cfg, labs: l, flags: f, minio: m, store: ls}
@@ -154,8 +161,16 @@ func (s *Service) submit(ctx context.Context, req Request, files []File, gate fu
 	}
 	go func() {
 		bg, cancel := context.WithTimeout(context.Background(), timeout+2*time.Minute)
-		defer cancel()
+		s.running.Store(jobID, cancel)
+		defer func() {
+			s.running.Delete(jobID)
+			cancel()
+		}()
 		if err := s.process(bg, jobID, req, files); err != nil {
+			if errors.Is(err, errCancelled) || errors.Is(err, context.Canceled) {
+				slog.Info("review cancelled", "job", jobID) // Cancel already wrote the row
+				return
+			}
 			slog.Error("review failed", "job", jobID, "err", err)
 			s.update(bg, jobID, map[string]any{"status": "failed", "stage": "failed", "progress": 100,
 				"message": "La revisión no pudo completarse", "error": err.Error()})
@@ -215,8 +230,13 @@ func (s *Service) process(ctx context.Context, jobID string, req Request, files 
 			"message": "El reto no fue publicado", "verdict": v.Verdict, "score": v.Score, "findings": findings})
 		return nil
 	}
-	s.update(ctx, jobID, map[string]any{"status": "running", "stage": "publishing", "progress": 95,
-		"message": "Publicando archivos y creando el reto"})
+	// From here on the review can no longer be cancelled. The row decides, atomically, who gets there first:
+	// if Cancel already marked it, nothing is published.
+	if ok, err := s.beginPublishing(ctx, jobID); err != nil {
+		return err
+	} else if !ok {
+		return errCancelled
+	}
 
 	short := jobID
 	if len(short) > 8 {
@@ -357,6 +377,60 @@ func readsCTFFlag(files []File) bool {
 	return false
 }
 
+// beginPublishing moves a live review to the "publishing" stage and reports whether it did: false means it was
+// cancelled meanwhile (Cancel refuses to act on a review in this stage, so the two never overlap).
+func (s *Service) beginPublishing(ctx context.Context, jobID string) (bool, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE template_reviews SET status = 'running', stage = 'publishing', progress = 95,
+		message = 'Publicando archivos y creando el reto', updated_at = now()
+		WHERE job_id = $1 AND status IN ('queued','running')`, jobID)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+// Cancel stops a review that is still queued or running: only its author or an admin (anyone else gets 404, like
+// JobFor). The row becomes "cancelled" (it stops counting as in progress, so the author can upload again; the
+// daily limit still counts it, since the AI review was requested), and the wait for the worker is aborted, so
+// nothing is published afterwards. Cancelling twice is harmless. A review that already finished, or is
+// publishing, answers 409. The action is written to audit_logs as "review.cancel".
+func (s *Service) Cancel(ctx context.Context, u httpx.User, jobID string) (*models.TemplateReview, error) {
+	if _, err := s.JobFor(ctx, u, jobID); err != nil {
+		return nil, err
+	}
+	var r models.TemplateReview
+	err := s.db.GetContext(ctx, &r, `UPDATE template_reviews SET status = 'cancelled', stage = 'cancelled',
+		message = 'Revisión cancelada', error = NULL, updated_at = now()
+		WHERE job_id = $1 AND status IN ('queued','running') AND stage <> 'publishing' RETURNING *`, jobID)
+	if errors.Is(err, sql.ErrNoRows) {
+		cur, serr := s.Status(ctx, jobID)
+		if serr != nil {
+			return nil, serr
+		}
+		switch {
+		case cur.Status == "cancelled":
+			return cur, nil
+		case cur.Stage == "publishing" && cur.Status == "running":
+			return nil, httpx.Conflict("El reto ya se está publicando: no se puede cancelar")
+		default:
+			return nil, httpx.Conflict("La revisión ya terminó")
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if fn, ok := s.running.LoadAndDelete(jobID); ok {
+		fn.(context.CancelFunc)()
+	}
+	if _, aerr := s.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_logs (user_id, action, metadata, actor_role, module, status)
+		VALUES ($1, 'review.cancel', $2, (SELECT role::text FROM users WHERE id = $1), 'retos', 200)`,
+		u.ID, db.NewJSON(map[string]any{"job_id": jobID})); aerr != nil {
+		slog.Error("audit log failed", "action", "review.cancel", "err", aerr)
+	}
+	return &r, nil
+}
+
 var allowedUpdate = map[string]bool{"status": true, "stage": true, "progress": true, "message": true, "error": true,
 	"verdict": true, "score": true, "findings": true, "template_id": true}
 
@@ -370,7 +444,7 @@ func (s *Service) update(ctx context.Context, jobID string, patch map[string]any
 		args = append(args, v)
 		sets = append(sets, fmt.Sprintf("%s = $%d", k, len(args)))
 	}
-	if _, err := s.db.ExecContext(ctx, "UPDATE template_reviews SET "+strings.Join(sets, ", ")+" WHERE job_id = $1", args...); err != nil {
+	if _, err := s.db.ExecContext(ctx, "UPDATE template_reviews SET "+strings.Join(sets, ", ")+" WHERE job_id = $1 AND status <> 'cancelled'", args...); err != nil {
 		slog.Warn("review update failed", "job", jobID, "err", err)
 	}
 }

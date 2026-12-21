@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { RankingScreen } from '@/components/ranking/ranking-screen';
-import { buildRanking } from '@/components/ranking/ranking-model';
+import { buildRanking, viewerBelowTop } from '@/components/ranking/ranking-model';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCosmetics } from '@/lib/cosmetics-store';
@@ -143,5 +143,44 @@ describe('/ranking — report point', () => {
     render(<RankingScreen />);
     await act(async () => {});
     expect(screen.getAllByRole('button', { name: /reportar/i })).toHaveLength(1);
+  });
+});
+
+describe('a player outside the top 10 still sees their own place', () => {
+  const crowd = Array.from({ length: 12 }, (_, i) => row({ userId: `p${i}`, nickname: `jugador${i}`, monthlyPoints: 1000 - i * 10 }));
+
+  it('viewerBelowTop gives the real place (same ordering as the board) and null while on the board', () => {
+    const outside = [...crowd, row({ userId: 'me', nickname: 'Kreighner', monthlyPoints: 15 })];
+    expect(viewerBelowTop(outside, { id: 'me', nickname: 'Kreighner' })).toMatchObject({ rank: 13, name: 'KREIGHNER', points: 15 });
+    // On the board (top 10) → no extra row; no viewer → none; free places on the board → buildRanking puts the player there.
+    expect(viewerBelowTop([...crowd.slice(0, 9), row({ userId: 'me', nickname: 'K', monthlyPoints: 5 })], { id: 'me' })).toBeNull();
+    expect(viewerBelowTop(outside, null)).toBeNull();
+    expect(viewerBelowTop(crowd.slice(0, 4), { id: 'me', nickname: 'K' })).toBeNull();
+  });
+
+  it('a player with no points this month goes right after the last listed one', () => {
+    expect(viewerBelowTop(crowd, { id: 'me', nickname: 'Kreighner' })).toMatchObject({ rank: 13, points: 0 });
+  });
+
+  it('when the list read from the server is full, the exact place is unknown: "100+"', () => {
+    const full = Array.from({ length: 100 }, (_, i) => row({ userId: `p${i}`, nickname: `j${i}`, monthlyPoints: 5000 - i }));
+    expect(viewerBelowTop(full, { id: 'me', nickname: 'Kreighner' })).toMatchObject({ rank: 101, rankLabel: '100+' });
+  });
+
+  it('the screen shows the player under the top 10 with the same row, and nothing extra for a player on the board', async () => {
+    (api.ranking.get as jest.Mock).mockResolvedValue([...crowd, row({ userId: 'me', nickname: 'Kreighner', monthlyPoints: 15 })]);
+    render(<RankingScreen />);
+    const mine = await screen.findByTestId('ranking-mine');
+    expect(within(mine).getByText('KREIGHNER')).toBeInTheDocument();
+    expect(within(mine).getByText('13.')).toBeInTheDocument();
+    expect(within(mine).getByText('15 Pts')).toBeInTheDocument();
+    expect(api.ranking.get).toHaveBeenCalledWith(100, 'month');
+  });
+
+  it('shows no extra row when the player is inside the top 10', async () => {
+    (api.ranking.get as jest.Mock).mockResolvedValue([row({ userId: 'me', nickname: 'Kreighner', monthlyPoints: 120 })]);
+    render(<RankingScreen />);
+    await screen.findAllByText('KREIGHNER');
+    expect(screen.queryByTestId('ranking-mine')).not.toBeInTheDocument();
   });
 });

@@ -183,6 +183,8 @@ export const api = {
     communityReview: (formData: FormData) =>
       formRequest<{ jobId: string; review: TemplateReview }>('/labs/community/review', formData, 'No se pudo enviar el reto'),
     communityReviewStatus: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`),
+    /** Cancels a review that is still queued or running (409 once it finished or is publishing). */
+    communityCancelReview: (jobId: string) => request<TemplateReview>(`/labs/community/review/${jobId}`, { method: 'DELETE' }),
     /** The signed-in user's own challenges with their state, and the upload quota (Phase 9A). */
     communityMine: () => request<MyChallenges>('/labs/community/mine'),
     /** Deletes one of the user's own published/disabled challenges (404 for anything else). */
@@ -432,6 +434,7 @@ export const api = {
     reviewTemplate: (formData: FormData) =>
       formRequest<{ jobId: string; review: TemplateReview }>('/admin/templates/review', formData, 'No se pudo enviar el reto'),
     templateReviewStatus: (jobId: string) => request<TemplateReview>(`/admin/templates/review/${jobId}`),
+    cancelTemplateReview: (jobId: string) => request<TemplateReview>(`/admin/templates/review/${jobId}`, { method: 'DELETE' }),
     /** Every template that is not deleted, disabled ones included. */
     templates: () => request<LabTemplate[]>('/admin/templates'),
     /** Switches a template off; it stays off after a restart (Phase 8C). */

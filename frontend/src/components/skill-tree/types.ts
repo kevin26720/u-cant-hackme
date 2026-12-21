@@ -20,7 +20,13 @@ export interface SkillNode {
    *  have real artwork instead of a generic Lucide icon. */
   image?: string;
   title: string;
+  /** SHORT description: one paragraph that sums up what the challenge offers and its general focus. It is what the
+   *  terminal of the side panel types when the node is clicked on the map. */
   description: string;
+  /** LONGER introduction shown inside the challenge view: context plus a clear statement of the objective and where to
+   *  start (paragraphs separated by a blank line). Never hints, payloads, commands or exact routes. Official challenges
+   *  get it from challenge-intros.ts; a community challenge has none and the view falls back to `description`. */
+  introDescription?: string;
   status: NodeStatus;
   isRoot?: boolean;
   isFinal?: boolean;

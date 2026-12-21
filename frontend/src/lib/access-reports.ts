@@ -1,7 +1,10 @@
 /** Login-problem reports: what a person sends without a session and what administrators read. */
 
 /** Why the person writes. Each kind is attended differently by support. */
-export type AccessReportKind = 'linked_account_email' | 'lost_recovery_code';
+export type AccessReportKind = 'linked_account_email' | 'lost_recovery_code' | 'contact';
+
+/** The kinds that report a login problem; `contact` is a general message from the «Contáctanos» form. */
+export const isContactKind = (k: AccessReportKind) => k === 'contact';
 
 export type AccessReportProvider = 'google' | 'github';
 
@@ -21,6 +24,11 @@ export const ACCESS_REPORT_KINDS: Record<AccessReportKind, { label: string; titl
     intro:
       'Si perdiste tu código de recuperación, un administrador puede restablecer tu contraseña después de comprobar que la cuenta es tuya. Déjanos cómo contactarte.',
   },
+  contact: {
+    label: 'Contacto',
+    title: 'Contáctanos',
+    intro: 'Escríbenos tu consulta o problema y déjanos un correo para responderte. El equipo la recibe como un ticket y te contesta por ese contacto.',
+  },
 };
 
 export const ACCESS_REPORT_STATUSES: { id: AccessReportStatus; label: string; color: string }[] = [
@@ -38,7 +46,7 @@ export const DESCRIPTION_MAX = 1000;
 /** What the form collects. */
 export interface AccessReportInput {
   kind: AccessReportKind;
-  /** E-mail of the account the person cannot enter. */
+  /** E-mail of the account the person cannot enter (not asked in a `contact` message). */
   affectedEmail: string;
   provider?: AccessReportProvider;
   description: string;
@@ -50,7 +58,7 @@ export interface AccessReportInput {
 /** Body of POST /auth/access-reports (the backend's names). */
 export interface AccessReportPayload {
   kind: AccessReportKind;
-  affected_email: string;
+  affected_email?: string;
   provider?: AccessReportProvider;
   description: string;
   contact_email?: string;
@@ -81,12 +89,19 @@ const PHONE = /^\+?[0-9][0-9 ()-]{5,18}[0-9]$/;
 /** The same rules the backend applies, so the person finds out before sending. */
 export function validateAccessReport(input: AccessReportInput): AccessReportErrors {
   const errors: AccessReportErrors = {};
-  if (!EMAIL.test(input.affectedEmail.trim())) errors.affectedEmail = 'Escribe el correo de la cuenta afectada.';
+  const contact = isContactKind(input.kind);
+  if (!contact && !EMAIL.test(input.affectedEmail.trim())) errors.affectedEmail = 'Escribe el correo de la cuenta afectada.';
   const description = input.description.trim();
-  if (description.length < DESCRIPTION_MIN) errors.description = `Cuéntanos un poco más (mínimo ${DESCRIPTION_MIN} caracteres).`;
+  if (description.length < DESCRIPTION_MIN) {
+    errors.description = contact
+      ? `Cuéntanos tu consulta (mínimo ${DESCRIPTION_MIN} caracteres).`
+      : `Cuéntanos un poco más (mínimo ${DESCRIPTION_MIN} caracteres).`;
+  }
   const mail = input.contactEmail.trim();
   const phone = input.contactPhone.trim();
-  if (!mail && !phone) errors.contact = 'Deja un correo o un teléfono para que soporte pueda responderte.';
+  // Contact message: the e-mail is how support answers (required), the phone is optional.
+  if (contact && !mail) errors.contactEmail = 'Escribe un correo para que podamos responderte.';
+  if (!contact && !mail && !phone) errors.contact = 'Deja un correo o un teléfono para que soporte pueda responderte.';
   if (mail && !EMAIL.test(mail)) errors.contactEmail = 'El correo de contacto no parece válido.';
   if (phone && !PHONE.test(phone)) errors.contactPhone = 'El teléfono no es válido (solo números, espacios, + y guiones).';
   return errors;
@@ -95,7 +110,7 @@ export function validateAccessReport(input: AccessReportInput): AccessReportErro
 export function toPayload(input: AccessReportInput): AccessReportPayload {
   return {
     kind: input.kind,
-    affected_email: input.affectedEmail.trim(),
+    ...(isContactKind(input.kind) ? {} : { affected_email: input.affectedEmail.trim() }),
     ...(input.provider ? { provider: input.provider } : {}),
     description: input.description.trim(),
     ...(input.contactEmail.trim() ? { contact_email: input.contactEmail.trim() } : {}),

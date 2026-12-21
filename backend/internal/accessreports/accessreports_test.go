@@ -81,6 +81,32 @@ func TestCreateValidatesAndStoresTheReport(t *testing.T) {
 	}
 }
 
+// The "Contáctanos" form files a "contact" report: the contact e-mail is required (it is how support answers),
+// the phone is optional, and no affected account is needed.
+func TestContactKindNeedsAContactEmailButNoAccount(t *testing.T) {
+	r, _ := router(t)
+	contact := func(mail, phone string) string {
+		return fmt.Sprintf(`{"kind":"contact","description":"Quiero saber cómo participar en los eventos.","contact_email":%q,"contact_phone":%q}`, mail, phone)
+	}
+	for name, b := range map[string]string{
+		"no e-mail":  contact("", "+593 99 123 4567"),
+		"bad e-mail": contact("no-es-correo", ""),
+		"bad phone":  contact("a-"+uuid.NewString()[:8]+"@test.io", "abc"),
+	} {
+		if rec := call(r, "POST", "/auth/access-reports", "", b); rec.Code != 400 {
+			t.Errorf("%s: want 400, got %d %s", name, rec.Code, rec.Body)
+		}
+	}
+	mail := "contacto-" + uuid.NewString()[:8] + "@test.io"
+	if rec := call(r, "POST", "/auth/access-reports", "", contact(mail, "")); rec.Code != 201 {
+		t.Fatalf("valid contact: %d %s", rec.Code, rec.Body)
+	}
+	rec := call(r, "GET", "/admin/access-reports/", "admin", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"kind":"contact"`) || !strings.Contains(rec.Body.String(), mail) {
+		t.Fatalf("the admin must see the contact report: %d %s", rec.Code, rec.Body)
+	}
+}
+
 func TestPublicFormIsRateLimitedPerAffectedEmail(t *testing.T) {
 	r, _ := router(t)
 	affected := "flood-" + uuid.NewString()[:8] + "@test.io"

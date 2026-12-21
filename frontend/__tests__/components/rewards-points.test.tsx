@@ -42,6 +42,14 @@ beforeEach(() => {
 });
 
 describe('/recompensas shows only the redeemable balance', () => {
+  it('says why a chest button is dimmed: no chests to open, or points missing to redeem', async () => {
+    (api.labs.crateStatus as jest.Mock).mockResolvedValue(status({ points: 400, common: 0, special: 0 }));
+    render(<RewardsScreen />);
+    expect(await screen.findByText('400 pts disponibles')).toBeInTheDocument();
+    expect(screen.getByTestId('lootbox-reason-common')).toHaveTextContent('No tienes cajas para abrir.');
+    expect(screen.getByTestId('lootbox-reason-special')).toHaveTextContent('Te faltan 100 pts para canjear.');
+  });
+
   it('the balance is the server one, drops when a chest is redeemed, and the ranking is never read', async () => {
     (api.labs.crateStatus as jest.Mock).mockResolvedValue(status({ points: 7000 }));
     (api.labs.redeemCrate as jest.Mock).mockResolvedValue(status({ points: 2000, special: 1 }));
@@ -49,10 +57,28 @@ describe('/recompensas shows only the redeemable balance', () => {
     expect(await screen.findByText('7000 pts disponibles')).toBeInTheDocument();
 
     await userEvent.click(screen.getAllByRole('button', { name: /CANJEAR/ })[1]);
-    expect(api.labs.redeemCrate).toHaveBeenCalledWith('special');
+    // Spending points asks first: nothing is charged until the player confirms.
+    expect(api.labs.redeemCrate).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: /Canjear por 500 pts/ }));
+    await waitFor(() => expect(api.labs.redeemCrate).toHaveBeenCalledWith('special'));
     expect(await screen.findByText('2000 pts disponibles')).toBeInTheDocument();
     // The ranking (monthly points) lives on its own endpoint: this screen never asks for it.
     expect(api.ranking.get).not.toHaveBeenCalled();
+  });
+
+  it('cancelling the redeem confirmation spends nothing and says what would be left', async () => {
+    (api.labs.crateStatus as jest.Mock).mockResolvedValue(status({ points: 7000 }));
+    render(<RewardsScreen />);
+    expect(await screen.findByText('7000 pts disponibles')).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole('button', { name: /CANJEAR/ })[0]);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('300 pts');
+    expect(dialog).toHaveTextContent('6700 pts');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.labs.redeemCrate).not.toHaveBeenCalled();
+    expect(screen.getByText('7000 pts disponibles')).toBeInTheDocument();
   });
 
   it('opening a chest does not change the balance shown', async () => {

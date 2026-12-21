@@ -186,6 +186,7 @@ const (
 	MineDisabled  = "deshabilitado" // an admin decided it cannot be deployed (admin_disabled; counts, can be deleted)
 	MineRejected  = "rechazado"     // the review did not approve it (does not count)
 	MineFailed    = "fallido"       // the review failed or was interrupted (does not count)
+	MineCancelled = "cancelado"     // the author cancelled the review (does not count)
 )
 
 // MyChallenge is one row of GET /labs/community/mine. Only metadata: never the flag, the hints, the
@@ -199,7 +200,7 @@ type MyChallenge struct {
 	Category    *string    `json:"category"`
 	Difficulty  *string    `json:"difficulty"`
 	Points      *int       `json:"points"`
-	State       string     `json:"state" enums:"en_revision,publicado,deshabilitado,rechazado,fallido"`
+	State       string     `json:"state" enums:"en_revision,publicado,deshabilitado,rechazado,fallido,cancelado"`
 	Counts      bool       `json:"counts"`
 	CanDelete   bool       `json:"can_delete"`
 	Progress    int        `json:"progress"`
@@ -256,6 +257,8 @@ func (s *Service) Mine(ctx context.Context, u httpx.User) (*MyChallenges, error)
 			c.State, c.Counts = MineInReview, true
 		case r.Status == "completed":
 			c.State = MineRejected
+		case r.Status == "cancelled":
+			c.State = MineCancelled
 		default: // failed, or queued/running but stale (interrupted by a restart)
 			c.State = MineFailed
 			if r.Status != "failed" {
@@ -300,7 +303,7 @@ func (s *Service) Mine(ctx context.Context, u httpx.User) (*MyChallenges, error)
 // whatever its age, with the same logical delete as the admin (labs.DeleteTemplate: instances stopped,
 // files removed, flags and user_flags kept, so whoever solved it keeps the points). Anything else (not
 // theirs, not a community challenge, already deleted, a malformed id) is 404, so the endpoint does not
-// confirm that an id exists. Reviews in progress cannot be cancelled. The action is written to
+// confirm that an id exists. A review in progress is cancelled with Cancel (DELETE /labs/community/review/{jobId}), not here. The action is written to
 // audit_logs as "community.delete".
 func (s *Service) DeleteOwn(ctx context.Context, u httpx.User, id string) (*labs.DeleteResult, error) {
 	var own bool
@@ -348,6 +351,7 @@ func (h *CommunityHandler) Routes(r chi.Router) {
 	r.Post("/metadata", httpx.H(h.metadata))
 	r.Post("/review", httpx.H(h.submit))
 	r.Get("/review/{jobId}", httpx.H(h.status))
+	r.Delete("/review/{jobId}", httpx.H(h.cancel))
 	r.Get("/mine", httpx.H(h.mine))
 	r.Delete("/{id}", httpx.H(h.deleteOwn))
 }
@@ -488,6 +492,31 @@ func (h *CommunityHandler) status(w http.ResponseWriter, r *http.Request) error 
 	return httpx.OK(w, res)
 }
 
+// cancel godoc
+//
+//	@Summary		Cancelar una revisión en curso (solo su autor o un admin)
+//	@Description	Detiene la espera del veredicto: no se publicará nada y el cupo "en revisión" queda libre. La subida
+//	@Description	sigue contando para el límite diario. 409 si la revisión ya terminó o se está publicando.
+//	@Tags			Comunidad
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Param			jobId	path		string	true	"ID del trabajo"
+//	@Success		200		{object}	models.TemplateReview
+//	@Failure		404		{object}	httpx.ErrorBody
+//	@Failure		409		{object}	httpx.ErrorBody
+//	@Router			/labs/community/review/{jobId} [delete]
+func (h *CommunityHandler) cancel(w http.ResponseWriter, r *http.Request) error {
+	u, err := httpx.MustUser(r)
+	if err != nil {
+		return err
+	}
+	res, err := h.svc.Cancel(r.Context(), u, chi.URLParam(r, "jobId"))
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, res)
+}
+
 // mine godoc
 //
 //	@Summary		Mis retos de la comunidad: en revisión, publicados, deshabilitados por un admin, rechazados y fallidos
@@ -515,7 +544,7 @@ func (h *CommunityHandler) mine(w http.ResponseWriter, r *http.Request) error {
 //	@Summary		Eliminar uno de mis retos de la comunidad (publicado o deshabilitado; borrado lógico)
 //	@Description	Solo el autor. Mismo borrado que DELETE /admin/templates/{id}: para sus instancias y borra sus
 //	@Description	ficheros; se conservan sus flags y los envíos, así que quien lo resolvió mantiene los puntos.
-//	@Description	Las revisiones en curso no se pueden cancelar. 404 si el reto no es del usuario.
+//	@Description	Una revisión en curso se cancela con DELETE /labs/community/review/{jobId}. 404 si el reto no es del usuario.
 //	@Tags			Comunidad
 //	@Security		BearerAuth
 //	@Produce		json

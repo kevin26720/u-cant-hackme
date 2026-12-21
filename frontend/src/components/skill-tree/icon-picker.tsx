@@ -99,7 +99,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (icon
                   }}
                 >
                   <img src={ICON_IMAGES[key]} alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
-                  <span className="text-[10px]">{ICON_LABELS[key] ?? key}</span>
+                  <span className="text-xs">{ICON_LABELS[key] ?? key}</span>
                 </button>
               </li>
             );

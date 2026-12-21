@@ -12,7 +12,7 @@ const SIGNED_IN = 'ctf_at=access-token';
 const CAN_REFRESH = 'ctf_rt=refresh-token';
 
 describe('middleware — public routes', () => {
-  it.each(['/', '/mapa', '/eventos', '/recompensas'])('allows %s without a session', async (path) => {
+  it.each(['/', '/mapa', '/eventos', '/recompensas', '/documentation'])('allows %s without a session', async (path) => {
     const res = await middleware(makeRequest(path));
     expect(res.status).not.toBe(307);
   });

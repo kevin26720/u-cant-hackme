@@ -28,7 +28,7 @@ export function ChestReward({ earned, max }: { earned: number; max: number }) {
       <p className="text-sm font-semibold" style={{ color: '#9BE801' }}>
         cofre misterioso
       </p>
-      <p className="text-[11px] leading-snug" style={{ color: '#7B8194' }}>
+      <p className="text-xs leading-snug" style={{ color: '#7B8194' }}>
         Alcanza el puntaje completo para recibir un cofre misterioso
       </p>
     </div>

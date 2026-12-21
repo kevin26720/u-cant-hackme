@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Square, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken } from './data';
@@ -15,13 +16,14 @@ import { HintsBlock, SolutionBlock } from './challenge-guides';
 import { unlockHint } from './unlock-hint';
 import { labAddress } from './lab-address';
 import { ReportButton } from '@/components/support/report-button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
 type Session = ReturnType<typeof useChallengeSession>;
 
-/** Downloads one artifact from MinIO (via the API) and saves it to disk. */
-async function saveArtifact(templateId: string, index: number, filename: string) {
+/** Downloads one artifact from MinIO (via the API) and saves it to disk. Says whether it worked, so the card can tell the player. */
+async function saveArtifact(templateId: string, index: number, filename: string): Promise<boolean> {
   try {
     const blob = await api.labs.downloadArtifact(templateId, index);
     const url = URL.createObjectURL(blob);
@@ -32,8 +34,10 @@ async function saveArtifact(templateId: string, index: number, filename: string)
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    return true;
   } catch (err) {
     console.error('No se pudo descargar el archivo', err);
+    return false;
   }
 }
 
@@ -69,6 +73,9 @@ export function ChallengeBriefingCard({
     flag, setFlag, notice, celebration, dismissCelebration, starting, submitting, realTemplate, connected, locked, level,
     instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
   } = session;
+  // Stopping destroys the running lab (and whatever the player did inside it), so it asks first.
+  const [confirmStop, setConfirmStop] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   // Container labs live on an isolated network reachable only through the
   // user's own VPN tunnel; file challenges don't need it.
   const needsVpn = connected && realTemplate?.delivery_mode !== 'download';
@@ -95,20 +102,20 @@ export function ChallengeBriefingCard({
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span
-              className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest"
+              className="rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-widest"
               style={{ background: withAlpha(node.color, 0.15), color: node.color }}
             >
               {node.branch}
             </span>
             <span
-              className="rounded-full px-2.5 py-1 text-[10px] uppercase tracking-widest"
+              className="rounded-full px-2.5 py-1 text-xs uppercase tracking-widest"
               style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-secondary)' }}
             >
               {level}
             </span>
             {connected && (
               <span
-                className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] uppercase tracking-widest"
+                className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs uppercase tracking-widest"
                 style={{ background: withAlpha(skillTreeTheme.accent, 0.12), color: 'var(--st-accent)' }}
               >
                 <CheckCircle2 size={11} />
@@ -155,14 +162,16 @@ export function ChallengeBriefingCard({
           style={{ backgroundImage: 'repeating-linear-gradient(0deg, #fff 0px, #fff 1px, transparent 1px, transparent 3px)' }}
         />
         <div
-          className="relative flex items-center border-b px-4 py-1.5 text-[10px] uppercase tracking-widest"
+          className="relative flex items-center border-b px-4 py-1.5 text-xs uppercase tracking-widest"
           style={{ borderColor: withAlpha(CONSOLE_CHROME, 0.25), color: withAlpha(CONSOLE_CHROME, 0.7) }}
         >
           mission briefing
         </div>
         <div className="relative p-4 min-[1920px]:min-h-[14vh]">
-          <p className="text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
-            <Typewriter text={node.description} speedMs={12} />
+          {/* The longer introduction (context + objective + where to start); a challenge with none (community) shows its
+              plain description. `whitespace-pre-line` keeps the blank line between paragraphs. */}
+          <p data-testid="node-intro" className="whitespace-pre-line text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
+            <Typewriter text={node.introDescription ?? node.description} speedMs={8} skippable />
           </p>
         </div>
       </div>
@@ -189,7 +198,12 @@ export function ChallengeBriefingCard({
                 <button
                   key={item.name}
                   type="button"
-                  onClick={() => saveArtifact(node.templateId!, index, item.name)}
+                  onClick={() => {
+                    setDownloadError(null);
+                    void saveArtifact(node.templateId!, index, item.name).then((ok) => {
+                      if (!ok) setDownloadError(`No se pudo descargar «${item.name}». Revisa tu conexión e inténtalo de nuevo.`);
+                    });
+                  }}
                   className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold tracking-wide"
                   style={{ background: node.color, color: skillTreeTheme.bgBase }}
                 >
@@ -197,6 +211,11 @@ export function ChallengeBriefingCard({
                   {item.name}
                 </button>
               ))}
+              {downloadError && (
+                <p role="alert" className="text-xs" style={{ color: '#F87171' }}>
+                  {downloadError}
+                </p>
+              )}
             </div>
           ) : instance ? (
             // Running: the target is only reachable through the VPN tunnel.
@@ -208,13 +227,27 @@ export function ChallengeBriefingCard({
                 </span>
               </p>
               {!vpnOnline && (
-                <p className="text-[11px]" style={{ color: '#F87171' }}>
+                <p className="text-xs" style={{ color: '#F87171' }}>
                   Tu VPN está desconectada: el laboratorio sigue activo pero no es accesible.
                 </p>
               )}
+              {confirmStop && (
+                <ConfirmDialog
+                  title="¿Detener el laboratorio?"
+                  confirmLabel="Detener reto"
+                  busy={stopping}
+                  onCancel={() => setConfirmStop(false)}
+                  onConfirm={async () => {
+                    await handleStop();
+                    setConfirmStop(false);
+                  }}
+                >
+                  Se apagará tu laboratorio y se perderá su estado. Si quieres volver a intentarlo, tendrás que iniciarlo de nuevo.
+                </ConfirmDialog>
+              )}
               <button
                 type="button"
-                onClick={handleStop}
+                onClick={() => setConfirmStop(true)}
                 disabled={stopping}
                 className="flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold lowercase tracking-wide transition-opacity disabled:cursor-wait disabled:opacity-60"
                 style={{ border: `1px solid ${node.color}`, color: node.color }}
@@ -239,7 +272,7 @@ export function ChallengeBriefingCard({
                 <button
                   type="button"
                   onClick={vpn.openVpnModal}
-                  className="text-left text-[11px] underline-offset-2 hover:underline"
+                  className="text-left text-xs underline-offset-2 hover:underline"
                   style={{ color: '#F87171' }}
                 >
                   conecta tu VPN para iniciar este reto
@@ -259,6 +292,7 @@ export function ChallengeBriefingCard({
                 value={flag}
                 onChange={(e) => setFlag(e.target.value)}
                 placeholder="CTF{...}"
+                aria-label="Flag del reto"
                 disabled={submitting}
                 className="w-full bg-transparent font-mono text-xs outline-none placeholder:opacity-50 disabled:opacity-50"
                 style={{ color: 'var(--st-text-primary)' }}
@@ -279,7 +313,7 @@ export function ChallengeBriefingCard({
       {celebration && <ChallengeCompleteOverlay celebration={celebration} onClose={dismissCelebration} />}
 
       {notice && (
-        <p className="mt-3 text-xs" style={{ color: noticeColor }}>
+        <p role="status" aria-live="polite" className="mt-3 text-xs" style={{ color: noticeColor }}>
           {notice.text}
         </p>
       )}
@@ -298,7 +332,7 @@ export function ChallengeBriefingCard({
       )}
 
       {!connected && !locked && (
-        <p className="mt-2 text-[11px] opacity-60" style={{ color: 'var(--st-text-secondary)' }}>
+        <p className="mt-2 text-xs opacity-60" style={{ color: 'var(--st-text-secondary)' }}>
           Este nodo del mapa todavía no tiene un laboratorio real asignado.
         </p>
       )}

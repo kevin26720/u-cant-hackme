@@ -228,6 +228,84 @@ func TestJobForOnlyOwnerOrAdmin(t *testing.T) {
 	}
 }
 
+// A review can be cancelled for real: it stops counting as in progress, the wait for the worker is aborted, nothing
+// published afterwards can overwrite it, and only its author (or an admin) can do it.
+func TestCancelReview(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+	owner := httpx.User{ID: testutil.User(t, s.db, "user", true, 0), Role: models.RoleUser}
+	solve(t, s.db, owner.ID, 300)
+	res, err := s.SubmitCommunity(ctx, owner, validReq(), validFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopped := false
+	s.running.Store(res.JobID, context.CancelFunc(func() { stopped = true }))
+
+	other := httpx.User{ID: testutil.User(t, s.db, "user", true, 0), Role: models.RoleUser}
+	if _, err := s.Cancel(ctx, other, res.JobID); httpStatus(err) != http.StatusNotFound {
+		t.Fatalf("another user: want 404, got %v", err)
+	}
+	if stopped {
+		t.Fatal("a stranger must not stop the review")
+	}
+
+	got, err := s.Cancel(ctx, owner, res.JobID)
+	if err != nil || got.Status != "cancelled" {
+		t.Fatalf("cancel: %v %+v", err, got)
+	}
+	if !stopped {
+		t.Error("the wait for the worker must be aborted")
+	}
+	// Idempotent.
+	if again, err := s.Cancel(ctx, owner, res.JobID); err != nil || again.Status != "cancelled" {
+		t.Errorf("second cancel: %v", err)
+	}
+	// Late progress from the worker cannot bring it back, and publishing is refused.
+	s.update(ctx, res.JobID, map[string]any{"status": "running", "progress": 60})
+	if ok, err := s.beginPublishing(ctx, res.JobID); err != nil || ok {
+		t.Errorf("a cancelled review must not start publishing: ok=%v err=%v", ok, err)
+	}
+	if st, _ := s.Status(ctx, res.JobID); st.Status != "cancelled" {
+		t.Errorf("status = %s, want cancelled", st.Status)
+	}
+
+	// It no longer counts as in progress (the author can upload again) and shows as cancelled in "mis retos".
+	e, err := s.Eligibility(ctx, owner.ID, owner.Role)
+	if err != nil || e.InProgress != 0 {
+		t.Errorf("in progress after cancelling: %+v %v", e, err)
+	}
+	mine, err := s.Mine(ctx, owner)
+	if err != nil || len(mine.Challenges) != 1 || mine.Challenges[0].State != MineCancelled || mine.Challenges[0].Counts {
+		t.Errorf("mine: %+v %v", mine, err)
+	}
+}
+
+func TestCancelReviewRefusedOnceFinishedOrPublishing(t *testing.T) {
+	s := communitySvc(t)
+	ctx := context.Background()
+	owner := httpx.User{ID: testutil.User(t, s.db, "user", true, 0), Role: models.RoleUser}
+	solve(t, s.db, owner.ID, 300)
+	res, err := s.SubmitCommunity(ctx, owner, validReq(), validFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := s.beginPublishing(ctx, res.JobID); err != nil || !ok {
+		t.Fatalf("beginPublishing: %v %v", ok, err)
+	}
+	if _, err := s.Cancel(ctx, owner, res.JobID); httpStatus(err) != http.StatusConflict {
+		t.Errorf("publishing: want 409, got %v", err)
+	}
+	s.update(ctx, res.JobID, map[string]any{"status": "completed", "stage": "completed", "progress": 100})
+	if _, err := s.Cancel(ctx, owner, res.JobID); httpStatus(err) != http.StatusConflict {
+		t.Errorf("finished: want 409, got %v", err)
+	}
+	admin := httpx.User{ID: testutil.User(t, s.db, "admin", true, 0), Role: models.RoleAdmin}
+	if _, err := s.Cancel(ctx, admin, "no-existe"); httpStatus(err) != http.StatusNotFound {
+		t.Errorf("unknown job: want 404, got %v", err)
+	}
+}
+
 // Phase 8G: a community upload must bring its hints and writeup; an admin upload may come without them.
 func TestSubmitCommunityRequiresGuides(t *testing.T) {
 	s := communitySvc(t)

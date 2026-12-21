@@ -92,7 +92,7 @@ function NicknameForm() {
   return (
     <div className="auth-form-zoom w-full flex flex-col items-center font-terminal">
       <h1 className="mb-4 text-[40px] font-bold text-black text-center">Elige tu nickname</h1>
-      <p className="mb-14 text-[24px] text-black/50 text-center max-w-[563px]">
+      <p className="mb-14 text-[24px] text-black/60 text-center max-w-[563px]">
         Es tu nombre público en el ranking y en la comunidad. Lo necesitas para entrar a la plataforma.
       </p>
 
@@ -116,13 +116,13 @@ function NicknameForm() {
             placeholder="Tu apodo en la plataforma"
             aria-invalid={!!problem}
             aria-describedby="nickname-hint"
-            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/50 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
+            className="w-full h-[72px] bg-white shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] px-6 text-[24px] text-black placeholder:text-black/60 outline-none border-2 border-transparent transition-colors focus:border-[#9BE801] aria-[invalid=true]:border-red-500"
           />
           <p
             id="nickname-hint"
             role={problem ? 'alert' : undefined}
             data-testid="nickname-hint"
-            className={`text-[18px] ${problem ? 'text-red-600' : availability === 'free' ? 'text-green-700' : 'text-black/50'}`}
+            className={`text-[18px] ${problem ? 'text-red-600' : availability === 'free' ? 'text-green-700' : 'text-black/60'}`}
           >
             {problem ||
               (availability === 'checking'

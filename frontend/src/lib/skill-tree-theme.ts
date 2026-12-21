@@ -17,7 +17,9 @@ export const skillTreeTheme = {
   accent: '#6dff3c',
   accentDim: '#2f6e1c',
   textPrimary: '#e5e5e5',
-  textSecondary: '#6b7280',
+  textSecondary: '#9AA3B2',
+  // Etiquetas de nodos bloqueados: apagadas a propósito (el estado bloqueado se comunica también con el candado).
+  textDim: '#6b7280',
   locked: '#3a3f45',
   lockedDim: '#23272c',
   trunk: '#5a6472',

@@ -1,6 +1,7 @@
 'use client';
 
 import { ModuleTitle } from '@/components/ui/module-title';
+import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { AppHeader, AppSidebar, FIGMA, useShellNavigate, useShellUser } from '@/components/skill-tree/app-shell';
 import { api, ApiError } from '@/lib/api';
@@ -128,6 +129,34 @@ export function SettingsScreen() {
               {saving && <span style={{ color: FIGMA.muted }}>guardando…</span>}
               {saved && !saving && <span style={{ color: FIGMA.accent }}>guardado.</span>}
               {error && <span style={{ color: '#ff6b6b' }}>{error}</span>}
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="ajustes-documentacion"
+            className="mt-8 max-w-[1800px] border-2 p-10 font-terminal"
+            style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}
+          >
+            <div className="flex items-start justify-between gap-12">
+              <div className="space-y-4">
+                <h2 id="ajustes-documentacion" className="text-[36px] font-bold lowercase" style={{ color: '#fff' }}>
+                  documentación y ayuda
+                </h2>
+                <p className="text-[28px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+                  ¿Primera vez en la plataforma? La guía explica qué es un laboratorio, cómo se resuelve un reto, cómo
+                  conectarte por VPN y qué hace cada módulo, con ejemplos de la propia aplicación.
+                </p>
+              </div>
+              <div className="shrink-0 pt-2">
+                <Link
+                  href="/documentation"
+                  data-testid="ajustes-documentation-link"
+                  className="inline-block rounded-full border-2 px-8 py-3 text-[28px] font-bold transition-colors hover:bg-[#9BE801]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+                  style={{ borderColor: FIGMA.accent, color: FIGMA.accent }}
+                >
+                  abrir la documentación
+                </Link>
+              </div>
             </div>
           </section>
 

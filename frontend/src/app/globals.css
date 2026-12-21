@@ -380,7 +380,8 @@
   --st-accent-dim: #2f6e1c;
   --st-accent-glow: rgba(109, 255, 60, 0.35);
   --st-text-primary: #e5e5e5;
-  --st-text-secondary: #6b7280;
+  --st-text-secondary: #9AA3B2; /* ≥ 4,5:1 sobre #222B42 y #0B1220 (WCAG AA); el tono apagado de los nodos bloqueados es --st-text-dim */
+  --st-text-dim: #6b7280;
   --st-locked-fill: #23272c;
   --st-locked-border: #3a3f45;
   --st-radius-card: 0.625rem;

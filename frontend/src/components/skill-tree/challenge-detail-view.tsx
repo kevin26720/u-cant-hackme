@@ -90,11 +90,10 @@ export function ChallengeBriefingCard({
         <button
           type="button"
           onClick={onBack}
-          className="flex w-fit items-center gap-1.5 text-xs lowercase tracking-wide transition-colors hover:opacity-80"
-          style={{ color: 'var(--st-text-secondary)' }}
+          className="flex w-fit items-center gap-2 rounded text-base font-semibold tracking-wide text-[#9BE801] transition-colors hover:text-[#C6F65A] hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9BE801]"
         >
-          <ArrowLeft size={14} />
-          {node.author ? 'volver a la comunidad' : 'volver al mapa'}
+          <ArrowLeft size={18} strokeWidth={2.5} />
+          {node.author ? 'Volver a la comunidad' : 'Volver al mapa'}
         </button>
       </div>
 

@@ -423,16 +423,6 @@ export interface CommunityTag {
   slug: string;
 }
 
-export interface CommunityComment {
-  id: string;
-  post_id: string;
-  author_id: string;
-  content: string;
-  created_at: string;
-  updated_at: string;
-  author?: { id: string; email: string };
-}
-
 export interface CommunityPost {
   id: string;
   author_id: string;
@@ -445,9 +435,7 @@ export interface CommunityPost {
   author?: { id: string; email: string };
   tags?: CommunityTag[];
   likesCount?: number;
-  commentsCount?: number;
   likedByMe?: boolean;
-  comments?: CommunityComment[];
 }
 
 export interface CommunityPostsResponse {

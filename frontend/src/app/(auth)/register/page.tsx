@@ -8,7 +8,8 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { RecoveryCodeModal } from '@/components/support/recovery-code-modal';
-import { AuthSeparator, SocialAuthButtons } from '@/components/auth/social-auth';
+import { AuthSeparator, SocialAuthButtons, SocialTermsNotice } from '@/components/auth/social-auth';
+import { TERMS_HREF } from '@/components/auth/legal-links';
 import { LegalLinks } from '@/components/auth/legal-links';
 import { isStaffEmail } from '@/lib/roles';
 import { NICKNAME_MAX, NICKNAME_MIN, sanitizeNickname, validateNickname } from '@/lib/nickname';
@@ -37,6 +38,9 @@ function RegisterForm() {
   const passwordMismatch = confirmPassword.length > 0 && password !== confirmPassword;
   // The reason the server refused the sign-up, kept above the submit button.
   const [formError, setFormError] = useState<string | null>(null);
+  // Acceptance of the terms: required before the account is created (checked again in handleSubmit).
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,6 +62,11 @@ function RegisterForm() {
     }
     if (password !== confirmPassword) {
       toast.error('Las contraseñas no coinciden');
+      return;
+    }
+    if (!acceptedTerms) {
+      setTermsError(true);
+      document.getElementById('terms')?.focus();
       return;
     }
     setLoading(true);
@@ -216,6 +225,46 @@ function RegisterForm() {
           )}
         </div>
 
+        {/* Terms and conditions: the box is the only way to accept; the link opens the guide in a new tab so what
+            has been typed is not lost, and sits outside the <label> so clicking it never ticks the box. */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start gap-4">
+            <input
+              type="checkbox"
+              id="terms"
+              name="terms"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                if (e.target.checked) setTermsError(false);
+              }}
+              aria-required="true"
+              aria-invalid={termsError}
+              aria-describedby={termsError ? 'terms-error' : undefined}
+              className="mt-1 h-8 w-8 shrink-0 cursor-pointer accent-[#0C1222] outline-none focus-visible:ring-4 focus-visible:ring-[#9BE801] aria-[invalid=true]:outline aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-red-500"
+            />
+            <p className="text-[24px] leading-snug text-black">
+              <label htmlFor="terms" className="cursor-pointer">
+                Acepto los términos y condiciones de la plataforma
+              </label>
+              <span aria-hidden="true">. </span>
+              <Link
+                href={TERMS_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#0C1222] underline decoration-[#9BE801] decoration-2 underline-offset-4 hover:bg-[#9BE801]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BE801]"
+              >
+                Leer los términos
+              </Link>
+            </p>
+          </div>
+          {termsError && (
+            <p id="terms-error" role="alert" data-testid="terms-error" className="text-[20px] text-red-600">
+              Debes aceptar los términos y condiciones para crear tu cuenta.
+            </p>
+          )}
+        </div>
+
         {formError && (
           <p role="alert" data-testid="register-error" className="border-2 border-red-500 bg-red-50 p-4 text-[20px] text-red-700">
             {formError}
@@ -238,6 +287,7 @@ function RegisterForm() {
           has an account" notice are enforced by the backend and shown on /login, where every failed round trip returns. */}
       <AuthSeparator />
       <SocialAuthButtons redirect={redirect} columns={2} />
+      <SocialTermsNotice />
 
       {recoveryCode && (
         <RecoveryCodeModal code={recoveryCode} email={email.trim()} onDone={() => router.replace('/mapa')} />

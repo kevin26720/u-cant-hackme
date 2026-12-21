@@ -9,11 +9,7 @@ import { RecoveryCodeModal } from '@/components/support/recovery-code-modal';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { canChangeOwnPassword, canLinkProviders, isStaff } from '@/lib/roles';
-
-const FIELD =
-  'h-[64px] w-full max-w-[640px] rounded-none border-2 border-transparent px-5 text-[26px] text-white outline-none placeholder:text-white/40 focus:border-[#9BE801]';
-const BTN = 'px-8 py-3 text-[26px] font-bold lowercase transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
-const SECTION = 'mt-8 max-w-[1800px] border-2 p-10 font-terminal';
+import { BODY, BODY_COLOR, BTN, CARD, CARD_STYLE, FIELD, NOTE, TITLE } from './settings-ui';
 
 // What /ajustes?link_error=<code> reports after a failed link (set by /api/auth/<provider>/callback).
 const LINK_ERRORS: Record<string, string> = {
@@ -30,7 +26,7 @@ const PROVIDERS = [
 
 function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
-    <p role={ok ? 'status' : 'alert'} className="mt-4 text-[24px]" style={{ color: ok ? FIGMA.accent : '#ff6b6b' }}>
+    <p role={ok ? 'status' : 'alert'} className={`mt-4 ${NOTE}`} style={{ color: ok ? FIGMA.accent : '#ff6b6b' }}>
       {children}
     </p>
   );
@@ -120,18 +116,18 @@ export function SecuritySection() {
   return (
     <>
       {!mayChangePassword && (
-        <section aria-labelledby="ajustes-password" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-          <h2 id="ajustes-password" className="text-[36px] font-bold lowercase text-white">contraseña</h2>
-          <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="password-managed">
+        <section aria-labelledby="ajustes-password" className={CARD} style={CARD_STYLE}>
+          <h2 id="ajustes-password" className={TITLE}>Contraseña</h2>
+          <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }} data-testid="password-managed">
             Las cuentas de moderador no cambian la contraseña desde aquí: la gestiona un administrador.
           </p>
         </section>
       )}
 
       {mayChangePassword && hasPassword && (
-        <section aria-labelledby="ajustes-password" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-          <h2 id="ajustes-password" className="text-[36px] font-bold lowercase text-white">cambiar contraseña</h2>
-          <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+        <section aria-labelledby="ajustes-password" className={CARD} style={CARD_STYLE}>
+          <h2 id="ajustes-password" className={TITLE}>Cambiar contraseña</h2>
+          <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
             Necesitamos tu contraseña actual. Al cambiarla cerramos tus sesiones en otros navegadores; en este sigues dentro.
           </p>
           <form onSubmit={changePassword} className="mt-6 flex flex-col gap-4" noValidate>
@@ -151,19 +147,19 @@ export function SecuritySection() {
         </section>
       )}
 
-      <section aria-labelledby="ajustes-recovery" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-        <h2 id="ajustes-recovery" className="text-[36px] font-bold lowercase text-white">código de recuperación</h2>
+      <section aria-labelledby="ajustes-recovery" className={CARD} style={CARD_STYLE}>
+        <h2 id="ajustes-recovery" className={TITLE}>Código de recuperación</h2>
         {isAdmin ? (
-          <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="recovery-admin">
+          <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }} data-testid="recovery-admin">
             Las cuentas de moderador y administrador no usan código: si olvidas tu contraseña, un administrador la restablece desde Logto.
           </p>
         ) : !hasPassword ? (
-          <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+          <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
             Tu cuenta entra con Google o GitHub y no tiene contraseña propia, así que no necesita código de recuperación.
           </p>
         ) : (
           <>
-            <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+            <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
               Sin correo electrónico, este código es la forma de recuperar tu contraseña olvidada. Sirve una sola vez y se muestra una sola vez.{' '}
               <strong style={{ color: user.has_recovery_code ? FIGMA.accent : '#ffb454' }}>
                 {user.has_recovery_code ? 'Ya tienes uno activo.' : 'Todavía no tienes uno: genéralo ahora.'}
@@ -185,16 +181,16 @@ export function SecuritySection() {
       </section>
 
       {!mayLink ? (
-        <section aria-labelledby="ajustes-linked" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-          <h2 id="ajustes-linked" className="text-[36px] font-bold lowercase text-white">cuentas vinculadas</h2>
-          <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }} data-testid="linked-disabled">
+        <section aria-labelledby="ajustes-linked" className={CARD} style={CARD_STYLE}>
+          <h2 id="ajustes-linked" className={TITLE}>Cuentas vinculadas</h2>
+          <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }} data-testid="linked-disabled">
             Las cuentas de moderador no se vinculan con Google ni GitHub.
           </p>
         </section>
       ) : (
-      <section aria-labelledby="ajustes-linked" className={SECTION} style={{ background: FIGMA.panel, borderColor: FIGMA.edge }}>
-        <h2 id="ajustes-linked" className="text-[36px] font-bold lowercase text-white">cuentas vinculadas</h2>
-        <p className="mt-3 text-[26px] leading-relaxed" style={{ color: '#C8CBD3' }}>
+      <section aria-labelledby="ajustes-linked" className={CARD} style={CARD_STYLE}>
+        <h2 id="ajustes-linked" className={TITLE}>Cuentas vinculadas</h2>
+        <p className={`mt-4 ${BODY}`} style={{ color: BODY_COLOR }}>
           Vincula Google o GitHub para entrar con un clic. Por seguridad nunca vinculamos una cuenta creada con contraseña de forma automática: se hace aquí, con tu sesión abierta.
         </p>
         <ul className="mt-6 flex flex-col gap-4">
@@ -202,7 +198,7 @@ export function SecuritySection() {
             const isLinked = linked.includes(p.id);
             const available = enabled.includes(p.id);
             return (
-              <li key={p.id} className="flex items-center gap-5 text-[28px] text-white" data-testid={`linked-${p.id}`}>
+              <li key={p.id} className="flex items-center gap-5 text-[30px] text-white" data-testid={`linked-${p.id}`}>
                 <span className="flex w-[220px] items-center gap-3">{p.icon}{p.label}</span>
                 {isLinked ? (
                   <span style={{ color: FIGMA.accent }}>vinculada</span>
@@ -217,7 +213,7 @@ export function SecuritySection() {
             );
           })}
         </ul>
-        {linkedNow && <Status ok>{`cuenta de ${linkedNow} vinculada.`}</Status>}
+        {linkedNow && <Status ok>{`Cuenta de ${linkedNow} vinculada.`}</Status>}
         {linkError && <Status ok={false}>{LINK_ERRORS[linkError] ?? 'No se pudo vincular la cuenta.'}</Status>}
       </section>
       )}

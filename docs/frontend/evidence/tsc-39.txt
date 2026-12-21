@@ -1,0 +1,5 @@
+__tests__/components/forum.test.tsx(99,72): error TS2339: Property 'challenge' does not exist on type '{ id: string; title: string; content: string; likesCount: number; likedByMe: boolean; reactions: { meh: number; laugh: number; }; myReactions: never[]; hasImage: boolean; author: { id: string; nickname: string; avatar: null; badge: null; }; kind: string; }'.
+__tests__/components/reduce-motion.test.tsx(201,23): error TS2802: Type 'HTMLCollection' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+__tests__/components/reduce-motion.test.tsx(217,16): error TS2802: Type 'HTMLCollection' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+__tests__/lib/community.test.ts(39,64): error TS2741: Property 'flag_hash' is missing in type '{ id: string; template_id: string; points: number; }' but required in type 'Flag'.
+__tests__/lib/tree-progress.test.ts(52,103): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.

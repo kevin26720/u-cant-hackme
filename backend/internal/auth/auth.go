@@ -275,6 +275,29 @@ func (s *Service) NicknameTaken(ctx context.Context, nickname string) (bool, err
 	return taken, err
 }
 
+// LoginEmailFor turns what the user typed in the login box into the e-mail Logto knows. An identifier with an
+// "@" is an e-mail and goes through as it is; anything else is looked up as a nickname (case-insensitive, backed
+// by the unique index on lower(nickname)). When no account has that nickname, or it has no e-mail, the typed
+// value goes through unchanged (Logto may still know it as a username) and fails there with the same generic
+// "Credenciales inválidas" as a wrong password, so the answer never says whether a nickname exists.
+func (s *Service) LoginEmailFor(ctx context.Context, identifier string) (string, error) {
+	if strings.Contains(identifier, "@") {
+		return identifier, nil
+	}
+	var email sql.NullString
+	err := s.db.GetContext(ctx, &email, `SELECT email FROM users WHERE lower(nickname) = lower($1)`, identifier)
+	if errors.Is(err, sql.ErrNoRows) {
+		return identifier, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !email.Valid || strings.TrimSpace(email.String) == "" {
+		return identifier, nil
+	}
+	return email.String, nil
+}
+
 // SetNickname stores the nickname chosen at sign-up. The unique index is the
 // final arbiter if two registrations race for the same name.
 func (s *Service) SetNickname(ctx context.Context, userID, nickname string) error {

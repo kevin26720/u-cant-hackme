@@ -270,7 +270,7 @@ definitions:
   auth.LoginRequest:
     properties:
       identifier:
-        description: Correo electrónico o nombre de usuario
+        description: Correo electrónico o nickname (sin distinguir mayúsculas)
         maxLength: 254
         type: string
       password:
@@ -3917,8 +3917,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: El backend inicia la sesión en Logto en nombre del usuario (sin
-        redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
+      description: El identificador es un correo (si contiene @) o el nickname de la
+        cuenta, sin distinguir mayúsculas. Un identificador o una contraseña incorrectos
+        dan siempre el mismo 401 genérico. El backend inicia la sesión en Logto en nombre
+        del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
       parameters:
       - description: Credenciales
         in: body
@@ -3941,7 +3943,7 @@ paths:
           description: Too Many Requests
           schema:
             $ref: '#/definitions/httpx.ErrorBody'
-      summary: Iniciar sesión con correo (o usuario) y contraseña
+      summary: Iniciar sesión con correo (o nickname) y contraseña
       tags:
       - Auth
   /auth/logout:

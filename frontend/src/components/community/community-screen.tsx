@@ -12,7 +12,7 @@ import { COMMUNITY_COLORS, MONO_BOLD, cq, fs } from './community-data';
 import { useCommunity } from './use-community';
 
 /** /foro — the "Foro" (renamed from Comunidad in Phase 15A): official posts from the admins, automatic
- *  notices of uploaded challenges, reactions and comments. Standalone like /mapa. Everything shown comes from the
+ *  notices of uploaded challenges and reactions. Standalone like /mapa. Everything shown comes from the
  *  API (see use-community.ts). The publish box only exists for admins.
  *
  *  Layout: app sidebar | feed (~2/3) | community panel (~1/3), full width like /mapa, /eventos and /ranking: same
@@ -22,7 +22,7 @@ export function CommunityScreen() {
   const { isAdmin, userInitial } = useShellUser();
   const navigate = useShellNavigate('foro');
   const user = useAuth((s) => s.user);
-  const { posts, featured, moderators, error, publish, toggleReaction, loadComments, comment } = useCommunity();
+  const { posts, featured, moderators, error, publish, toggleReaction } = useCommunity();
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden" style={{ background: FIGMA.base, color: '#fff' }}>
@@ -51,8 +51,6 @@ export function CommunityScreen() {
                     key={post.id}
                     post={post}
                     onToggleReaction={toggleReaction}
-                    loadComments={loadComments}
-                    onComment={comment}
                   />
                 ))}
                 {posts && posts.length === 0 && (

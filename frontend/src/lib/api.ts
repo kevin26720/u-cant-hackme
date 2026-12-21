@@ -252,19 +252,12 @@ export const api = {
     },
     /** The feed with the caller's own reactions marked (needs a session). */
     feed: (limit = 50) => request<any>(`/forum/posts/me?limit=${limit}&sort=recent`),
-    /** One post with its comments, the caller's reactions marked. */
-    postForMe: (id: string) => request<any>(`/forum/posts/${id}/me`),
     post: (id: string) => request<any>(`/forum/posts/${id}`),
     /** Official post: admins only (the server answers 403 to anybody else); the category is required. */
     createPost: (data: { title?: string; content: string; tags?: string[]; category?: string }) =>
       request<any>('/forum/posts', {
         method: 'POST',
         body: JSON.stringify(data),
-      }),
-    addComment: (postId: string, content: string) =>
-      request<any>(`/forum/posts/${postId}/comments`, {
-        method: 'POST',
-        body: JSON.stringify({ content }),
       }),
     likePost: (postId: string) =>
       request<{ liked: boolean }>(`/forum/posts/${postId}/like`, { method: 'POST' }),

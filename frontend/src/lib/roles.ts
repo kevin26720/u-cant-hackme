@@ -50,7 +50,7 @@ export function canViewSurveys(user: RoleSubject | null | undefined): boolean {
   return isTopAdmin(user);
 }
 
-/** Official Foro posts: admins only (a moderador or a player reads, reacts and comments). */
+/** Official Foro posts: admins only (a moderador or a player reads and reacts). */
 export function canPublishOfficialPosts(user: RoleSubject | null | undefined): boolean {
   return isTopAdmin(user);
 }

@@ -230,3 +230,43 @@ describe('login — the failure stays next to the form', () => {
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('aria-invalid', 'false');
   });
 });
+
+describe('login — email or nickname', () => {
+  const submit = async (identifier: string) => {
+    auth.socialProviders.mockResolvedValue({ providers: [] });
+    render(<LoginPage />);
+    await userEvent.type(screen.getByLabelText('Email o usuario'), identifier);
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Secreta-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+  };
+
+  it('keeps the label and offers a placeholder that names both options', async () => {
+    auth.socialProviders.mockResolvedValue({ providers: [] });
+    render(<LoginPage />);
+    const field = screen.getByLabelText('Email o usuario');
+    expect(field).toHaveAttribute('type', 'text'); // not type=email: a nickname has no "@"
+    expect(field).toHaveAttribute('placeholder', 'Correo electrónico o nickname');
+  });
+
+  it('sends a nickname as typed (trimmed), with no e-mail format check before the request', async () => {
+    auth.login.mockResolvedValue({ user: { id: 'u', role: 'user' } });
+    await submit('  Kreighner ');
+    await waitFor(() => expect(auth.login).toHaveBeenCalledWith('Kreighner', 'Secreta-123'));
+    expect(replace).toHaveBeenCalledWith('/mapa');
+  });
+
+  it('sends an e-mail the same way', async () => {
+    auth.login.mockResolvedValue({ user: { id: 'u', role: 'user' } });
+    await submit('ana@correo.com');
+    await waitFor(() => expect(auth.login).toHaveBeenCalledWith('ana@correo.com', 'Secreta-123'));
+  });
+
+  it('a 401 shows the server message, keeps the user on /login and re-enables the button', async () => {
+    auth.login.mockRejectedValue(new ApiError(401, 'Credenciales inválidas'));
+    await submit('Kreighner');
+    expect(await screen.findByText('Credenciales inválidas')).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    expect(useAuth.getState().user).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ingresar' })).toBeEnabled();
+  });
+});

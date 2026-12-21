@@ -28,7 +28,7 @@ export const FIGMA = {
 } as const;
 
 const SIDEBAR_ITEM =
-  'flex w-full flex-col items-center gap-1 px-2 py-2 text-[13px] font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
+  'flex w-full shrink-0 flex-col items-center gap-1 px-2 py-2 text-[13px] font-semibold uppercase tracking-wide transition-colors hover:bg-white/5';
 
 export type NavKey = 'retos' | 'eventos' | 'ranking' | 'foro' | 'recompensas' | 'ayuda' | 'ajustes' | 'admin';
 
@@ -313,7 +313,9 @@ export function AppSidebar({
       style={{ background: FIGMA.panel }}
     >
       {helpOpen && <ShortcutsDialog onClose={closeHelp} />}
-      <nav aria-label="Principal" className="flex w-full flex-1 flex-col items-center gap-3">
+      {/* The list scrolls on its own when the window is too short (min-h-0 lets it shrink inside the rail, the entries
+          keep their size and spacing), never sideways; the thin scrollbar is styled in globals.css (.sidebar-scroll). */}
+      <nav aria-label="Principal" className="sidebar-scroll flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto overflow-x-hidden">
         <button type="button" onClick={() => onNavigate('retos')} className={SIDEBAR_ITEM} {...itemProps('retos')}>
           <Map size={30} />
           retos

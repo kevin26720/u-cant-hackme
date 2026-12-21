@@ -57,8 +57,9 @@ type Service struct {
 	db       *sqlx.DB
 	bitacora *bitacora.Service
 	// lockCheck: see SetLockCheck (nil = no unlock check).
-	lockCheck LockCheck
-	onSolve   SolveHook
+	lockCheck  LockCheck
+	onSolve    SolveHook
+	labRelease LabRelease
 }
 
 func NewService(d *sqlx.DB, b *bitacora.Service) *Service { return &Service{db: d, bitacora: b} }
@@ -75,6 +76,9 @@ type SubmitResponse struct {
 	// Chest is the mystery chest earned ("common" or "special") when this submission reached the full
 	// points of the challenge; absent otherwise.
 	Chest string `json:"chest,omitempty" enums:"common,special" example:"common"`
+	// LabReleased: this solve closed the user's running lab on the challenge (it is being removed in the
+	// background), so another one can be opened. False for download challenges, which have no lab.
+	LabReleased bool `json:"lab_released" example:"true"`
 }
 
 // LockCheck reports whether the skill tree's unlock rule keeps a template closed for a user (Phase 8H;
@@ -93,6 +97,15 @@ type SolveHook func(ctx context.Context, userID, templateID string) error
 
 // SetSolveHook registers the hook run after a flag is accepted.
 func (s *Service) SetSolveHook(h SolveHook) { s.onSolve = h }
+
+// LabRelease closes the user's running lab on a template after it is solved and reports whether there was
+// one (labs.Service.ReleaseSolved; a function, not an import: package labs already imports flags). The lab
+// is removed in the background: a failure there never affects the submission.
+type LabRelease func(ctx context.Context, userID, templateID string) (bool, error)
+
+// SetLabRelease makes the first correct flag of a challenge close the user's lab on it, so they can open
+// the next one (only one lab runs at a time). Without it (unit tests) the lab is left to expire.
+func (s *Service) SetLabRelease(r LabRelease) { s.labRelease = r }
 
 // ErrLocked is the 403 for a flag sent to a locked challenge (same text as labs.ErrLocked).
 const ErrLocked = "Reto bloqueado: resuelve uno de sus requisitos o abre un cofre."
@@ -185,6 +198,14 @@ func (s *Service) Submit(ctx context.Context, userID, role string, req SubmitReq
 		slog.Warn("failed to auto-log flag capture in bitácora", "err", err)
 	}
 	resp := &SubmitResponse{Message: message, Points: credited}
+	// First solve, points saved: close the user's lab on this challenge. Never an error for the user.
+	if !hadPrev && s.labRelease != nil {
+		released, err := s.labRelease(ctx, userID, req.TemplateID)
+		if err != nil {
+			slog.Warn("failed to release the lab after a solve", "user", userID, "template", req.TemplateID, "err", err)
+		}
+		resp.LabReleased = released && err == nil
+	}
 	// Full points (no hint taken) earn a mystery chest, once per challenge.
 	if flag.Points > 0 && awarded >= flag.Points && prev < flag.Points {
 		kind, err := s.grantChest(ctx, userID, req.TemplateID)

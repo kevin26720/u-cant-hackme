@@ -6961,6 +6961,11 @@
                     ],
                     "example": "common"
                 },
+                "lab_released": {
+                    "description": "LabReleased: this solve closed the user's running lab on the challenge (it is being removed in the\nbackground), so another one can be opened. False for download challenges, which have no lab.",
+                    "type": "boolean",
+                    "example": true
+                },
                 "points": {
                     "description": "Points credited by THIS submission: the full award the first time, only the improvement later.",
                     "type": "integer",

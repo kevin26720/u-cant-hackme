@@ -84,6 +84,9 @@ type Service struct {
 	// (labstore.Store). nil = the files are already on disk (tests, integration tests).
 	files labFiles
 
+	// async runs ReleaseSolved's background work; nil = a goroutine. Tests make it synchronous.
+	async func(func())
+
 	// tree is the skill tree the unlock rule follows (Phase 8H): the embedded skilltree.json; tests
 	// swap in a small one keyed by their own templates.
 	tree *skillTree
@@ -257,6 +260,11 @@ func scannerManaged(t *models.LabTemplate) bool {
 		!strings.HasPrefix(*t.DockerContext, "reviewed-")
 }
 
+// neverShared are the labs that must always run one container per player. xss-attack runs its own admin
+// bot whose cookie is the flag: on a shared container one player's stored payload would be served to the
+// others and the bot would act for everybody at once.
+var neverShared = map[string]bool{"xss-attack": true}
+
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
 	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
@@ -297,6 +305,9 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	}
 	if p.Shared != nil {
 		t.Shared = *p.Shared
+	}
+	if t.Shared && neverShared[labKey(*t)] {
+		return nil, httpx.BadRequest("Este reto no puede ser compartido: cada jugador necesita su propio contenedor.")
 	}
 	if p.IsActive != nil {
 		// An admin decision: the lab scanner keeps a disabled repo lab off at the next boot.
@@ -1137,8 +1148,12 @@ func ExpiryFor(start time.Time, maxMinutes int) time.Time {
 }
 
 // ExpireOnce destroys every running instance whose expires_at has passed and
-// returns how many were expired.
+// returns how many were expired. A lease still in use is extended first (see extendActive),
+// so only the ones without recent activity, or already at their cap, are destroyed.
 func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
+	if err := s.extendActive(ctx); err != nil {
+		return 0, err
+	}
 	var expired []models.LabInstance
 	if err := s.db.SelectContext(ctx, &expired, `SELECT * FROM lab_instances WHERE status = 'running' AND expires_at < now()`); err != nil {
 		return 0, err
@@ -1153,6 +1168,45 @@ func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
 		n++
 	}
 	return n, nil
+}
+
+// extendActive gives more time to every running lease that reached expires_at while its user was still
+// working on it: activity (frontend heartbeat, VPN traffic, flag attempt; see idle.go) within the last
+// LabExtendActiveMinutes. It gets LabExtendMinutes more, clamped to its cap: creation (started_at) +
+// min(LabMaxExtendFactor × the template's time limit, LabMaxTotalMinutes). A lease already at its cap,
+// or without recent activity, is left alone and ExpireOnce destroys it as before. Each lease is a user's
+// own, so on a shared container every user is extended (or not) on their own activity.
+//
+// It is one UPDATE: started_at is a timestamp without time zone, so the cap is computed in the database,
+// with the same session time zone the row was written with, instead of in Go.
+// With no config, or LabExtendMinutes <= 0, the extension is off.
+func (s *Service) extendActive(ctx context.Context) error {
+	if s.cfg == nil || s.cfg.LabExtendMinutes <= 0 {
+		return nil
+	}
+	var ids []string
+	err := s.db.SelectContext(ctx, &ids, `
+		WITH due AS (
+			SELECT i.id, i.expires_at,
+				i.started_at::timestamptz + LEAST(make_interval(secs => $3::float8 * t.max_time_minutes * 60),
+				                                  make_interval(mins => $4::int)) AS cap
+			FROM lab_instances i JOIN lab_templates t ON t.id = i.template_id
+			WHERE i.status = 'running' AND i.expires_at < now()
+			  AND i.last_activity_at >= now() - make_interval(mins => $2::int)
+		)
+		UPDATE lab_instances i
+		SET expires_at = LEAST(GREATEST(due.expires_at, now()) + make_interval(mins => $1::int), due.cap)
+		FROM due
+		WHERE i.id = due.id AND due.cap > now()
+		RETURNING i.id::text`,
+		s.cfg.LabExtendMinutes, s.cfg.LabExtendActiveMinutes, s.cfg.LabMaxExtendFactor, s.cfg.LabMaxTotalMinutes)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		slog.Info("extending active instance", "id", id, "minutes", s.cfg.LabExtendMinutes)
+	}
+	return nil
 }
 
 // RunExpirer, every 30 seconds: expires leases past their limit, releases idle users and

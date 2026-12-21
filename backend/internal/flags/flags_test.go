@@ -194,3 +194,41 @@ func TestStaticFlagReplayReachesFullPoints(t *testing.T) {
 		t.Fatalf("progress %+v %v", p, err)
 	}
 }
+
+// A correct first flag asks the lab hook to close the user's lab; if that fails the flag still counts,
+// the user gets no error and lab_released is false. Later submissions do not call the hook again.
+func TestSubmitCountsTheFlagWhenClosingTheLabFails(t *testing.T) {
+	conn := testutil.DB(t)
+	s := NewService(conn, bitacora.NewService(conn))
+	ctx := context.Background()
+	user := testutil.User(t, conn, "user", true, 0)
+	tpl := testutil.Template(t, conn, "easy", 15)
+	if _, err := s.Create(ctx, tpl, "CTF{close}", 80); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	s.SetLabRelease(func(_ context.Context, u, tid string) (bool, error) {
+		calls++
+		if u != user || tid != tpl {
+			t.Errorf("hook called with user=%s template=%s", u, tid)
+		}
+		return false, errors.New("docker daemon unreachable")
+	})
+
+	res, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{close}"})
+	if err != nil || res.Points != 80 {
+		t.Fatalf("the flag must count even if closing the lab fails: %+v %v", res, err)
+	}
+	if res.LabReleased {
+		t.Error("lab_released must be false when closing the lab failed")
+	}
+	if p, err := s.Progress(ctx, user); err != nil || p.TotalPoints != 80 {
+		t.Fatalf("progress %+v %v", p, err)
+	}
+	if _, err := s.Submit(ctx, user, "user", SubmitRequest{TemplateID: tpl, Flag: "CTF{close}"}); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Errorf("the hook runs once, on the first solve; got %d calls", calls)
+	}
+}

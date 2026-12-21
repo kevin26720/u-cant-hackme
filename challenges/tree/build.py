@@ -63,6 +63,20 @@ Una hoja de cálculo o unas líneas de Python (`hashlib`).
 2. Para cada fila, recalcula `SHA-256("id|item|entrega|recibe|hash_prev")` y compáralo con el `hash_entry` guardado.
 3. La primera fila cuyo hash recalculado no coincide es el eslabón roto.
 
+Ojo: los hashes no se "revierten"; se vuelven a calcular. El campo separador del cálculo es `|`, aunque el
+CSV use `;`. Se calcula sobre el texto en UTF-8, sin salto de línea final.
+
+```python
+import csv, hashlib
+
+with open("custodia.csv", encoding="utf-8") as f:
+    for row in csv.DictReader(f, delimiter=";"):
+        texto = "|".join([row["id"], row["item"], row["entrega"], row["recibe"], row["hash_prev"]])
+        if hashlib.sha256(texto.encode("utf-8")).hexdigest() != row["hash_entry"]:
+            print("Primera fila alterada:", row["id"])
+            break
+```
+
 ## La flag
 `CTF{custodia_<ID de la primera entrada alterada, en minúsculas>}`.
 """,
@@ -311,7 +325,7 @@ dcode.fr, CyberChef o un script.
 ## Pasos
 1. Determina la longitud de la clave (5) con Kasiski o el índice de coincidencia.
 2. Separa el texto en 5 columnas y rompe cada una con análisis de frecuencias (español).
-3. El texto claro contiene la frase 'VIGENERE ROTO' y delata la clave.
+3. El texto claro contiene la frase 'VIGENERE ROTO', pero esa frase no es la flag: la flag es la clave de 5 letras que has recuperado.
 
 ## La flag
 `CTF{<clave de 5 letras en minúsculas>}`.
@@ -490,7 +504,11 @@ challenge("forense-42", "cadena-de-custodia", "Cadena de custodia: eslabón roto
           "El registro de custodia encadena cada entrada con el hash de la anterior. Una entrada fue alterada. "
           "La flag es CTF{custodia_<ID de la primera entrada cuyo hash no coincide, en minúsculas>}.",
           "CTF{custodia_ev-004}",
-          ["hash_entry = SHA-256 de 'id|item|entrega|recibe|hash_prev'", "Recalcula cada fila y compara con hash_entry"],
+          ["Los hashes no se revierten: se vuelven a calcular y se comparan.",
+           "hash_entry = SHA-256 de 'id|item|entrega|recibe|hash_prev', con | como separador (el CSV usa ;), "
+           "en UTF-8 y sin salto de línea.",
+           "Busca la primera fila cuyo hash calculado no coincide con hash_entry. La flag usa su ID en minúsculas "
+           "y con guion, no el hash."],
           {"custodia.csv": custody()})
 
 # forense-40 · Hash de verificación
@@ -680,7 +698,13 @@ challenge("forense-17", "captura-de-trafico", "Captura de tráfico: exfiltració
 # forense-10 · Reconstrucción de la línea de tiempo
 tl = ["hora;fuente;evento", "03:10;firewall;conexión entrante desde IP externa", "03:17;auth;inicio de sesión exitoso admin",
       "03:18;auth;creación de cuenta svc_backup$", "03:25;filesystem;creación de upd.exe", "03:40;network;transferencia grande a 203.0.113.50"]
-mezclado = tl[:1] + [tl[4], tl[2], tl[5], tl[3]]
+mezclado = tl[:1] + [tl[4], tl[2], tl[5], tl[1], tl[3]]
+# Comprobación: el CSV debe permitir resolver el reto. Ordenado por hora, el tercer evento es de "auth"
+# (la flag) y aparecen las cuatro fuentes que anuncia la descripción.
+_orden = sorted((l.split(";") for l in mezclado[1:]), key=lambda r: r[0])
+assert len(mezclado) == len(tl), "eventos_desordenados.csv debe contener todos los eventos"
+assert _orden[2][1] == "auth", f"el tercer evento debería ser de auth, es {_orden[2][1]}"
+assert len({r[1] for r in _orden}) == 4, "deben aparecer cuatro fuentes distintas"
 challenge("forense-10", "reconstruccion-linea-de-tiempo", "Línea de tiempo del incidente", "forensics", "hard", 350,
           "Los eventos llegaron desordenados desde cuatro fuentes. Ordénalos cronológicamente. "
           "La flag es CTF{timeline_<fuente del tercer evento en orden cronológico>}.",
@@ -773,7 +797,9 @@ pt = "LA SEGURIDAD DE UN SISTEMA DEPENDE DE SU ESLABON MAS DEBIL Y LA BANDERA ES
 challenge("cripto-22", "cifrado-de-vigenere", "Vigenère: longitud de clave", "crypto", "medium", 200,
           "Texto en español cifrado con Vigenère (clave de 5 letras). El texto claro contiene la frase 'VIGENERE ROTO'. "
           "La flag es CTF{<CLAVE EN MINUSCULAS>}.",
-          "CTF{lunar}", ["Kasiski o índice de coincidencia para la longitud", "Luego análisis de frecuencias por columna"],
+          "CTF{lunar}", ["Kasiski o índice de coincidencia para la longitud",
+                         "Luego análisis de frecuencias por columna. La flag no es la frase del texto: es la clave de 5 "
+                         "letras, en minúsculas."],
           {"cifrado.txt": vig(pt, "LUNAR") + "\n"})
 
 # cripto-13 · RSA fundamentos

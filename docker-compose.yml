@@ -263,6 +263,13 @@ services:
       LAB_IDLE_MINUTES: ${LAB_IDLE_MINUTES:-20}
       VPN_DOWN_GRACE_MINUTES: ${VPN_DOWN_GRACE_MINUTES:-5}
       SHARED_EMPTY_GRACE_SECONDS: ${SHARED_EMPTY_GRACE_SECONDS:-120}
+      # A lab that reaches its time limit while in use (activity in the last LAB_EXTEND_ACTIVE_MINUTES)
+      # gets LAB_EXTEND_MINUTES more, up to creation + min(LAB_MAX_EXTEND_FACTOR x time_limit,
+      # LAB_MAX_TOTAL_MINUTES). LAB_EXTEND_MINUTES=0 turns the extension off.
+      LAB_EXTEND_MINUTES: ${LAB_EXTEND_MINUTES:-15}
+      LAB_EXTEND_ACTIVE_MINUTES: ${LAB_EXTEND_ACTIVE_MINUTES:-5}
+      LAB_MAX_EXTEND_FACTOR: ${LAB_MAX_EXTEND_FACTOR:-3}
+      LAB_MAX_TOTAL_MINUTES: ${LAB_MAX_TOTAL_MINUTES:-240}
       # Community uploads (Phase 8D): a user may upload challenges with MIN_POINTS points OR MIN_SOLVED
       # challenges solved, at most MAX_IN_PROGRESS reviews at a time and MAX_PER_DAY a day (UTC); points
       # of a community challenge are capped at MAX_POINTS. Admins have no limit.

@@ -370,3 +370,40 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Un reto tiene **una sola flag**: `POST /api/admin/flags` (botón "+ flag", que solo aparece en
       retos sin flag, como las máquinas subidas con `upload-machine`) rechaza una segunda con 400.
       Antes, una segunda flag daba puntos dos veces en el mismo reto. *(Fase 8E)*
+
+## 8. Corrección de retos oficiales y ciclo de vida de los laboratorios
+
+Cambia retos de descarga (forense-10, forense-42, cripto-22), tres retos de contenedor (csrf-account-takeover,
+xss-attack, rce-chain-final) y el backend (prórroga por actividad y cierre al acertar). Ninguna flag, puntuación
+ni slug cambia.
+
+**Variables nuevas del backend** (`docker-compose.yml`, con estos valores por defecto):
+
+| Variable | Defecto | Qué hace |
+|---|---|---|
+| `LAB_EXTEND_MINUTES` | 15 | Minutos que se suman a un laboratorio que llega a su `expires_at` con actividad reciente. `0` desactiva la prórroga. |
+| `LAB_EXTEND_ACTIVE_MINUTES` | 5 | Ventana de actividad (latido del frontend, tráfico de la VPN o envío de flag) que da derecho a la prórroga. |
+| `LAB_MAX_EXTEND_FACTOR` | 3 | Tope: creación + `factor × ctf.time_limit`… |
+| `LAB_MAX_TOTAL_MINUTES` | 240 | …y nunca más de estos minutos desde la creación (se aplica el menor de los dos topes). |
+
+Sin actividad, el laboratorio se cierra al llegar a `expires_at` como antes. En un compartido la prórroga es de
+cada usuario. El cierre por inactividad (`LAB_IDLE_MINUTES`) no cambia. Una flag correcta (primera vez) cierra en
+segundo plano el laboratorio de ese usuario en ese reto. En un compartido solo termina su sesión, y el último en
+salir deja el contenedor aparcado `SHARED_EMPTY_GRACE_SECONDS`. La respuesta de `POST /api/flags/submit` trae
+`lab_released`. xss-attack no puede marcarse como compartido (el backend lo rechaza con 400): cada jugador
+necesita su propio bot.
+
+**Pasos de publicación** (en este orden):
+
+- [ ] 1. Reconstruir backend y frontend (`docker compose … build backend frontend`).
+- [ ] 2. `challenges/tree/publish.sh`: debe terminar sin ninguna línea `FAIL` de `verify.py`. Publica el CSV
+      nuevo de forense-10 y las pistas nuevas de forense-42 y cripto-22.
+- [ ] 3. `COMPOSE="docker compose -f docker-compose.yml -f docker-compose.server.yml" scripts/publish-labs.sh
+      csrf-account-takeover xss-attack rce-chain-final` y pre-construir las tres imágenes (sección 7). La de xss-attack instala Chromium desde Debian: tarda más en construirse y ocupa
+      ≈ 1,2 GB sin comprimir. Su límite de memoria sube a 384 MB (pico medido de ≈ 187 MB durante una visita del
+      bot, con las restricciones de la plataforma).
+- [ ] 4. Reiniciar el backend: lee las etiquetas `ctf.*` (pistas, descripción, memoria) al arrancar.
+- [ ] 5. Comprobar en la aplicación: las pistas nuevas, el CSV de forense-10 (cinco eventos, el tercero de
+      `auth`), la prórroga de un laboratorio en uso, el cierre del laboratorio al acertar y que se puede abrir
+      otro reto a continuación. La pregunta "¿Detenerlo y abrir este?" al abrir un segundo reto depende del
+      cambio del frontend (módulo de Erick), si se hace.

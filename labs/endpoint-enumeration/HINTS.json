@@ -1,5 +1,5 @@
 [
-  "Revisa robots.txt y el código fuente de la página principal. Hay rutas ocultas mencionadas.",
-  "El sitemap.xml incluye un endpoint que no debería ser público. Combina esa información con lo que encuentras en /dev/backup.",
+  "Lo que no sale en el menú suele estar mencionado en otros sitios: mira el código fuente de la portada (Ctrl+U en el navegador) y el fichero /robots.txt, que lista las rutas que el sitio no quiere en los buscadores.",
+  "El fichero /sitemap.xml, el mapa del sitio para los buscadores, nombra una ruta de API interna que no debería ser pública. /dev/backup también la menciona.",
   "Accede a /api/v1/internal para listar endpoints disponibles, luego ve a /api/v1/internal/debug para obtener la flag."
 ]

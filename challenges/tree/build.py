@@ -501,14 +501,18 @@ def custody():
 
 
 challenge("forense-42", "cadena-de-custodia", "Cadena de custodia: eslabón roto", "forensics", "easy", 100,
-          "El registro de custodia encadena cada entrada con el hash de la anterior. Una entrada fue alterada. "
-          "La flag es CTF{custodia_<ID de la primera entrada cuyo hash no coincide, en minúsculas>}.",
+          'Recibes custodia.csv: cada fila anota una entrega de evidencia y guarda dos hashes, el suyo '
+          '(hash_entry) y el de la fila anterior (hash_prev), de modo que las filas forman una cadena. Alguien '
+          'alteró una fila y la cadena se rompe a partir de ella. Encuentra la primera fila alterada. La flag '
+          'es CTF{custodia_<id de esa fila en minúsculas>}; por ejemplo, para la fila EV-009 sería '
+          'CTF{custodia_ev-009}.',
           "CTF{custodia_ev-004}",
-          ["Los hashes no se revierten: se vuelven a calcular y se comparan.",
-           "hash_entry = SHA-256 de 'id|item|entrega|recibe|hash_prev', con | como separador (el CSV usa ;), "
-           "en UTF-8 y sin salto de línea.",
-           "Busca la primera fila cuyo hash calculado no coincide con hash_entry. La flag usa su ID en minúsculas "
-           "y con guion, no el hash."],
+          ['No intentes «descifrar» los hashes: un hash no se revierte. Lo que se hace es volver a calcular el '
+            'hash de cada fila con sus propios datos y compararlo con el que trae guardado en hash_entry.',
+           "hash_entry = SHA-256 de 'id|item|entrega|recibe|hash_prev', con | como separador (el CSV usa ;), en "
+            'UTF-8 y sin salto de línea.',
+           'Busca la primera fila cuyo hash calculado no coincide con hash_entry. La flag usa su ID en '
+            'minúsculas y con guion, no el hash.'],
           {"custodia.csv": custody()})
 
 # forense-40 · Hash de verificación
@@ -523,10 +527,17 @@ imgs, orig = hashes()
 files = dict(imgs)
 files["hashes_originales.txt"] = "\n".join(f"{h}  {k}" for k, h in orig.items()) + "\n"
 challenge("forense-40", "hash-de-verificacion", "Hash de verificación: ¿qué copia cambió?", "forensics", "easy", 100,
-          "Se entregan tres copias forenses y los hashes SHA-256 originales. Una copia no coincide. "
-          "La flag es CTF{hash_<nombre del archivo alterado sin extensión>}.",
+          'Recibes tres copias de una evidencia (evidencia_a.img, evidencia_b.img y evidencia_c.img) y '
+          'hashes_originales.txt, con el hash SHA-256 que tenía cada copia cuando se adquirió. Una de las '
+          'copias cambió después. Encuentra cuál. La flag es CTF{hash_<nombre del archivo alterado sin .img>}; '
+          'por ejemplo, para evidencia_x.img sería CTF{hash_evidencia_x}.',
           "CTF{hash_evidencia_b}",
-          ["sha256sum *.img", "Compara con hashes_originales.txt"], files)
+          ['Un hash SHA-256 es la huella de un archivo: si cambia un solo byte, la huella cambia por completo. '
+            'Calcula la huella actual de cada copia y compárala con la que anota hashes_originales.txt.',
+           'Para calcularla: sha256sum evidencia_*.img en Linux, shasum -a 256 evidencia_*.img en macOS, o '
+            'Get-FileHash evidencia_a.img en PowerShell de Windows (usa SHA-256 por defecto).',
+           'La copia cuyo hash calculado no coincide con su línea de hashes_originales.txt es la alterada. La '
+            'flag usa su nombre sin la extensión .img.'], files)
 
 # forense-34 · Imagen bit a bit
 sector = bytearray(512)
@@ -537,9 +548,14 @@ slack = bytearray(2048)
 msg = b"FLAG=CTF{imagen_bit_a_bit_slack_space}"
 slack[600:600 + len(msg)] = msg
 challenge("forense-34", "imagen-bit-a-bit", "Imagen bit a bit: espacio sobrante", "forensics", "medium", 200,
-          "La imagen conserva datos fuera de los archivos visibles. Inspecciona los bytes crudos y recupera la flag.",
+          'Recibes disco.img, una copia exacta, byte a byte, de un disco pequeño. Además del sector de '
+          'arranque, la imagen conserva bytes que no pertenecen a ningún archivo, y entre ellos quedó un texto.'
+          ' Recupéralo: la flag aparece escrita tal cual dentro de la imagen, con la forma CTF{...}.',
           "CTF{imagen_bit_a_bit_slack_space}",
-          ["strings disco.img", "El texto está en un área no asignada"],
+          ['No hace falta montar la imagen ni entender su sistema de archivos: casi todos sus bytes son ceros, y'
+            ' lo que buscas es un trozo de texto legible entre ellos.',
+           'Para ver el texto legible de un archivo binario: strings disco.img en Linux o macOS, o un editor '
+            'hexadecimal (HxD en Windows, xxd en Linux), que muestra los bytes y su texto al lado.'],
           {"disco.img": bytes(sector) + bytes(slack)})
 
 # forense-28 · Timestamps del sistema de archivos
@@ -549,10 +565,14 @@ mft += ["informe.docx;2026-03-02 09:10:00;2026-03-02 09:12:00;2026-03-02 09:10:0
         "backup.zip;2026-03-03 02:14:00;2026-03-03 02:14:00;2026-03-03 02:14:00;2026-03-03 02:14:00",
         "cliente.xls;2019-01-01 00:00:00;2026-03-03 02:20:00;2026-03-03 02:21:07;2026-03-03 02:21:07"]
 challenge("forense-28", "timestamps-del-sistema", "Timestamps: el archivo que miente", "forensics", "medium", 200,
-          "Un archivo muestra fecha de modificación anterior a su creación. Es señal de manipulación de tiempos. "
-          "La flag es CTF{timestomp_<nombre del archivo sin extensión>}.",
+          'Recibes mft_resumen.csv, un resumen de las fechas de cuatro archivos de un equipo: cuándo se '
+          'modificaron, se accedieron, cambió su registro y se crearon. Uno de los archivos tiene fechas '
+          'imposibles porque alguien las falsificó. Encuéntralo. La flag es CTF{timestomp_<nombre del archivo '
+          'sin extensión>}; por ejemplo, para ejemplo.pdf sería CTF{timestomp_ejemplo}.',
           "CTF{timestomp_cliente}",
-          ["Compara 'modificado' con 'creado'", "Un archivo no puede modificarse antes de existir"],
+          ['Mira cada fila por separado y compara la columna modificado con la columna creado.',
+           'Un archivo no puede modificarse antes de haber sido creado: el que tiene una fecha de modificación '
+            'anterior a su fecha de creación es el falsificado.'],
           {"mft_resumen.csv": "\n".join(mft) + "\n"})
 
 # forense-35 · Análisis de memoria RAM
@@ -586,10 +606,16 @@ leeme = ("Formato del volcado (little-endian)\n"
          "- 'enlazado' = 1 si el proceso aparece en la lista activa del sistema; 0 si fue desenlazado.\n"
          "Tarea: compara la lista activa con un escaneo de todas las marcas PRC1 y analiza el proceso que no aparece en la lista.\n")
 challenge("forense-35", "analisis-de-memoria-ram", "Memoria RAM: proceso oculto", "forensics", "medium", 250,
-          "Volcado de memoria de un equipo comprometido. Un proceso fue desenlazado de la lista activa para esconderse. "
-          "Encuéntralo escaneando las estructuras de proceso (formato en LEEME.txt) y revisa su línea de comandos: la flag está ahí.",
+          'Recibes memoria.raw, el volcado de memoria de un equipo comprometido, y LEEME.txt, que explica cómo '
+          'se guarda cada proceso dentro del volcado. Uno de los procesos se borró de la lista de procesos '
+          'activos para esconderse. Encuéntralo y lee su línea de comandos: la flag aparece escrita tal cual en'
+          ' ella, con la forma CTF{...}.',
           "CTF{ram_proceso_oculto_3777}",
-          ["Cuenta los registros PRC1 y compáralos con los que tienen enlazado=1", "strings también sirve para ver la línea de comandos"],
+          ['Empieza por LEEME.txt: cada proceso es un registro que empieza por las letras PRC1 y tiene un campo '
+            'enlazado, que vale 1 si el proceso está en la lista activa y 0 si se escondió. Busca todos los PRC1 '
+            'del volcado (con un editor hexadecimal o un script) y fíjate en cuál tiene enlazado=0.',
+           'La línea de comandos es texto legible: strings memoria.raw la muestra junto a las de los demás '
+            'procesos. Busca la del proceso escondido.'],
           {"memoria.raw": bytes(_dump), "LEEME.txt": leeme})
 
 # forense-20 · Análisis de disco
@@ -599,9 +625,15 @@ entrada = bytearray(1024)
 txt = b"RECUPERADO: CTF{analisis_de_disco_particion_3}"
 entrada[100:100 + len(txt)] = txt
 challenge("forense-20", "analisis-de-disco", "Análisis de disco: partición eliminada", "forensics", "medium", 250,
-          "La tabla de particiones muestra una entrada eliminada. Inspecciona el fragmento recuperado de esa partición.",
+          'Recibes tabla_particiones.txt, la tabla de particiones de un disco, y particion3.bin, un fragmento '
+          'recuperado de una de ellas. En la tabla, una partición figura como eliminada. Descubre qué quedó '
+          'guardado en el fragmento: la flag aparece escrita tal cual en él, con la forma CTF{...}.',
           "CTF{analisis_de_disco_particion_3}",
-          ["strings particion3.bin"], {"tabla_particiones.txt": "\n".join(tabla) + "\n", "particion3.bin": bytes(entrada)})
+          ['Lee primero tabla_particiones.txt: la columna estado dice qué partición se eliminó, y el fragmento '
+            'que recibes es de esa partición. particion3.bin es binario y casi todo son ceros: busca texto '
+            'legible entre ellos.',
+           'strings particion3.bin en Linux o macOS, o un editor hexadecimal en Windows, muestran una línea que '
+            'empieza por RECUPERADO: seguida de la flag.'], {"tabla_particiones.txt": "\n".join(tabla) + "\n", "particion3.bin": bytes(entrada)})
 
 # forense-19 · Registro de eventos
 ev = []
@@ -612,10 +644,15 @@ for i in range(6):
 ev.append("2026-03-04T03:17:42Z;4624;logon;usuario=admin;origen=185.220.101.7")
 ev.append("2026-03-04T03:18:10Z;4720;cuenta_creada;usuario=svc_backup$;origen=185.220.101.7")
 challenge("forense-19", "registro-de-eventos", "Registro de eventos: acceso tras fuerza bruta", "forensics", "medium", 250,
-          "Hubo varios fallos de inicio de sesión seguidos de un acceso exitoso desde la misma IP. "
-          "La flag es CTF{eventos_<IP atacante con los puntos reemplazados por guiones bajos>}.",
+          'Recibes eventos.log, el registro de inicios de sesión de un servidor; cada línea tiene fecha, código'
+          ' de evento, tipo, usuario e IP de origen. Alguien probó contraseñas contra una cuenta hasta '
+          'conseguir entrar. Encuentra la IP desde la que lo hizo. La flag es CTF{eventos_<esa IP con los '
+          'puntos cambiados por guiones bajos>}; por ejemplo, para 10.1.2.3 sería CTF{eventos_10_1_2_3}.',
           "CTF{eventos_185_220_101_7}",
-          ["Filtra los eventos 4625", "La IP repetida que luego logra 4624 es la del atacante"],
+          ['En Windows cada evento tiene un número: 4625 es un inicio de sesión fallido y 4624 uno correcto. En '
+            'este registro es la segunda columna. Empieza por mirar solo los 4625.',
+           'La IP atacante es la que acumula fallos (4625) y justo después consigue un 4624 con el mismo '
+            'usuario.'],
           {"eventos.log": "\n".join(ev) + "\n"})
 
 # forense-27 · Artefactos del registro de Windows
@@ -624,10 +661,16 @@ reg = ["[HKLM\\SYSTEM\\CurrentControlSet\\Enum\\USBSTOR\\Disk&Ven_Kingston&Prod_
        "[HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run]", "\"Updater\"=\"C:\\\\Users\\\\Public\\\\upd.exe\"", "",
        "[HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RecentDocs]", "\"0\"=\"plan_confidencial.docx\""]
 challenge("forense-27", "artefactos-registro-windows", "Registro de Windows: persistencia", "forensics", "medium", 250,
-          "Un export del registro contiene una clave de persistencia (Run). "
-          "La flag es CTF{registro_<nombre del ejecutable sin extensión>}.",
+          'Recibes export.reg, una exportación en texto del registro de Windows de un equipo sospechoso. Uno de'
+          ' los programas que aparecen se configuró para arrancar solo cada vez que el usuario inicia sesión. '
+          'Encuéntralo. La flag es CTF{registro_<nombre del ejecutable, sin la ruta ni .exe>}; por ejemplo, '
+          'para C:\\Temp\\ejemplo.exe sería CTF{registro_ejemplo}.',
           "CTF{registro_upd}",
-          ["La clave Run lanza programas al iniciar sesión"], {"export.reg": "\n".join(reg) + "\n"})
+          ['export.reg es texto: ábrelo con cualquier editor. Cada línea entre corchetes es una clave del '
+            'registro, y debajo van sus valores. Windows arranca al iniciar sesión los programas de las claves '
+            'que terminan en \\CurrentVersion\\Run.',
+           'Dentro de esa clave, el valor apunta a la ruta completa del ejecutable. La flag usa solo su nombre, '
+            'sin la ruta ni la extensión .exe.'], {"export.reg": "\n".join(reg) + "\n"})
 
 # forense-11 · Detección de anti-forense
 log = ["2026-03-05 10:00:01 INFO inicio de sesión usuario=root", "2026-03-05 10:02:14 INFO comando ejecutado: ls /var/www",
@@ -635,10 +678,16 @@ log = ["2026-03-05 10:00:01 INFO inicio de sesión usuario=root", "2026-03-05 10
        "2026-03-05 11:47:09 INFO comando ejecutado: cat /etc/passwd",
        "2026-03-05 11:48:30 INFO fin de sesión usuario=root"]
 challenge("forense-11", "deteccion-anti-forense", "Anti-forense: el hueco en los logs", "forensics", "hard", 300,
-          "El log tiene un hueco de tiempo sospechoso entre dos entradas consecutivas. "
-          "La flag es CTF{antiforense_<hora de inicio del hueco hhmmss>}.",
+          'Recibes auth_resumen.log, unas pocas líneas del registro de actividad de un servidor, cada una con '
+          'fecha y hora. Quien atacó el servidor borró las líneas de una parte de su sesión, y eso dejó un '
+          'hueco en el tiempo. Encuentra dónde empieza. La flag es CTF{antiforense_<hora de la última línea '
+          'antes del hueco, como hhmmss, sin los dos puntos>}; por ejemplo, para las 09:05:30 sería '
+          'CTF{antiforense_090530}.',
           "CTF{antiforense_100355}",
-          ["Calcula la diferencia entre líneas consecutivas", "El mayor salto indica borrado"],
+          ['Las líneas están en orden. Calcula cuánto tiempo pasa entre cada línea y la siguiente: casi siempre '
+            'son uno o dos minutos.',
+           'El salto mucho mayor que los demás es el hueco del borrado. La flag usa la hora de la línea anterior'
+            ' al salto, no la de la siguiente.'],
           {"auth_resumen.log": "\n".join(log) + "\n"})
 
 # forense-17 · Captura de tráfico (PCAP) — captura real con exfiltración por DNS
@@ -687,12 +736,17 @@ def make_pcap():
 
 
 challenge("forense-17", "captura-de-trafico", "Captura de tráfico: exfiltración por DNS", "forensics", "hard", 300,
-          "Se capturó el tráfico de un equipo sospechoso (archivo .pcap, ábrelo con Wireshark o tshark). "
-          "Entre las consultas DNS normales hay un grupo que no encaja: alguien está sacando datos escondidos en los nombres "
-          "de dominio. Reconstruye lo que se exfiltró; la flag está dentro de esos datos.",
+          'Recibes captura.pcap, una grabación del tráfico de red de un equipo sospechoso; se abre con '
+          'Wireshark (gratuito, con interfaz gráfica) o con tshark. Casi todo son consultas DNS normales, pero '
+          'un grupo de consultas lleva datos escondidos en los nombres de dominio que pide. Reconstruye esos '
+          'datos: al juntarlos y descodificarlos aparece la flag tal cual, con la forma CTF{...}.',
           "CTF{pcap_exfiltracion_dns}",
-          ["Filtra dns y fíjate en qué servidor DNS responde cada consulta", "Las etiquetas de los subdominios sospechosos son hexadecimal",
-           "Ordena por el prefijo numérico, concatena el hex y conviértelo a texto"],
+          ['Escribe dns en la barra de filtro de Wireshark y mira a qué servidor (columna Destination) se envía '
+            'cada consulta: casi todas van al mismo, y unas pocas a otro distinto.',
+           'Esas consultas sospechosas piden nombres como 00-xxxxxxxxxxxxxxxx.sync.ejemplo-cdn.test: un número '
+            'de orden, un guion y una cadena hexadecimal.',
+           'Ordénalas por ese número, junta todas las cadenas hexadecimales en una y conviértela a texto (por '
+            'ejemplo, en CyberChef con la receta From Hex).'],
           {"captura.pcap": make_pcap()})
 
 # forense-10 · Reconstrucción de la línea de tiempo
@@ -706,10 +760,14 @@ assert len(mezclado) == len(tl), "eventos_desordenados.csv debe contener todos l
 assert _orden[2][1] == "auth", f"el tercer evento debería ser de auth, es {_orden[2][1]}"
 assert len({r[1] for r in _orden}) == 4, "deben aparecer cuatro fuentes distintas"
 challenge("forense-10", "reconstruccion-linea-de-tiempo", "Línea de tiempo del incidente", "forensics", "hard", 350,
-          "Los eventos llegaron desordenados desde cuatro fuentes. Ordénalos cronológicamente. "
-          "La flag es CTF{timeline_<fuente del tercer evento en orden cronológico>}.",
+          'Recibes eventos_desordenados.csv: los eventos de un incidente, cada uno con su hora, la fuente que '
+          'lo registró (firewall, auth, filesystem o network) y una descripción, pero mezclados. Ponlos en '
+          'orden cronológico y fíjate en el tercero. La flag es CTF{timeline_<fuente del tercer evento, tal '
+          'como aparece en la columna fuente>}; por ejemplo, si fuera la fuente dns, sería CTF{timeline_dns}.',
           "CTF{timeline_auth}",
-          ["Ordena por la columna hora"], {"eventos_desordenados.csv": "\n".join(mezclado) + "\n"})
+          ['Abre el CSV con una hoja de cálculo o un editor de texto y ordena las filas por la columna hora, de '
+            'la más temprana a la más tardía (sin contar la fila de títulos). La flag usa la fuente de la tercera'
+            ' fila ordenada.'], {"eventos_desordenados.csv": "\n".join(mezclado) + "\n"})
 
 # forense-5 · Análisis de malware (muestra inofensiva con cadena ofuscada)
 import base64
@@ -732,11 +790,16 @@ muestra = ("// MUESTRA SINTETICA E INOFENSIVA — pseudocódigo en texto, no se 
            "//   \"UpdateService\"\n"
            "// Nombre de la sección ejecutable: \".texZ\"\n")
 challenge("forense-5", "analisis-de-malware", "Análisis de malware: configuración cifrada", "forensics", "hard", 350,
-          "Análisis estático de un dropper (pseudocódigo en texto, no ejecuta nada). Su configuración está cifrada: "
-          "deduce la clave a partir del código, descífrala y extrae los indicadores de compromiso. "
-          "La flag es el nombre del mutex que aparece en la configuración.",
+          'Recibes muestra.c.txt, el código de un programa malicioso escrito como texto: no se ejecuta, solo se'
+          ' lee. El programa guarda su configuración cifrada en el arreglo CFG y la descifra al arrancar con '
+          'una clave que él mismo calcula. Descifra esa configuración: dentro hay un campo mutex= cuyo valor ya'
+          ' tiene la forma CTF{...}, y ese valor completo es la flag.',
           "CTF{malware_mutex_Global_x7q}",
-          ["Lee derive_key(): la clave sale de un carácter del nombre de sección", "XOR de un byte sobre el arreglo CFG"],
+          ['Lee init_config(): cada byte de CFG se combina con KEY mediante ^, que es la operación XOR. '
+            'derive_key() devuelve section_name[4], el carácter en la posición 4 (contando desde 0) del nombre de'
+            ' la sección que aparece al final del archivo; el código ASCII de ese carácter es la clave.',
+           'Aplica XOR con esa clave, un solo byte, a todos los valores de CFG y convierte el resultado a texto:'
+            ' por ejemplo, en CyberChef con From Hex (delimitador «0x with comma») y XOR, o con un script de pocas líneas.'],
           {"muestra.c.txt": muestra})
 
 # forense-16 · Informe pericial
@@ -744,9 +807,11 @@ hallazgos = ["H1;Hash de la imagen verificado;OK", "H2;Cadena de custodia ínteg
              "H3;Cuenta svc_backup$ creada por el atacante;CRITICO", "H4;Exfiltración a 203.0.113.50;CRITICO",
              "H5;Antivirus desactualizado;BAJO"]
 challenge("forense-16", "informe-pericial", "Informe pericial: hallazgos críticos", "forensics", "hard", 350,
-          "Lista de hallazgos del caso. La flag es CTF{informe_<número de hallazgos con severidad CRITICO>}.",
+          'Recibes hallazgos.csv, la lista de hallazgos de una investigación; cada uno tiene una severidad (OK,'
+          ' BAJO o CRITICO). El resumen del informe pericial necesita saber cuántos hallazgos son críticos. La '
+          'flag es CTF{informe_<ese número, en cifras>}; por ejemplo, CTF{informe_7}.',
           "CTF{informe_2}",
-          ["Cuenta las filas con severidad CRITICO"], {"hallazgos.csv": "id;hallazgo;severidad\n" + "\n".join(hallazgos) + "\n"})
+          ['Abre el CSV y cuenta las filas cuya última columna dice CRITICO, sin contar la fila de títulos.'], {"hallazgos.csv": "id;hallazgo;severidad\n" + "\n".join(hallazgos) + "\n"})
 
 # ───────────────────────── cripto ─────────────────────────
 import itertools
@@ -768,8 +833,14 @@ secreto = "CTF{fundamentos_cifrado_simetrico}"
 clave = 7
 cif = bytes((b + clave) % 256 for b in secreto.encode()).hex()
 challenge("cripto-39", "fundamentos-de-cifrado", "Fundamentos: desplazamiento de bytes", "crypto", "easy", 100,
-          "Cada byte del mensaje se desplazó sumando una clave fija (0-255). Recupera el texto.",
-          secreto, ["Prueba las 256 claves posibles", "El texto claro empieza por 'CTF{'"],
+          'Recibes mensaje.hex, un mensaje cifrado escrito en hexadecimal (dos caracteres por byte). Para '
+          'cifrarlo, a cada byte se le sumó el mismo número secreto, entre 0 y 255, volviendo a empezar desde 0'
+          ' al pasar de 255. Recupera el mensaje original: la flag es el propio mensaje, que empieza por CTF{.',
+          secreto, ['Convierte primero el hexadecimal en bytes: cada pareja de caracteres, como 4a, es un byte. Para '
+            'descifrar hay que restar a cada byte la misma clave, y como solo hay 256 claves posibles se pueden '
+            'probar todas.',
+           'Atajo: el mensaje empieza por C, cuyo código es 0x43. Resta 0x43 al primer byte cifrado y tendrás la'
+            ' clave; después réstala a todos los bytes (con un script o en CyberChef: From Hex y SUB).'],
           {"mensaje.hex": cif + "\n"})
 
 # cripto-30 · XOR
@@ -777,8 +848,14 @@ clave_xor = b"K3y"
 texto = b"CTF{xor_clave_corta_reutilizada}"
 xored = bytes(b ^ clave_xor[i % 3] for i, b in enumerate(texto)).hex()
 challenge("cripto-30", "xor-bit-a-bit", "XOR: clave corta reutilizada", "crypto", "easy", 100,
-          "Un mensaje fue cifrado con XOR usando una clave de 3 bytes repetida. Sabes que empieza por 'CTF'.",
-          texto.decode(), ["texto ^ cifrado revela la clave en los primeros bytes"], {"cifrado.hex": xored + "\n"})
+          'Recibes cifrado.hex, un mensaje en hexadecimal cifrado con XOR y una clave de 3 bytes que se repite:'
+          ' el byte 1 de la clave cifra el byte 1 del mensaje, el 2 el 2, el 3 el 3, otra vez el 1 el byte 4, y'
+          ' así hasta el final. Sabes que el mensaje empieza por CTF. Recupera el mensaje completo: ese mensaje'
+          ' es la flag.',
+          texto.decode(), ['XOR se deshace consigo mismo: si cifrado = mensaje XOR clave, entonces clave = mensaje XOR cifrado. '
+            'Conoces los 3 primeros bytes del mensaje, y la clave mide justo 3 bytes.',
+           'Haz XOR de los 3 primeros bytes del cifrado con C, T y F (0x43, 0x54, 0x46) para obtener la clave, y'
+            ' aplícala repetida sobre todo el cifrado, por ejemplo en CyberChef con From Hex y después XOR.'], {"cifrado.hex": xored + "\n"})
 
 # cripto-22 · Vigenère
 def vig(t, k):
@@ -793,13 +870,21 @@ def vig(t, k):
     return "".join(out)
 
 
-pt = "LA SEGURIDAD DE UN SISTEMA DEPENDE DE SU ESLABON MAS DEBIL Y LA BANDERA ES VIGENERE ROTO POR LONGITUD DE CLAVE"
+pt = "LA SEGURIDAD DE UN SISTEMA DEPENDE DE SU ESLABON MAS DEBIL Y ESTE ES UN VIGENERE ROTO POR LONGITUD DE CLAVE"
 challenge("cripto-22", "cifrado-de-vigenere", "Vigenère: longitud de clave", "crypto", "medium", 200,
-          "Texto en español cifrado con Vigenère (clave de 5 letras). El texto claro contiene la frase 'VIGENERE ROTO'. "
-          "La flag es CTF{<CLAVE EN MINUSCULAS>}.",
-          "CTF{lunar}", ["Kasiski o índice de coincidencia para la longitud",
-                         "Luego análisis de frecuencias por columna. La flag no es la frase del texto: es la clave de 5 "
-                         "letras, en minúsculas."],
+          'Recibes cifrado.txt, un texto en español escrito en mayúsculas y cifrado con Vigenère usando una '
+          'clave de 5 letras; los espacios no se cifraron. Sabes que el texto original contiene las palabras '
+          'VIGENERE ROTO. Averigua la clave: la flag es la clave, no el texto, en la forma CTF{<clave en '
+          'minúsculas>}; por ejemplo, con la clave PERRO sería CTF{perro}.',
+          "CTF{lunar}", ['En Vigenère cada letra se desplaza según la letra de la clave que le toca, y la clave se repite cada'
+            ' 5 letras (sin contar espacios). Así, las letras 1, 6, 11… usan todas el mismo desplazamiento, igual'
+            ' que un César.',
+           'Separa el texto en 5 grupos (letras 1, 6, 11…; letras 2, 7, 12…; etc.) y rompe cada grupo como un '
+            'César: en español la letra más frecuente suele ser la E. La flag no es la frase del texto: es la '
+            'clave de 5 letras, en minúsculas.',
+           'Atajo: busca en el cifrado un trozo con la forma de VIGENERE ROTO (8 letras, espacio, 4 letras) y '
+            'resta letra a letra el texto conocido: salen las letras de la clave, en algún orden rotado. También '
+            'puedes usar un descifrador de Vigenère en línea, como el de dCode, indicando una clave de 5 letras.'],
           {"cifrado.txt": vig(pt, "LUNAR") + "\n"})
 
 # cripto-13 · RSA fundamentos
@@ -807,8 +892,15 @@ p, q = 1000003, 1000033
 n, e, d = rsa_keys(p, q)
 flag13 = "CTF{rsa}"
 challenge("cripto-13", "rsa-fundamentos", "RSA: módulo pequeño", "crypto", "medium", 250,
-          "RSA con módulo pequeño. Factoriza n, calcula d y descifra cada número de c (uno por carácter ASCII).",
-          "CTF{rsa}", ["n es producto de dos primos cercanos a 10^6"],
+          'Recibes datos.txt con una clave pública RSA (n y e) y c, una lista de números separados por comas: '
+          'cada número es un carácter del mensaje cifrado por separado. El módulo n es tan pequeño que se puede'
+          ' factorizar. Descifra los números y conviértelos en caracteres: el mensaje es la flag, con la forma '
+          'CTF{...}.',
+          "CTF{rsa}", ['Para descifrar RSA necesitas la clave privada d, y para calcularla necesitas los dos primos p y q '
+            'con n = p·q. Aquí los dos primos están cerca de 1 000 000: una búsqueda corta los encuentra.',
+           'Con p y q: phi = (p−1)·(q−1) y d es el inverso de e módulo phi (en Python, d = pow(e, -1, phi)).',
+           'Cada número de c se descifra con m = c^d mod n (en Python, pow(c, d, n)); m es el código ASCII de un'
+            ' carácter (chr(m) en Python).'],
           {"datos.txt": f"n={n}\ne={e}\nc={','.join(str(pow(ord(ch), e, n)) for ch in flag13)}\n"})
 
 # cripto-14 · Hashing y colisiones: colisión sobre un hash truncado
@@ -818,12 +910,16 @@ _n = 0
 while hashlib.sha256(f"Transferir 9999 USD a la cuenta 6677 ref={_n}".encode()).hexdigest()[:5] != _trunc:
     _n += 1
 challenge("cripto-14", "hashing-y-colisiones", "Hashing: colisión en un hash truncado", "crypto", "medium", 250,
-          "Un sistema de firmas solo guarda los primeros 5 caracteres hexadecimales (20 bits) del SHA-256 de cada contrato. "
-          "Un atacante quiere hacer pasar un contrato fraudulento por el legítimo. Busca el menor valor de 'ref' para el que "
-          "'Transferir 9999 USD a la cuenta 6677 ref=<N>' tenga la misma firma truncada que el contrato legítimo. "
-          "La flag es CTF{colision_<N>}.",
+          'Recibes contrato_legitimo.txt, firma_guardada.txt y LEEME.txt. El sistema de firmas solo guarda los '
+          '5 primeros caracteres hexadecimales (20 bits) del SHA-256 de cada contrato. Un atacante quiere que '
+          "el contrato fraudulento 'Transferir 9999 USD a la cuenta 6677 ref=<N>' tenga la misma firma guardada"
+          ' que el legítimo. Encuentra el menor N (0, 1, 2…) que lo consigue. La flag es CTF{colision_<N>}; por'
+          ' ejemplo, CTF{colision_42}.',
           f"CTF{{colision_{_n}}}",
-          ["Prueba N = 0, 1, 2, ... y compara los 5 primeros caracteres del SHA-256", "Con 20 bits bastan del orden de un millón de intentos"],
+          ['Prueba N = 0, 1, 2, ... con un bucle: calcula el SHA-256 del texto del contrato fraudulento con ese '
+            'N, sin salto de línea, y compara sus 5 primeros caracteres con firma_guardada.txt.',
+           'Con 20 bits bastan del orden de un millón de intentos: unos segundos en Python, con '
+            "hashlib.sha256(f'Transferir 9999 USD a la cuenta 6677 ref={n}'.encode()).hexdigest()[:5]."],
           {"contrato_legitimo.txt": _legit + "\n",
            "firma_guardada.txt": _trunc + "\n",
            "LEEME.txt": "La firma guardada es sha256(contrato)[:5] en hexadecimal.\nEl contrato fraudulento tiene el formato:\n"
@@ -833,25 +929,36 @@ challenge("cripto-14", "hashing-y-colisiones", "Hashing: colisión en un hash tr
 p1, p2, p3 = 1000003, 1000033, 1000037
 n1, n2 = p1 * p2, p1 * p3
 challenge("cripto-6", "modulos-rsa-compartidos", "RSA: primo compartido", "crypto", "hard", 300,
-          "Dos módulos RSA comparten un factor primo. Usa el MCD para factorizarlos. "
-          "La flag es CTF{<primo compartido>}.",
-          f"CTF{{{p1}}}", ["gcd(n1, n2)"], {"claves.txt": f"n1={n1}\nn2={n2}\ne=65537\n"})
+          'Recibes claves.txt con dos claves públicas RSA, n1 y n2. Cada una es el producto de dos primos, pero'
+          ' quien las generó repitió uno de los primos en las dos claves. Encuentra ese primo compartido. La '
+          'flag es CTF{<el primo, en cifras>}; por ejemplo, CTF{104729}.',
+          f"CTF{{{p1}}}", ['Si un mismo primo divide a n1 y a n2, es un divisor común de los dos. El máximo común divisor (MCD) '
+            'de dos números se calcula al instante aunque sean enormes, sin factorizar nada: en Python, '
+            'math.gcd(n1, n2).'], {"claves.txt": f"n1={n1}\nn2={n2}\ne=65537\n"})
 
 # cripto-2 · Padding oracle (simulación de respuestas)
 bloques = ["bloque;relleno_valido"]
 for guess in range(256):
     bloques.append(f"{guess};{'SI' if guess == 0x5a else 'NO'}")
 challenge("cripto-2", "padding-oracle", "Padding oracle: respuestas del servidor", "crypto", "hard", 350,
-          "Registro de las respuestas de un oráculo de relleno al probar los 256 valores del último byte. "
-          "La flag es CTF{oraculo_<valor hex del intento válido en minúsculas>}.",
-          "CTF{oraculo_5a}", ["Busca la fila con relleno_valido=SI", "Convierte el decimal a hexadecimal"],
+          'Recibes oraculo.csv: un atacante probó contra un servidor los 256 valores posibles de un byte '
+          '(columna bloque, de 0 a 255), y la columna relleno_valido anota si el servidor aceptó el relleno '
+          '(SI) o no (NO). Solo un intento fue aceptado. La flag es CTF{oraculo_<valor de ese intento en '
+          'hexadecimal, con dos cifras en minúsculas>}; por ejemplo, para el 10 sería CTF{oraculo_0a}.',
+          "CTF{oraculo_5a}", ['Busca la única fila cuya columna relleno_valido vale SI.',
+           'El valor de esa fila está en decimal: conviértelo a hexadecimal (por ejemplo, 255 es ff) y escríbelo'
+            ' en minúsculas.'],
           {"oraculo.csv": "\n".join(bloques) + "\n"})
 
 # cripto-7 · Factorización de claves débiles
 pa, qa = 1000003, 1000033
 challenge("cripto-7", "factorizacion-claves-debiles", "Claves débiles: módulo diminuto", "crypto", "hard", 300,
-          "El módulo es demasiado pequeño. Factorízalo. La flag es CTF{<primo menor>_<primo mayor>}.",
-          f"CTF{{{pa}_{qa}}}", ["Prueba divisores hasta la raíz cuadrada"], {"n.txt": f"n={pa * qa}\n"})
+          'Recibes n.txt con el módulo n de una clave RSA. n es el producto de dos primos y es tan pequeño que '
+          'se puede descomponer en sus factores. Encuentra los dos primos. La flag es CTF{<primo menor>_<primo '
+          'mayor>}; por ejemplo, CTF{101_113}.',
+          f"CTF{{{pa}_{qa}}}", ['Divide n entre 3, 5, 7, 9… hasta encontrar un número que lo divida exactamente; basta con llegar a '
+            'su raíz cuadrada. Aquí n tiene 13 cifras y los dos primos rondan el millón, así que un script tarda '
+            'menos de un segundo (también factordb.com o sympy.factorint(n) en Python).'], {"n.txt": f"n={pa * qa}\n"})
 
 # cripto-4 · Curvas elípticas: fundamentos (suma de puntos)
 P_, a_, b_ = 97, 2, 3
@@ -866,8 +973,13 @@ def ec_add(P, Q):
 G = (3, 6)
 R = ec_add(G, G)
 challenge("cripto-4", "curvas-elipticas-fundamentos", "ECC: duplicar un punto", "crypto", "hard", 300,
-          f"Curva y^2 = x^3 + {a_}x + {b_} sobre F_{P_}. Calcula 2G con G={G}. La flag es CTF{{ecc_<x>_<y>}}.",
-          f"CTF{{ecc_{R[0]}_{R[1]}}}", ["Fórmula de duplicación: λ=(3x²+a)/(2y)"],
+          f"Recibes curva.txt con la curva elíptica y^2 = x^3 + {a_}x + {b_} sobre los enteros módulo {P_} y el "
+          f"punto G={G}. Calcula 2G, es decir, G + G (la duplicación del punto). La flag es CTF{{ecc_<x>_<y>}} "
+          f"con las coordenadas del resultado; por ejemplo, para el punto (5, 12) sería CTF{{ecc_5_12}}.",
+          f"CTF{{ecc_{R[0]}_{R[1]}}}", ["Fórmula de duplicación: λ=(3x²+a)/(2y), donde a es el coeficiente de x en la curva. Después, x' = λ²"
+            " − 2x e y' = λ·(x − x') − y.",
+           'Todo se calcula módulo p, y dividir es multiplicar por el inverso modular: λ = (3x² + a) · (2y)⁻¹ '
+            "mod p. En Python, el inverso de 2y es pow(2*y, -1, p). Reduce también x' e y' módulo p."],
           {"curva.txt": f"p={P_}\na={a_}\nb={b_}\nG={G}\n"})
 
 # cripto-0 · Longitud de clave insuficiente
@@ -875,16 +987,26 @@ k_ = 4242
 pt_ = b"CTF{clave_de_16_bits_insuficiente}"
 ks = bytes([(k_ >> 8) & 255, k_ & 255])
 challenge("cripto-0", "longitud-de-clave-insuficiente", "Clave de 16 bits: fuerza bruta", "crypto", "expert", 400,
-          "Mensaje cifrado con XOR y una clave de solo 16 bits. Recupera el texto por fuerza bruta (empieza por 'CTF{').",
-          pt_.decode(), ["Son solo 65 536 claves"],
+          'Recibes cifrado.hex, un mensaje en hexadecimal cifrado con XOR y una clave de solo 2 bytes (16 bits)'
+          ' que se repite: el primer byte de la clave cifra las posiciones 1, 3, 5… y el segundo las 2, 4, 6…. '
+          'Recupera el mensaje: la flag es el propio mensaje, que empieza por CTF{.',
+          pt_.decode(), ['Son solo 65 536 claves: un bucle que pruebe cada pareja de bytes (de 0 a 255 cada uno), descifre con'
+            ' XOR y se quede con el resultado que empieza por CTF{ termina en menos de un segundo.',
+           'Atajo: como sabes que el mensaje empieza por CT, haz XOR de los dos primeros bytes del cifrado con '
+            '0x43 y 0x54: eso es la clave.'],
           {"cifrado.hex": bytes(b ^ ks[i % 2] for i, b in enumerate(pt_)).hex() + "\n"})
 
 # cripto-3 · Ruptura de RSA real (e pequeño sin padding)
 msg3 = txt_to_int("CTF{e3}")
 challenge("cripto-3", "ruptura-de-rsa-real", "RSA sin padding: e=3", "crypto", "expert", 450,
-          "Mensaje corto cifrado con e=3 y sin relleno: c = m^3 no se reduce módulo n. Saca la raíz cúbica entera de c. "
-          "El mensaje es la flag en ASCII.",
-          "CTF{e3}", ["Si m^3 < n entonces c es un cubo perfecto"],
+          'Recibes datos.txt con una clave pública RSA (e=3 y n) y un mensaje cifrado c. El mensaje se cifró '
+          'tal cual, sin el relleno que RSA usa en la práctica, y es tan corto que eso lo debilita. Recupéralo:'
+          ' convertido de número a texto, el mensaje es la flag, con la forma CTF{...}.',
+          "CTF{e3}", ['Si m^3 < n entonces c es un cubo perfecto: RSA cifra con c = m^e mod n, y aquí, con e = 3 y un '
+            'mensaje tan corto, la operación módulo n no llega a cambiar nada. Así que m es la raíz cúbica de c.',
+           'c es demasiado grande para una raíz con decimales: usa una raíz entera exacta (gmpy2.iroot(c, 3) o '
+            'sympy.integer_nthroot(c, 3) en Python) y convierte m a texto con m.to_bytes((m.bit_length() + 7) // '
+            "8, 'big').decode()."],
           {"datos.txt": f"e=3\nn={1000003 * 1000033}\nc={msg3 ** 3}\n"})
 
 # cripto-1 · ECC mal implementada (punto inválido / orden pequeño)
@@ -896,9 +1018,15 @@ def ec_mul(k, P):
 secreto_k = 3
 Q = ec_mul(secreto_k, G1)
 challenge("cripto-1", "ecc-mal-implementada", "ECC: curva diminuta", "crypto", "expert", 500,
-          f"Curva y^2 = x^3 + 2x + 3 sobre F_97 con G={G1} y clave pública Q={Q}. Recupera el escalar privado k tal que Q=kG. "
-          "La flag es CTF{ecc_k_<k>}.",
-          f"CTF{{ecc_k_{secreto_k}}}", ["El grupo es diminuto: prueba k=1,2,3,..."],
+          f"Recibes publico.txt con la curva elíptica y^2 = x^3 + 2x + 3 sobre los enteros módulo 97, el punto "
+          f"base G={G1} y la clave pública Q={Q}. La clave pública se obtuvo sumando G consigo mismo k veces (Q "
+          f"= kG), y k es la clave privada. Encuentra k. La flag es CTF{{ecc_k_<k>}}; por ejemplo, "
+          f"CTF{{ecc_k_25}}.",
+          f"CTF{{ecc_k_{secreto_k}}}", ['El grupo es diminuto: prueba k=1,2,3,... Calcula G, 2G = G + G, 3G = 2G + G… y compara cada '
+            'resultado con Q; en una curva tan pequeña llegas en pocos pasos.',
+           'Para sumar dos puntos distintos: λ = (y2 − y1)/(x2 − x1), x3 = λ² − x1 − x2, y3 = λ·(x1 − x3) − y1, '
+            'todo módulo 97 (dividir es multiplicar por el inverso: pow(d, -1, 97) en Python). La duplicación es '
+            'la del reto «Curvas elípticas: fundamentos».'],
           {"publico.txt": f"p=97\na=2\nb=3\nG={G1}\nQ={Q}\n"})
 
 

@@ -1,5 +1,5 @@
 [
-  "El servicio restaura perfiles serializados con node-serialize. Investiga qué función peligrosa ejecuta al deserializar.",
-  "node-serialize evalúa cadenas marcadas con _$$ND_FUNC$$_ para reconstruir funciones. Puedes crear una función que se invoque sola (IIFE).",
+  "La página tiene dos operaciones: guardar un perfil, que te devuelve el perfil convertido en una cadena de texto, y restaurarlo, que vuelve a convertir esa cadena en objeto. Prueba las dos con un perfil normal y fíjate en el formato.",
+  "El servicio usa la librería node-serialize, que al restaurar evalúa como código las cadenas marcadas con _$$ND_FUNC$$_. Si esa función termina en (), se invoca sola en ese momento (IIFE).",
   "Envía un perfil con una propiedad cuyo valor sea _$$ND_FUNC$$_function(){ return require('child_process').execSync('cat /flag.txt').toString(); }()"
 ]

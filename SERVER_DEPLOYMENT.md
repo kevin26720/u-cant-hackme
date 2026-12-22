@@ -414,5 +414,45 @@ solo suma la mejora sobre lo ya conseguido. Desde este cambio, la mejora exige d
 - [ ] 4. Reiniciar el backend: lee las etiquetas `ctf.*` (pistas, descripción, memoria) al arrancar.
 - [ ] 5. Comprobar en la aplicación: las pistas nuevas, el CSV de forense-10 (cinco eventos, el tercero de
       `auth`), la prórroga de un laboratorio en uso, el cierre del laboratorio al acertar y que se puede abrir
-      otro reto a continuación. La pregunta "¿Detenerlo y abrir este?" al abrir un segundo reto depende del
-      cambio del frontend (módulo de Erick), si se hace.
+      otro reto a continuación.
+
+### 8.1 Frontend del reto y textos para quien empieza
+
+**Frontend** (se publica con la reconstrucción del paso 1):
+- Al acertar, si la respuesta trae `lab_released`, la vista olvida el laboratorio y muestra "Reto resuelto,
+  laboratorio cerrado. Ya puedes abrir otro reto."
+- Al iniciar un reto con otro laboratorio en marcha (el 400 "already have a running lab"), pregunta "¿Detenerlo y
+  abrir este?". Al aceptar, detiene el otro y arranca este.
+- Los retos de descarga muestran un bloque «objetivo» con la descripción del reto: qué hay que encontrar y el
+  formato exacto de la flag.
+- "Mis retos" ofrece "ver motivo" en las subidas rechazadas o fallidas: el mensaje y los hallazgos de la revisión.
+- Títulos corregidos: forense-34 «Mensaje cifrado en un registro», forense-38 «Metadatos de un documento» y
+  cripto-21 «Cifrado por rotación».
+
+**Textos** (ninguna flag, puntuación ni slug cambia):
+- **Retos de descarga.** Las 25 descripciones dicen qué se recibe, qué hay que encontrar y el formato exacto de la
+  flag. Las pistas se reescribieron para principiantes.
+  - Diez retos tienen pistas nuevas añadidas al final:
+    - forense-40, cripto-22: de 2 a 3;
+    - forense-20, forense-27, cripto-30, cripto-4, cripto-0, cripto-3, cripto-1: de 1 a 2;
+    - cripto-13: de 1 a 3.
+  - Las pistas ya abiertas se guardan por posición y la penalización total sigue siendo el 30 %. Quien ya abrió
+    pistas en esos retos paga ahora menos por cada una.
+  - El texto cifrado de cripto-22 ya no dice "LA BANDERA ES VIGENERE ROTO", que llevaba a enviar la frase en
+    lugar de la clave.
+- **Laboratorios de contenedor.** Pistas reescritas en forensic-file-analysis, digital-footprint,
+  endpoint-enumeration, ssti-template-vault, xxe-file-disclosure e insecure-deserialization. La etiqueta
+  `ctf.hints` de idor-user-vault y ssrf-internal-probe vuelve a coincidir con su `HINTS.json`. En la etiqueta, `$`
+  va escapado como `\$`: antes Docker convertía `_$$ND_FUNC$$_` en `_ND_FUNC_`.
+- **Introducciones** (`challenge-intros.ts`): metas concretas en los retos donde eran vagas.
+
+**Pasos de publicación** (además de los de arriba):
+
+- [ ] 1. `challenges/tree/publish.sh` (paso 2 de arriba): publica las descripciones, las pistas y el `cifrado.txt`
+      nuevo de cripto-22.
+- [ ] 2. `COMPOSE="docker compose -f docker-compose.yml -f docker-compose.server.yml" scripts/publish-labs.sh
+      forensic-file-analysis digital-footprint endpoint-enumeration ssti-template-vault xxe-file-disclosure
+      insecure-deserialization idor-user-vault ssrf-internal-probe` y pre-construir sus imágenes (sección 7). Solo
+      cambian textos, el código de los laboratorios no.
+- [ ] 3. Reiniciar el backend y comprobar las pistas nuevas en uno de esos laboratorios y en un reto de descarga
+      (con su bloque «objetivo»).

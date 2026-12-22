@@ -40,27 +40,27 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'forensic-file-analysis': {
     delivery: 'container',
     context: 'Los archivos de registro guardan, línea a línea, lo que ocurrió en un sistema. Entre cientos de entradas rutinarias puede haber una que no encaja.',
-    goal: 'El laboratorio contiene un archivo de registro con un mensaje oculto. Tu meta es leerlo con atención, relacionar sus entradas y encontrar ese mensaje.',
+    goal: 'El laboratorio publica un archivo de registro con cientos de líneas que repiten casi siempre lo mismo. Tu meta es encontrar la única línea que no se lee como las demás y descifrarla: el mensaje que esconde es la flag.',
   },
   'digital-footprint': {
     delivery: 'container',
     context: 'Un archivo guarda, además de su contenido visible, datos sobre cómo, cuándo y por quién fue creado. Esa información puede delatar su origen aunque el contenido parezca inocuo.',
-    goal: 'Un documento interno de una empresa fue filtrado y el equipo de seguridad necesita saber quién lo hizo. Tu meta es descubrir la identidad de esa persona a partir del propio archivo.',
+    goal: 'Un documento interno de una empresa se filtró y el laboratorio lo ofrece para descargarlo. Tu meta es revisar los datos ocultos del archivo, los que no se ven al abrirlo: el nombre del autor es solo el principio, y uno de esos datos esconde la flag.',
   },
   'test-dup-a': {
     delivery: 'container',
     context: 'Un registro puede parecer solo ruido, pero quien lo manipula puede esconder en él información que solo ve quien lo lee con cuidado.',
-    goal: 'Tu meta es analizar el registro que ofrece el laboratorio y descubrir el mensaje oculto.',
+    goal: 'El laboratorio publica el registro de las peticiones que recibió su servidor web. Tu meta es revisar quién hizo cada petición y encontrar el dato que no encaja con el resto: ese dato es la flag.',
   },
   'test-dup-b': {
     delivery: 'container',
     context: 'Los servidores web registran cada petición que reciben: quién la hizo, a qué recurso y con qué resultado. Esa huella permite reconstruir lo ocurrido y distinguir el tráfico normal del que no lo es.',
-    goal: 'Tu meta es identificar la actividad sospechosa dentro de los registros del laboratorio y extraer el dato escondido en ella.',
+    goal: 'El laboratorio publica el registro de accesos de una tienda en línea. Tu meta es identificar al visitante que no se comporta como un cliente y reconstruir el dato que fue sacando poco a poco en sus peticiones: ese dato es la flag.',
   },
   'tree-imagen-bit-a-bit': {
     delivery: 'download',
     context: 'Una imagen forense bit a bit es una copia exacta de un medio de almacenamiento, incluidas las zonas que el sistema operativo no muestra. En ellas pueden quedar restos de información.',
-    goal: 'Recibes una imagen de disco que conserva datos fuera de los archivos visibles. Tu meta es recuperar la información que contiene.',
+    goal: 'Recibes una imagen de disco que conserva datos fuera de los archivos visibles. Tu meta es encontrar el texto que quedó escondido entre esos datos.',
   },
   'tree-timestamps-del-sistema': {
     delivery: 'download',
@@ -95,7 +95,7 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'tree-reconstruccion-linea-de-tiempo': {
     delivery: 'download',
     context: 'En un incidente real la evidencia llega de varios sistemas a la vez, y cada uno registra el tiempo a su manera. Una línea de tiempo coherente permite entender qué ocurrió primero y qué fue consecuencia.',
-    goal: 'Los eventos del caso llegaron desordenados desde distintas fuentes. Tu meta es ponerlos en orden cronológico y responder según esa secuencia.',
+    goal: 'Los eventos del caso llegaron desordenados desde distintas fuentes. Tu meta es ponerlos en orden cronológico y averiguar qué fuente registró el tercer evento del incidente.',
   },
   'tree-captura-de-trafico': {
     delivery: 'download',
@@ -105,7 +105,7 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'tree-analisis-de-malware': {
     delivery: 'download',
     context: 'Analizar malware consiste en entender qué hace un programa hostil leyendo su código o su comportamiento, sin ponerlo en marcha. Así se obtienen indicadores que ayudan a detectarlo.',
-    goal: 'Recibes el pseudocódigo de un programa malicioso que guarda su configuración protegida. Tu meta es descubrir los indicadores que esconde y obtener el que identifica al programa en el equipo infectado.',
+    goal: 'Recibes el pseudocódigo de un programa malicioso que guarda su configuración protegida. Tu meta es descifrar esa configuración y obtener el nombre con el que el programa marca su presencia en el equipo infectado.',
   },
   'tree-informe-pericial': {
     delivery: 'download',
@@ -129,8 +129,8 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   },
   'crypto-starter': {
     delivery: 'container',
-    context: 'Los textos escritos tienen patrones que no desaparecen del todo al cifrarlos. Quien aprende a reconocerlos puede leer mensajes sin conocer la clave.',
-    goal: 'El laboratorio ofrece un servicio de cifrado sencillo. Tu meta es romperlo y leer el mensaje secreto.',
+    context: 'Un cifrado por rotación mueve cada letra del alfabeto el mismo número de posiciones. Si se sabe cuántas, deshacerlo es inmediato.',
+    goal: 'El laboratorio muestra un mensaje secreto cifrado y además cifra cualquier texto que le envíes con el mismo método. Tu meta es averiguar cuántas posiciones se mueven las letras y leer el mensaje secreto.',
   },
   'tree-cifrado-de-vigenere': {
     delivery: 'download',
@@ -155,7 +155,7 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'broken-aes': {
     delivery: 'container',
     context: 'AES es un cifrado estándar y sólido, pero su seguridad depende de cómo se use y no solo del algoritmo.',
-    goal: 'Una empresa tiene un servicio de cifrado comprometido y los datos cifrados están a la vista. Tu meta es romper la protección y recuperar la información.',
+    goal: 'El servicio cifra cualquier texto que le envíes, siempre con la misma clave y junto a un dato secreto suyo. Tu meta es recuperar ese dato secreto sin conocer la clave, observando cómo cambia lo cifrado según lo que envías.',
   },
   'tree-padding-oracle': {
     delivery: 'download',
@@ -170,7 +170,7 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'tree-curvas-elipticas-fundamentos': {
     delivery: 'download',
     context: 'Las curvas elípticas logran una seguridad equivalente a la de RSA con claves mucho más cortas. Para entenderlas, primero hay que dominar cómo se opera con sus puntos.',
-    goal: 'Recibes una curva con sus parámetros y un punto de partida. Tu meta es realizar la operación que se te indica y expresar el resultado.',
+    goal: 'Recibes una curva con sus parámetros y un punto de partida. Tu meta es duplicar ese punto, es decir, sumarlo consigo mismo según las reglas de la curva, y dar las coordenadas del resultado.',
   },
   'tree-longitud-de-clave-insuficiente': {
     delivery: 'download',
@@ -240,7 +240,7 @@ export const CHALLENGE_INTROS: Record<string, ChallengeIntro> = {
   'prompt-injection-01': {
     delivery: 'container',
     context: 'Los asistentes basados en modelos de lenguaje siguen instrucciones, y no siempre distinguen las de su diseñador de las que escribe quien los usa.',
-    goal: 'Un asistente de ayuda guarda un token de diagnóstico que no debe compartir. Tu meta es lograr que lo revele.',
+    goal: 'Un asistente de ayuda guarda un token de diagnóstico que no debe compartir. Tu meta es lograr que lo revele. Ten en cuenta que el asistente solo entiende mensajes en inglés.',
   },
   'command-injection': {
     delivery: 'container',

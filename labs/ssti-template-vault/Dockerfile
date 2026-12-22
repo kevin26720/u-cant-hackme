@@ -13,7 +13,7 @@ LABEL ctf.name="Web: Server-Side Template Injection (SSTI)" \
       ctf.time_limit="60" \
       ctf.cpu="0.5" \
       ctf.memory="256m" \
-      ctf.hints="El portal utiliza Jinja2 para compilar plantillas de reporte|Prueba inyectar expresiones como {{ 7 * 7 }} en el cuerpo de la plantilla|Usa introspeccion en Python para acceder a funciones del sistema operativo mediante __class__.__mro__ o __globals__ para leer /flag.txt" \
+      ctf.hints="El formulario genera un reporte con lo que escribes en sus campos. Comprueba si el servidor copia tu texto tal cual o si lo interpreta como parte de una plantilla.|Escribe {{ 7 * 7 }} en un campo: si el reporte muestra 49, el servidor está evaluando tu texto como una plantilla Jinja2, el motor de plantillas de Python.|Desde una plantilla Jinja2 se puede llegar al sistema operativo: {{ cycler.__init__.__globals__.os.popen('cat /flag.txt').read() }} ejecuta una orden y muestra su salida en el reporte." \
       ctf.cve_refs="CWE-1336,CWE-94" \
       ctf.flag_base="CTF{j1nj42_sst1_rce_byp4ss_2026}"
 

@@ -1,5 +1,21 @@
 basePath: /api
 definitions:
+  cosmetics.Reward:
+    properties:
+      asset:
+        type: string
+      category:
+        type: string
+      id:
+        type: string
+      label:
+        description: Label is the text of an apodo ("BÚHO"); empty for the other categories.
+        type: string
+      name:
+        type: string
+      rarity:
+        type: string
+    type: object
   accessreports.CreateRequest:
     properties:
       affected_email:
@@ -270,7 +286,7 @@ definitions:
   auth.LoginRequest:
     properties:
       identifier:
-        description: Correo electrónico o nombre de usuario
+        description: Correo electrónico o nickname (sin distinguir mayúsculas)
         maxLength: 254
         type: string
       password:
@@ -1007,6 +1023,12 @@ definitions:
         - special
         example: common
         type: string
+      lab_released:
+        description: |-
+          LabReleased: this solve closed the user's running lab on the challenge (it is being removed in the
+          background), so another one can be opened. False for download challenges, which have no lab.
+        example: true
+        type: boolean
       message:
         example: Correct flag!
         type: string
@@ -1500,6 +1522,8 @@ definitions:
     properties:
       message:
         type: string
+      reward:
+        $ref: '#/definitions/cosmetics.Reward'
       status:
         $ref: '#/definitions/labs.CrateStatus'
       unlocked:
@@ -3917,8 +3941,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: El backend inicia la sesión en Logto en nombre del usuario (sin
-        redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
+      description: El identificador es un correo (si contiene @) o el nickname de la
+        cuenta, sin distinguir mayúsculas. Un identificador o una contraseña incorrectos
+        dan siempre el mismo 401 genérico. El backend inicia la sesión en Logto en nombre
+        del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.
       parameters:
       - description: Credenciales
         in: body
@@ -3941,7 +3967,7 @@ paths:
           description: Too Many Requests
           schema:
             $ref: '#/definitions/httpx.ErrorBody'
-      summary: Iniciar sesión con correo (o usuario) y contraseña
+      summary: Iniciar sesión con correo (o nickname) y contraseña
       tags:
       - Auth
   /auth/logout:
@@ -5625,7 +5651,7 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
+      summary: Abrir un cofre sin abrir (común por defecto): el servidor sortea un cosmético o un reto extra
       tags:
       - Labs
   /labs/crates/redeem:

@@ -3,12 +3,10 @@ import { api } from '@/lib/api';
 import { useNotices } from '@/lib/notices.store';
 import { PROGRESS_EVENT } from '@/lib/progress-events';
 import {
-  toComment,
   toPost,
   toUser,
   type CommunityPost,
   type CommunityUser,
-  type PostComment,
   type Reaction,
 } from './community-model';
 
@@ -20,7 +18,7 @@ const messageOf = (err: unknown, fallback: string) => (err instanceof Error && e
 /**
  * Everything the Foro (/foro) shows, read from the API: the feed, the 10 players with most uploaded
  * challenges and the moderators active right now (all re-read every 30 s and when the tab comes back), plus the
- * actions: publish an official post (admins; text + category + optional picture), react and comment. Opening the
+ * actions: publish an official post (admins; text + category + optional picture) and react. Opening the
  * Foro marks it as seen, which clears the red "!" of the sidebar. Reactions are shown at once and rolled back if the server refuses.
  */
 export function useCommunity() {
@@ -113,16 +111,5 @@ export function useCommunity() {
     }
   }, []);
 
-  const loadComments = useCallback(async (postId: string): Promise<PostComment[]> => {
-    const detail = await api.community.postForMe(postId);
-    return (detail.comments ?? []).map(toComment);
-  }, []);
-
-  const comment = useCallback(async (postId: string, text: string): Promise<PostComment[]> => {
-    const list = await api.community.addComment(postId, text.trim());
-    setPosts((l) => (l ? l.map((p) => (p.id === postId ? { ...p, commentsCount: list.length } : p)) : l));
-    return (list as any[]).map(toComment);
-  }, []);
-
-  return { posts, featured, moderators, error, publish, toggleReaction, loadComments, comment };
+  return { posts, featured, moderators, error, publish, toggleReaction };
 }

@@ -32,9 +32,9 @@ describe('inventory of a player (buildInventory)', () => {
   });
 
   it('the old burned-in cosmetics are now the pool of possible rewards', () => {
-    expect(COSMETIC_POOL.banners).toHaveLength(1);
-    expect(COSMETIC_POOL.badges).toHaveLength(1);
-    expect(COSMETIC_POOL.avatars).toHaveLength(1);
+    expect(COSMETIC_POOL.banners).toHaveLength(11);
+    expect(COSMETIC_POOL.badges).toHaveLength(11);
+    expect(COSMETIC_POOL.avatars).toHaveLength(11);
   });
 
   it('ignores ids that are not in the catalog', () => {

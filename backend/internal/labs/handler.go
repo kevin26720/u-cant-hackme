@@ -172,7 +172,7 @@ func (h *Handler) crateStatus(w http.ResponseWriter, r *http.Request) error {
 
 // openCrate godoc
 //
-//	@Summary	Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
+//	@Summary	Abrir un cofre sin abrir (común por defecto): el servidor sortea un cosmético o un reto extra
 //	@Tags		Labs
 //	@Security	BearerAuth
 //	@Accept		json

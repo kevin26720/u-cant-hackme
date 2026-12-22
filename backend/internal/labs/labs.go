@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math/rand"
 	"path"
 	"regexp"
 	"sort"
@@ -19,6 +18,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/flags"
@@ -67,6 +67,10 @@ type Service struct {
 	// aclMu keeps concurrent ACL syncs from interleaving their per-node rewrites.
 	aclMu sync.Mutex
 
+	// intn is the random source of the chest draws; nil means the OS CSPRNG (cosmetics.SecureIntn). Only
+	// tests set it, to make a draw deterministic.
+	intn cosmetics.Intn
+
 	limits Limits
 	usage  hostUsage
 	cfg    *config.Config
@@ -83,6 +87,9 @@ type Service struct {
 	// files brings a lab's files from the object store into LABS_PATH before its image is built
 	// (labstore.Store). nil = the files are already on disk (tests, integration tests).
 	files labFiles
+
+	// async runs ReleaseSolved's background work; nil = a goroutine. Tests make it synchronous.
+	async func(func())
 
 	// tree is the skill tree the unlock rule follows (Phase 8H): the embedded skilltree.json; tests
 	// swap in a small one keyed by their own templates.
@@ -257,6 +264,11 @@ func scannerManaged(t *models.LabTemplate) bool {
 		!strings.HasPrefix(*t.DockerContext, "reviewed-")
 }
 
+// neverShared are the labs that must always run one container per player. xss-attack runs its own admin
+// bot whose cookie is the flag: on a shared container one player's stored payload would be served to the
+// others and the bot would act for everybody at once.
+var neverShared = map[string]bool{"xss-attack": true}
+
 func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch) (*models.LabTemplate, error) {
 	t, err := s.liveTemplate(ctx, id)
 	if err != nil {
@@ -297,6 +309,9 @@ func (s *Service) UpdateTemplate(ctx context.Context, id string, p TemplatePatch
 	}
 	if p.Shared != nil {
 		t.Shared = *p.Shared
+	}
+	if t.Shared && neverShared[labKey(*t)] {
+		return nil, httpx.BadRequest("Este reto no puede ser compartido: cada jugador necesita su propio contenedor.")
 	}
 	if p.IsActive != nil {
 		// An admin decision: the lab scanner keeps a disabled repo lab off at the next boot.
@@ -822,10 +837,13 @@ type UnlockedLab struct {
 	Category   string `json:"category"`
 }
 
+// OpenCrateResponse is what opening a chest answers. Exactly one of Reward (a cosmetic) or Unlocked (a
+// lab: an extra challenge) is set, unless the chest was kept because nothing was left to give.
 type OpenCrateResponse struct {
-	Message  string       `json:"message"`
-	Unlocked *UnlockedLab `json:"unlocked"`
-	Status   *CrateStatus `json:"status"`
+	Message  string            `json:"message"`
+	Reward   *cosmetics.Reward `json:"reward"`
+	Unlocked *UnlockedLab      `json:"unlocked"`
+	Status   *CrateStatus      `json:"status"`
 }
 
 // chestWeights: how likely each lab difficulty is to be the one a chest unlocks. A special chest leans
@@ -849,7 +867,7 @@ func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	if total <= 0 {
 		return nil
 	}
-	roll := rand.Float64() * float64(total)
+	roll := float64(cosmetics.SecureIntn(1_000_000)) / 1_000_000 * float64(total)
 	for i := range locked {
 		roll -= float64(weights[i])
 		if roll <= 0 {
@@ -859,9 +877,28 @@ func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	return &locked[len(locked)-1]
 }
 
-// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default) and
-// unlocks a random locked lab (a "reto extra" first, see skillTree.extra). Without such a chest it is a 400; with nothing left to unlock the chest
-// is kept.
+func (s *Service) roll() cosmetics.Intn {
+	if s.intn != nil {
+		return s.intn
+	}
+	return cosmetics.SecureIntn
+}
+
+// chestLabel is the kind of chest as the player reads it.
+func chestLabel(kind string) string {
+	if kind == flags.ChestSpecial {
+		return "especial"
+	}
+	return "común"
+}
+
+// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default). The SERVER
+// draws the reward: first the category with the odds of cosmetics.ChestOdds (CSPRNG), then an item of
+// it the player does not own yet (weighted by rarity). An extra-challenge draw unlocks a locked "reto
+// extra"; the other four give a cosmetic. A category with nothing left for this player is skipped and its
+// share goes to the others; only when no category has anything is another locked lab unlocked (the old
+// behaviour), and with nothing at all the chest is kept. The chest, the reward and its record are one
+// transaction, and the user's row is locked so concurrent openings cannot give the same item twice.
 func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrateResponse, error) {
 	if kind == "" {
 		kind = flags.ChestCommon
@@ -869,6 +906,17 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 	if kind != flags.ChestCommon && kind != flags.ChestSpecial {
 		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
 	}
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var lock string
+	if err := tx.GetContext(ctx, &lock, `SELECT id::text FROM users WHERE id::text = $1 FOR UPDATE`, userID); err != nil {
+		return nil, err
+	}
+	// The locked labs are read AFTER the user's row is locked: two concurrent openings of one player cannot
+	// both see the same lab as locked (and the second one would hit UNIQUE (user_id, template_id)).
 	all, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
 		return nil, err
@@ -877,7 +925,6 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 	if tree == nil {
 		tree = defaultSkillTree
 	}
-	// A crate gives a "reto extra" while any is left; only then does it open another locked lab.
 	var locked, lockedExtras []TemplateUnlock
 	for _, t := range all {
 		if t.Unlocked {
@@ -888,51 +935,75 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 			lockedExtras = append(lockedExtras, t)
 		}
 	}
-	if len(lockedExtras) > 0 {
-		locked = lockedExtras
+
+	avail, err := cosmetics.AvailableCategories(ctx, tx, userID)
+	if err != nil {
+		return nil, err
 	}
-	if len(locked) == 0 {
-		status, err := s.CrateStatus(ctx, userID)
+	avail[cosmetics.ExtraChallenge] = len(lockedExtras) > 0
+	intn := s.roll()
+	category := cosmetics.RollCategory(kind, avail, intn)
+	pool := lockedExtras
+	if category == "" {
+		// Nothing wearable and no extra left: fall back to any other locked lab, as chests always did.
+		if len(locked) == 0 {
+			status, err := s.CrateStatus(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			return &OpenCrateResponse{Message: "Ya tienes todos los cosméticos y laboratorios disponibles. Conservamos tu cofre.", Status: status}, nil
+		}
+		category = "lab"
+		pool = locked
+	}
+
+	// The chest is spent, the reward given and recorded together, or none of it.
+	var chestID string
+	if err := tx.GetContext(ctx, &chestID, `UPDATE user_chests SET opened_at = now() WHERE id = (
+		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
+		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id::text`, userID, kind); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
+		}
+		return nil, err
+	}
+
+	res := &OpenCrateResponse{}
+	rewardID := ""
+	if category == cosmetics.ExtraChallenge || category == "lab" {
+		sel := pickByWeight(kind, pool)
+		if sel == nil {
+			return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
+			userID, sel.ID, kind); err != nil {
+			return nil, err
+		}
+		res.Unlocked = &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category}
+		res.Message = fmt.Sprintf("Cofre %s abierto: reto extra «%s» desbloqueado.", chestLabel(kind), sel.Name)
+		rewardID = sel.ID
+	} else {
+		reward, err := cosmetics.DrawItem(ctx, tx, userID, category, intn)
 		if err != nil {
 			return nil, err
 		}
-		return &OpenCrateResponse{Message: "Ya tienes todos los laboratorios desbloqueados.", Status: status}, nil
+		if reward == nil {
+			return nil, fmt.Errorf("the %s category had no item to give", category)
+		}
+		res.Reward = reward
+		res.Message = fmt.Sprintf("Cofre %s abierto: obtuviste «%s».", chestLabel(kind), reward.Name)
+		rewardID = reward.ID
 	}
-	sel := pickByWeight(kind, locked)
-	if sel == nil {
-		return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
-	}
-	// The chest is spent and the lab unlocked together, or neither.
-	tx, err := s.db.BeginTxx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE user_chests SET opened_at = now() WHERE id = (
-		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
-		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED)`, userID, kind)
-	if err != nil {
-		return nil, err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
-		userID, sel.ID, kind); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE user_chests SET reward_category = $2, reward_id = $3 WHERE id::text = $1`, chestID, category, rewardID); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	next, err := s.CrateStatus(ctx, userID)
-	if err != nil {
+	if res.Status, err = s.CrateStatus(ctx, userID); err != nil {
 		return nil, err
 	}
-	return &OpenCrateResponse{
-		Message:  fmt.Sprintf("Cofre %s abierto: %s desbloqueado.", kind, sel.Name),
-		Unlocked: &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category},
-		Status:   next,
-	}, nil
+	return res, nil
 }
 
 type Artifact struct {
@@ -1137,8 +1208,12 @@ func ExpiryFor(start time.Time, maxMinutes int) time.Time {
 }
 
 // ExpireOnce destroys every running instance whose expires_at has passed and
-// returns how many were expired.
+// returns how many were expired. A lease still in use is extended first (see extendActive),
+// so only the ones without recent activity, or already at their cap, are destroyed.
 func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
+	if err := s.extendActive(ctx); err != nil {
+		return 0, err
+	}
 	var expired []models.LabInstance
 	if err := s.db.SelectContext(ctx, &expired, `SELECT * FROM lab_instances WHERE status = 'running' AND expires_at < now()`); err != nil {
 		return 0, err
@@ -1153,6 +1228,45 @@ func (s *Service) ExpireOnce(ctx context.Context) (int, error) {
 		n++
 	}
 	return n, nil
+}
+
+// extendActive gives more time to every running lease that reached expires_at while its user was still
+// working on it: activity (frontend heartbeat, VPN traffic, flag attempt; see idle.go) within the last
+// LabExtendActiveMinutes. It gets LabExtendMinutes more, clamped to its cap: creation (started_at) +
+// min(LabMaxExtendFactor × the template's time limit, LabMaxTotalMinutes). A lease already at its cap,
+// or without recent activity, is left alone and ExpireOnce destroys it as before. Each lease is a user's
+// own, so on a shared container every user is extended (or not) on their own activity.
+//
+// It is one UPDATE: started_at is a timestamp without time zone, so the cap is computed in the database,
+// with the same session time zone the row was written with, instead of in Go.
+// With no config, or LabExtendMinutes <= 0, the extension is off.
+func (s *Service) extendActive(ctx context.Context) error {
+	if s.cfg == nil || s.cfg.LabExtendMinutes <= 0 {
+		return nil
+	}
+	var ids []string
+	err := s.db.SelectContext(ctx, &ids, `
+		WITH due AS (
+			SELECT i.id, i.expires_at,
+				i.started_at::timestamptz + LEAST(make_interval(secs => $3::float8 * t.max_time_minutes * 60),
+				                                  make_interval(mins => $4::int)) AS cap
+			FROM lab_instances i JOIN lab_templates t ON t.id = i.template_id
+			WHERE i.status = 'running' AND i.expires_at < now()
+			  AND i.last_activity_at >= now() - make_interval(mins => $2::int)
+		)
+		UPDATE lab_instances i
+		SET expires_at = LEAST(GREATEST(due.expires_at, now()) + make_interval(mins => $1::int), due.cap)
+		FROM due
+		WHERE i.id = due.id AND due.cap > now()
+		RETURNING i.id::text`,
+		s.cfg.LabExtendMinutes, s.cfg.LabExtendActiveMinutes, s.cfg.LabMaxExtendFactor, s.cfg.LabMaxTotalMinutes)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		slog.Info("extending active instance", "id", id, "minutes", s.cfg.LabExtendMinutes)
+	}
+	return nil
 }
 
 // RunExpirer, every 30 seconds: expires leases past their limit, releases idle users and

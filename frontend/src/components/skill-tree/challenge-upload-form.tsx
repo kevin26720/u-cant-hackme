@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import type { ReviewVerdict, TemplateReview, UploadEligibility } from '@/lib/types';
 import { withAlpha } from '@/lib/skill-tree-theme';
 import { IconPicker, DEFAULT_CHALLENGE_ICON } from './icon-picker';
+import { ReviewFindings } from './review-findings';
 
 const reviewPhases = [
   { key: 'queued', label: 'en cola', threshold: 5 },
@@ -500,18 +501,7 @@ export function ChallengeUploadForm({
             </span>
             <span className="font-mono text-sm" style={{ color: 'var(--st-text-primary)' }}>{review.score}/100</span>
           </div>
-          {review.findings && review.findings.length > 0 && (
-            <div className="max-h-40 space-y-1.5 overflow-y-auto">
-              {review.findings.map((f, i) => {
-                const item = typeof f === 'string' ? { message: f } : f;
-                return (
-                  <p key={i} className="text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
-                    <span style={{ color: 'var(--st-text-primary)' }}>[{item.severity || 'info'}]</span> {item.message || 'hallazgo sin descripción'}
-                  </p>
-                );
-              })}
-            </div>
-          )}
+          <ReviewFindings findings={review.findings} />
         </div>
       )}
 

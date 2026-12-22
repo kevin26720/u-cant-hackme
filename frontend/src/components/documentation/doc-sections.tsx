@@ -5,6 +5,7 @@ import { FIGMA } from '@/components/skill-tree/app-shell';
 import { BRAND_NAME } from '@/lib/brand';
 import { DOC_CATEGORIES } from './doc-data';
 import { Bullets, Kbd, Panel, Section, Strong, SubTitle } from './doc-ui';
+import { CommunitySection } from './doc-community-section';
 import { LegalSections } from './doc-legal-sections';
 import { EventBannersPreview, MapPreview, RewardsPreview, VpnIndicatorsPreview } from './doc-previews';
 
@@ -271,6 +272,8 @@ export function DocSections() {
           </Link>
         </Panel>
       </Section>
+
+      <CommunitySection />
 
       <LegalSections />
     </>

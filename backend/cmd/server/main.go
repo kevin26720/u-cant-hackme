@@ -14,6 +14,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -88,6 +89,14 @@ func run() error {
 	}
 	defer database.Close()
 
+	if err := cosmetics.ValidateOdds(); err != nil {
+		return fmt.Errorf("chest odds: %w", err)
+	}
+	// The reward catalog is written idempotently on every start (it never overrides is_active).
+	if err := cosmetics.SeedCatalog(ctx, database); err != nil {
+		return err
+	}
+
 	dk, err := docker.New(cfg.DockerHost)
 	if err != nil {
 		return err
@@ -127,6 +136,8 @@ func run() error {
 	labsSvc.SetLabFiles(labStore)
 	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
 	flagsSvc.SetLockCheck(labsSvc.Locked)
+	// A correct first flag closes the user's lab on that challenge (in the background), so they can open the next.
+	flagsSvc.SetLabRelease(labsSvc.ReleaseSolved)
 	eventsSvc := events.NewService(database)
 	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)

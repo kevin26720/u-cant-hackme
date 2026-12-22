@@ -53,11 +53,16 @@ app.get('/account', (req, res) => {
         button { background-color: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
         button:hover { background-color: #2980b9; }
         .logout { margin-top: 20px; display: block; text-align: right; }
+        .objetivo { margin: 0 0 20px; padding: 12px 15px; background: #fff8e1; border-left: 4px solid #f39c12; border-radius: 4px; color: #5d4300; }
       </style>
     </head>
     <body>
       <div class="container">
         <h1>Panel de Cuenta - MiBanco</h1>
+        <p class="objetivo" role="note">
+          <strong>Objetivo del laboratorio:</strong> consigue que la cuenta de la víctima cambie su correo a
+          flag@ctf.local mediante una petición lanzada desde otra página.
+        </p>
         <div class="info">
           <strong>Usuario:</strong> victima<br>
           <strong>Email actual:</strong> ${email}

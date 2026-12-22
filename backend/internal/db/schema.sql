@@ -594,3 +594,29 @@ CREATE TABLE IF NOT EXISTS user_forum_seen (
   user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   seen_at timestamp NOT NULL DEFAULT now()
 );
+
+-- Reward catalog and server-side chest draw.
+-- cosmetic_catalog: every wearable a chest can give, by category (avatar, banner, badge, nickname). The code
+-- is the source of truth (cosmetics.SeedItems): cosmetics.SeedCatalog writes it idempotently at startup and
+-- switches off what is no longer in the code. It never turns is_active back on; there is no admin screen for
+-- it yet, so an item is switched off with SQL. "Retos extra" are not here: the draw takes them from the labs.
+--   asset:     public path of the artwork ('' for apodos).
+--   meta:      {"label":"BUHO"} for an apodo; {"label":"CREADOR","sublabel":".."} for the Creador badge.
+--   droppable: false for what a chest never gives (the Pantera apodo, the Creador badge).
+CREATE TABLE IF NOT EXISTS cosmetic_catalog (
+  slug varchar(60) PRIMARY KEY,
+  category varchar(20) NOT NULL CHECK (category IN ('avatar','banner','badge','nickname')),
+  name varchar(80) NOT NULL,
+  rarity varchar(10) NOT NULL DEFAULT 'common' CHECK (rarity IN ('common','rare','epic','legendary')),
+  asset varchar(200) NOT NULL DEFAULT '',
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  droppable boolean NOT NULL DEFAULT true,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cosmetic_catalog_category_idx ON cosmetic_catalog (category);
+-- What an opened chest gave (kept for the audit trail): the category and the item id (a catalog slug, or
+-- the id of the unlocked lab for an extra challenge).
+ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS reward_category varchar(20);
+ALTER TABLE user_chests ADD COLUMN IF NOT EXISTS reward_id varchar(60);

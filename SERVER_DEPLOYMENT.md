@@ -370,3 +370,89 @@ indica de dónde sale, para poder revisar el motivo.
 - [ ] Un reto tiene **una sola flag**: `POST /api/admin/flags` (botón "+ flag", que solo aparece en
       retos sin flag, como las máquinas subidas con `upload-machine`) rechaza una segunda con 400.
       Antes, una segunda flag daba puntos dos veces en el mismo reto. *(Fase 8E)*
+
+## 8. Corrección de retos oficiales y ciclo de vida de los laboratorios
+
+Cambia retos de descarga (forense-10, forense-42, cripto-22), tres retos de contenedor (csrf-account-takeover,
+xss-attack, rce-chain-final) y el backend (prórroga por actividad y cierre al acertar). Ninguna flag, puntuación
+ni slug cambia.
+
+**Variables nuevas del backend** (`docker-compose.yml`, con estos valores por defecto):
+
+| Variable | Defecto | Qué hace |
+|---|---|---|
+| `LAB_EXTEND_MINUTES` | 15 | Minutos que se suman a un laboratorio que llega a su `expires_at` con actividad reciente. `0` desactiva la prórroga. |
+| `LAB_EXTEND_ACTIVE_MINUTES` | 5 | Ventana de actividad (latido del frontend, tráfico de la VPN o envío de flag) que da derecho a la prórroga. |
+| `LAB_MAX_EXTEND_FACTOR` | 3 | Tope: creación + `factor × ctf.time_limit`… |
+| `LAB_MAX_TOTAL_MINUTES` | 240 | …y nunca más de estos minutos desde la creación (se aplica el menor de los dos topes). |
+
+Sin actividad, el laboratorio se cierra al llegar a `expires_at` como antes. En un compartido la prórroga es de
+cada usuario. El cierre por inactividad (`LAB_IDLE_MINUTES`) no cambia. Una flag correcta que suma puntos (primer
+acierto o mejora de la puntuación) cierra en segundo plano el laboratorio de ese usuario en ese reto. En un compartido solo termina su sesión, y el último en
+salir deja el contenedor aparcado `SHARED_EMPTY_GRACE_SECONDS`. La respuesta de `POST /api/flags/submit` trae
+`lab_released`. xss-attack no puede marcarse como compartido (el backend lo rechaza con 400): cada jugador
+necesita su propio bot.
+
+**Repeticiones y penalización por pistas.** Un reto sigue pudiendo repetirse y nunca paga dos veces: una repetición
+solo suma la mejora sobre lo ya conseguido. Desde este cambio, la mejora exige demostrar que se ha vuelto a resolver:
+- **Flag fija** (retos de descarga y contenedores sin `ctf.flag_base`): reenviarla se acepta, pero no suma nada ni
+  borra las pistas abiertas. Antes, un reto de descarga resuelto con todas las pistas llegaba al 100 % reenviando la
+  misma flag.
+- **Flag por instancia:** la mejora solo se paga con la flag del contenedor del intento actual ("volver a jugar"
+  arranca uno nuevo), y solo si esa flag no salió ya en un intento anterior (volver al mismo contenedor compartido
+  no cuenta). La flag de un contenedor anterior responde "Flag already submitted".
+
+**Pasos de publicación** (en este orden):
+
+- [ ] 1. Reconstruir backend y frontend (`docker compose … build backend frontend`).
+- [ ] 2. `challenges/tree/publish.sh`: debe terminar sin ninguna línea `FAIL` de `verify.py`. Publica el CSV
+      nuevo de forense-10 y las pistas nuevas de forense-42 y cripto-22.
+- [ ] 3. `COMPOSE="docker compose -f docker-compose.yml -f docker-compose.server.yml" scripts/publish-labs.sh
+      csrf-account-takeover xss-attack rce-chain-final` y pre-construir las tres imágenes (sección 7). La de xss-attack instala Chromium desde Debian: tarda más en construirse y ocupa
+      ≈ 1,2 GB sin comprimir. Su límite de memoria sube a 384 MB (pico medido de ≈ 187 MB durante una visita del
+      bot, con las restricciones de la plataforma).
+- [ ] 4. Reiniciar el backend: lee las etiquetas `ctf.*` (pistas, descripción, memoria) al arrancar.
+- [ ] 5. Comprobar en la aplicación: las pistas nuevas, el CSV de forense-10 (cinco eventos, el tercero de
+      `auth`), la prórroga de un laboratorio en uso, el cierre del laboratorio al acertar y que se puede abrir
+      otro reto a continuación.
+
+### 8.1 Frontend del reto y textos para quien empieza
+
+**Frontend** (se publica con la reconstrucción del paso 1):
+- Al acertar, si la respuesta trae `lab_released`, la vista olvida el laboratorio y muestra "Reto resuelto,
+  laboratorio cerrado. Ya puedes abrir otro reto."
+- Al iniciar un reto con otro laboratorio en marcha (el 400 "already have a running lab"), pregunta "¿Detenerlo y
+  abrir este?". Al aceptar, detiene el otro y arranca este.
+- Los retos de descarga muestran un bloque «objetivo» con la descripción del reto: qué hay que encontrar y el
+  formato exacto de la flag.
+- "Mis retos" ofrece "ver motivo" en las subidas rechazadas o fallidas: el mensaje y los hallazgos de la revisión.
+- Títulos corregidos: forense-34 «Mensaje cifrado en un registro», forense-38 «Metadatos de un documento» y
+  cripto-21 «Cifrado por rotación».
+
+**Textos** (ninguna flag, puntuación ni slug cambia):
+- **Retos de descarga.** Las 25 descripciones dicen qué se recibe, qué hay que encontrar y el formato exacto de la
+  flag. Las pistas se reescribieron para principiantes.
+  - Diez retos tienen pistas nuevas añadidas al final:
+    - forense-40, cripto-22: de 2 a 3;
+    - forense-20, forense-27, cripto-30, cripto-4, cripto-0, cripto-3, cripto-1: de 1 a 2;
+    - cripto-13: de 1 a 3.
+  - Las pistas ya abiertas se guardan por posición y la penalización total sigue siendo el 30 %. Quien ya abrió
+    pistas en esos retos paga ahora menos por cada una.
+  - El texto cifrado de cripto-22 ya no dice "LA BANDERA ES VIGENERE ROTO", que llevaba a enviar la frase en
+    lugar de la clave.
+- **Laboratorios de contenedor.** Pistas reescritas en forensic-file-analysis, digital-footprint,
+  endpoint-enumeration, ssti-template-vault, xxe-file-disclosure e insecure-deserialization. La etiqueta
+  `ctf.hints` de idor-user-vault y ssrf-internal-probe vuelve a coincidir con su `HINTS.json`. En la etiqueta, `$`
+  va escapado como `\$`: antes Docker convertía `_$$ND_FUNC$$_` en `_ND_FUNC_`.
+- **Introducciones** (`challenge-intros.ts`): metas concretas en los retos donde eran vagas.
+
+**Pasos de publicación** (además de los de arriba):
+
+- [ ] 1. `challenges/tree/publish.sh` (paso 2 de arriba): publica las descripciones, las pistas y el `cifrado.txt`
+      nuevo de cripto-22.
+- [ ] 2. `COMPOSE="docker compose -f docker-compose.yml -f docker-compose.server.yml" scripts/publish-labs.sh
+      forensic-file-analysis digital-footprint endpoint-enumeration ssti-template-vault xxe-file-disclosure
+      insecure-deserialization idor-user-vault ssrf-internal-probe` y pre-construir sus imágenes (sección 7). Solo
+      cambian textos, el código de los laboratorios no.
+- [ ] 3. Reiniciar el backend y comprobar las pistas nuevas en uno de esos laboratorios y en un reto de descarga
+      (con su bloque «objetivo»).

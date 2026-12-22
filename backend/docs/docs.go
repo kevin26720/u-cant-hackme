@@ -1774,7 +1774,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
+                "description": "El identificador es un correo (si contiene @) o el nickname de la cuenta, sin distinguir mayúsculas. Un identificador o una contraseña incorrectos dan siempre el mismo 401 genérico. El backend inicia la sesión en Logto en nombre del usuario (sin redirecciones) y devuelve los tokens. El frontend los guarda en cookies HttpOnly.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1784,7 +1784,7 @@ const docTemplate = `{
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Iniciar sesión con correo (o usuario) y contraseña",
+                "summary": "Iniciar sesión con correo (o nickname) y contraseña",
                 "parameters": [
                     {
                         "description": "Credenciales",
@@ -4383,7 +4383,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio",
+                "summary": "Abrir un cofre sin abrir (común por defecto): el servidor sortea un cosmético o un reto extra",
                 "parameters": [
                     {
                         "description": "Tipo de caja",
@@ -5557,6 +5557,30 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "cosmetics.Reward": {
+            "type": "object",
+            "properties": {
+                "asset": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "description": "Label is the text of an apodo (\"BÚHO\"); empty for the other categories.",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rarity": {
+                    "type": "string"
+                }
+            }
+        },
         "accessreports.CreateRequest": {
             "type": "object",
             "required": [
@@ -5945,7 +5969,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "identifier": {
-                    "description": "Correo electrónico o nombre de usuario",
+                    "description": "Correo electrónico o nickname (sin distinguir mayúsculas)",
                     "type": "string",
                     "maxLength": 254
                 },
@@ -6968,6 +6992,11 @@ const docTemplate = `{
                     ],
                     "example": "common"
                 },
+                "lab_released": {
+                    "description": "LabReleased: this solve closed the user's running lab on the challenge (it is being removed in the\nbackground), so another one can be opened. False for download challenges, which have no lab.",
+                    "type": "boolean",
+                    "example": true
+                },
                 "points": {
                     "description": "Points credited by THIS submission: the full award the first time, only the improvement later.",
                     "type": "integer",
@@ -7649,6 +7678,9 @@ const docTemplate = `{
             "properties": {
                 "message": {
                     "type": "string"
+                },
+                "reward": {
+                    "$ref": "#/definitions/cosmetics.Reward"
                 },
                 "status": {
                     "$ref": "#/definitions/labs.CrateStatus"

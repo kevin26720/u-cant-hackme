@@ -186,3 +186,28 @@ describe('Términos, Privacidad y Ayuda', () => {
     expect(a).toHaveTextContent(/Disputa de correo/);
   });
 });
+
+describe('/documentation — subir retos comunitarios', () => {
+  it('sits right before Términos de uso and the index is numbered in order', () => {
+    render(<DocumentationScreen />);
+    const ids = DOC_INDEX.map((e) => e.id);
+    expect(ids.indexOf('subir-retos')).toBe(ids.indexOf('terminos') - 1);
+    const index = screen.getByRole('navigation', { name: 'Índice de la documentación' });
+    const numbers = within(index).getAllByRole('link').map((a) => a.querySelector('span')?.textContent);
+    expect(numbers).toEqual(ids.map((_, i) => String(i + 1).padStart(2, '0')));
+  });
+
+  it('offers the PDF as a direct download', () => {
+    render(<DocumentationScreen />);
+    const link = screen.getByRole('link', { name: /descargar el manual completo de cómo subir tus retos/i });
+    expect(link).toHaveAttribute('href', '/docs/guia-retos-comunitarios.pdf');
+    expect(link).toHaveAttribute('download');
+  });
+
+  it.each(['subir reto', 'comunidad', 'docker', 'manual', 'pdf'])('the search for «%s» finds the section', async (word) => {
+    render(<DocumentationScreen />);
+    await userEvent.type(screen.getByRole('searchbox'), word);
+    const index = screen.getByRole('navigation', { name: 'Índice de la documentación' });
+    expect(within(index).getAllByRole('link').map((a) => a.getAttribute('href'))).toContain('#subir-retos');
+  });
+});

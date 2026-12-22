@@ -1,0 +1,6 @@
+<link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16"/>
+<link rel="icon" href="/icon.png?9d5770c6bb8c3688" type="image/png" sizes="64x64"/>
+<link rel="apple-touch-icon" href="/apple-icon.png?68c0afabb9b4e227" type="image/png" sizes="180x180"/>
+favicon.ico 200 image/x-icon 6664
+icon.png 200 image/png 5263
+apple-icon.png 200 image/png 18757

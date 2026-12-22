@@ -173,8 +173,31 @@ export interface CosmeticsState {
   equipped: Partial<Record<CosmeticCategory, string>>;
 }
 
+/** Rarity of a catalog item: it only weighs the draw inside a category (common is the most likely). */
+export type CosmeticRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+/** The cosmetic a chest gave, drawn by the server (see backend cosmetics.Reward). */
+export interface CrateReward {
+  /** Catalog id ("av-m01"): the one GET /cosmetics/me lists in `owned`. */
+  id: string;
+  category: CosmeticCategory;
+  /** Name in sentence case. */
+  name: string;
+  rarity: CosmeticRarity;
+  /** Public path of the artwork; empty for an apodo. */
+  asset: string;
+  /** Text of an apodo ("BÚHO"); empty for the other categories. */
+  label: string;
+}
+
+/**
+ * What opening a chest answers. The server draws the reward: a cosmetic (`reward`) or an extra
+ * challenge (`unlocked`), never both. Both are null when the chest was kept because nothing was left
+ * to give (`message` says so).
+ */
 export interface CrateOpenResult {
   message: string;
+  reward: CrateReward | null;
   unlocked: null | {
     id: string;
     name: string;
@@ -423,16 +446,6 @@ export interface CommunityTag {
   slug: string;
 }
 
-export interface CommunityComment {
-  id: string;
-  post_id: string;
-  author_id: string;
-  content: string;
-  created_at: string;
-  updated_at: string;
-  author?: { id: string; email: string };
-}
-
 export interface CommunityPost {
   id: string;
   author_id: string;
@@ -445,9 +458,7 @@ export interface CommunityPost {
   author?: { id: string; email: string };
   tags?: CommunityTag[];
   likesCount?: number;
-  commentsCount?: number;
   likedByMe?: boolean;
-  comments?: CommunityComment[];
 }
 
 export interface CommunityPostsResponse {

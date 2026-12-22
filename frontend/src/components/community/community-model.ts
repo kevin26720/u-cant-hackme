@@ -1,12 +1,10 @@
 import type { CommunityAdminStat, CommunityCreatorStat } from '@/lib/types';
 import { avatarUrlFor } from '@/components/rewards/cosmetics-catalog';
 
-/** Longest post / comment the box accepts (the server enforces the same 5000 / 2000 limits). Only admins
+/** Longest post the box accepts (the server enforces the same 5000 limit). Only admins
  *  publish in the Foro (Phase 15A), so the limits are wider than the old community ones (1000 chars, 2 MB). */
 export const MAX_POST_CHARS = 5000;
 export const MIN_POST_CHARS = 10;
-export const MAX_COMMENT_CHARS = 500;
-export const MIN_COMMENT_CHARS = 2;
 
 /** The only pictures a post may carry: by type and by size (the server checks the bytes again). */
 export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
@@ -35,14 +33,6 @@ export const challengeHref = (id: string) => `/mapa?reto=${encodeURIComponent(id
 export type Reaction = 'ok' | 'meh' | 'laugh';
 export const REACTION_KEYS: Reaction[] = ['ok', 'meh', 'laugh'];
 
-export interface PostComment {
-  id: string;
-  author: string;
-  avatarUrl?: string;
-  badgeId: string | null;
-  body: string;
-}
-
 export interface CommunityPost {
   id: string;
   authorId: string;
@@ -55,7 +45,6 @@ export interface CommunityPost {
   imageUrl?: string;
   reactions: Record<Reaction, number>;
   mine: Record<Reaction, boolean>;
-  commentsCount: number;
   kind: PostKind;
   category?: OfficialCategory;
   challenge?: PostChallenge;
@@ -103,22 +92,11 @@ export function toPost(raw: any): CommunityPost {
     imageUrl: raw.hasImage ? `/api/forum/posts/${raw.id}/image` : undefined,
     reactions: { ok: asKind(raw.likesCount), meh: asKind(raw.reactions?.meh), laugh: asKind(raw.reactions?.laugh) },
     mine: { ok: !!raw.likedByMe, meh: mine.has('meh'), laugh: mine.has('laugh') },
-    commentsCount: asKind(raw.commentsCount),
     kind: raw.kind === 'official' || raw.kind === 'auto_challenge' ? raw.kind : 'user',
     category: OFFICIAL_CATEGORIES.some((c) => c.value === raw.category) ? raw.category : undefined,
     challenge: raw.challenge
       ? { id: String(raw.challenge.id), name: String(raw.challenge.name ?? ''), difficulty: String(raw.challenge.difficulty ?? ''), available: !!raw.challenge.available }
       : undefined,
-  };
-}
-
-export function toComment(raw: any): PostComment {
-  return {
-    id: String(raw.id),
-    author: String(raw.author?.nickname ?? 'anónimo'),
-    avatarUrl: avatarUrlFor(raw.author?.avatar),
-    badgeId: raw.author?.badge ?? null,
-    body: String(raw.content ?? ''),
   };
 }
 

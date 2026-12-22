@@ -151,9 +151,12 @@ func (s *Service) Solution(ctx context.Context, userID, role, templateID string)
 
 // resetHintsForReplay clears the user's opened hints on a template they already solved below its full
 // points, so a new attempt starts without penalty and can only add the improvement. No-op when the
-// template is unsolved (hints stay: the first attempt is still going) or already at full points.
+// template is unsolved (hints stay: the first attempt is still going) or already at full points, and on a
+// static-flag template: resending a known flag proves no new solve, so flags.Submit pays no improvement
+// there and clearing the hints would only make the challenge look improvable.
 func (s *Service) resetHintsForReplay(ctx context.Context, userID, templateID string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM user_hint_reveals h WHERE h.user_id::text = $1 AND h.template_id::text = $2
+		AND EXISTS (SELECT 1 FROM lab_templates t WHERE t.id::text = $2 AND t.flag_mode = 'dynamic')
 		AND EXISTS (SELECT 1 FROM user_flags uf JOIN flags f ON f.id = uf.flag_id
 			WHERE uf.user_id::text = $1 AND f.template_id::text = $2 AND COALESCE(uf.points_awarded, f.points) < f.points)`,
 		userID, templateID)

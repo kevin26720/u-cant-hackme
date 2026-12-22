@@ -59,6 +59,13 @@ type Config struct {
 	LabIdleMinutes       int // no VPN traffic, heartbeat or flag for this long releases the user's lab
 	VPNDownGraceMinutes  int // VPN disconnected for this long releases the user's lab
 	SharedEmptyGraceSecs int // a shared lab with no users is kept this long before being removed
+	// Extension on activity (ExpireOnce): a lease that reaches expires_at with activity in the last
+	// LabExtendActiveMinutes gets LabExtendMinutes more, never past creation + min(LabMaxExtendFactor ×
+	// time_limit, LabMaxTotalMinutes). LabExtendMinutes <= 0 turns the extension off.
+	LabExtendMinutes       int
+	LabExtendActiveMinutes int
+	LabMaxExtendFactor     float64
+	LabMaxTotalMinutes     int
 
 	// Community uploads (Phase 8D). A non-admin may upload with CommunityMinPoints points OR
 	// CommunityMinSolved challenges solved; at most CommunityMaxInProgress reviews at a time and
@@ -196,6 +203,11 @@ func Load() *Config {
 		LabIdleMinutes:       getInt("LAB_IDLE_MINUTES", 20),
 		VPNDownGraceMinutes:  getInt("VPN_DOWN_GRACE_MINUTES", 5),
 		SharedEmptyGraceSecs: getInt("SHARED_EMPTY_GRACE_SECONDS", 120),
+
+		LabExtendMinutes:       getInt("LAB_EXTEND_MINUTES", 15),
+		LabExtendActiveMinutes: getInt("LAB_EXTEND_ACTIVE_MINUTES", 5),
+		LabMaxExtendFactor:     getFloat("LAB_MAX_EXTEND_FACTOR", 3),
+		LabMaxTotalMinutes:     getInt("LAB_MAX_TOTAL_MINUTES", 240),
 
 		CommunityMinPoints:     getInt("COMMUNITY_UPLOAD_MIN_POINTS", 300),
 		CommunityMinSolved:     getInt("COMMUNITY_UPLOAD_MIN_SOLVED", 3),

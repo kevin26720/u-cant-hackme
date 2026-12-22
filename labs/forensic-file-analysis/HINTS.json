@@ -1,5 +1,5 @@
 [
-  "Descarga /log.txt. Casi todas las líneas repiten los mismos pocos mensajes: busca la que no encaja.",
-  "Ordena y cuenta los mensajes (cut, sort, uniq -c) o busca palabras que no son inglés.",
-  "La línea rara está codificada con una sustitución de letras clásica: prueba ROT13."
+  "Descarga /log.txt desde la página del laboratorio y ábrelo con un editor. Casi todas las líneas repiten los mismos pocos mensajes: busca la que no encaja.",
+  "Fíjate en el texto de cada mensaje, no en la fecha: hay una línea cuyas palabras no son de ningún idioma. Las primeras líneas del registro también dejan caer una pista.",
+  "La línea rara está codificada con una sustitución de letras clásica: prueba ROT13 (por ejemplo, en rot13.com o con tr 'A-Za-z' 'N-ZA-Mn-za-m')."
 ]

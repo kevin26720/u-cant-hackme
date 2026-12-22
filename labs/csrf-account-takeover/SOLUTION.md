@@ -15,7 +15,9 @@ Navegador y un editor de texto; `curl` para comprobarlo.
 ## Pasos
 
 1. Visita `http://<IP>/account`: la aplicación crea una sesión de la usuaria "victima" y muestra su
-   email (`victima@example.com`). El formulario para cambiarlo no tiene ningún campo token oculto.
+   email (`victima@example.com`). El aviso de la página fija el objetivo: que la cuenta cambie su correo a
+   `flag@ctf.local` mediante una petición lanzada desde otra página. El formulario para cambiarlo no tiene
+   ningún campo token oculto.
 2. Crea una página maliciosa, `csrf.html`, que mande el navegador de la víctima al endpoint vulnerable
    con un `GET`:
 
@@ -29,8 +31,12 @@ Navegador y un editor de texto; `curl` para comprobarlo.
    </body></html>
    ```
 
-3. Ábrela en el mismo navegador donde tienes la sesión: el formulario se envía solo, con tu cookie, y la
-   respuesta dice "¡Felicidades! Flag: ...".
+   El formulario no tiene botón: el `<script>` lo envía en cuanto la página carga. El navegador navega a
+   `http://<IP>/change-email?email=flag@ctf.local` y, como es una navegación de nivel superior con `GET`,
+   adjunta la cookie de sesión `SameSite=Lax` de la víctima aunque la petición salga de otra página.
+3. Ábrela (por ejemplo, como archivo local o servida con `python3 -m http.server`) en el mismo navegador
+   donde tienes la sesión de la víctima: el formulario se envía solo, con su cookie, y la respuesta dice
+   "¡Felicidades! Flag: ...".
 4. Lo mismo con `curl`, reutilizando la cookie de la sesión:
 
    ```bash

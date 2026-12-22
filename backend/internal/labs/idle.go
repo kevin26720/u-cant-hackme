@@ -2,6 +2,8 @@ package labs
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -54,7 +56,7 @@ func (s *Service) ReleaseIdle(ctx context.Context) {
 			s.mu.Unlock()
 			if now.Sub(since) >= down {
 				slog.Info("releasing lab: VPN disconnected", "user", l.UserID, "lease", l.ID)
-				s.releaseLease(ctx, l)
+				s.releaseLease(ctx, l, models.LabExpired)
 			}
 			continue
 		}
@@ -70,13 +72,15 @@ func (s *Service) ReleaseIdle(ctx context.Context) {
 		}
 		if now.Sub(l.LastActivityAt) >= idle {
 			slog.Info("releasing lab: idle", "user", l.UserID, "lease", l.ID, "idle_for", now.Sub(l.LastActivityAt).Round(time.Second))
-			s.releaseLease(ctx, l)
+			s.releaseLease(ctx, l, models.LabExpired)
 		}
 	}
 }
 
-func (s *Service) releaseLease(ctx context.Context, l *models.LabInstance) {
-	if err := s.Destroy(ctx, l, models.LabExpired); err != nil {
+// releaseLease ends one user's lease (Destroy: a shared container stays while others are on it, and the
+// last one out parks it for SHARED_EMPTY_GRACE_SECONDS) and forgets that user's idle bookkeeping.
+func (s *Service) releaseLease(ctx context.Context, l *models.LabInstance, status string) {
+	if err := s.Destroy(ctx, l, status); err != nil {
 		slog.Warn("release failed", "lease", l.ID, "err", err)
 		return
 	}
@@ -84,4 +88,31 @@ func (s *Service) releaseLease(ctx context.Context, l *models.LabInstance) {
 	delete(s.vpnDownSince, l.UserID)
 	delete(s.lastBytes, l.UserID)
 	s.mu.Unlock()
+}
+
+// ReleaseSolved closes userID's lab on templateID after a correct flag (flags.SetLabRelease), so the user
+// can open the next challenge (only one lab runs at a time). The running lease is looked up now; ending it
+// (Destroy, the same path as the idle release) runs in the background, because removing a container takes
+// seconds and the flag is already counted. A failure there is only logged. It reports whether there was a
+// lease to release: a download challenge has none, and then nothing happens.
+func (s *Service) ReleaseSolved(ctx context.Context, userID, templateID string) (bool, error) {
+	var inst models.LabInstance
+	err := s.db.GetContext(ctx, &inst, `SELECT * FROM lab_instances
+		WHERE user_id::text = $1 AND template_id::text = $2 AND status = 'running' LIMIT 1`, userID, templateID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	bctx := context.WithoutCancel(ctx) // the request ends before the container is gone
+	run := s.async
+	if run == nil {
+		run = func(f func()) { go f() }
+	}
+	run(func() {
+		slog.Info("releasing lab: challenge solved", "user", userID, "lease", inst.ID)
+		s.releaseLease(bctx, &inst, models.LabStopped)
+	})
+	return true, nil
 }

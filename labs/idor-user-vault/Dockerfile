@@ -13,7 +13,7 @@ LABEL ctf.name="Web: Insecure Direct Object Reference (IDOR)" \
       ctf.time_limit="45" \
       ctf.cpu="0.5" \
       ctf.memory="128m" \
-      ctf.hints="El API devuelve las notas segun el parametro user_id sin verificar autorizacion|Explora el endpoint /api/users para descubrir los IDs de otros usuarios|Cambia el valor de user_id en /api/notes?user_id=1 para acceder a las notas del administrador" \
+      ctf.hints="Entra con la cuenta de invitado que muestra la página de login y mira cómo se cargan tus notas.|La API /api/notes recibe el número de usuario en el parámetro user_id. ¿Comprueba que ese usuario eres tú?|Con tu sesión de invitado, pide /api/notes?user_id=1: el usuario 1 es el administrador." \
       ctf.cve_refs="CWE-639,CWE-284" \
       ctf.flag_base="CTF{1d0r_br0k3n_4cc3ss_c0ntr0l_2026}"
 

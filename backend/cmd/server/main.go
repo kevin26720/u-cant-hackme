@@ -136,6 +136,8 @@ func run() error {
 	labsSvc.SetLabFiles(labStore)
 	// Phase 8H: no flag for a challenge the skill tree keeps locked for the user.
 	flagsSvc.SetLockCheck(labsSvc.Locked)
+	// A correct first flag closes the user's lab on that challenge (in the background), so they can open the next.
+	flagsSvc.SetLabRelease(labsSvc.ReleaseSolved)
 	eventsSvc := events.NewService(database)
 	flagsSvc.SetSolveHook(eventsSvc.RecordSolve)
 	reviewSvc := review.NewService(database, cfg, labsSvc, flagsSvc, minio, labStore)

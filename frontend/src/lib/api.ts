@@ -210,7 +210,7 @@ export const api = {
 
   flags: {
     submit: (templateId: string, flag: string) =>
-      request<{ message: string; points: number; chest?: CrateType }>('/flags/submit', {
+      request<{ message: string; points: number; chest?: CrateType; lab_released?: boolean }>('/flags/submit', {
         method: 'POST',
         body: JSON.stringify({ templateId, flag }),
       }),

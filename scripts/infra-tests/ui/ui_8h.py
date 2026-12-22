@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pos = lambda: page.evaluate("""() => { const t = document.querySelector('[role=tablist]').getBoundingClientRect();
         const s = document.querySelector('main input[type=text]').getBoundingClientRect(); return [Math.round(t.x), Math.round(t.y), Math.round(s.x), Math.round(s.y)]; }""")
     a = pos()
-    page.click("text=Metadatos EXIF"); page.wait_for_timeout(1500)
+    page.click("text=Metadatos de un documento"); page.wait_for_timeout(1500)
     page.screenshot(path="/out/2-panel-bloqueado.png")
     print("locked-panel-text", page.locator("text=o abre un cofre").first.inner_text() if page.locator("text=o abre un cofre").count() else "none")
     page.click("button[role=tab]:has-text('comunidad')"); page.wait_for_timeout(3000)

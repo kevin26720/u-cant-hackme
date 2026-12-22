@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { FolderOpen, Loader2, Trash2 } from 'lucide-react';
+import { FolderOpen, Loader2, Search, Trash2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import type { MyChallenge, MyChallenges as MyChallengesData, MyChallengeState } from '@/lib/types';
+import type { MyChallenge, MyChallenges as MyChallengesData, MyChallengeState, TemplateReview } from '@/lib/types';
 import { withAlpha } from '@/lib/skill-tree-theme';
+import { ReviewFindings } from './review-findings';
 
 /** Chip text and color per state. `deshabilitado` is always an admin's decision (Phase 9A). */
 const STATE_CHIP: Record<MyChallengeState, { label: string; color: string }> = {
@@ -51,6 +52,11 @@ export function MyChallenges({
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  // "ver motivo" of a rejected or failed upload: the review (message + findings), loaded on demand per job.
+  const [reasonOpen, setReasonOpen] = useState<string | null>(null);
+  const [reasons, setReasons] = useState<Record<string, TemplateReview>>({});
+  const [reasonLoading, setReasonLoading] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api.labs
@@ -99,6 +105,25 @@ export function MyChallenges({
     } finally {
       setCancelling(null);
       load();
+    }
+  }
+
+  async function toggleReason(jobId: string) {
+    if (reasonOpen === jobId) {
+      setReasonOpen(null);
+      return;
+    }
+    setReasonOpen(jobId);
+    setReasonError(null);
+    if (reasons[jobId]) return;
+    setReasonLoading(jobId);
+    try {
+      const review = await api.labs.communityReviewStatus(jobId);
+      setReasons((prev) => ({ ...prev, [jobId]: review }));
+    } catch (err) {
+      setReasonError(err instanceof ApiError ? err.message : 'No se pudo cargar el motivo.');
+    } finally {
+      setReasonLoading(null);
     }
   }
 
@@ -180,6 +205,29 @@ export function MyChallenges({
                       {c.message ? `${c.message}. ` : ''}no cuenta para tu cupo.
                     </p>
                   )}
+                  {c.job_id && reasonOpen === c.job_id && (
+                    <div data-testid="review-reason" className="mt-2 space-y-2 border p-3" style={{ borderColor: 'var(--st-border)', background: 'var(--st-bg-panel)' }}>
+                      {reasonLoading === c.job_id ? (
+                        <p className="flex items-center gap-2 text-xs lowercase" style={{ color: 'var(--st-text-secondary)' }}>
+                          <Loader2 size={12} className="animate-spin" /> Cargando el motivo…
+                        </p>
+                      ) : reasonError ? (
+                        <p className="text-xs" style={{ color: 'var(--st-color-critical)' }}>{reasonError}</p>
+                      ) : reasons[c.job_id] ? (
+                        <>
+                          {(reasons[c.job_id].message || reasons[c.job_id].error) && (
+                            <p className="text-xs" style={{ color: 'var(--st-text-primary)' }}>
+                              {reasons[c.job_id].message || reasons[c.job_id].error}
+                            </p>
+                          )}
+                          <ReviewFindings findings={reasons[c.job_id].findings} />
+                          {!reasons[c.job_id].message && !reasons[c.job_id].error && !reasons[c.job_id].findings?.length && (
+                            <p className="text-xs" style={{ color: 'var(--st-text-secondary)' }}>La revisión no dejó ningún motivo detallado.</p>
+                          )}
+                        </>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span
@@ -199,6 +247,18 @@ export function MyChallenges({
                       style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}
                     >
                       {cancelling === c.job_id ? 'cancelando…' : 'cancelar revisión'}
+                    </button>
+                  )}
+                  {(c.state === 'rechazado' || c.state === 'fallido') && c.job_id && (
+                    <button
+                      type="button"
+                      onClick={() => toggleReason(c.job_id!)}
+                      aria-expanded={reasonOpen === c.job_id}
+                      aria-label={`ver el motivo de ${c.name}`}
+                      className="flex items-center gap-1 rounded px-2 py-1 text-xs lowercase"
+                      style={{ border: '1px solid var(--st-border)', color: 'var(--st-text-primary)' }}
+                    >
+                      <Search size={12} /> {reasonOpen === c.job_id ? 'ocultar motivo' : 'ver motivo'}
                     </button>
                   )}
                   {c.can_delete && c.id && (

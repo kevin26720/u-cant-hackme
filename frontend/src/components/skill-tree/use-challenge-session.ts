@@ -15,6 +15,12 @@ import { useSurveyStore } from '@/lib/survey-store';
 
 export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
 
+/** Another lab of the user is running when they try to start this one (only one runs at a time). */
+export type LabSwitch = { instanceId: string; title: string };
+
+/** Shown after a correct flag closed the lab (the backend removes it in the background). */
+export const LAB_RELEASED_NOTICE = 'Reto resuelto, laboratorio cerrado. Ya puedes abrir otro reto.';
+
 /**
  * All the state + backend calls behind the "reto activo" experience —
  * pulled into one hook (instead of living inside one component) so the
@@ -22,8 +28,13 @@ export type Notice = { kind: 'ok' | 'warn' | 'error'; text: string };
  * rendered in two different slots of the map's own layout, without
  * duplicating the real-template fetch or the flag-submit flow.
  */
-/** `onSolved` runs after a correct flag (Phase 8H: the map reloads the unlocks, so the next nodes open). */
-export function useChallengeSession(node: SkillNode | null, onSolved?: () => void) {
+/** `onSolved` runs after a correct flag (Phase 8H: the map reloads the unlocks, so the next nodes open).
+ *  `titleFor` names a challenge by its template id (the map's title), for the "switch lab" question. */
+export function useChallengeSession(
+  node: SkillNode | null,
+  onSolved?: () => void,
+  titleFor?: (templateId: string) => string | undefined,
+) {
   // Session lives in an HttpOnly cookie; `user` (loaded via /auth/me) is the signed-in signal.
   const { user } = useAuth();
   const [flag, setFlag] = useState('');
@@ -38,6 +49,9 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
   // user attacks through their VPN tunnel.
   const [instance, setInstance] = useState<LabInstance | null>(null);
   const [stopping, setStopping] = useState(false);
+  // Starting this lab while another one runs asks whether to stop that one first.
+  const [labSwitch, setLabSwitch] = useState<LabSwitch | null>(null);
+  const [switching, setSwitching] = useState(false);
   // Hints and their penalty (Phase 8G): signed-in users only, and not on a locked node.
   const hints = useHintState(node?.templateId, !!user && node?.status !== 'locked');
   const isAdmin = isStaff(user);
@@ -48,6 +62,7 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
     setCelebration(null);
     setFlag('');
     setInstance(null);
+    setLabSwitch(null);
     if (!node?.templateId) {
       setLoadingReal(false);
       return;
@@ -130,10 +145,43 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
           return;
         }
       }
+      // 400 "already have a running lab" (only one at a time; StartLab checks it before anything else). If it is
+      // another challenge's, offer to stop it and open this one instead of only showing the error. Other 400s
+      // (a misconfigured challenge) never offer to stop a lab that works.
+      if (err instanceof ApiError && err.status === 400 && /already have a running lab/i.test(err.message)) {
+        const other = await api.labs.active().catch(() => null);
+        if (other && other.template_id !== node.templateId) {
+          const title = titleFor?.(other.template_id) ?? other.template?.name ?? 'otro reto';
+          setLabSwitch({ instanceId: other.id, title });
+          return;
+        }
+      }
       const message = err instanceof ApiError ? err.message : 'No se pudo iniciar el laboratorio.';
       setNotice({ kind: 'error', text: message });
     } finally {
       setStarting(false);
+    }
+  }
+
+  /** "Detenerlo y abrir este": stops the other lab (only this user's lease, on a shared one), then starts this one. */
+  async function confirmLabSwitch() {
+    if (!labSwitch) return;
+    setSwitching(true);
+    try {
+      try {
+        await api.labs.stop(labSwitch.instanceId);
+      } catch (err) {
+        // 404: it was already gone (expired, or closed after a solve), which is what was wanted.
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      setLabSwitch(null);
+      await handleStart();
+    } catch (err) {
+      setLabSwitch(null);
+      const message = err instanceof ApiError ? err.message : 'No se pudo detener el otro laboratorio.';
+      setNotice({ kind: 'error', text: message });
+    } finally {
+      setSwitching(false);
     }
   }
 
@@ -157,6 +205,12 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
       // res.chest only comes with the full points (no hints used).
       setCelebration({ title: node.title, points: res.points, chest: res.chest });
       setFlag('');
+      // The backend closed this challenge's lab: forget the instance (stops the heartbeat, brings back
+      // "iniciar reto") and say so; the notice stays under the card once the celebration is closed.
+      if (res.lab_released) {
+        setInstance(null);
+        setNotice({ kind: 'ok', text: LAB_RELEASED_NOTICE });
+      }
       void hints.refresh(); // solved: unlocks the writeup, freezes the points
       onSolved?.();
       notifyProgress(); // points changed: milestones (e.g. the creator unlock) look again
@@ -193,5 +247,6 @@ export function useChallengeSession(node: SkillNode | null, onSolved?: () => voi
     flag, setFlag, notice, celebration, dismissCelebration: () => setCelebration(null), starting, submitting, realTemplate, loadingReal,
     connected, locked, level, duration, points, instance, stopping, hints, isAdmin,
     handleStart, handleStop, handleSubmitFlag,
+    labSwitch, switching, confirmLabSwitch, cancelLabSwitch: () => setLabSwitch(null),
   };
 }

@@ -1,5 +1,6 @@
 // Package cosmetics keeps what each player owns and wears of the personalisation catalog (estandarte,
-// insignia, avatar, apodo). The catalog is in code; the database holds the player's side: the cosmetics
+// insignia, avatar, apodo). The catalog is declared in code (SeedItems) and mirrored in the cosmetic_catalog
+// table; the database also holds the player's side: the cosmetics
 // they obtained (user_cosmetics) and the one they wear per category (user_equipped_cosmetics).
 package cosmetics
 
@@ -29,16 +30,10 @@ const CreatorBadgeID = "bd-creador"
 // DefaultNicknameID is the "Pantera" apodo every account owns.
 const DefaultNicknameID = "nk-pantera"
 
-// catalog maps every cosmetic id to its category. The ids are the ones the frontend catalog uses
-// (frontend/src/components/rewards/cosmetics-catalog.ts). Loading the full catalog later means adding
-// ids here and there; the tables and the endpoints do not change.
-var catalog = map[string]string{
-	"bn-1":            Banner,
-	"bd-1":            Badge,
-	"av-1":            Avatar,
-	CreatorBadgeID:    Badge,
-	DefaultNicknameID: Nickname,
-}
+// catalog maps every wearable cosmetic id to its category (what Equip and Grant validate against). It is
+// built from SeedItems (catalog.go), the same list that is written to the cosmetic_catalog table; the
+// frontend uses the same ids (frontend/src/components/rewards/cosmetics-catalog.ts).
+var catalog = buildCatalog()
 
 // Categories lists the valid categories.
 var Categories = []string{Banner, Badge, Avatar, Nickname}

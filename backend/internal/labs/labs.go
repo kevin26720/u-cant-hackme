@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math/rand"
 	"path"
 	"regexp"
 	"sort"
@@ -19,6 +18,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"ctf-platform/backend/internal/config"
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/db"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/flags"
@@ -66,6 +66,10 @@ type Service struct {
 	startMu sync.Mutex
 	// aclMu keeps concurrent ACL syncs from interleaving their per-node rewrites.
 	aclMu sync.Mutex
+
+	// intn is the random source of the chest draws; nil means the OS CSPRNG (cosmetics.SecureIntn). Only
+	// tests set it, to make a draw deterministic.
+	intn cosmetics.Intn
 
 	limits Limits
 	usage  hostUsage
@@ -822,10 +826,13 @@ type UnlockedLab struct {
 	Category   string `json:"category"`
 }
 
+// OpenCrateResponse is what opening a chest answers. Exactly one of Reward (a cosmetic) or Unlocked (a
+// lab: an extra challenge) is set, unless the chest was kept because nothing was left to give.
 type OpenCrateResponse struct {
-	Message  string       `json:"message"`
-	Unlocked *UnlockedLab `json:"unlocked"`
-	Status   *CrateStatus `json:"status"`
+	Message  string            `json:"message"`
+	Reward   *cosmetics.Reward `json:"reward"`
+	Unlocked *UnlockedLab      `json:"unlocked"`
+	Status   *CrateStatus      `json:"status"`
 }
 
 // chestWeights: how likely each lab difficulty is to be the one a chest unlocks. A special chest leans
@@ -849,7 +856,7 @@ func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	if total <= 0 {
 		return nil
 	}
-	roll := rand.Float64() * float64(total)
+	roll := float64(cosmetics.SecureIntn(1_000_000)) / 1_000_000 * float64(total)
 	for i := range locked {
 		roll -= float64(weights[i])
 		if roll <= 0 {
@@ -859,9 +866,28 @@ func pickByWeight(kind string, locked []TemplateUnlock) *TemplateUnlock {
 	return &locked[len(locked)-1]
 }
 
-// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default) and
-// unlocks a random locked lab (a "reto extra" first, see skillTree.extra). Without such a chest it is a 400; with nothing left to unlock the chest
-// is kept.
+func (s *Service) roll() cosmetics.Intn {
+	if s.intn != nil {
+		return s.intn
+	}
+	return cosmetics.SecureIntn
+}
+
+// chestLabel is the kind of chest as the player reads it.
+func chestLabel(kind string) string {
+	if kind == flags.ChestSpecial {
+		return "especial"
+	}
+	return "común"
+}
+
+// OpenCrate opens one of the caller's unopened chests of the given kind ("common" by default). The SERVER
+// draws the reward: first the category with the odds of cosmetics.ChestOdds (CSPRNG), then an item of
+// it the player does not own yet (weighted by rarity). An extra-challenge draw unlocks a locked "reto
+// extra"; the other four give a cosmetic. A category with nothing left for this player is skipped and its
+// share goes to the others; only when no category has anything is another locked lab unlocked (the old
+// behaviour), and with nothing at all the chest is kept. The chest, the reward and its record are one
+// transaction, and the user's row is locked so concurrent openings cannot give the same item twice.
 func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrateResponse, error) {
 	if kind == "" {
 		kind = flags.ChestCommon
@@ -869,6 +895,17 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 	if kind != flags.ChestCommon && kind != flags.ChestSpecial {
 		return nil, httpx.BadRequest("Tipo de cofre no válido: usa common o special.")
 	}
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var lock string
+	if err := tx.GetContext(ctx, &lock, `SELECT id::text FROM users WHERE id::text = $1 FOR UPDATE`, userID); err != nil {
+		return nil, err
+	}
+	// The locked labs are read AFTER the user's row is locked: two concurrent openings of one player cannot
+	// both see the same lab as locked (and the second one would hit UNIQUE (user_id, template_id)).
 	all, err := s.TemplatesWithUnlocks(ctx, userID, "")
 	if err != nil {
 		return nil, err
@@ -877,7 +914,6 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 	if tree == nil {
 		tree = defaultSkillTree
 	}
-	// A crate gives a "reto extra" while any is left; only then does it open another locked lab.
 	var locked, lockedExtras []TemplateUnlock
 	for _, t := range all {
 		if t.Unlocked {
@@ -888,51 +924,75 @@ func (s *Service) OpenCrate(ctx context.Context, userID, kind string) (*OpenCrat
 			lockedExtras = append(lockedExtras, t)
 		}
 	}
-	if len(lockedExtras) > 0 {
-		locked = lockedExtras
+
+	avail, err := cosmetics.AvailableCategories(ctx, tx, userID)
+	if err != nil {
+		return nil, err
 	}
-	if len(locked) == 0 {
-		status, err := s.CrateStatus(ctx, userID)
+	avail[cosmetics.ExtraChallenge] = len(lockedExtras) > 0
+	intn := s.roll()
+	category := cosmetics.RollCategory(kind, avail, intn)
+	pool := lockedExtras
+	if category == "" {
+		// Nothing wearable and no extra left: fall back to any other locked lab, as chests always did.
+		if len(locked) == 0 {
+			status, err := s.CrateStatus(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			return &OpenCrateResponse{Message: "Ya tienes todos los cosméticos y laboratorios disponibles. Conservamos tu cofre.", Status: status}, nil
+		}
+		category = "lab"
+		pool = locked
+	}
+
+	// The chest is spent, the reward given and recorded together, or none of it.
+	var chestID string
+	if err := tx.GetContext(ctx, &chestID, `UPDATE user_chests SET opened_at = now() WHERE id = (
+		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
+		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id::text`, userID, kind); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
+		}
+		return nil, err
+	}
+
+	res := &OpenCrateResponse{}
+	rewardID := ""
+	if category == cosmetics.ExtraChallenge || category == "lab" {
+		sel := pickByWeight(kind, pool)
+		if sel == nil {
+			return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
+			userID, sel.ID, kind); err != nil {
+			return nil, err
+		}
+		res.Unlocked = &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category}
+		res.Message = fmt.Sprintf("Cofre %s abierto: reto extra «%s» desbloqueado.", chestLabel(kind), sel.Name)
+		rewardID = sel.ID
+	} else {
+		reward, err := cosmetics.DrawItem(ctx, tx, userID, category, intn)
 		if err != nil {
 			return nil, err
 		}
-		return &OpenCrateResponse{Message: "Ya tienes todos los laboratorios desbloqueados.", Status: status}, nil
+		if reward == nil {
+			return nil, fmt.Errorf("the %s category had no item to give", category)
+		}
+		res.Reward = reward
+		res.Message = fmt.Sprintf("Cofre %s abierto: obtuviste «%s».", chestLabel(kind), reward.Name)
+		rewardID = reward.ID
 	}
-	sel := pickByWeight(kind, locked)
-	if sel == nil {
-		return nil, httpx.BadRequest("No fue posible seleccionar un laboratorio para desbloquear.")
-	}
-	// The chest is spent and the lab unlocked together, or neither.
-	tx, err := s.db.BeginTxx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE user_chests SET opened_at = now() WHERE id = (
-		SELECT id FROM user_chests WHERE user_id::text = $1 AND kind = $2::chest_kind_enum AND opened_at IS NULL
-		ORDER BY earned_at LIMIT 1 FOR UPDATE SKIP LOCKED)`, userID, kind)
-	if err != nil {
-		return nil, err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, httpx.BadRequest(fmt.Sprintf("No tienes un cofre %s sin abrir.", kind))
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO user_lab_unlocks (user_id, template_id, source, box_type) VALUES ($1,$2,'box',$3)`,
-		userID, sel.ID, kind); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE user_chests SET reward_category = $2, reward_id = $3 WHERE id::text = $1`, chestID, category, rewardID); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	next, err := s.CrateStatus(ctx, userID)
-	if err != nil {
+	if res.Status, err = s.CrateStatus(ctx, userID); err != nil {
 		return nil, err
 	}
-	return &OpenCrateResponse{
-		Message:  fmt.Sprintf("Cofre %s abierto: %s desbloqueado.", kind, sel.Name),
-		Unlocked: &UnlockedLab{ID: sel.ID, Name: sel.Name, Difficulty: sel.Difficulty, Category: sel.Category},
-		Status:   next,
-	}, nil
+	return res, nil
 }
 
 type Artifact struct {

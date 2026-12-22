@@ -1,5 +1,16 @@
 # Frontend changelog
 
+## Phase 40 — Reward catalog: review and cleanup
+
+Review of the chest-reward work (catalog + server-side draw) before committing it; no dead code left behind.
+
+- **Fixed:** `SeedCatalog` now switches off the rows that are no longer in `SeedItems` (a chest could keep giving an id that `Equip` refuses and the frontend cannot draw) and deletes the `extra_challenge` rows of the first version. `OpenCrate` reads the locked labs AFTER locking the user's row (two concurrent openings could pick the same extra and one got a 500 from `UNIQUE (user_id, template_id)`).
+- **Removed:** `POST /labs/crates/open-all` (service, handler, audit rule, `api.labs.openAllCrates`, `CrateOpenAllResult`; the screen opens chest by chest to play each animation), `labs.SeedExtraChallenges` (rows nobody read: the draw uses the live lab list) and the `extra_challenge` value in the table's CHECK.
+- **Renamed / comments:** `*-catalog-mock.ts` → `avatar-catalog.ts`, `badge-catalog.ts`, `banner-catalog.ts` (they are the real data; one comment said the opposite); comments on `is_active` now say there is no admin screen (SQL only).
+- **Swagger:** `reward` field of `OpenCrateResponse`, `cosmetics.Reward` and the new summary of `POST /labs/crates/open` (edited by hand, like the earlier ones).
+- **Tests:** Go `TestSeedCatalogSwitchesOffWhatTheCodeNoLongerHasAndDropsLegacyExtras`; jest `cosmetics-catalog-sync.test.ts` (4: same ids, categories, artwork paths and apodo texts in `catalog.go` and `COSMETIC_POOL`; every artwork exists). `frontend-test.sh` mounts `backend/internal/cosmetics` read-only for it.
+- Verification: full Go suite OK, jest 661/661, `next build` OK; live stack: catalog 11 avatars / 12 badges / 11 banners / 15 apodos (no extra rows), chests give cosmetics and extra challenges, `open-all` answers 404, no chest → 400. Evidence: `go-test-40.txt`, `jest-40.txt`, `frontend-build-40.txt`.
+
 ## Phase 39 — Favicon con la cabeza de la pantera
 
 - La pestaña usa la misma silueta que el encabezado (`public/logo-pantera-cabeza.png`), recortada y centrada: `src/app/icon.png` (64×64, fondo transparente), `src/app/favicon.ico` (16/32/48 px) y `src/app/apple-icon.png` (180×180 sobre #0C1222, porque iOS vuelve negra la transparencia). Next.js emite las etiquetas `<link rel="icon">` y `apple-touch-icon` con hash para la caché.

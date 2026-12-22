@@ -14,6 +14,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -87,6 +88,14 @@ func run() error {
 		return err
 	}
 	defer database.Close()
+
+	if err := cosmetics.ValidateOdds(); err != nil {
+		return fmt.Errorf("chest odds: %w", err)
+	}
+	// The reward catalog is written idempotently on every start (it never overrides is_active).
+	if err := cosmetics.SeedCatalog(ctx, database); err != nil {
+		return err
+	}
 
 	dk, err := docker.New(cfg.DockerHost)
 	if err != nil {

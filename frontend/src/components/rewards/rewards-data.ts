@@ -81,5 +81,5 @@ export const SLOT_COUNTS = {
   banners: 3,
   badges: 5,
   avatars: 5,
-  nicknames: 12,
+  nicknames: 15,
 } as const;

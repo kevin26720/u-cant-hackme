@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"ctf-platform/backend/internal/cosmetics"
 	"ctf-platform/backend/internal/docker"
 	"ctf-platform/backend/internal/flags"
 	"ctf-platform/backend/internal/httpx"
@@ -240,8 +241,9 @@ func TestOpenCrateSpendsTheChestAndUnlocks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Unlocked == nil {
-		t.Skip("no locked templates left in the shared test DB")
+	// The server draws the reward: a cosmetic or a lab. Either way exactly one chest is spent.
+	if res.Unlocked == nil && res.Reward == nil {
+		t.Skip("nothing left to give in the shared test DB")
 	}
 	if res.Status.Common != 0 || res.Status.Special != 1 || res.Status.Opened != 1 {
 		t.Errorf("status after opening a common chest: %+v, want common 0 / special 1 / opened 1", res.Status)
@@ -400,5 +402,125 @@ func TestTemplateIconIsPersisted(t *testing.T) {
 		if ValidIcon(bad) {
 			t.Errorf("%q should be invalid", bad)
 		}
+	}
+}
+
+// ---- the server-side chest draw ----
+
+func seedRewards(t *testing.T, s *Service) {
+	t.Helper()
+	if err := cosmetics.SeedCatalog(context.Background(), s.db); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func ownedCosmetics(t *testing.T, s *Service, user string) int {
+	t.Helper()
+	var n int
+	if err := s.db.Get(&n, `SELECT count(*) FROM user_cosmetics WHERE user_id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestOpenCrateGivesACosmeticChosenByTheServerAndRecordsIt(t *testing.T) {
+	s := newSvc(t)
+	seedRewards(t, s)
+	s.intn = func(int) int { return 0 } // first category (avatar), first item
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	grantChestTo(t, s, user, flags.ChestCommon)
+
+	res, err := s.OpenCrate(ctx, user, flags.ChestCommon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Reward == nil || res.Reward.ID != "av-1" || res.Reward.Category != cosmetics.Avatar || res.Unlocked != nil {
+		t.Fatalf("reward = %+v unlocked = %+v, want the avatar av-1", res.Reward, res.Unlocked)
+	}
+	if res.Status.Common != 0 || res.Status.Opened != 1 {
+		t.Errorf("status: %+v", res.Status)
+	}
+	var cat, id string
+	if err := s.db.QueryRow(`SELECT reward_category, reward_id FROM user_chests WHERE user_id = $1`, user).Scan(&cat, &id); err != nil || cat != "avatar" || id != "av-1" {
+		t.Fatalf("the chest must record its reward: %q %q %v", cat, id, err)
+	}
+	if ownedCosmetics(t, s, user) != 1 {
+		t.Error("the cosmetic must be in the inventory")
+	}
+}
+
+func TestOpenCrateWithoutAChestGivesNothing(t *testing.T) {
+	s := newSvc(t)
+	seedRewards(t, s)
+	user := testutil.User(t, s.db, "user", true, 0)
+	_, err := s.OpenCrate(context.Background(), user, flags.ChestSpecial)
+	wantStatus(t, err, http.StatusBadRequest, "no chest")
+	if ownedCosmetics(t, s, user) != 0 {
+		t.Error("a failed opening must not grant anything (it is one transaction)")
+	}
+}
+
+func TestOpenCrateWhenThePlayerOwnsEveryCosmeticNeverRepeats(t *testing.T) {
+	s := newSvc(t)
+	seedRewards(t, s)
+	s.intn = func(int) int { return 0 }
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	if _, err := s.db.Exec(`INSERT INTO user_cosmetics (user_id, cosmetic_id, source)
+		SELECT $1::uuid, slug, 'test' FROM cosmetic_catalog WHERE droppable AND category <> 'extra_challenge'`, user); err != nil {
+		t.Fatal(err)
+	}
+	before := ownedCosmetics(t, s, user)
+	grantChestTo(t, s, user, flags.ChestCommon)
+	res, err := s.OpenCrate(ctx, user, flags.ChestCommon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Reward != nil || ownedCosmetics(t, s, user) != before {
+		t.Fatalf("nothing wearable is left, yet got %+v", res.Reward)
+	}
+	// Either another locked lab was opened (old behaviour) or the chest was kept, never lost for nothing.
+	if res.Unlocked == nil && res.Status.Common != 1 {
+		t.Errorf("no reward and the chest was spent: %+v", res.Status)
+	}
+}
+
+func TestConcurrentOpeningsNeverGiveTheSameCosmeticTwice(t *testing.T) {
+	s := newSvc(t)
+	seedRewards(t, s)
+	s.intn = func(int) int { return 0 } // both openings ask for the very same item
+	ctx := context.Background()
+	user := testutil.User(t, s.db, "user", true, 0)
+	grantChestTo(t, s, user, flags.ChestCommon)
+	grantChestTo(t, s, user, flags.ChestCommon)
+
+	ids := make(chan string, 2)
+	errs := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			r, err := s.OpenCrate(ctx, user, flags.ChestCommon)
+			if err != nil {
+				errs <- err
+				return
+			}
+			if r.Reward == nil {
+				errs <- errors.New("no reward")
+				return
+			}
+			ids <- r.Reward.ID
+		}()
+	}
+	var got []string
+	for i := 0; i < 2; i++ {
+		select {
+		case id := <-ids:
+			got = append(got, id)
+		case err := <-errs:
+			t.Fatal(err)
+		}
+	}
+	if got[0] == got[1] || ownedCosmetics(t, s, user) != 2 {
+		t.Fatalf("two openings gave %v and %d owned, want two different items", got, ownedCosmetics(t, s, user))
 	}
 }

@@ -1,5 +1,21 @@
 basePath: /api
 definitions:
+  cosmetics.Reward:
+    properties:
+      asset:
+        type: string
+      category:
+        type: string
+      id:
+        type: string
+      label:
+        description: Label is the text of an apodo ("BÚHO"); empty for the other categories.
+        type: string
+      name:
+        type: string
+      rarity:
+        type: string
+    type: object
   accessreports.CreateRequest:
     properties:
       affected_email:
@@ -1500,6 +1516,8 @@ definitions:
     properties:
       message:
         type: string
+      reward:
+        $ref: '#/definitions/cosmetics.Reward'
       status:
         $ref: '#/definitions/labs.CrateStatus'
       unlocked:
@@ -5627,7 +5645,7 @@ paths:
             $ref: '#/definitions/httpx.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio
+      summary: Abrir un cofre sin abrir (común por defecto): el servidor sortea un cosmético o un reto extra
       tags:
       - Labs
   /labs/crates/redeem:

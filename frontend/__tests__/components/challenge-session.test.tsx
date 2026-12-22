@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { api, ApiError } from '@/lib/api';
-import { objectiveText } from '@/components/skill-tree/challenge-objective';
+import { GENERAL_OBJECTIVE, objectiveText } from '@/components/skill-tree/challenge-objective';
 import { LAB_RELEASED_NOTICE, useChallengeSession } from '@/components/skill-tree/use-challenge-session';
 import { ChallengeBriefingCard } from '@/components/skill-tree/challenge-detail-view';
 import type { SkillNode } from '@/components/skill-tree/types';
@@ -53,13 +53,16 @@ describe('objectiveText', () => {
     expect(objectiveText(node(), dl, false)).toBe(dl.description);
   });
 
-  it('is empty for container labs, locked nodes, a missing template and a text equal to the node description', () => {
-    expect(objectiveText(node(), { ...dl, delivery_mode: 'container' }, false)).toBeNull();
+  it('gives the general objective to container labs and to downloads with no description of their own', () => {
+    expect(objectiveText(node(), { ...dl, delivery_mode: 'container' }, false)).toBe(GENERAL_OBJECTIVE.container);
+    // A community challenge: its node description IS the template description, so it is not repeated.
+    expect(objectiveText(node({ description: dl.description }), dl, false)).toBe(GENERAL_OBJECTIVE.download);
+    expect(objectiveText(node(), { ...dl, description: '   ' }, false)).toBe(GENERAL_OBJECTIVE.download);
+  });
+
+  it('is empty for locked nodes and while the template is not loaded', () => {
     expect(objectiveText(node(), dl, true)).toBeNull();
     expect(objectiveText(node(), null, false)).toBeNull();
-    // A community challenge: its node description IS the template description, so it is not repeated.
-    expect(objectiveText(node({ description: dl.description }), dl, false)).toBeNull();
-    expect(objectiveText(node(), { ...dl, description: '   ' }, false)).toBeNull();
   });
 });
 

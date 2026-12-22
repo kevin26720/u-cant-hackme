@@ -75,7 +75,7 @@ export function ChallengeBriefingCard({
     instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
     labSwitch, switching, confirmLabSwitch, cancelLabSwitch,
   } = session;
-  // What exactly to find and the shape of the flag (download challenges only; see challenge-objective.ts).
+  // What to find and the shape of the flag: specific for download challenges, general otherwise (see challenge-objective.ts).
   const objective = objectiveText(node, realTemplate, locked);
   // Stopping destroys the running lab (and whatever the player did inside it), so it asks first.
   const [confirmStop, setConfirmStop] = useState(false);

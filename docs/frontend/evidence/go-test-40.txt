@@ -1,0 +1,35 @@
+?   	ctf-platform/backend/cmd/server	[no test files]
+?   	ctf-platform/backend/docs	[no test files]
+ok  	ctf-platform/backend/internal/accessreports	0.228s
+ok  	ctf-platform/backend/internal/admin	0.598s
+ok  	ctf-platform/backend/internal/audit	(cached)
+ok  	ctf-platform/backend/internal/auth	2.096s
+?   	ctf-platform/backend/internal/bitacora	[no test files]
+ok  	ctf-platform/backend/internal/community	0.456s
+?   	ctf-platform/backend/internal/config	[no test files]
+ok  	ctf-platform/backend/internal/cosmetics	(cached)
+ok  	ctf-platform/backend/internal/db	(cached)
+ok  	ctf-platform/backend/internal/docker	(cached)
+ok  	ctf-platform/backend/internal/events	0.470s
+ok  	ctf-platform/backend/internal/flags	0.461s
+ok  	ctf-platform/backend/internal/generator	(cached)
+ok  	ctf-platform/backend/internal/httpx	(cached)
+ok  	ctf-platform/backend/internal/koth	0.163s
+ok  	ctf-platform/backend/internal/labs	(cached)
+ok  	ctf-platform/backend/internal/labstore	(cached)
+?   	ctf-platform/backend/internal/llm	[no test files]
+?   	ctf-platform/backend/internal/logto	[no test files]
+ok  	ctf-platform/backend/internal/models	(cached)
+?   	ctf-platform/backend/internal/news	[no test files]
+ok  	ctf-platform/backend/internal/oidc	(cached)
+ok  	ctf-platform/backend/internal/payments	0.044s
+ok  	ctf-platform/backend/internal/promptinj	0.047s
+ok  	ctf-platform/backend/internal/ranking	0.240s
+ok  	ctf-platform/backend/internal/review	0.648s
+ok  	ctf-platform/backend/internal/scanner	0.292s
+?   	ctf-platform/backend/internal/storage	[no test files]
+ok  	ctf-platform/backend/internal/surveys	0.218s
+?   	ctf-platform/backend/internal/testutil	[no test files]
+ok  	ctf-platform/backend/internal/tickets	0.303s
+ok  	ctf-platform/backend/internal/vpn	(cached)
+ok  	ctf-platform/backend/internal/ws	(cached)

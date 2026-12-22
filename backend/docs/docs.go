@@ -4383,7 +4383,7 @@ const docTemplate = `{
                 "tags": [
                     "Labs"
                 ],
-                "summary": "Abrir un cofre sin abrir (común por defecto) para desbloquear un laboratorio",
+                "summary": "Abrir un cofre sin abrir (común por defecto): el servidor sortea un cosmético o un reto extra",
                 "parameters": [
                     {
                         "description": "Tipo de caja",
@@ -5557,6 +5557,30 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "cosmetics.Reward": {
+            "type": "object",
+            "properties": {
+                "asset": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "description": "Label is the text of an apodo (\"BÚHO\"); empty for the other categories.",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rarity": {
+                    "type": "string"
+                }
+            }
+        },
         "accessreports.CreateRequest": {
             "type": "object",
             "required": [
@@ -7654,6 +7678,9 @@ const docTemplate = `{
             "properties": {
                 "message": {
                     "type": "string"
+                },
+                "reward": {
+                    "$ref": "#/definitions/cosmetics.Reward"
                 },
                 "status": {
                     "$ref": "#/definitions/labs.CrateStatus"

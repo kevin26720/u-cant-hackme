@@ -102,7 +102,7 @@ export function RewardsScreen() {
   const fail = (err: unknown) =>
     setNotice({ ok: false, text: err instanceof ApiError ? err.message : 'No se pudo completar la acción.' });
 
-  // Opening a chest unlocks a lab ("retos extras"); "abrir todos" opens every chest of that kind.
+  // The server draws what a chest gives: a cosmetic or an extra challenge. "Abrir todos" opens every chest of that kind.
   const open = async (kind: LootboxKind, times = 1) => {
     if (busy) return;
     setBusy(true);
@@ -114,8 +114,9 @@ export function RewardsScreen() {
       for (let i = 0; i < times; i++) {
         const res = await api.labs.openCrate(kind);
         setStatus(res.status);
-        if (res.unlocked) {
-          names.push(res.unlocked.name);
+        const given = res.reward?.name ?? res.unlocked?.name;
+        if (given) {
+          names.push(given);
           results.push(res);
         } else {
           message = res.message;
@@ -124,18 +125,19 @@ export function RewardsScreen() {
       }
       // What the chests gave plays as the opening animation; the server's message still shows when a chest was empty.
       if (results.length > 0) {
-        const lookup = await loadExtraNodeLookup();
+        const lookup = results.some((r) => r.unlocked) ? await loadExtraNodeLookup() : undefined;
         const rewards = results.map((r) => rewardFromOpenResult(r, lookup)).filter((r): r is OpeningReward => r !== null);
         setOpening({ kind, rewards });
       }
       if (message) setNotice({ ok: true, text: message });
-      else setNotice({ ok: true, text: `desbloqueaste: ${names.join(', ')}` });
+      else setNotice({ ok: true, text: `Obtuviste: ${names.join(', ')}.` });
     } catch (err) {
       fail(err);
     } finally {
       setBusy(false);
-      // Whatever the chests unlocked now belongs in the inventory below.
+      // Whatever the chests gave now belongs in the inventory below: extra challenges and cosmetics.
       extras.reload();
+      if (user) useCosmetics.getState().load(user.id).catch(() => {});
     }
   };
   const redeem = async (kind: LootboxKind) => {

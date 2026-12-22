@@ -403,7 +403,7 @@ func TestExtraChallengesOpenOnlyWithACrate(t *testing.T) {
 	wantSources(t, e, e.sources(t, admin, models.RoleAdmin), map[string]string{e.leaf: UnlockAdmin})
 }
 
-// A crate gives a locked "reto extra" first; only without any left does it open another locked lab.
+// An extra-challenge draw gives a locked "reto extra"; once none is left the chest gives something else.
 func TestOpenCratePrefersExtraChallenges(t *testing.T) {
 	e := newTreeEnv(t)
 	k := e.keys
@@ -415,6 +415,8 @@ func TestOpenCratePrefersExtraChallenges(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.s.tree = tr
+	// Force the draw onto the last category with something to give: the extra challenge while one is locked.
+	e.s.intn = func(n int) int { return n - 1 }
 	ctx := context.Background()
 	u := testutil.User(t, e.s.db, "user", true, 0)
 	grantChestTo(t, e.s, u, flags.ChestCommon)

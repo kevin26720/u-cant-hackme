@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Square, Loader2, Download, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Flag, Gauge, Clock, Trophy, Lock, Play, Square, Loader2, Download, CheckCircle2, Target } from 'lucide-react';
 import type { SkillNode } from './types';
 import { toFlagToken } from './data';
 import { GlowCard } from '@/components/ui/glow-card';
@@ -17,6 +17,7 @@ import { unlockHint } from './unlock-hint';
 import { labAddress } from './lab-address';
 import { ReportButton } from '@/components/support/report-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { objectiveText } from './challenge-objective';
 
 const CONSOLE_CHROME = '#e5e9f0';
 
@@ -72,7 +73,10 @@ export function ChallengeBriefingCard({
   const {
     flag, setFlag, notice, celebration, dismissCelebration, starting, submitting, realTemplate, connected, locked, level,
     instance, stopping, handleStart, handleStop, handleSubmitFlag, hints, isAdmin,
+    labSwitch, switching, confirmLabSwitch, cancelLabSwitch,
   } = session;
+  // What exactly to find and the shape of the flag (download challenges only; see challenge-objective.ts).
+  const objective = objectiveText(node, realTemplate, locked);
   // Stopping destroys the running lab (and whatever the player did inside it), so it asks first.
   const [confirmStop, setConfirmStop] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -174,6 +178,23 @@ export function ChallengeBriefingCard({
           </p>
         </div>
       </div>
+
+      {objective && (
+        // Same console frame as the briefing. Plain text on purpose: descriptions contain "<...>" placeholders
+        // (CTF{custodia_<ID ...>}) that must be read, never interpreted as HTML.
+        <div data-testid="challenge-objective" className="relative mt-5 border bg-black" style={{ borderColor: withAlpha(CONSOLE_CHROME, 0.4) }}>
+          <div
+            className="relative flex items-center gap-2 border-b px-4 py-1.5 text-xs uppercase tracking-widest"
+            style={{ borderColor: withAlpha(CONSOLE_CHROME, 0.25), color: withAlpha(CONSOLE_CHROME, 0.7) }}
+          >
+            <Target size={12} aria-hidden="true" />
+            objetivo
+          </div>
+          <p className="relative whitespace-pre-line p-4 text-sm leading-relaxed" style={{ color: '#8fb98f' }}>
+            {objective}
+          </p>
+        </div>
+      )}
 
       {node.status === 'completed' && (
         <p className="mt-3 font-mono text-xs" style={{ color: node.color }}>
@@ -307,6 +328,19 @@ export function ChallengeBriefingCard({
             </button>
           </form>
         </div>
+      )}
+
+      {labSwitch && (
+        <ConfirmDialog
+          title="Ya tienes un laboratorio en marcha"
+          confirmLabel="Detenerlo y abrir este"
+          busy={switching}
+          onCancel={cancelLabSwitch}
+          onConfirm={confirmLabSwitch}
+        >
+          Tienes abierto «{labSwitch.title}». ¿Detenerlo y abrir este? Solo puedes tener un laboratorio a la vez, y al
+          detenerlo se pierde su estado.
+        </ConfirmDialog>
       )}
 
       {celebration && <ChallengeCompleteOverlay celebration={celebration} onClose={dismissCelebration} />}

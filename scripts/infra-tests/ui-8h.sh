@@ -5,7 +5,7 @@
 # Usage (repository root, stack up, Git Bash WITHOUT exporting MSYS_NO_PATHCONV):
 #   PLAYER=jugador2@ops.range PLAYER_PASSWORD=... scripts/infra-tests/ui-8h.sh
 # Expected values come from the player's own GET /labs/templates/unlocks (open nodes, solved per branch).
-# "Metadatos EXIF" must still be locked for that player (it opens after "Hash de verificación").
+# "Metadatos de un documento" must still be locked for that player (it opens after "Hash de verificación").
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 . challenges/e2e/lib.sh

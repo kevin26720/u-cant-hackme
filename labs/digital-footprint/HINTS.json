@@ -1,5 +1,5 @@
 [
-  "Descarga document.pdf. El texto visible no es lo interesante.",
-  "Los PDF llevan metadatos (autor, título, asunto...). Herramientas: exiftool, pdfinfo, o abrir el fichero con un editor de texto y buscar el diccionario /Info.",
-  "Uno de los metadatos está escrito como cadena hexadecimal entre < y >. Descodifícala."
+  "Descarga document.pdf desde la página del laboratorio. El texto visible no es lo interesante: lo que buscas está en sus propiedades ocultas (autor, título, asunto...).",
+  "Para ver esas propiedades: exiftool document.pdf o pdfinfo document.pdf, o Propiedades del documento en un lector de PDF. También puedes abrir el fichero con un editor de texto y buscar el diccionario /Info.",
+  "El autor es solo una distracción. Otra propiedad está escrita en el fichero como cadena hexadecimal entre < y >: exiftool ya la muestra descodificada; a mano, conviértela de hexadecimal a texto."
 ]

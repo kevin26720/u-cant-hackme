@@ -121,7 +121,8 @@ export function SkillTreeScreen() {
     setCommunityPanel('grid');
   };
   // A correct flag reloads the unlocks: the solved node turns completed and its children open.
-  const challengeSession = useChallengeSession(activeChallenge, tree.reload);
+  const challengeSession = useChallengeSession(activeChallenge, tree.reload, (templateId) =>
+    allNodes.find((n) => n.templateId === templateId)?.title);
   const vpn = useVpnConnection();
 
   const handleSelect = (node: SkillNode) => setSelectedId(node.id);

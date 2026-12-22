@@ -1007,6 +1007,12 @@ definitions:
         - special
         example: common
         type: string
+      lab_released:
+        description: |-
+          LabReleased: this solve closed the user's running lab on the challenge (it is being removed in the
+          background), so another one can be opened. False for download challenges, which have no lab.
+        example: true
+        type: boolean
       message:
         example: Correct flag!
         type: string

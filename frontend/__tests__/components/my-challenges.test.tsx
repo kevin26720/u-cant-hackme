@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MyChallenges } from '@/components/skill-tree/my-challenges';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import type { MyChallenge, MyChallenges as MyChallengesData } from '@/lib/types';
 
 jest.mock('@/lib/api', () => {
@@ -11,7 +11,7 @@ jest.mock('@/lib/api', () => {
     ...actual,
     api: {
       ...actual.api,
-      labs: { ...actual.api.labs, communityMine: jest.fn(), communityDelete: jest.fn(), communityCancelReview: jest.fn() },
+      labs: { ...actual.api.labs, communityMine: jest.fn(), communityDelete: jest.fn(), communityCancelReview: jest.fn(), communityReviewStatus: jest.fn() },
     },
   };
 });
@@ -132,5 +132,50 @@ describe('MyChallenges for an admin', () => {
     expect(await screen.findByTestId('my-challenges-quota')).toHaveTextContent('6 subidos (sin límite)');
     expect(screen.queryByText(/cupo lleno/)).not.toBeInTheDocument();
     expect(screen.getByText(/Como admin no tienes cupo/)).toBeInTheDocument();
+  });
+
+  describe('ver motivo', () => {
+    it('is offered only on rejected and failed uploads', async () => {
+      (api.labs.communityMine as jest.Mock).mockResolvedValue(mine());
+      render(<MyChallenges />);
+      await screen.findByText('Rechazado');
+      const labels = screen.getAllByRole('button', { name: /^ver el motivo de / }).map((b) => b.getAttribute('aria-label'));
+      expect(labels).toEqual(['ver el motivo de Rechazado', 'ver el motivo de Falló']);
+    });
+
+    it('loads the review once and shows its message and findings, as text', async () => {
+      (api.labs.communityMine as jest.Mock).mockResolvedValue(mine());
+      (api.labs.communityReviewStatus as jest.Mock).mockResolvedValue({
+        id: 'r1', job_id: 'j2', verdict: 'reject', message: 'Rechazado por la revisión',
+        findings: [{ severity: 'high', message: 'El Dockerfile corre como root <b>x</b>' }, 'sin guía'],
+      });
+      const user = userEvent.setup();
+      render(<MyChallenges />);
+      await screen.findByText('Rechazado');
+      await user.click(screen.getByRole('button', { name: 'ver el motivo de Rechazado' }));
+      expect(api.labs.communityReviewStatus).toHaveBeenCalledWith('j2');
+      const box = await screen.findByTestId('review-reason');
+      expect(within(box).getByText('Rechazado por la revisión')).toBeInTheDocument();
+      const findings = within(box).getByTestId('review-findings');
+      expect(findings).toHaveTextContent('[high] El Dockerfile corre como root <b>x</b>');
+      expect(findings).toHaveTextContent('[info] sin guía');
+      expect(findings.querySelector('b')).toBeNull();
+      // Hiding and showing again does not ask the server twice.
+      await user.click(screen.getByRole('button', { name: 'ver el motivo de Rechazado' }));
+      expect(screen.queryByTestId('review-reason')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'ver el motivo de Rechazado' }));
+      expect(await screen.findByTestId('review-reason')).toBeInTheDocument();
+      expect(api.labs.communityReviewStatus).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so when the review cannot be loaded', async () => {
+      (api.labs.communityMine as jest.Mock).mockResolvedValue(mine());
+      (api.labs.communityReviewStatus as jest.Mock).mockRejectedValue(new ApiError(404, 'Revisión no encontrada'));
+      const user = userEvent.setup();
+      render(<MyChallenges />);
+      await screen.findByText('Falló');
+      await user.click(screen.getByRole('button', { name: 'ver el motivo de Falló' }));
+      expect(await within(await screen.findByTestId('review-reason')).findByText('Revisión no encontrada')).toBeInTheDocument();
+    });
   });
 });

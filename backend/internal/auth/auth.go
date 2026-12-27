@@ -95,6 +95,11 @@ func (s *Service) generateCertAsync(userID string) {
 	}()
 }
 
+// CertOrphaned lets the VPN handler apply the same check after issuing on request.
+func (s *Service) CertOrphaned(ctx context.Context, userID string) bool {
+	return s.certOrphaned(ctx, userID)
+}
+
 // certOrphaned reports whether userID no longer exists or is deactivated. On a database error it answers
 // false: a certificate is never revoked on a guess.
 func (s *Service) certOrphaned(ctx context.Context, userID string) bool {

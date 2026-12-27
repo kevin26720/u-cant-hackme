@@ -25,6 +25,9 @@ type fakeDaemon struct {
 	stdout map[string]string // container -> stdout to return
 	down   map[string]bool   // container -> exec create fails (node down)
 	execs  map[string]execCall
+	// attached: networks each container reports on inspect. connects: "network>container" requests received.
+	attached map[string][]string
+	connects []string
 	n      int
 }
 
@@ -51,6 +54,24 @@ func (d *fakeDaemon) serve(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/v1.45")
 	parts := strings.Split(strings.Trim(p, "/"), "/")
 	switch {
+	case r.Method == "GET" && len(parts) == 3 && parts[0] == "containers" && parts[2] == "json":
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		if d.down[parts[1]] {
+			http.Error(w, `{"message":"no such container"}`, http.StatusNotFound)
+			return
+		}
+		nets := map[string]any{}
+		for _, id := range d.attached[parts[1]] {
+			nets["net-"+id] = map[string]string{"NetworkID": id}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"NetworkSettings": map[string]any{"Networks": nets}})
+	case r.Method == "POST" && len(parts) == 3 && parts[0] == "networks" && parts[2] == "connect":
+		var body struct{ Container string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		d.connects = append(d.connects, parts[1]+">"+body.Container)
 	case r.Method == "POST" && len(parts) == 3 && parts[0] == "containers" && parts[2] == "exec":
 		var body struct{ Cmd []string }
 		_ = json.NewDecoder(r.Body).Decode(&body)

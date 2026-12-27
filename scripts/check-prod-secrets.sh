@@ -19,6 +19,8 @@ for pair in $CHECKS; do
     echo "FALLA  $name no está definido (se usaría el valor por defecto del compose)"; bad=1
   elif [ "$val" = "$def" ]; then
     echo "FALLA  $name usa el valor por defecto del compose"; bad=1
+  elif [[ "$val" == change-this* ]]; then
+    echo "FALLA  $name usa el valor de ejemplo de .env.example"; bad=1
   elif [ "${#val}" -lt 12 ]; then
     echo "FALLA  $name tiene menos de 12 caracteres"; bad=1
   else

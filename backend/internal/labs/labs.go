@@ -35,6 +35,7 @@ type vpnGate interface {
 	SyncACL(ctx context.Context, grants []vpn.Grant)
 	Traffic(ctx context.Context) map[string]int64
 	ConnectNetwork(ctx context.Context, networkID string)
+	EnsureNetworks(ctx context.Context, networkIDs []string)
 	DisconnectNetwork(ctx context.Context, networkID string)
 }
 
@@ -1087,6 +1088,12 @@ func (s *Service) SyncACL(ctx context.Context) {
 	}
 	s.aclMu.Lock()
 	defer s.aclMu.Unlock()
+	var networks []string
+	if err := s.db.SelectContext(ctx, &networks, `SELECT DISTINCT network_id FROM lab_instances
+		WHERE status = 'running' AND COALESCE(network_id, '') <> ''`); err != nil {
+		slog.Warn("could not load running lab networks", "err", err)
+	}
+	s.vpn.EnsureNetworks(ctx, networks)
 	var grants []vpn.Grant
 	if err := s.db.SelectContext(ctx, &grants, `SELECT user_id::text AS user_id, COALESCE(vpn_ip, '') AS target_ip
 		FROM lab_instances WHERE status = 'running'`); err != nil {

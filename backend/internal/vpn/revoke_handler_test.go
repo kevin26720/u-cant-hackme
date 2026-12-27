@@ -67,7 +67,7 @@ func TestRevokeCertStopsWhenRevokeFails(t *testing.T) {
 	svcNoNodes(t.TempDir()).RevokeCert(context.Background(), testUID)
 	got := calls(t, log)
 	if len(got) != 1 || !strings.Contains(got[0], "revoke") {
-		t.Fatalf("easyrsa calls = %v, want only the failed revoke (no CRL, no kill)", got)
+		t.Fatalf("easyrsa calls = %v, want only the failed revoke (no CRL)", got)
 	}
 }
 
@@ -252,14 +252,13 @@ func TestKillSessionsWithInvalidCNSendsNothing(t *testing.T) {
 	}
 }
 
-func TestRevokeCertKillsSessionsOnlyAfterASuccessfulRevoke(t *testing.T) {
+func TestRevokeCertAlwaysKillsSessions(t *testing.T) {
 	cases := []struct {
 		name, failOn string
-		wantKill     bool
 	}{
-		{"revoke ok", "", true},
-		{"gen-crl fails but the kill still happens", "gen-crl", true},
-		{"revoke fails: nothing to kill", "revoke", false},
+		{"revoke ok", ""},
+		{"gen-crl fails but the kill still happens", "gen-crl"},
+		{"revoke fails but the live tunnel is still cut", "revoke"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -267,12 +266,47 @@ func TestRevokeCertKillsSessionsOnlyAfterASuccessfulRevoke(t *testing.T) {
 			s, d := svcWithDaemon(t, t.TempDir(), threeNodes...)
 			s.RevokeCert(context.Background(), testUID)
 			for _, n := range threeNodes {
-				got := len(d.callsTo(n))
-				if c.wantKill && got != 1 || !c.wantKill && got != 0 {
-					t.Errorf("%s: %d kill calls (wantKill=%v)", n, got, c.wantKill)
+				if got := len(d.callsTo(n)); got != 1 {
+					t.Errorf("%s: %d kill calls, want 1", n, got)
 				}
 			}
 		})
+	}
+}
+
+func TestSessionsReusesARecentRead(t *testing.T) {
+	s, d := svcWithDaemon(t, t.TempDir(), threeNodes...)
+	s.Sessions(context.Background())
+	s.Sessions(context.Background())
+	if got := len(d.callsTo(threeNodes[0])); got != 2 { // one live read plus its file fallback
+		t.Errorf("%d commands on the node, want 2: the second call must use the cached list", got)
+	}
+}
+
+func TestGenerateRevokesTheCertOfAnOrphanedAccount(t *testing.T) {
+	log := fakeEasyrsa(t, "")
+	s, _ := svcWithDaemon(t, t.TempDir(), threeNodes...)
+	s.WithOrphanCheck(func(context.Context, string) bool { return true })
+	rr := do(router(s, asUser), "POST", "/vpn/generate")
+	if rr.Code < 400 {
+		t.Errorf("status %d, want an error for a disabled account", rr.Code)
+	}
+	if got := strings.Join(calls(t, log), ";"); !strings.Contains(got, "--batch revoke "+testUID) {
+		t.Errorf("easyrsa calls = %q, want a revoke", got)
+	}
+}
+
+func TestEnsureNetworksReconnectsOnlyWhatANodeIsMissing(t *testing.T) {
+	s, d := svcWithDaemon(t, t.TempDir(), threeNodes...)
+	d.attached = map[string][]string{
+		threeNodes[0]: {"lab-a", "lab-b"}, // complete
+		threeNodes[1]: {"lab-a"},          // missing one
+		// threeNodes[2] was just recreated: it has neither
+	}
+	s.EnsureNetworks(context.Background(), []string{"lab-a", "lab-b"})
+	want := []string{"lab-b>" + threeNodes[1], "lab-a>" + threeNodes[2], "lab-b>" + threeNodes[2]}
+	if got := strings.Join(d.connects, ","); got != strings.Join(want, ",") {
+		t.Errorf("connects = %q, want %q", got, strings.Join(want, ","))
 	}
 }
 

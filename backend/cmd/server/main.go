@@ -128,6 +128,7 @@ func run() error {
 		slog.Error("LOGTO_API_RESOURCE is not set: every authenticated request will be rejected")
 	}
 	authSvc := auth.NewService(database, vpnSvc, verifier, logtoSvc)
+	vpnSvc.WithOrphanCheck(authSvc.CertOrphaned)
 	bitacoraSvc := bitacora.NewService(database)
 	flagsSvc := flags.NewService(database, bitacoraSvc)
 	// Challenge files: MinIO is the source of truth, LABS_PATH (labs_data volume) a cache.

@@ -36,6 +36,23 @@ type Service struct {
 	// issueMu serialises GenerateClientCert: two requests for the same user (the background issuance at
 	// sign-up and the profile download) used to race inside easyrsa and one of them failed.
 	issueMu sync.Mutex
+	// mgmtMu serialises every use of the nodes' management interface: OpenVPN serves one client at a time,
+	// so concurrent reads fell back to the stale status file and a "kill" could be lost.
+	mgmtMu     sync.Mutex
+	sessions   map[string][]Session // last live read, reused for sessionsTTL
+	sessionsAt time.Time
+	// orphaned reports whether an account was deleted or disabled (see WithOrphanCheck).
+	orphaned func(ctx context.Context, userID string) bool
+}
+
+// sessionsTTL bounds how often the nodes are asked, however many browsers poll the VPN status.
+const sessionsTTL = 2 * time.Second
+
+// WithOrphanCheck sets how the handler learns that an account was deleted or disabled while its
+// certificate was being issued, so that the new certificate is revoked.
+func (s *Service) WithOrphanCheck(f func(ctx context.Context, userID string) bool) *Service {
+	s.orphaned = f
+	return s
 }
 
 // WithAlt configura el segundo extremo (`remote`) del perfil: otra vía de entrada al clúster
@@ -318,6 +335,16 @@ verb 3
 
 func (s *Service) RevokeCert(ctx context.Context, userID string) {
 	slog.Info("revoking VPN cert", "user", userID)
+	s.revokeAndPublish(ctx, userID)
+	// Always drop the live tunnels, even if the revocation failed: the CRL only stops new handshakes.
+	s.KillSessions(ctx, userID)
+}
+
+// revokeAndPublish shares issueMu with GenerateClientCert: a revocation waits for an issuance in flight
+// (and revokes what it produced), and two easyrsa runs never write index.txt at once.
+func (s *Service) revokeAndPublish(ctx context.Context, userID string) {
+	s.issueMu.Lock()
+	defer s.issueMu.Unlock()
 	if err := s.easyrsa(ctx, "--batch", "revoke", userID); err != nil {
 		slog.Warn("failed to revoke VPN cert", "user", userID, "err", err)
 		return
@@ -327,8 +354,6 @@ func (s *Service) RevokeCert(ctx context.Context, userID string) {
 	} else if err := s.PublishCRL(); err != nil {
 		slog.Error("CRL not published to every node: a revoked user could still open new tunnels there", "err", err)
 	}
-	// The CRL only stops new handshakes; drop any tunnel the user already has.
-	s.KillSessions(ctx, userID)
 }
 
 // KillSessions disconnects every live tunnel of userID (client cert CN) through
@@ -338,10 +363,13 @@ func (s *Service) KillSessions(ctx context.Context, userID string) {
 	if !validCN(userID) {
 		return
 	}
+	s.mgmtMu.Lock()
+	defer s.mgmtMu.Unlock()
+	s.sessionsAt = time.Time{} // the cached list is about to be wrong
 	for _, n := range s.vpnNodes {
 		out, err := docker.Exec(ctx, s.cli, n, []string{"nc", "-w", "2", "127.0.0.1", "7505"}, "kill "+userID+"\nquit\n")
 		if err != nil {
-			slog.Debug("VPN kill failed", "node", n, "err", err)
+			slog.Warn("VPN kill failed", "node", n, "err", err)
 			continue
 		}
 		if strings.Contains(out, "SUCCESS") {
@@ -373,15 +401,44 @@ func (s *Service) ConnectNetwork(ctx context.Context, networkID string) {
 	}
 }
 
+// EnsureNetworks re-attaches any node that is missing one of these lab networks: a recreated node
+// comes back on the platform network only, and the labs already running would stay unreachable.
+func (s *Service) EnsureNetworks(ctx context.Context, networkIDs []string) {
+	if len(networkIDs) == 0 {
+		return
+	}
+	for _, n := range s.vpnNodes {
+		info, err := s.cli.ContainerInspect(ctx, n)
+		if err != nil || info.NetworkSettings == nil {
+			continue
+		}
+		attached := map[string]bool{}
+		for _, e := range info.NetworkSettings.Networks {
+			attached[e.NetworkID] = true
+		}
+		for _, id := range networkIDs {
+			if attached[id] {
+				continue
+			}
+			if err := s.cli.NetworkConnect(ctx, id, n, nil); err != nil {
+				slog.Debug("could not reconnect VPN node to lab network", "node", n, "network", id, "err", err)
+				continue
+			}
+			slog.Info("reconnected VPN node to lab network", "node", n, "network", id)
+		}
+	}
+}
+
 func (s *Service) DisconnectNetwork(ctx context.Context, networkID string) {
 	for _, n := range s.vpnNodes {
 		_ = s.cli.NetworkDisconnect(ctx, networkID, n, false)
 	}
 }
 
-// statusFile is where each node writes its client list (status-version 3). OpenVPN rewrites it about every
-// 10 s even though server-node*.conf asks for 5 s (measured), so it can be up to 10 s old: sessions are read
-// live from the management interface instead and the file is only the fallback.
+// statusFile is where each node writes its client list (status-version 3). server-node*.conf asks for a
+// rewrite every 5 s, but OpenVPN only does it when its event loop wakes up: 5 to 10 s between writes were
+// measured (up to 12 s with no clients). Sessions are therefore read live from the management interface and
+// the file is only the fallback.
 const statusFile = "/run/openvpn-status.log"
 
 // liveStatusCmd asks a node's loopback-only management interface (127.0.0.1:7505) for its current client
@@ -432,8 +489,16 @@ func ParseStatus(content string) map[string]string {
 }
 
 // Sessions returns every connected client across the cluster, keyed by user
-// ID. Nodes that are down or unreadable are skipped.
+// ID. Nodes that are down or unreadable are skipped. The answer is reused for sessionsTTL.
 func (s *Service) Sessions(ctx context.Context) map[string][]Session {
+	s.mgmtMu.Lock()
+	defer s.mgmtMu.Unlock()
+	if time.Since(s.sessionsAt) < sessionsTTL {
+		return s.sessions
+	}
+	// The result is shared with the callers waiting on the lock: one cancelled request must not empty it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
 	type reply struct {
 		content string
 		err     error
@@ -461,6 +526,7 @@ func (s *Service) Sessions(ctx context.Context) map[string][]Session {
 			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
 		}
 	}
+	s.sessions, s.sessionsAt = out, time.Now()
 	return out
 }
 

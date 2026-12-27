@@ -1,0 +1,43 @@
+=== vpn-haproxy-hang-test.sh (HAProxy vivo pero colgado)  2026-12-27 17:12:37 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (0b024c6eb6d0)
+* /pki/inline/a10hg-client.inline
+
+* /pki/inline/a10hg-client2.inline
+
+Perfil de dos remote (host):
+proto tcp
+remote host.docker.internal 1194
+remote host.docker.internal 443
+connect-retry 1 5
+remote-cert-tls server
+
+######## H2 - cliente conectado por el primer remote; HAProxy-lb se cuelga  2026-12-27 17:12:46 ########
+8ebdce5e03cc77e1e335182be9fc4275e0cb0beba5459937d1e98324ce2703ec
+tunel establecido en 1.9 s
+[2026-12-27 17:12:58] docker pause cibersistema-haproxy-lb (uptime cliente 16052.62)
+monitor del cliente (caida y recuperacion): '16053.47 16236.99'
+PASS  H2a  tras colgarse el HAProxy del primer remote el cliente recupero el tunel (por el segundo remote)
+        sin servicio 183.5 s (desde la ultima muestra OK hasta la primera recuperada); 184.4 s desde el cuelgue
+PASS  H2b  la recuperacion paso por haproxy-alt (nueva linea Connect from)
+        lineas: 12 -> 13
+INFO  H2c  184.4 s desde el cuelgue: SUPERA el criterio de 60 s (dato real; no se ajusta el umbral)
+[2026-12-27 17:16:04] docker unpause cibersistema-haproxy-lb
+PASS  H3a  el HAProxy descongelado vuelve a aceptar conexiones
+
+######## H1 - cliente NUEVO con el primer remote colgado  2026-12-27 17:16:11 ########
+[2026-12-27 17:16:11] docker pause cibersistema-haproxy-lb
+4a07cf0e5d3f323bb06f6eadb71c04cac3d636127ea8c6e498a28732e3b1aeb0
+PASS  H1a  un cliente nuevo con el primer remote colgado obtiene tunel (por el segundo) en 62.3 s
+PASS  H1b  entro por haproxy-alt (nueva linea Connect from)
+        lineas: 13 -> 14
+INFO  H1c  62.3 s hasta tener tunel: SUPERA el criterio de 60 s (dato real; no se ajusta el umbral)
+[2026-12-27 17:17:15] docker unpause cibersistema-haproxy-lb
+PASS  H3b  tras descongelar, el HAProxy acepta conexiones
+PASS  H3c  el cliente nuevo sigue con tunel tras descongelar
+PASS  H4  ningun nodo OpenVPN se reinicio durante la prueba (RestartCount 0,0,1,)
+
+=== Resumen: PASS=8 FAIL=0  duracion=285 s ===
+[2026-12-27 17:17:23] LIMPIEZA
+limpieza: cibersistema-haproxy-lb Running=true
+limpieza: cibersistema-haproxy-alt Running=true
+[2026-12-27 17:17:27] limpieza terminada (contenedores a10hg-* y volumen de prueba eliminados; HAProxy verificados)

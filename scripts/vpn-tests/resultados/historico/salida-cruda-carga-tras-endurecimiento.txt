@@ -1,0 +1,257 @@
+=== vpn-load-test.sh  2026-12-15 19:15:32 ===
+Docker: 29.7.2 | Docker Desktop, 16 CPU, 8170131456 bytes
+Imagen: openvpn-hardened:latest (OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD])
+Escalones: 1 10 25 50 | HOLD_S=120 PINGS=150 (intervalo 0.2 s) CLIENT_MEM=48m RAM_MIN_MB=1536 RAM_ABORT_MB=900
+[2026-12-15 19:15:35] RAM libre 4684 MB (>= 1536): OK (preparacion)
+cibersistema-haproxy-lb Up 11 hours
+cibersistema-haproxy-alt Up 11 hours
+cibersistema-openvpn-node3 Up 11 hours (healthy)
+cibersistema-openvpn-node2 Up 11 hours (healthy)
+cibersistema-openvpn-node1 Up 11 hours (healthy)
+IP de HAProxy en ctf_app_network: 172.30.0.4
+Limites de memoria de los nodos: /cibersistema-openvpn-node1=268435456 /cibersistema-openvpn-node2=268435456 /cibersistema-openvpn-node3=268435456 /cibersistema-haproxy-lb=268435456 
+RestartCount inicial: /cibersistema-openvpn-node1=0/2026-12-15T13:42:46.766814201Z /cibersistema-openvpn-node2=0/2026-12-15T13:42:46.775944787Z /cibersistema-openvpn-node3=0/2026-12-15T13:42:46.824826007Z /cibersistema-haproxy-lb=0/2026-12-15T13:42:46.793467104Z 
+--- PKI temporal (copia de zzzizzztemazziberzeguridad_shared_pki; la original no se modifica) ---
+emitiendo 50 certificados de cliente (CN a2ld-c1..a2ld-c50) en el volumen temporal...
+50
+
+######## ESCALON N=1  2026-12-15 19:15:47 ########
+[2026-12-15 19:15:48] RAM libre 4575 MB (>= 1536): OK (inicio escalon 1)
+--- docker stats ANTES ---
+cibersistema-openvpn-node1	3.332MiB / 256MiB	1.30%	0.03%
+cibersistema-openvpn-node2	9.844MiB / 256MiB	3.85%	0.00%
+cibersistema-openvpn-node3	2.777MiB / 256MiB	1.08%	0.00%
+cibersistema-haproxy-lb	10.27MiB / 256MiB	4.01%	0.15%
+--- lanzando 1 clientes (lotes de 10) ---
+lanzados: 1 de 1 en 1 s ; RAM libre: 4528 MB
+tras 5 s de espera: clientes listados por los nodos = 1 / 1 ; reparto: node1=1 node2=0 node3=0
+clientes con tunel establecido (tun0 con IP): 1 / 1 (lanzados 1)
+tiempo de establecimiento (s, desde el arranque de openvpn en el cliente hasta tun0 con IP): n=1 min=0.21 media=0.21 p50=0.21 p95=0.21 p99=0.21 max=0.21
+reparto de clientes de prueba por nodo (status log): node1=1 node2=0 node3=0
+--- docker stats DURANTE (tunel establecido, sin trafico) ---
+cibersistema-openvpn-node1	4.285MiB / 256MiB	1.67%	0.00%
+cibersistema-openvpn-node2	10.01MiB / 256MiB	3.91%	0.00%
+cibersistema-openvpn-node3	3.414MiB / 256MiB	1.33%	0.00%
+cibersistema-haproxy-lb	10.3MiB / 256MiB	4.02%	0.21%
+clientes: clientes=1 memoria_total=2.5 MiB media=2.5 MiB max=2.5 MiB cpu_total=0.0%
+RAM libre del host con 1 tuneles: 4599 MB (antes de lanzar: 4511 MB)
+--- latencia por el tunel: 150 pings (intervalo 0.2 s) desde 1 clientes a la vez ---
+--- docker stats DURANTE (con trafico de ping) ---
+cibersistema-openvpn-node1	4.59MiB / 256MiB	1.79%	0.19%
+cibersistema-openvpn-node2	10.12MiB / 256MiB	3.96%	0.00%
+cibersistema-openvpn-node3	2.926MiB / 256MiB	1.14%	0.00%
+cibersistema-haproxy-lb	10.49MiB / 256MiB	4.10%	0.32%
+clientes: clientes=1 memoria_total=2.9 MiB media=2.9 MiB max=2.9 MiB cpu_total=0.8%
+RTT por tunel (ms), todas las muestras: n=150 min=0.41 media=3.01 p50=3.31 p95=5.21 p99=5.43 max=5.83
+respuestas recibidas: 150 de 150 esperadas ; perdida media por cliente: 0.0%
+ejemplo cliente 1: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.412/3.012/5.830 ms 
+--- referencia SIN tunel: ping desde cada cliente a HAProxy (172.30.0.4) por eth0, a la vez ---
+RTT eth0->HAProxy (ms): n=150 min=0.04 media=0.27 p50=0.29 p95=0.41 p99=0.64 max=0.76
+(este escalon es la linea base de latencia: p95=5.21 ms)
+p95 del escalon - p95 de la linea base (N=1) = 0.00 ms (umbral propuesto 50 ms)
+--- mantenimiento 120 s ---
+tras el mantenimiento: clientes listados = 1 / 1 ; reparto: node1=1 node2=0 node3=0
+clientes que reiniciaron openvpn (SIGUSR1/Restart en su log): 0
+--- docker stats FIN DEL MANTENIMIENTO ---
+cibersistema-openvpn-node1	4.16MiB / 256MiB	1.63%	0.00%
+cibersistema-openvpn-node2	9.688MiB / 256MiB	3.78%	0.00%
+cibersistema-openvpn-node3	3.387MiB / 256MiB	1.32%	0.00%
+cibersistema-haproxy-lb	10.54MiB / 256MiB	4.12%	0.16%
+clientes: clientes=1 memoria_total=2.2 MiB media=2.2 MiB max=2.2 MiB cpu_total=0.0%
+estado nodos: node1=healthy node2=healthy node3=healthy  ; RestartCount/StartedAt: /cibersistema-openvpn-node1=0/2026-12-15T13:42:46.766814201Z /cibersistema-openvpn-node2=0/2026-12-15T13:42:46.775944787Z /cibersistema-openvpn-node3=0/2026-12-15T13:42:46.824826007Z /cibersistema-haproxy-lb=0/2026-12-15T13:42:46.793467104Z 
+logs HAProxy (ultimas lineas de servidor):
+--- desmontaje ---
+clientes restantes: 0
+clientes listados por los nodos tras desconectar: 0 (espera 10 s)
+--- docker stats DESPUES ---
+cibersistema-openvpn-node1	3.586MiB / 256MiB	1.40%	0.00%
+cibersistema-openvpn-node2	11.26MiB / 256MiB	4.40%	0.00%
+cibersistema-openvpn-node3	3.367MiB / 256MiB	1.32%	0.02%
+cibersistema-haproxy-lb	10.28MiB / 256MiB	4.01%	0.11%
+[2026-12-15 19:19:47] RAM libre 4909 MB (>= 1536): OK (recuperacion tras escalon 1)
+RAM libre tras el escalon: 4901 MB (antes: 4511 MB)
+
+######## ESCALON N=10  2026-12-15 19:19:48 ########
+[2026-12-15 19:19:49] RAM libre 4895 MB (>= 1536): OK (inicio escalon 10)
+--- docker stats ANTES ---
+cibersistema-openvpn-node1	3.656MiB / 256MiB	1.43%	0.00%
+cibersistema-openvpn-node2	11.18MiB / 256MiB	4.37%	0.00%
+cibersistema-openvpn-node3	3.27MiB / 256MiB	1.28%	0.00%
+cibersistema-haproxy-lb	10.04MiB / 256MiB	3.92%	0.15%
+--- lanzando 10 clientes (lotes de 10) ---
+lanzados: 10 de 10 en 3 s ; RAM libre: 4887 MB
+tras 5 s de espera: clientes listados por los nodos = 10 / 10 ; reparto: node1=4 node2=3 node3=3
+clientes con tunel establecido (tun0 con IP): 10 / 10 (lanzados 10)
+tiempo de establecimiento (s, desde el arranque de openvpn en el cliente hasta tun0 con IP): n=10 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.22 max=0.23
+reparto de clientes de prueba por nodo (status log): node1=4 node2=3 node3=3
+--- docker stats DURANTE (tunel establecido, sin trafico) ---
+cibersistema-openvpn-node1	4.535MiB / 256MiB	1.77%	10.03%
+cibersistema-openvpn-node2	11.23MiB / 256MiB	4.39%	4.77%
+cibersistema-openvpn-node3	4.246MiB / 256MiB	1.66%	5.15%
+cibersistema-haproxy-lb	10.37MiB / 256MiB	4.05%	0.46%
+clientes: clientes=10 memoria_total=22.6 MiB media=2.3 MiB max=2.7 MiB cpu_total=0.3%
+RAM libre del host con 10 tuneles: 4753 MB (antes de lanzar: 4855 MB)
+--- latencia por el tunel: 150 pings (intervalo 0.2 s) desde 10 clientes a la vez ---
+--- docker stats DURANTE (con trafico de ping) ---
+cibersistema-openvpn-node1	4.543MiB / 256MiB	1.77%	0.53%
+cibersistema-openvpn-node2	10.91MiB / 256MiB	4.26%	0.61%
+cibersistema-openvpn-node3	3.402MiB / 256MiB	1.33%	0.46%
+cibersistema-haproxy-lb	12.18MiB / 256MiB	4.76%	2.39%
+clientes: clientes=10 memoria_total=23.6 MiB media=2.4 MiB max=2.7 MiB cpu_total=10.6%
+RTT por tunel (ms), todas las muestras: n=1500 min=0.32 media=1.98 p50=1.92 p95=4.27 p99=4.92 max=33.44
+respuestas recibidas: 1500 de 1500 esperadas ; perdida media por cliente: 0.0%
+ejemplo cliente 1: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.364/2.758/5.466 ms 
+ejemplo cliente 2: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.331/1.822/4.889 ms 
+ejemplo cliente 3: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.363/1.954/4.922 ms 
+--- referencia SIN tunel: ping desde cada cliente a HAProxy (172.30.0.4) por eth0, a la vez ---
+RTT eth0->HAProxy (ms): n=1500 min=0.03 media=0.21 p50=0.21 p95=0.47 p99=0.71 max=1.91
+p95 del escalon - p95 de la linea base (N=1) = -0.94 ms (umbral propuesto 50 ms)
+--- mantenimiento 120 s ---
+tras el mantenimiento: clientes listados = 10 / 10 ; reparto: node1=4 node2=3 node3=3
+clientes que reiniciaron openvpn (SIGUSR1/Restart en su log): 0
+--- docker stats FIN DEL MANTENIMIENTO ---
+cibersistema-openvpn-node1	3.891MiB / 256MiB	1.52%	0.02%
+cibersistema-openvpn-node2	11.07MiB / 256MiB	4.32%	0.00%
+cibersistema-openvpn-node3	3.156MiB / 256MiB	1.23%	0.00%
+cibersistema-haproxy-lb	11.1MiB / 256MiB	4.34%	0.16%
+clientes: clientes=10 memoria_total=22.8 MiB media=2.3 MiB max=2.9 MiB cpu_total=30.3%
+estado nodos: node1=healthy node2=healthy node3=healthy  ; RestartCount/StartedAt: /cibersistema-openvpn-node1=0/2026-12-15T13:42:46.766814201Z /cibersistema-openvpn-node2=0/2026-12-15T13:42:46.775944787Z /cibersistema-openvpn-node3=0/2026-12-15T13:42:46.824826007Z /cibersistema-haproxy-lb=0/2026-12-15T13:42:46.793467104Z 
+logs HAProxy (ultimas lineas de servidor):
+--- desmontaje ---
+clientes restantes: 0
+clientes listados por los nodos tras desconectar: 0 (espera 10 s)
+--- docker stats DESPUES ---
+cibersistema-openvpn-node1	4.605MiB / 256MiB	1.80%	0.00%
+cibersistema-openvpn-node2	11.22MiB / 256MiB	4.38%	0.00%
+cibersistema-openvpn-node3	4MiB / 256MiB	1.56%	0.00%
+cibersistema-haproxy-lb	10.52MiB / 256MiB	4.11%	0.03%
+[2026-12-15 19:23:53] RAM libre 4844 MB (>= 1536): OK (recuperacion tras escalon 10)
+RAM libre tras el escalon: 4814 MB (antes: 4855 MB)
+
+######## ESCALON N=25  2026-12-15 19:23:54 ########
+[2026-12-15 19:23:55] RAM libre 4841 MB (>= 1536): OK (inicio escalon 25)
+--- docker stats ANTES ---
+cibersistema-openvpn-node1	4.129MiB / 256MiB	1.61%	0.00%
+cibersistema-openvpn-node2	11.35MiB / 256MiB	4.43%	0.00%
+cibersistema-openvpn-node3	3.223MiB / 256MiB	1.26%	0.00%
+cibersistema-haproxy-lb	10.77MiB / 256MiB	4.21%	0.05%
+--- lanzando 25 clientes (lotes de 10) ---
+lanzados: 25 de 25 en 6 s ; RAM libre: 4736 MB
+tras 5 s de espera: clientes listados por los nodos = 25 / 25 ; reparto: node1=9 node2=8 node3=8
+clientes con tunel establecido (tun0 con IP): 25 / 25 (lanzados 25)
+tiempo de establecimiento (s, desde el arranque de openvpn en el cliente hasta tun0 con IP): n=25 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.23 max=0.23
+reparto de clientes de prueba por nodo (status log): node1=9 node2=8 node3=8
+--- docker stats DURANTE (tunel establecido, sin trafico) ---
+cibersistema-openvpn-node1	5.629MiB / 256MiB	2.20%	0.08%
+cibersistema-openvpn-node2	12.84MiB / 256MiB	5.02%	0.02%
+cibersistema-openvpn-node3	4.363MiB / 256MiB	1.70%	0.02%
+cibersistema-haproxy-lb	13.09MiB / 256MiB	5.11%	0.34%
+clientes: clientes=25 memoria_total=52.4 MiB media=2.1 MiB max=2.4 MiB cpu_total=0.3%
+RAM libre del host con 25 tuneles: 4686 MB (antes de lanzar: 4843 MB)
+--- latencia por el tunel: 150 pings (intervalo 0.2 s) desde 25 clientes a la vez ---
+--- docker stats DURANTE (con trafico de ping) ---
+cibersistema-openvpn-node1	5.32MiB / 256MiB	2.08%	1.61%
+cibersistema-openvpn-node2	13.23MiB / 256MiB	5.17%	1.46%
+cibersistema-openvpn-node3	4.582MiB / 256MiB	1.79%	1.19%
+cibersistema-haproxy-lb	12.72MiB / 256MiB	4.97%	5.93%
+clientes: clientes=25 memoria_total=59.0 MiB media=2.4 MiB max=2.7 MiB cpu_total=15.5%
+RTT por tunel (ms), todas las muestras: n=3750 min=0.28 media=1.58 p50=1.26 p95=3.57 p99=4.36 max=19.40
+respuestas recibidas: 3750 de 3750 esperadas ; perdida media por cliente: 0.0%
+ejemplo cliente 1: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.347/1.650/4.065 ms 
+ejemplo cliente 2: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.285/1.509/7.217 ms 
+ejemplo cliente 3: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.356/1.775/4.674 ms 
+--- referencia SIN tunel: ping desde cada cliente a HAProxy (172.30.0.4) por eth0, a la vez ---
+RTT eth0->HAProxy (ms): n=3750 min=0.02 media=0.17 p50=0.17 p95=0.37 p99=0.55 max=1.02
+p95 del escalon - p95 de la linea base (N=1) = -1.64 ms (umbral propuesto 50 ms)
+--- mantenimiento 120 s ---
+tras el mantenimiento: clientes listados = 25 / 25 ; reparto: node1=9 node2=8 node3=8
+clientes que reiniciaron openvpn (SIGUSR1/Restart en su log): 0
+--- docker stats FIN DEL MANTENIMIENTO ---
+cibersistema-openvpn-node1	5.168MiB / 256MiB	2.02%	0.07%
+cibersistema-openvpn-node2	12.88MiB / 256MiB	5.03%	0.17%
+cibersistema-openvpn-node3	4.527MiB / 256MiB	1.77%	0.13%
+cibersistema-haproxy-lb	12.14MiB / 256MiB	4.74%	0.21%
+clientes: clientes=25 memoria_total=52.0 MiB media=2.1 MiB max=2.5 MiB cpu_total=0.5%
+estado nodos: node1=healthy node2=healthy node3=healthy  ; RestartCount/StartedAt: /cibersistema-openvpn-node1=0/2026-12-15T13:42:46.766814201Z /cibersistema-openvpn-node2=0/2026-12-15T13:42:46.775944787Z /cibersistema-openvpn-node3=0/2026-12-15T13:42:46.824826007Z /cibersistema-haproxy-lb=0/2026-12-15T13:42:46.793467104Z 
+logs HAProxy (ultimas lineas de servidor):
+--- desmontaje ---
+clientes restantes: 0
+clientes listados por los nodos tras desconectar: 0 (espera 10 s)
+--- docker stats DESPUES ---
+cibersistema-openvpn-node1	5.008MiB / 256MiB	1.96%	0.00%
+cibersistema-openvpn-node2	12.54MiB / 256MiB	4.90%	0.00%
+cibersistema-openvpn-node3	3.863MiB / 256MiB	1.51%	0.00%
+cibersistema-haproxy-lb	10.7MiB / 256MiB	4.18%	0.06%
+[2026-12-15 19:28:15] RAM libre 4588 MB (>= 1536): OK (recuperacion tras escalon 25)
+RAM libre tras el escalon: 4635 MB (antes: 4843 MB)
+
+######## ESCALON N=50  2026-12-15 19:28:16 ########
+[2026-12-15 19:28:17] RAM libre 4632 MB (>= 1536): OK (inicio escalon 50)
+--- docker stats ANTES ---
+cibersistema-openvpn-node1	4.414MiB / 256MiB	1.72%	0.00%
+cibersistema-openvpn-node2	12.72MiB / 256MiB	4.97%	6.04%
+cibersistema-openvpn-node3	8.258MiB / 256MiB	3.23%	6.17%
+cibersistema-haproxy-lb	10.7MiB / 256MiB	4.18%	0.13%
+--- lanzando 50 clientes (lotes de 10) ---
+lanzados: 50 de 50 en 12 s ; RAM libre: 4448 MB
+tras 5 s de espera: clientes listados por los nodos = 50 / 50 ; reparto: node1=17 node2=17 node3=16
+clientes con tunel establecido (tun0 con IP): 50 / 50 (lanzados 50)
+tiempo de establecimiento (s, desde el arranque de openvpn en el cliente hasta tun0 con IP): n=50 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.24 max=0.25
+reparto de clientes de prueba por nodo (status log): node1=17 node2=17 node3=16
+--- docker stats DURANTE (tunel establecido, sin trafico) ---
+cibersistema-openvpn-node1	7.25MiB / 256MiB	2.83%	0.07%
+cibersistema-openvpn-node2	14.55MiB / 256MiB	5.68%	0.07%
+cibersistema-openvpn-node3	5.109MiB / 256MiB	2.00%	0.05%
+cibersistema-haproxy-lb	12.9MiB / 256MiB	5.04%	0.29%
+clientes: clientes=50 memoria_total=99.5 MiB media=2.0 MiB max=2.6 MiB cpu_total=0.3%
+RAM libre del host con 50 tuneles: 4515 MB (antes de lanzar: 4620 MB)
+--- latencia por el tunel: 150 pings (intervalo 0.2 s) desde 50 clientes a la vez ---
+--- docker stats DURANTE (con trafico de ping) ---
+cibersistema-openvpn-node1	8.051MiB / 256MiB	3.14%	1.40%
+cibersistema-openvpn-node2	16.64MiB / 256MiB	6.50%	1.34%
+cibersistema-openvpn-node3	7.32MiB / 256MiB	2.86%	1.44%
+cibersistema-haproxy-lb	13.16MiB / 256MiB	5.14%	5.79%
+clientes: clientes=50 memoria_total=113.2 MiB media=2.3 MiB max=2.6 MiB cpu_total=13.6%
+RTT por tunel (ms), todas las muestras: n=7500 min=0.24 media=1.39 p50=0.71 p95=3.73 p99=4.78 max=36.31
+respuestas recibidas: 7500 de 7500 esperadas ; perdida media por cliente: 0.0%
+ejemplo cliente 1: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.357/1.918/8.992 ms 
+ejemplo cliente 2: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.247/1.112/4.662 ms 
+ejemplo cliente 3: 150 packets transmitted, 150 packets received, 0% packet loss round-trip min/avg/max = 0.297/1.210/5.706 ms 
+--- referencia SIN tunel: ping desde cada cliente a HAProxy (172.30.0.4) por eth0, a la vez ---
+RTT eth0->HAProxy (ms): n=7500 min=0.02 media=0.14 p50=0.09 p95=0.34 p99=0.53 max=1.40
+p95 del escalon - p95 de la linea base (N=1) = -1.48 ms (umbral propuesto 50 ms)
+--- mantenimiento 120 s ---
+tras el mantenimiento: clientes listados = 50 / 50 ; reparto: node1=17 node2=17 node3=16
+clientes que reiniciaron openvpn (SIGUSR1/Restart en su log): 0
+--- docker stats FIN DEL MANTENIMIENTO ---
+cibersistema-openvpn-node1	7.312MiB / 256MiB	2.86%	0.22%
+cibersistema-openvpn-node2	13.95MiB / 256MiB	5.45%	0.07%
+cibersistema-openvpn-node3	5.133MiB / 256MiB	2.01%	0.02%
+cibersistema-haproxy-lb	13.18MiB / 256MiB	5.15%	0.79%
+clientes: clientes=50 memoria_total=100.6 MiB media=2.0 MiB max=2.8 MiB cpu_total=30.0%
+estado nodos: node1=healthy node2=healthy node3=healthy  ; RestartCount/StartedAt: /cibersistema-openvpn-node1=0/2026-12-15T13:42:46.766814201Z /cibersistema-openvpn-node2=0/2026-12-15T13:42:46.775944787Z /cibersistema-openvpn-node3=0/2026-12-15T13:42:46.824826007Z /cibersistema-haproxy-lb=0/2026-12-15T13:42:46.793467104Z 
+logs HAProxy (ultimas lineas de servidor):
+--- desmontaje ---
+clientes restantes: 0
+clientes listados por los nodos tras desconectar: 0 (espera 5 s)
+--- docker stats DESPUES ---
+cibersistema-openvpn-node1	5.891MiB / 256MiB	2.30%	0.00%
+cibersistema-openvpn-node2	13.09MiB / 256MiB	5.11%	0.00%
+cibersistema-openvpn-node3	5.148MiB / 256MiB	2.01%	0.00%
+cibersistema-haproxy-lb	10.57MiB / 256MiB	4.13%	0.19%
+[2026-12-15 19:32:53] RAM libre 4256 MB (>= 1536): OK (recuperacion tras escalon 50)
+RAM libre tras el escalon: 4203 MB (antes: 4620 MB)
+
+================ RESUMEN ================
+N=1|lanzados=1 tunel=1/1 conectado_tras=10s|reparto: node1=1 node2=0 node3=0|establecimiento: n=1 min=0.21 media=0.21 p50=0.21 p95=0.21 p99=0.21 max=0.21|RTT tunel: n=150 min=0.41 media=3.01 p50=3.31 p95=5.21 p99=5.43 max=5.83|RTT eth0: n=150 min=0.04 media=0.27 p50=0.29 p95=0.41 p99=0.64 max=0.76|delta_p95=0.00ms|perdida=0.0%|tras_hold=1|clientes=1 memoria_total=3.1 MiB media=3.1 MiB max=3.1 MiB cpu_total=5.7%|RAM_recuperada=si
+
+N=10|lanzados=10 tunel=10/10 conectado_tras=10s|reparto: node1=4 node2=3 node3=3|establecimiento: n=10 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.22 max=0.23|RTT tunel: n=1500 min=0.32 media=1.98 p50=1.92 p95=4.27 p99=4.92 max=33.44|RTT eth0: n=1500 min=0.03 media=0.21 p50=0.21 p95=0.47 p99=0.71 max=1.91|delta_p95=-0.94ms|perdida=0.0%|tras_hold=10|clientes=10 memoria_total=22.0 MiB media=2.2 MiB max=2.9 MiB cpu_total=0.0%|RAM_recuperada=si
+
+N=25|lanzados=25 tunel=25/25 conectado_tras=10s|reparto: node1=9 node2=8 node3=8|establecimiento: n=25 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.23 max=0.23|RTT tunel: n=3750 min=0.28 media=1.58 p50=1.26 p95=3.57 p99=4.36 max=19.40|RTT eth0: n=3750 min=0.02 media=0.17 p50=0.17 p95=0.37 p99=0.55 max=1.02|delta_p95=-1.64ms|perdida=0.0%|tras_hold=25|clientes=25 memoria_total=51.6 MiB media=2.1 MiB max=2.2 MiB cpu_total=0.1%|RAM_recuperada=si
+
+N=50|lanzados=50 tunel=50/50 conectado_tras=5s|reparto: node1=17 node2=17 node3=16|establecimiento: n=50 min=0.20 media=0.21 p50=0.21 p95=0.22 p99=0.24 max=0.25|RTT tunel: n=7500 min=0.24 media=1.39 p50=0.71 p95=3.73 p99=4.78 max=36.31|RTT eth0: n=7500 min=0.02 media=0.14 p50=0.09 p95=0.34 p99=0.53 max=1.40|delta_p95=-1.48ms|perdida=0.0%|tras_hold=50|clientes=50 memoria_total=113.5 MiB media=2.3 MiB max=8.0 MiB cpu_total=24.5%|RAM_recuperada=si
+
+Umbral RNF-06 criterio 2: p95 RTT <= linea base + 50 ms (propuesto como referencia local)
+Fin: 2026-12-15 19:32:55
+[2026-12-15 19:32:55] LIMPIEZA
+[2026-12-15 19:32:56] limpieza terminada (clientes y volumen de prueba eliminados)

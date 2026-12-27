@@ -1,0 +1,28 @@
+=== vpn-disable-stops-lab-test.sh (desactivar un usuario detiene su laboratorio; 2 usuarios)  2026-12-27 17:03:13 ===
+Docker: 29.7.2 | imagen openvpn-hardened:latest (0b024c6eb6d0) | plantilla (automatica)
+2 usuarios normales registrados (id de cada uno = CN de su certificado); clientes arrancados
+PASS  M0  los 2 clientes tienen tunel (0 s); nodos: u1=node3 u2=node1 
+plantilla elegida (desbloqueada para un usuario nuevo, puerto 80): 120805b9-2a73-4e67-b4c0-ce77d8f9bcc3
+
+--- M1: los 2 usuarios inician su laboratorio a la vez ---
+usuario 1: POST /labs/start -> HTTP 201
+usuario 2: POST /labs/start -> HTTP 201
+usuario 1: laboratorio 850f0033-4909-4cb3-ae2e-ec3574f7abe1 ip 172.20.5.5
+usuario 2: laboratorio 4bd20f3f-59b5-4304-ac8f-5d5c51699865 ip 172.20.6.5
+PASS  M1a  los 2 laboratorios tienen IP distinta
+PASS  M1b  cada cliente llega a SU laboratorio, los 2 a la vez (2/2; 1 s tras iniciarlos)
+
+--- D: desactivar al usuario 1 detiene su laboratorio ---
+PASS  D1  antes: contenedores de laboratorio de los usuarios 1 y 2 (/lab_71a12dd6_1798409011490, /lab_a12659ed_1798409012171)
+usuario 1 desactivado (HTTP 200)
+PASS  D2  el contenedor del usuario 1 desaparecio en 3 s tras desactivarlo (umbral 60 s)
+PASS  D3  el contenedor del usuario 2 sigue en marcha
+estado de la instancia del usuario 1 en /admin/instances: no-listada
+NOTA D4  la API no la lista como stopped ('no-listada'); se confirma por el contenedor (D2)
+
+=== RESULTADO: 6 PASS, 0 FAIL ===
+[2026-12-27 17:03:47] LIMPIEZA
+laboratorio de 2 detenido: HTTP 201
+borrado usuario de prueba 1: HTTP 200
+borrado usuario de prueba 2: HTTP 200
+[2026-12-27 17:03:58] limpieza terminada

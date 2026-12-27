@@ -1,6 +1,8 @@
 # Resultados crudos de las pruebas del módulo VPN
 
-Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por defecto de `OUT`. Solo están las ejecuciones válidas; las descartadas y sus motivos están en `Documentacion-VPN/06-Pruebas/anexos/datos-crudos/`. Informe consolidado: `Documentacion-VPN/06-Pruebas/INFORME-CONSOLIDADO-PRUEBAS-VPN.md`. Se revisó que no contienen claves, tokens ni contraseñas.
+
+> Salidas históricas, anteriores a la corrida vigente (`../c38f97b/`). Las corridas nuevas de un script suelto escriben en la carpeta superior.
+Salida cruda (texto) de cada script de `scripts/vpn-tests/`; es el destino por defecto de `OUT`. Solo están las ejecuciones válidas; las descartadas y sus motivos están en `Documentacion-VPN/08-Historico/anexos-pruebas/datos-crudos/`. Informe consolidado: `Documentacion-VPN/06-Pruebas/INFORME-CONSOLIDADO-PRUEBAS-VPN.md`. Se revisó que no contienen claves, tokens ni contraseñas.
 
 | Script | Salida |
 |---|---|

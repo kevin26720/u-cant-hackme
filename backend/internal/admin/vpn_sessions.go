@@ -30,7 +30,8 @@ type VPNSessionsResponse struct {
 }
 
 // VPNSessions lists the live tunnels of the cluster joined with the users they belong to. The data comes
-// from the nodes' status files, refreshed every 5 s, so it lags reality by that much.
+// from the nodes' status files, rewritten every 5 to 10 s (see statusFile in vpn/vpn.go), so it lags reality
+// by that much.
 func (s *Service) VPNSessions(ctx context.Context) (*VPNSessionsResponse, error) {
 	if s.vpn == nil {
 		return &VPNSessionsResponse{Sessions: []VPNSession{}}, nil

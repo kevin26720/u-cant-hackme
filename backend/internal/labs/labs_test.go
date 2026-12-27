@@ -89,6 +89,7 @@ type fakeVPN struct {
 	synced    [][]vpn.Grant
 	// networks the lifecycle attached to / detached from the VPN nodes
 	attached, detached []string
+	ensured            []string
 }
 
 func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session, bool) {
@@ -99,6 +100,7 @@ func (f *fakeVPN) ActiveSession(_ context.Context, userID string) (*vpn.Session,
 }
 func (f *fakeVPN) SyncACL(_ context.Context, g []vpn.Grant)  { f.synced = append(f.synced, g) }
 func (f *fakeVPN) ConnectNetwork(_ context.Context, id string) { f.attached = append(f.attached, id) }
+func (f *fakeVPN) EnsureNetworks(_ context.Context, ids []string) { f.ensured = ids }
 func (f *fakeVPN) DisconnectNetwork(_ context.Context, id string) {
 	f.detached = append(f.detached, id)
 }
@@ -131,7 +133,16 @@ func TestSyncACLGrantsOnlyRunningLabs(t *testing.T) {
 		}
 	}
 
+	for id, network := range map[string]string{running: "net-running", stopped: "net-stopped"} {
+		if _, err := s.db.Exec(`UPDATE lab_instances SET network_id = $2 WHERE id = $1`, id, network); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	s.SyncACL(context.Background())
+	if len(f.ensured) != 1 || f.ensured[0] != "net-running" {
+		t.Fatalf("want only the running lab's network re-ensured, got %v", f.ensured)
+	}
 	if len(f.synced) != 1 {
 		t.Fatalf("want 1 sync, got %d", len(f.synced))
 	}

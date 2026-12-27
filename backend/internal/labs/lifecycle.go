@@ -315,6 +315,9 @@ func (s *Service) teardown(ctx context.Context, containerID, networkID string) {
 		s.docker.RemoveContainer(ctx, containerID)
 	}
 	if networkID != "" {
+		// Held so that a sync in flight cannot reconnect a node while the network is being removed.
+		s.aclMu.Lock()
+		defer s.aclMu.Unlock()
 		if s.vpn != nil {
 			s.vpn.DisconnectNetwork(ctx, networkID)
 		}

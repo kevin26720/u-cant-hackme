@@ -10,7 +10,7 @@
 #       tunel y en cuanto vuelve a haber acceso al laboratorio (tunel + resincronizacion de LAB_ACL)
 #   A3  se detiene el laboratorio; el acceso desaparece (control: el acceso dependia del permiso)
 # Usa un usuario administrador LOCAL de la plataforma (variables LAB_ADMIN_USER y LAB_ADMIN_PASS; nunca se escriben en
-# archivos ni en la salida). La peticion GET /vpn/config emite (si no existe) el certificado de ESE usuario en la PKI real.
+# archivos ni en la salida). La peticion POST /vpn/generate emite (si no existe) el certificado de ESE usuario en la PKI real.
 # Siempre detiene el laboratorio, borra el cliente de prueba y restaura nodos/HAProxy (trap).
 # JUMP=1: en A2 se DETIENE el nodo (docker stop) y se mantiene caido hasta medir, para forzar el salto a OTRO nodo con IP nueva
 #   (con kill -9 el nodo reinicia en ~6 s y el cliente puede volver al mismo). El umbral de acceso al laboratorio es entonces
@@ -89,6 +89,7 @@ R=$(api POST /labs/start "{\"templateId\":\"$TEMPLATE_ID\"}"); C=$(printf '%s' "
 if [ "$C" = "412" ]; then ok "A0a" "sin tunel activo la plataforma rechaza iniciar el laboratorio (412)"; else bad "A0a" "esperaba 412 sin tunel y obtuve $C"; fi
 
 # --- perfil real emitido por el backend y cliente de prueba ---
+curl -s -m 60 -o /dev/null -X POST -H "Authorization: Bearer $TOK" "$API/vpn/generate"   # GET /vpn/config no emite
 PROF=$(curl -s -m 30 -H "Authorization: Bearer $TOK" "$API/vpn/config")
 case "$PROF" in "{"*) PROF=$(printf '%s' "$PROF" | python3 -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d if isinstance(d,str) else d.get('config',''))");; esac
 printf '%s' "$PROF" | grep -q '^remote ' || { log "el backend no devolvio un perfil .ovpn"; exit 1; }

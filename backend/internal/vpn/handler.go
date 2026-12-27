@@ -1,6 +1,7 @@
 package vpn
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -73,6 +74,11 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) error {
 	if err := h.svc.GenerateClientCert(r.Context(), u.ID); err != nil {
 		slog.Error("failed to generate cert", "user", u.ID, "err", err)
 		return httpx.Internal("Failed to generate VPN certificate. The VPN server may not be running.")
+	}
+	if h.svc.orphaned != nil && h.svc.orphaned(r.Context(), u.ID) {
+		slog.Warn("VPN cert issued for a deleted or disabled user: revoking it", "user", u.ID)
+		h.svc.RevokeCert(context.WithoutCancel(r.Context()), u.ID)
+		return httpx.Internal("VPN certificate not available for this account.")
 	}
 	return httpx.Created(w, map[string]string{"message": "VPN certificate generated successfully"})
 }

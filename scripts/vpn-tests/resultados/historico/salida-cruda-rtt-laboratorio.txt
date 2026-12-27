@@ -1,0 +1,32 @@
+=== vpn-lab-rtt-test.sh (RNF-06.2)  2026-12-15 00:17:06 ===
+Docker: 29.7.2 | N=100 SETS=3 SAMPLES=300 LOAD_INT=0.5s umbral=50 ms
+RAM libre 3737 MB
+Laboratorio de prueba: a1rtt-lab en a1rtt_lab (172.20.250.10); nodos conectados: 1 1 1 
+PKI temporal: 100 certificados y perfiles
+
+######## L0/A - un cliente, sin carga  2026-12-15 00:17:30 ########
+cliente 1 conectado: 10.8.1.12
+PASS  L0a  sin permiso, el cliente NO llega al laboratorio (ACL por defecto: denegar)
+PASS  L0b  con la regla en FORWARD el cliente llega al laboratorio (y sigue llegando tras la sincronizacion de LAB_ACL)
+A serie 1 (sin carga): n=300 min=0.48 media=3.30 p50=3.52 p95=5.34 max=38.19 perdida=0%
+A serie 2 (sin carga): n=300 min=0.40 media=3.05 p50=3.33 p95=5.22 max=14.05 perdida=0%
+A serie 3 (sin carga): n=300 min=0.42 media=3.14 p50=3.50 p95=5.27 max=5.73 perdida=0%
+
+######## B - 100 tuneles con trafico interactivo  2026-12-15 00:20:54 ########
+lanzados 100 clientes en 29 s ; RAM libre 3524 MB
+tuneles listados por los nodos: 100 / 100 (contenedores vivos: 100)
+PASS  B0  los 100 tuneles estan establecidos antes de medir
+nodos: 34 33 33  clientes por nodo; RAM libre 3474 MB
+PASS  B1  la carga interactiva circula: 2238 paquetes entrantes por tun0 de los nodos en 10 s (esperado ~1980, minimo 990)
+B serie 1 (con carga): n=300 min=0.32 media=1.53 p50=0.87 p95=3.94 max=12.62 perdida=0%
+B serie 2 (con carga): n=300 min=0.29 media=1.72 p50=1.19 p95=4.09 max=4.95 perdida=0%
+B serie 3 (con carga): n=300 min=0.32 media=1.81 p50=1.22 p95=4.60 max=6.08 perdida=0%
+p95 sin carga por serie (ms): 5.34 5.22 5.27  -> mediana 5.27
+p95 con carga por serie (ms): 3.94 4.09 4.60  -> maximo 4.60
+PASS  R1  p95 con 100 tuneles (max 4.60 ms) - p95 sin carga (mediana 5.27 ms) = -0.67 ms <= 50 ms
+=== Resumen: PASS=5 FAIL=0  duracion=480 s ===
+[2026-12-15 00:25:06] LIMPIEZA
+[2026-12-15 00:25:23] limpieza terminada (clientes, laboratorio, red a1rtt_lab, reglas FORWARD y volumen eliminados)
+node1: healthy  redes: ctf_app_network 
+node2: healthy  redes: ctf_app_network 
+node3: healthy  redes: ctf_app_network 

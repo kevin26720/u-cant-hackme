@@ -1,0 +1,37 @@
+=== vpn-fault-isolation-test.sh (RNF-03.1 sin afectar a otros; C5)  2026-12-27 17:07:05 ===
+Docker: 29.7.2 | NCLI=6 THRESHOLD_S=60 SILENT_S=150 OBS_S=90 MUTATE=0
+--- PKI temporal (copia de zzzizzztemazziberzeguridad_shared_pki; la real no se modifica) y 6 clientes ---
+Reparto: c1=node3 c2=node1 c3=node2 c4=node3 c5=node1 c6=node2 
+
+######## F1 - muerte brusca de node3 (clientes afectados: 1 4; otros: 2 3 5 6)  2026-12-27 17:07:34 ########
+PASS  F0  reparto utilizable: 2 clientes en node3 y 4 en otros nodos
+[t0 uptime=15729.67] kill -9 del PID 23293 de cibersistema-openvpn-node3 (RestartCount=0)
+PASS  F1a  cibersistema-openvpn-node3 reiniciado por Docker y listo en 7.2s (<= 60s)
+c1 (afectado): primer fallo 15730.39, recuperado 15732.51 => 2.8s desde la muerte
+c4 (afectado): primer fallo 15730.40, recuperado 15732.51 => 2.8s desde la muerte
+PASS  F1b  todos los afectados recuperan el tunel; el mayor tardo 2.8s (<= 60s)
+c2 (otro nodo, node1): muestras sin OK en la ventana de 90s = 0
+c3 (otro nodo, node2): muestras sin OK en la ventana de 90s = 0
+c5 (otro nodo, node1): muestras sin OK en la ventana de 90s = 0
+c6 (otro nodo, node2): muestras sin OK en la ventana de 90s = 0
+PASS  F1c  los clientes de otros nodos no perdieron ninguna muestra durante 90s
+PASS  F1d  control: los clientes del nodo caido SI registraron fallos (4 muestras): la medicion detecta una caida
+
+######## F2 - perdida silenciosa de red de c6 durante 150s (> ping-restart 120)  2026-12-27 17:09:37 ########
+[t=15852.28] iptables DROP (entrada y salida) tcp/1194 en c6
+[t=16003.38] se restablece la red de c6
+PASS  F2a  control: durante el corte c6 perdio el tunel (115 muestras sin OK)
+PASS  F2c  restablecida la red, el tunel de c6 volvio en 6.1s (<= 60s)
+2026-12-27 22:11:38 SIGUSR1[soft,ping-restart] received, process restarting
+2026-12-27 22:12:14 PUSH: Received control message: 'PUSH_REPLY,route 172.20.0.0 255.255.0.0,route-gateway 10.8.2.1,topology subnet,ping 10,ping-restart 120,ifconfig 10.8.2.3 255.255.255.0,peer-id 2,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt,tun-mtu 1500'
+2026-12-27 22:12:14 Timers: ping 10, ping-restart 120
+PASS  F2b  c6 detecto la perdida por si mismo (lineas de inactividad/reinicio en su log: 6)
+PASS  F2d  los demas clientes no perdieron ninguna muestra durante todo el episodio
+PASS  F2e  c6 aparece una sola vez en el cluster (sin sesion fantasma)
+
+=== Resumen: PASS=10 FAIL=0  duracion=325 s ===
+node1: healthy, RestartCount=0
+node2: healthy, RestartCount=0
+node3: healthy, RestartCount=1
+[2026-12-27 17:12:32] LIMPIEZA
+[2026-12-27 17:12:37] limpieza terminada (clientes a5ft-c* y volumen de prueba eliminados)

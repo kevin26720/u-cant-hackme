@@ -280,6 +280,7 @@ func run() error {
 	labsSvc.Reconcile(ctx)
 	go labsSvc.RunExpirer(ctx)
 	go labsSvc.RunACLSync(ctx)
+	go vpnSvc.RunCRLRenewal(ctx)
 	go labsSvc.RunCapacitySampler(ctx)
 	go kothSvc.Run(ctx)
 	go eventsSvc.Run(ctx)

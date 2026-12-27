@@ -356,6 +356,39 @@ func (s *Service) revokeAndPublish(ctx context.Context, userID string) {
 	}
 }
 
+// crlRenewEvery: the CRL expires 180 days after it is generated (easyrsa's default) and an expired one
+// makes every node reject every user. Without this it was only regenerated when someone was revoked.
+const crlRenewEvery = 24 * time.Hour
+
+// RenewCRL regenerates the CRL and copies it to the nodes. They read it on each new connection, so
+// nothing restarts and no session drops.
+func (s *Service) RenewCRL(ctx context.Context) error {
+	s.issueMu.Lock() // one easyrsa run at a time
+	defer s.issueMu.Unlock()
+	if err := s.easyrsa(ctx, "gen-crl"); err != nil {
+		return err
+	}
+	return s.PublishCRL()
+}
+
+// RunCRLRenewal renews the CRL at start-up and then daily, until ctx is cancelled.
+func (s *Service) RunCRLRenewal(ctx context.Context) { s.runCRLRenewal(ctx, crlRenewEvery) }
+
+func (s *Service) runCRLRenewal(ctx context.Context, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		if err := s.RenewCRL(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("CRL not renewed: if it expires, the VPN rejects every user", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
 // KillSessions disconnects every live tunnel of userID (client cert CN) through
 // each node's loopback-only management interface. Best effort: a node that is
 // down simply has no session to kill.

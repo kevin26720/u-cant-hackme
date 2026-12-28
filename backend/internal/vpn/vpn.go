@@ -307,6 +307,10 @@ resolv-retry infinite
 # Reintento de conexión acotado: sin esto OpenVPN 2.6 duplica la espera (1, 2, 4... hasta 300 s) y,
 # con varios nodos caídos, una reconexión tardó 123,7 s. Con 1 s inicial y tope de 5 s no pasa de ~5 s por intento.
 connect-retry 1 5
+# Si un puerto no responde (cortafuegos que descarta, balanceador colgado) pasar pronto al siguiente remote:
+# por defecto OpenVPN espera 120 s al conectar y 60 s en el saludo TLS.
+connect-timeout 10
+hand-window 15
 nobind
 persist-key
 persist-tun

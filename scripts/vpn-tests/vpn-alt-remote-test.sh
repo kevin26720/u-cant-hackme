@@ -107,6 +107,8 @@ proto tcp
 $3
 resolv-retry infinite
 connect-retry 1 5
+connect-timeout 10
+hand-window 15
 ${CLIENT_EXTRA:-}
 nobind
 persist-key

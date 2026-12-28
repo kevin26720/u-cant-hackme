@@ -100,6 +100,8 @@ dev tun
 proto tcp
 remote $HAP 1194
 connect-retry 1 5
+connect-timeout 10
+hand-window 15
 nobind
 persist-key
 persist-tun

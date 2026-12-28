@@ -95,6 +95,8 @@ remote $HAPROXY 1194
 resolv-retry infinite
 ${CLIENT_EXTRA:-}
 connect-retry 1 5
+connect-timeout 10
+hand-window 15
 nobind
 persist-key
 persist-tun

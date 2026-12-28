@@ -3,7 +3,7 @@
 # Uso: scripts/vpn-tests/run-tests.sh <unitarias|integracion|conexion|disponibilidad|seguridad|carga|todas>
 # Salidas en OUT_DIR (por defecto resultados/<commit>). Ver README.md para variables y avisos.
 cd "$(dirname "$0")/../.." || exit 1
-integracion="isolation-revocation revoke-api disable-stops-lab lab-access multilab admin-sessions session-visibility"
+integracion="isolation-revocation revoke-api disable-stops-lab lab-access multilab admin-sessions session-visibility crl-renewal"
 conexion="reconnect alt-remote persistence internet splittunnel"
 disponibilidad="availability components fault-isolation haproxy-hang iface-order"
 seguridad="security secrets capture capture-lab node-pki"

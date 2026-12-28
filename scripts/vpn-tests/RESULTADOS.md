@@ -4,7 +4,7 @@ Entorno: Docker local. Código: commit `c38f97b`. Salidas completas en `resultad
 
 ## Corrida del 27/12/2026
 
-Local: Docker Desktop, commit `c38f97b`. Servidor de la FIS: código de `2d40a9c` ya desplegado, las 27 pruebas en serie sin usuarios conectados.
+Local: Docker Desktop, commit `c38f97b`. Servidor de la FIS: código de `2d40a9c` ya desplegado, las pruebas en serie sin usuarios conectados.
 
 | Tipo | Prueba | Local | Servidor |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Local: Docker Desktop, commit `c38f97b`. Servidor de la FIS: código de `2d40a9c
 | Integración | multilab | 7/7 | 7/7 |
 | Integración | admin-sessions | 15/15 | 15/15 |
 | Integración | session-visibility | 10/10 | 10/10 |
+| Integración | crl-renewal (añadida después) | 9/9 | 9/9 |
 | Conexión | reconnect (caída de nodo) | 39,4 a 44,7 s | 44,3 a 44,5 s |
 | Conexión | alt-remote | 7/7 | 7/7 |
 | Conexión | persistence | 4/4 | 4/4 |

@@ -12,7 +12,7 @@ scripts/vpn-tests/run-tests.sh seguridad     # o unitarias, integracion, conexio
 ```
 
 - **Solo en un entorno sin usuarios:** varias detienen, matan o congelan nodos y HAProxy.
-- `disable-stops-lab`, `capture-lab`, `lab-access`, `multilab`, `admin-sessions` y `revoke-api` piden `LAB_ADMIN_USER` y `LAB_ADMIN_PASS` (administrador local).
+- `disable-stops-lab`, `capture-lab`, `lab-access`, `multilab`, `admin-sessions`, `revoke-api` y `crl-renewal` piden `LAB_ADMIN_USER` y `LAB_ADMIN_PASS` (administrador local).
 - `capture-lab` necesita un reto web que devuelva HTML (`TEMPLATE_ID`); con el reto por defecto falla su control L0.
 - `internet` necesita que los contenedores resuelvan nombres y salgan a Internet.
 - Una prueba sola: `bash scripts/vpn-tests/vpn-<nombre>-test.sh`.
@@ -45,6 +45,7 @@ Cada script es `vpn-<nombre>-test.sh`.
 | `multilab` | Varios usuarios y laboratorios a la vez, sin fugas | RF-01, RNF-03 |
 | `admin-sessions` | Consulta de sesiones por la API | RNF-10 |
 | `session-visibility` | Retraso con que aparece una sesión en los nodos | RNF-10 |
+| `crl-renewal` | El backend renueva la CRL sin cortar sesiones ni admitir revocados (reinicia el backend) | RF-04, RNF-03 |
 
 ### Conexión y desconexión
 

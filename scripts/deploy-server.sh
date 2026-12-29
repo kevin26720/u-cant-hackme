@@ -39,6 +39,21 @@ else
   echo "[WARN] No se pudo comprobar la regla de iptables ($out). Despliegue sin verificarla." >&2
 fi
 
+echo "[INFO] Comprobando vulnerabilidades criticas en las imagenes VPN"
+docker compose build openvpn-node1 haproxy
+rc=0; bash scripts/infra-tests/scan-vpn-images.sh --gate || rc=$?
+if [ "$rc" = 2 ]; then
+  # Puede haber correccion que la cache no aplico: se reconstruye desde cero y se vuelve a escanear.
+  docker compose build --pull --no-cache openvpn-node1 haproxy
+  rc=0; bash scripts/infra-tests/scan-vpn-images.sh --gate || rc=$?
+  if [ "$rc" = 2 ]; then
+    echo "[ERROR] Vulnerabilidades criticas con correccion en las imagenes VPN. No se despliega." >&2
+    exit 1
+  fi
+fi
+# Si el escaner no puede ejecutarse (sin red, por ejemplo) se avisa y no se detiene el despliegue.
+[ "$rc" = 0 ] || echo "[WARN] No se pudo escanear las imagenes VPN. Despliegue sin esta comprobacion." >&2
+
 echo "[INFO] Construyendo y levantando"
 docker compose up -d --build --remove-orphans
 

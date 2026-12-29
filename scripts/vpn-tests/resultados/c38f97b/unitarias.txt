@@ -1,2 +1,0 @@
-ok  	ctf-platform/backend/internal/vpn	(cached)
-ok  	ctf-platform/backend/internal/admin	(cached)

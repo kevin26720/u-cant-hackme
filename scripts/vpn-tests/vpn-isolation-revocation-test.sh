@@ -24,6 +24,7 @@
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
+mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-integracion-aislamiento.txt}"
 [ "${MUTATE_ISOLATION:-0}" = 1 ] && OUT="${OUT%.txt}-mutacion.txt"
 [ "${MUTATE_T4:-0}" = 1 ] && OUT="${OUT%.txt}-mutacion-t4.txt"

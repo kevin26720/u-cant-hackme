@@ -35,6 +35,7 @@ BATCH=10
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-carga.txt}"
 
 IMAGE="openvpn-hardened:latest"

@@ -4,7 +4,7 @@
 # Salidas en OUT_DIR (por defecto resultados/<commit>). Ver README.md para variables y avisos.
 cd "$(dirname "$0")/../.." || exit 1
 integracion="isolation-revocation revoke-api disable-stops-lab lab-access multilab admin-sessions session-visibility crl-renewal"
-conexion="reconnect alt-remote persistence internet splittunnel"
+conexion="reconnect alt-remote persistence internet splittunnel restrictive-network"
 disponibilidad="availability components fault-isolation haproxy-hang iface-order"
 seguridad="security secrets capture capture-lab node-pki"
 carga="load load-100 load-fault lab-rtt origin-limit"

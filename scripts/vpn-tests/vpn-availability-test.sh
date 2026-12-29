@@ -23,6 +23,7 @@ RECOVER_TIMEOUT=240
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-disponibilidad.txt}"
 
 IMAGE="openvpn-hardened:latest"        # imagen existente (no se construye nada)

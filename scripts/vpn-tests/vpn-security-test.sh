@@ -22,6 +22,7 @@
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
+mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-seguridad-tunel.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-${COMPOSE_PREFIX}_shared_pki}"

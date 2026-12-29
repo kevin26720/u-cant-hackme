@@ -63,7 +63,11 @@ fi
 
 echo "[INFO] Initialising PKI..."
 find "$EASYRSA_PKI" -mindepth 1 -delete   # discard any half-built PKI
-$EASYRSA init-pki soft
+# easy-rsa 3.2 borra la carpeta PKI entera al iniciarla y /pki es un punto de montaje: se crea aparte y se copia.
+tmp_pki=$(mktemp -d)
+EASYRSA_PKI="$tmp_pki/pki" $EASYRSA init-pki
+cp -a "$tmp_pki/pki/." "$EASYRSA_PKI/"
+rm -rf "$tmp_pki"
 $EASYRSA --req-cn="CTF-Platform-CA" build-ca nopass
 for n in 1 2 3; do
     $EASYRSA build-server-full "server-node$n" nopass

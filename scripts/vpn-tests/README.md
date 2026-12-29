@@ -1,6 +1,6 @@
 # Pruebas del módulo VPN
 
-El código de las pruebas es el entregable. Resultados de la última corrida: [RESULTADOS.md](RESULTADOS.md). Las salidas anteriores están en `resultados/historico/`.
+Aquí va solo el código. Cada corrida escribe sus salidas en `resultados/`, que git ignora; los informes y resultados se guardan con la documentación del módulo.
 Las pruebas de este módulo forman parte de la US-31 (tarea 2: reconexión; tarea 3: carga; el resto son pruebas adicionales del mismo cierre).
 
 ## Cómo ejecutarlas
@@ -53,6 +53,7 @@ Cada script es `vpn-<nombre>-test.sh`.
 |---|---|---|
 | `reconnect` | Reconexión ante caída de nodo y corte de red | RNF-04 |
 | `alt-remote` | Segunda entrada por el 443 | RNF-04, RNF-11 |
+| `restrictive-network` | Cliente que solo puede salir por TCP 80 y 443 | RNF-11 |
 | `persistence` | Dirección de túnel al reconectar | RNF-04 |
 | `internet` | DNS y navegación con el túnel activo | RNF-13 |
 | `splittunnel` | Solo la ruta de laboratorios va por el túnel | RNF-13 |
@@ -86,6 +87,8 @@ Cada script es `vpn-<nombre>-test.sh`.
 | `load-fault` | Caída de un nodo con 100 túneles | RNF-03, RNF-06 |
 | `lab-rtt` | Latencia al laboratorio con 100 túneles | RNF-06 |
 | `origin-limit` | Límite de conexiones por origen | RNF-06 |
+
+`medir-retraso-sesiones.py` mide el retraso de la consulta de sesiones (RNF-10).
 
 ## Fuera de estas pruebas
 

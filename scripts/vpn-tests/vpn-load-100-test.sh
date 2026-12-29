@@ -14,6 +14,7 @@ N="${N:-100}"; HOLD_S="${HOLD_S:-1800}"; INTERVAL="${INTERVAL:-60}"
 PINGS="${PINGS:-150}"; PING_INT=0.2
 CLIENT_MEM="${CLIENT_MEM:-48m}"; CONNECT_TIMEOUT=180; BATCH=10
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
+mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-carga-100.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"

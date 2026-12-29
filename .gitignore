@@ -41,3 +41,6 @@ Documentacion-VPN/
 
 # Salidas de las pruebas de la VPN (se guardan fuera del repositorio)
 scripts/vpn-tests/resultados/
+
+# Salida local del escaneo de imagenes
+trivy-vpn/

@@ -28,6 +28,23 @@ jobs:
       - name: Frontend (jest)
         run: bash scripts/infra-tests/frontend-test.sh
 
+  # Solo informa: el despliegue no depende de este trabajo y un fallo suyo no marca la ejecucion en rojo.
+  # Corre despues del despliegue (en master, donde no lo hay, despues de las pruebas): asi analiza lo
+  # desplegado y no lo retrasa.
+  scan-vpn:
+    needs: [test, deploy]
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    runs-on: [self-hosted, ucanthackme]
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vulnerabilidades de las imagenes VPN (Trivy)
+        run: |
+          set -o pipefail   # que un escaneo fallido no pase por bueno
+          bash scripts/infra-tests/scan-vpn-images.sh | tee scan.log
+          { echo '```'; cat scan.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     needs: test
     if: github.ref == 'refs/heads/produccion'

@@ -13,7 +13,7 @@ export MSYS_NO_PATHCONV=1
 
 # Trivy 0.76.2, fijado por digest.
 TRIVY=${TRIVY_IMAGE:-aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb}
-HAPROXY=haproxy:2.8-alpine
+HAPROXY=haproxy-hardened:latest
 OUT_DIR=${OUT_DIR:-trivy-vpn}
 mkdir -p "$OUT_DIR"
 TMP=$(mktemp -d)
@@ -25,7 +25,7 @@ if ! docker image inspect "$NODE" >/dev/null 2>&1; then
   NODE=openvpn-hardened:scan
   docker build -q --pull --no-cache -t "$NODE" ./openvpn-cluster >/dev/null
 fi
-docker image inspect "$HAPROXY" >/dev/null 2>&1 || docker pull -q "$HAPROXY" >/dev/null
+docker image inspect "$HAPROXY" >/dev/null 2>&1 || { HAPROXY=haproxy-hardened:scan; docker build -q -t "$HAPROXY" ./haproxy >/dev/null; }
 
 scan() { # nombre imagen
   docker save "$2" -o "$HOST_TMP/$1.tar"

@@ -1,9 +1,8 @@
 # Hardened OpenVPN Container Image
 # Based on minimal Alpine Linux to reduce vulnerability footprint
-# Base fijada por digest (Alpine 3.20.10) para que la imagen no cambie sin aviso. Provisional: la rama 3.20
-# de Alpine ya no recibe correcciones (fin de soporte en 2026); migrar a una versión con soporte es la
-# recomendación V6-c (cambia OpenVPN y exige repetir la batería de pruebas).
-FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+# Base fijada por digest (Alpine 3.23) para que la imagen no cambie sin aviso. Cambiar de rama de Alpine puede
+# cambiar la version de OpenVPN y exige repetir la bateria de pruebas.
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
 
 # Maintainer metadata
 LABEL maintainer="DevSecOps Team" \

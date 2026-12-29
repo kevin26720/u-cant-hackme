@@ -384,7 +384,8 @@ services:
     restart: "no"
 
   haproxy:
-    image: haproxy:2.8-alpine
+    build: ./haproxy
+    image: haproxy-hardened:latest
     depends_on:
       - openvpn-node1
       - openvpn-node2
@@ -428,7 +429,8 @@ services:
   # set VPN_ALT_HOST_PORT in .env. Each HAProxy keeps its own stick-table, so after a switch a
   # client may land on another node (new tunnel IP; LAB_ACL resyncs within ~10 s).
   haproxy-alt:
-    image: haproxy:2.8-alpine
+    build: ./haproxy
+    image: haproxy-hardened:latest
     depends_on:
       - openvpn-node1
       - openvpn-node2

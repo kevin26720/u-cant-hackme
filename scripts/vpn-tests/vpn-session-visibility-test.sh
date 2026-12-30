@@ -4,18 +4,22 @@
 # con usuario (CN), direccion en la VPN y trafico, con un retraso maximo de 10 s.
 # Cluster (3 nodos + HAProxy) ya levantado.
 #
-# Mide la FUENTE DE DATOS que lee el backend (vpn.Sessions / vpn.Traffic): el
-# archivo /run/openvpn-status.log de cada nodo, leido con `docker exec ... cat`,
-# igual que internal/vpn/vpn.go. NO llama a la API HTTP del backend ni a ninguna
-# vista de administrador (requieren la plataforma y un token).
+# Mide la FUENTE DE DATOS de la vista de sesiones del administrador
+# (vpn.SessionDetails): el `status 3` en vivo de la interfaz de gestion de cada
+# nodo, con /run/openvpn-status.log como respaldo si la respuesta no llega
+# completa, con la misma orden que internal/vpn/vpn.go. NO llama a la API HTTP del
+# backend ni a ninguna vista de administrador (requieren la plataforma y un token).
+# La interfaz atiende un cliente a la vez: si el backend la tiene ocupada, la
+# lectura cae al archivo.
 #
 # Por repeticion (REPS, 5): cliente nuevo con certificado propio.
 #   V1 : segundos desde que el cliente ve su IP de tunel hasta que el CN aparece
 #        en el estado de algun nodo con la misma IP (usuario + direccion).
 #   V2 : segundos desde que el cliente empieza a enviar trafico hasta que los bytes
 #        del CN en el estado superan los iniciales (trafico cursado).
-# Umbral: <= THRESHOLD_S (10). PASS/FAIL por repeticion. El retraso teorico maximo
-# es la cadencia de `status ... 5` de los nodos (5 s) mas el tiempo de lectura.
+# Umbral: <= THRESHOLD_S (10). PASS/FAIL por repeticion. En vivo el retraso es el
+# de la lectura (~0,5 s por nodo); por el respaldo, el del archivo, que los nodos
+# reescriben cada 5-10 s.
 #
 # No toca la PKI original (volumen temporal que borra al terminar).
 # Uso: scripts/vpn-tests/vpn-session-visibility-test.sh [REPS]
@@ -40,6 +44,8 @@ TMP_VOL="a1vis_pki"
 NET="ctf_vpn_edge"
 NODES=(cibersistema-openvpn-node1 cibersistema-openvpn-node2 cibersistema-openvpn-node3)
 STATUS_FILE="/run/openvpn-status.log"
+# Copia de liveStatusCmd (internal/vpn/vpn.go): las pausas evitan que se pierda la respuesta.
+LIVE_STATUS_CMD='(sleep 0.1; echo "status 3"; sleep 0.4; echo quit) | nc -w 3 127.0.0.1 7505'
 
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }
@@ -65,18 +71,28 @@ check() {  # check <ID> <descripcion> <0|1> [detalle]
   [ -n "${4:-}" ] && log "        $4"
 }
 
+# Lista de clientes del nodo, como nodeStatus: en vivo, o el archivo si falta la linea END.
+node_status() {
+  local out
+  if out=$(docker exec "$1" sh -c "$LIVE_STATUS_CMD" 2>/dev/null | tr -d '\r') && grep -qx END <<<"$out"; then
+    printf '%s\n' "$out"
+  else
+    docker exec "$1" cat "$STATUS_FILE" 2>/dev/null | tr -d '\r'
+  fi
+}
+
 # Fila CLIENT_LIST del CN en cualquier nodo: imprime "nodo<TAB>IP virtual<TAB>rx<TAB>tx" o nada.
 find_row() {
   local n
   for n in "${NODES[@]}"; do
-    docker exec "$n" cat "$STATUS_FILE" 2>/dev/null | tr -d '\r' \
+    node_status "$n" \
       | awk -F'\t' -v cn="$1" -v node="$n" '$1=="CLIENT_LIST" && $2==cn {print node "\t" $4 "\t" $6 "\t" $7; exit}'
   done | head -n 1
 }
 
 log "=== vpn-session-visibility-test.sh (RNF-10.1)  $(now) ==="
 log "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r')"
-log "REPS=$REPS umbral=${THRESHOLD_S}s  cadencia del estado: $(docker exec "${NODES[0]}" sh -c 'grep -h "^status " /etc/openvpn/server.conf /etc/openvpn/*.conf 2>/dev/null | head -n1' | tr -d '\r')"
+log "REPS=$REPS umbral=${THRESHOLD_S}s  lectura en vivo (status 3); cadencia del archivo de respaldo: $(docker exec "${NODES[0]}" sh -c 'grep -h "^status " /etc/openvpn/server.conf /etc/openvpn/*.conf 2>/dev/null | head -n1' | tr -d '\r')"
 [ "$(docker inspect -f '{{.State.Running}}' "$HAP" 2>/dev/null | tr -d '\r')" = "true" ] || { log "$HAP no esta Running"; exit 1; }
 
 docker volume create "$TMP_VOL" >/dev/null

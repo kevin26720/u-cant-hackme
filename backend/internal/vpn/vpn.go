@@ -474,8 +474,8 @@ func (s *Service) DisconnectNetwork(ctx context.Context, networkID string) {
 
 // statusFile is where each node writes its client list (status-version 3). server-node*.conf asks for a
 // rewrite every 5 s, but OpenVPN only does it when its event loop wakes up: 5 to 10 s between writes were
-// measured (up to 12 s with no clients). Sessions are therefore read live from the management interface and
-// the file is only the fallback.
+// measured (up to 12 s with no clients). Sessions and SessionDetails therefore read live from the management
+// interface and the file is only their fallback.
 const statusFile = "/run/openvpn-status.log"
 
 // liveStatusCmd asks a node's loopback-only management interface (127.0.0.1:7505) for its current client
@@ -533,7 +533,21 @@ func (s *Service) Sessions(ctx context.Context) map[string][]Session {
 	if time.Since(s.sessionsAt) < sessionsTTL {
 		return s.sessions
 	}
-	// The result is shared with the callers waiting on the lock: one cancelled request must not empty it.
+	out := map[string][]Session{}
+	s.readNodes(ctx, func(n, content string) {
+		for cn, ip := range ParseStatus(content) {
+			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
+		}
+	})
+	s.sessions, s.sessionsAt = out, time.Now()
+	return out
+}
+
+// readNodes reads the client list of every node (see nodeStatus) and hands each one to use, in node order.
+// Nodes that are down or unreadable are skipped. The caller must hold mgmtMu.
+func (s *Service) readNodes(ctx context.Context, use func(node, content string)) {
+	// Not cancelled with the request: Sessions shares its result with the callers waiting on the lock, and
+	// the lock must not be released while a node's management interface may still be busy with this read.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	type reply struct {
@@ -553,18 +567,13 @@ func (s *Service) Sessions(ctx context.Context) map[string][]Session {
 		}(i, n)
 	}
 	wg.Wait()
-	out := map[string][]Session{}
 	for i, n := range s.vpnNodes {
 		if replies[i].err != nil {
 			slog.Debug("VPN node status unavailable", "node", n, "err", replies[i].err)
 			continue
 		}
-		for cn, ip := range ParseStatus(replies[i].content) {
-			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
-		}
+		use(n, replies[i].content)
 	}
-	s.sessions, s.sessionsAt = out, time.Now()
-	return out
 }
 
 // ActiveSession reports whether userID has a live VPN tunnel.
@@ -671,7 +680,7 @@ func (s *Service) Traffic(ctx context.Context) map[string]int64 {
 
 // SessionDetail is one live tunnel as the administrator sees it (RNF-10.1): who (CN = user ID),
 // where it is held, its VPN address, the bytes moved and since when. The "real address" column of the
-// status file is deliberately left out: behind HAProxy it is always the proxy's address, not the client's.
+// node's client list is deliberately left out: behind HAProxy it is always the proxy's address, not the client's.
 type SessionDetail struct {
 	UserID         string `json:"user_id"`
 	Node           string `json:"node"`
@@ -681,9 +690,11 @@ type SessionDetail struct {
 	ConnectedSince int64  `json:"connected_since"` // Unix seconds; 0 if the node did not report it
 }
 
-// ParseSessionDetails reads every CLIENT_LIST row of a status-version 3 file (tab-separated: CLIENT_LIST,
-// CN, real addr, virtual addr, virtual IPv6, bytes received, bytes sent, connected since, connected since
-// time_t, ...). Clients still authenticating (CN "UNDEF") or without a tunnel address are skipped.
+// ParseSessionDetails reads every CLIENT_LIST row of a status-version 3 client list, be it the status file or
+// the management interface's `status 3` reply (tab-separated: CLIENT_LIST, CN, real addr, virtual addr,
+// virtual IPv6, bytes received, bytes sent, connected since, connected since time_t, ...). Every other line
+// (">INFO", HEADER, "END", ...) is ignored, and so are clients still authenticating (CN "UNDEF") or without
+// a tunnel address.
 func ParseSessionDetails(node, content string) []SessionDetail {
 	var out []SessionDetail
 	for _, line := range strings.Split(content, "\n") {
@@ -702,17 +713,14 @@ func ParseSessionDetails(node, content string) []SessionDetail {
 	return out
 }
 
-// SessionDetails returns every live tunnel across the cluster. Nodes that are down or unreadable are
-// skipped, as in Sessions.
+// SessionDetails returns every live tunnel across the cluster, read like Sessions but never cached. Nodes
+// that are down or unreadable are skipped.
 func (s *Service) SessionDetails(ctx context.Context) []SessionDetail {
+	s.mgmtMu.Lock()
+	defer s.mgmtMu.Unlock()
 	out := []SessionDetail{}
-	for _, n := range s.vpnNodes {
-		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
-		if err != nil {
-			slog.Debug("VPN node status unavailable", "node", n, "err", err)
-			continue
-		}
+	s.readNodes(ctx, func(n, content string) {
 		out = append(out, ParseSessionDetails(n, content)...)
-	}
+	})
 	return out
 }

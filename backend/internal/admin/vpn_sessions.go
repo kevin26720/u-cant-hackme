@@ -29,9 +29,8 @@ type VPNSessionsResponse struct {
 	Sessions  []VPNSession `json:"sessions"`
 }
 
-// VPNSessions lists the live tunnels of the cluster joined with the users they belong to. The data comes
-// from the nodes' status files, rewritten every 5 to 10 s (see statusFile in vpn/vpn.go), so it lags reality
-// by that much.
+// VPNSessions lists the live tunnels of the cluster joined with the users they belong to. The data is
+// read live from the nodes (see SessionDetails in vpn/vpn.go).
 func (s *Service) VPNSessions(ctx context.Context) (*VPNSessionsResponse, error) {
 	if s.vpn == nil {
 		return &VPNSessionsResponse{Sessions: []VPNSession{}}, nil
@@ -82,7 +81,7 @@ func (s *Service) joinVPNSessions(ctx context.Context, available bool, details [
 // vpnSessions godoc
 //
 //	@Summary		Sesiones VPN activas (RNF-10.1)
-//	@Description	Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se refrescan cada 5 s en los nodos. Requiere rol de staff.
+//	@Description	Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se leen en vivo de los nodos. Requiere rol de staff.
 //	@Tags			Admin
 //	@Security		BearerAuth
 //	@Produce		json

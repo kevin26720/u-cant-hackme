@@ -14,6 +14,7 @@
 #   B5 exposicion y privilegios del cluster REAL (solo lectura: docker inspect y sondeo de puertos desde
 #        un contenedor de prueba en la red interna): nodos sin puertos publicados, sin privilegios,
 #        gestion 7505 solo en loopback, HAProxy publica solo el 1194
+#   B8 un nodo no alcanza backend, frontend, Logto, Postgres ni el host (vpn_network es internal), pero si a HAProxy
 #
 # Como vpn-isolation-revocation-test.sh: nodo PROPIO (b2sec-node, 10.8.9.0/24) y PKI temporal; no modifica
 # el cluster, HAProxy ni la PKI real. Uso: scripts/vpn-tests/vpn-security-test.sh
@@ -26,7 +27,7 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-seguridad-tunel.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-${COMPOSE_PREFIX}_shared_pki}"
-VOL="b2sec_pki"; ROGUE="b2sec_rogue"; NODE="b2sec-node"; NET="ctf_app_network"; LAB="b2sec_lab"; TARGET="b2sec-target"
+VOL="b2sec_pki"; ROGUE="b2sec_rogue"; NODE="b2sec-node"; NET="ctf_vpn_network"; LAB="b2sec_lab"; TARGET="b2sec-target"
 HAPROXY="cibersistema-haproxy-lb"
 CN_OK="c0c0c0c0-0000-4000-8000-000000000001"; CN_B="c0c0c0c0-0000-4000-8000-000000000002"
 CN_ROGUE="d0d0d0d0-0000-4000-8000-000000000003"; CN_EXP="e0e0e0e0-0000-4000-8000-000000000004"; CN_NOTLS="f0f0f0f0-0000-4000-8000-000000000005"
@@ -194,9 +195,10 @@ for n in 1 2 3; do c="cibersistema-openvpn-node$n"
   [ "$(echo "$ca" | tr -d '[]' | tr ' ' '\n' | sort | tr '\n' ' ')" = "CAP_NET_ADMIN CAP_SETGID CAP_SETUID " ]; check "B5-c$n" "node$n: capacidades anadidas = solo NET_ADMIN, SETUID, SETGID (tiene: $ca)" $?
   PROCU=$(docker exec "$c" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = openvpn ] && awk "/^Uid:/{print \$2}" $p/status; done' 2>/dev/null | head -n 1 | tr -d '\r')
   PKIRO=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/openvpn/pki"}}{{.RW}}{{end}}{{end}}' "$c" 2>/dev/null)
-  CAKEY=$(docker exec -u nobody "$c" sh -c 'cat /etc/openvpn/pki/private/ca.key >/dev/null 2>&1 && echo LEE || echo no-lee' 2>/dev/null | tr -d '\r')
-  log "$c: uid del proceso openvpn=${PROCU:-?} (nobody=65534); PKI RW=${PKIRO:-?}; 'nobody' $CAKEY la llave de la CA"
-  [ "$PROCU" = 65534 ] && [ "$PKIRO" = false ] && [ "$CAKEY" = no-lee ]; check "B5-u$n" "node$n: openvpn corre como nobody, la PKI esta montada solo-lectura y nobody no puede leer la llave de la CA" $?
+  CAKEY=$(docker exec -u openvpn "$c" sh -c 'cat /etc/openvpn/pki/private/ca.key >/dev/null 2>&1 && echo LEE || echo no-lee' 2>/dev/null | tr -d '\r')
+  OVU=$(docker exec "$c" id -u openvpn 2>/dev/null | tr -d '\r')
+  log "$c: uid del proceso openvpn=${PROCU:-?} (usuario openvpn=${OVU:-?}); PKI RW=${PKIRO:-?}; 'openvpn' $CAKEY la llave de la CA"
+  [ -n "$OVU" ] && [ "$OVU" != 0 ] && [ "$PROCU" = "$OVU" ] && [ "$PKIRO" = false ] && [ "$CAKEY" = no-lee ]; check "B5-u$n" "node$n: openvpn corre con su usuario dedicado, la PKI esta montada solo-lectura y ese usuario no puede leer la llave de la CA" $?
   LS=$(docker exec "$c" sh -c "netstat -ltn 2>/dev/null | awk '\$4 ~ /:7505\$/ {print \$4}'" | tr -d '\r' | sort -u | tr '\n' ' ')
   log "$c: escucha en el 7505 -> ${LS:-nada}"
   [ "$LS" = "127.0.0.1:7505 " ]; check "B5-l$n" "node$n: la gestion 7505 escucha unicamente en 127.0.0.1" $?
@@ -204,6 +206,34 @@ for n in 1 2 3; do c="cibersistema-openvpn-node$n"
   docker run --rm --network "$NET" --entrypoint sh "$IMAGE" -c "nc -z -w 3 $IP_N 1194" >/dev/null 2>&1; P1=$?
   docker run --rm --network "$NET" --entrypoint sh "$IMAGE" -c "nc -z -w 3 $IP_N 7505" >/dev/null 2>&1; P2=$?
   [ $P1 -eq 0 ] && [ $P2 -ne 0 ]; check "B5-m$n" "node$n ($IP_N): el 1194 es alcanzable y la gestion 7505 NO lo es desde la red interna" $?
+done
+
+log "--- B8: un nodo comprometido no alcanza la plataforma ni el host ---"
+redes() { docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$1" 2>/dev/null | tr ' \r' '\n\n' | grep '^ctf_' | sort | tr '\n' ' '; }
+ip_red() { docker inspect -f "{{with index .NetworkSettings.Networks \"$2\"}}{{.IPAddress}}{{end}}" "$1" 2>/dev/null | tr -d '\r'; }
+R=""; for n in 1 2 3; do [ "$(redes "cibersistema-openvpn-node$n")" = "ctf_vpn_network " ] || R="$R node$n"; done
+for h in "$HAPROXY" cibersistema-haproxy-alt; do
+  [ "$(redes "$h")" = "ctf_vpn_edge ctf_vpn_network " ] && [ "$(docker exec "$h" cat /proc/sys/net/ipv4/ip_forward | tr -d '\r')" = 0 ] || R="$R $h"; done
+[ -z "$R" ]; check B8-r "los nodos solo estan en vpn_network (y redes de labs); los dos HAProxy, en vpn_network y vpn_edge y sin reenvio IP${R:+ (mal:$R)}" $?
+[ "$(docker network inspect -f '{{.Internal}} {{index .Options "com.docker.network.bridge.gateway_mode_ipv4"}}' "$NET" | tr -d '\r')" = "true isolated" ]; check B8-i "vpn_network es internal y el host no tiene direccion en ella" $?
+IP_BK=$(ip_red "${COMPOSE_PREFIX}-backend-1" ctf_app_network); IP_FR=$(ip_red "${COMPOSE_PREFIX}-frontend-1" ctf_app_network); IP_LG=$(ip_red uchm-logto ctf_app_network)
+IP_PG=$(ip_red "${COMPOSE_PREFIX}-postgres-1" ctf_data_network); IP_HA=$(ip_red "$HAPROXY" "$NET"); IP_HB=$(ip_red cibersistema-haproxy-alt "$NET")
+GW_EDGE=$(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}' ctf_vpn_edge | tr -d '\r')
+DEST="$IP_BK:4000 $IP_FR:3000 $IP_LG:3001 $IP_LG:3002 $IP_PG:5432 $GW_EDGE:3000"
+SONDA="for t in $DEST; do nc -z -w 3 \${t%:*} \${t##*:} 2>/dev/null && echo \$t; done; nc -z -w 3 $IP_HA 1194 && nc -z -w 3 $IP_HB 1194 && echo haproxy-ok"
+# Control: cada destino existe y responde desde una red que si debe llegar (frontend publicado en el host: desde vpn_edge).
+desde() { local i; for i in 1 2 3; do docker run --rm --network "$1" --entrypoint sh "$IMAGE" -c "nc -z -w 3 $2 $3" >/dev/null 2>&1 && return 0; sleep 1; done; MAL="$MAL $2:$3"; }
+MAL=""; for v in "$IP_BK" "$IP_FR" "$IP_LG" "$IP_PG" "$IP_HA" "$IP_HB" "$GW_EDGE"; do [ -n "$v" ] || MAL="$MAL ip-vacia"; done
+if [ -z "$MAL" ]; then desde ctf_app_network "$IP_BK" 4000; desde ctf_app_network "$IP_FR" 3000; desde ctf_app_network "$IP_LG" 3001; desde ctf_app_network "$IP_LG" 3002; desde ctf_data_network "$IP_PG" 5432; desde ctf_vpn_edge "$GW_EDGE" 3000; fi
+[ -z "$MAL" ]; check B8-0 "control: todos los destinos responden desde una red con acceso${MAL:+ (fallan:$MAL)}" $?
+for n in 1 2 3; do
+  R=$(docker exec "cibersistema-openvpn-node$n" sh -c "$SONDA" 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+  [ "$R" = "haproxy-ok " ]; check "B8-n$n" "node$n: no alcanza backend, frontend, Logto, Postgres ni el host, y si a los dos HAProxy (respondieron: ${R:-nada})" $?
+done
+# Atacante con NET_ADMIN (lo tienen los nodos) que se anade una ruta: por el HAProxy, por la primera IP de la red y directa por la interfaz.
+for via in "via $IP_HA" "via ${IP_HA%.*}.1" "dev eth0"; do
+  R=$(docker run --rm --network "$NET" --cap-add NET_ADMIN --entrypoint sh "$IMAGE" -c "ip route add default $via 2>/dev/null; ip route show default | grep -q . && echo ruta; $SONDA" 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+  [ "$R" = "ruta haproxy-ok " ] || { [ "$via" = "via ${IP_HA%.*}.1" ] && [ "$R" = "haproxy-ok " ]; }; check "B8-a" "anadiendo ruta por defecto '$via' tampoco alcanza ninguno (respondieron: ${R:-nada})" $?
 done
 HP=$(docker inspect -f '{{range $p,$b := .NetworkSettings.Ports}}{{range $b}}{{$p}}->{{.HostIp}}:{{.HostPort}} {{end}}{{end}}' "$HAPROXY" 2>/dev/null)
 log "$HAPROXY publica: ${HP:-nada}"
@@ -214,7 +244,7 @@ echo "$HJ" | grep -q "Privileged=false" && ! echo "$HJ" | grep -q "CapDrop=\[ALL
 
 log "--- B7: paridad de endurecimiento entre los 3 nodos (repo y contenedor en ejecucion) ---"
 for n in 1 2 3; do
-  MISS=""; for d in "crl-verify /etc/openvpn/pki/crl.pem" "tls-crypt /etc/openvpn/pki/tls-crypt.key" "remote-cert-tls client" "data-ciphers AES-256-GCM" "tls-version-min 1.2" "user nobody" "management 127.0.0.1 7505"; do
+  MISS=""; for d in "crl-verify /etc/openvpn/pki/crl.pem" "tls-crypt /etc/openvpn/pki/tls-crypt.key" "remote-cert-tls client" "data-ciphers AES-256-GCM" "tls-version-min 1.2" "user openvpn" "group openvpn" "management 127.0.0.1 7505"; do
     grep -qx "$d" "$REPO/openvpn-cluster/config/server-node$n.conf" || MISS="$MISS [repo:$d]"
     docker exec "cibersistema-openvpn-node$n" grep -qx "$d" /etc/openvpn/openvpn.conf 2>/dev/null || MISS="$MISS [en ejecucion:$d]"
   done

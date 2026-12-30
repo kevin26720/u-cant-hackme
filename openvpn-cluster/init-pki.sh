@@ -78,11 +78,11 @@ openssl dhparam -dsaparam -out "$EASYRSA_PKI/dh.pem" 2048
 openvpn --genkey secret "$EASYRSA_PKI/tls-crypt.key"
 $EASYRSA gen-crl
 
-# Nodes drop to nobody after start and re-read the CRL on each connection;
+# Nodes drop to the openvpn user after start and re-read the CRL on each connection;
 # keys are read as root before the drop.
 chmod 755 "$EASYRSA_PKI"
 chmod 644 "$EASYRSA_PKI/crl.pem" "$EASYRSA_PKI/ca.crt" "$EASYRSA_PKI/dh.pem"
-# tls-crypt.key: secreto compartido; lo leen root (nodos, antes del drop a nobody) y el backend (root, dueño).
+# tls-crypt.key: secreto compartido; lo leen root (nodos, antes de pasar al usuario openvpn) y el backend (root, dueño).
 chmod 600 "$EASYRSA_PKI/tls-crypt.key"
 sync_node_volumes
 echo "[SUCCESS] PKI ready."

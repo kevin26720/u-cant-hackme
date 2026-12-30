@@ -27,7 +27,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-desactivar-detiene-labs.txt}"
 [ "$MUTATE" = "1" ] && OUT="${OUT%.txt}-mutacion.txt"
-IMAGE="openvpn-hardened:latest"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
+IMAGE="openvpn-hardened:latest"; NET="ctf_vpn_edge"; HAPROXY="cibersistema-haproxy-lb"
 TMP_VOL="a1dis_cfg"; PFX="a1dis-c"; NODES=(1 2 3)
 WORK="$(mktemp -d)"; WORKW="$(cygpath -m "$WORK" 2>/dev/null || echo "$WORK")"
 : > "$OUT"

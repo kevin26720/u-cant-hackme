@@ -1662,7 +1662,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se refrescan cada 5 s en los nodos. Requiere rol de staff.",
+                "description": "Túneles VPN conectados ahora mismo en los nodos del clúster: usuario, nodo, IP del túnel, bytes recibidos y enviados y hora de conexión. Los datos se leen en vivo de los nodos. Requiere rol de staff.",
                 "produces": [
                     "application/json"
                 ],

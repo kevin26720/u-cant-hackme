@@ -36,7 +36,7 @@ TMP_VOL="a1lim_pki"
 CA="a1lim-origen-a"
 CB="a1lim-origen-b"
 CN_B="a1lim-b"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 TOTAL=$((LIMIT+EXTRA))
 
 : > "$OUT"

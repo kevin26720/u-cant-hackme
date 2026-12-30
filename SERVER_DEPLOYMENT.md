@@ -85,7 +85,7 @@ indica de dónde sale, para poder revisar el motivo.
       servidor queda expuesto a los retos. *(Fase 6; decisión confirmada en la Fase 7)*
 - [ ] Decisión del responsable de la VPN (queda documentado, sin cambios en este trabajo): desde un
       lab se alcanza el puerto 1194 del nodo OpenVPN conectado a su red (SEC-02, F3). No permite
-      entrar sin certificado y tls-crypt, pero el nodo podría escuchar solo en `app_network` o
+      entrar sin certificado y tls-crypt, pero el nodo podría escuchar solo en `vpn_network` o
       filtrar 1194 en las interfaces de lab. *(Fase 6; confirmado en la Fase 7)*
 
 ## 4. Logto (una vez por servidor; ver SETUP.md, paso 4)

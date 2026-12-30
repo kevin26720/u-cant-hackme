@@ -61,7 +61,9 @@ core, with RabbitMQ showing short spikes at start-up.
 
 | Network | Subnet | Internal | Members |
 |---|---|---|---|
-| app_network (`ctf_app_network`) | 172.30.0.0/24 (unchanged) | no | frontend, backend, logto, review-worker, VPN nodes, haproxy, pki-init |
+| app_network (`ctf_app_network`) | 172.30.0.0/24 (unchanged) | no | frontend, backend, logto, review-worker |
+| vpn_network (`ctf_vpn_network`) | 172.31.2.0/24 | yes | VPN nodes, haproxy, haproxy-alt, pki-init |
+| vpn_edge (`ctf_vpn_edge`) | 172.31.3.0/24 | no | haproxy, haproxy-alt |
 | data_network (`ctf_data_network`) | 172.31.0.0/24 | no locally, **yes on the server** | postgres, minio, rabbitmq, backend, logto, review-worker |
 | docker_control (`ctf_docker_control`) | 172.31.1.0/24 | yes | dockerproxy, backend |
 | lab networks | 172.20.N.0/24 (unchanged) | yes | one lab + the VPN nodes |

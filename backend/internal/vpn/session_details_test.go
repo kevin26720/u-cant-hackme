@@ -65,3 +65,34 @@ func TestSessionDetailsIsEmptyNotNilWhenNobodyIsConnected(t *testing.T) {
 		t.Fatalf("want an empty non-nil slice (JSON [] not null), got %#v", got)
 	}
 }
+
+// liveReply is what `status 3` returns on the management interface: the rows of the status file, wrapped in
+// the greeting and the END line that make it a complete reply.
+func liveReply(cn, ip string) string {
+	return ">INFO:OpenVPN Management Interface Version 5 -- type 'help' for more info\r\n" +
+		strings.ReplaceAll(statusFor(cn, ip), "\n", "\r\n") + "GLOBAL_STATS\tMax bcast/mcast queue length\t0\r\nEND\r\n"
+}
+
+func TestSessionDetailsReadsLiveNotTheStatusFile(t *testing.T) {
+	s, d := svcWithDaemon(t, t.TempDir(), "n1")
+	d.live["n1"] = liveReply("user-live", "10.8.1.2")
+	d.stdout["n1"] = statusFor("user-stale", "10.8.1.9")
+	got := s.SessionDetails(context.Background())
+	want := SessionDetail{UserID: "user-live", Node: "n1", TunnelIP: "10.8.1.2", BytesReceived: 100, BytesSent: 200, ConnectedSince: 1}
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("got %+v, want only %+v", got, want)
+	}
+	if c := d.callsTo("n1"); len(c) != 1 {
+		t.Errorf("a complete live reply must not read the file: %v", c)
+	}
+}
+
+func TestSessionDetailsFallsBackToTheFileWhenTheLiveReplyIsIncomplete(t *testing.T) {
+	s, d := svcWithDaemon(t, t.TempDir(), "n1")
+	d.live["n1"] = strings.TrimSuffix(liveReply("user-cut", "10.8.1.2"), "END\r\n")
+	d.stdout["n1"] = statusFor("user-file", "10.8.1.9")
+	got := s.SessionDetails(context.Background())
+	if len(got) != 1 || got[0].UserID != "user-file" {
+		t.Fatalf("got %+v, want the session of the status file", got)
+	}
+}

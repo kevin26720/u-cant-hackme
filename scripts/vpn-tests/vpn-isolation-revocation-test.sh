@@ -13,7 +13,7 @@
 #
 # Aislado: levanta SU PROPIO nodo (a2it-node, subred 10.8.9.0/24, misma imagen/config/capacidades que el
 # nodo 1) y una copia temporal de la PKI. No modifica el cluster, HAProxy ni la PKI real (la PKI se monta de solo
-# lectura para copiarla); los contenedores de prueba se unen a la red ctf_app_network y T4 envia ICMP a
+# lectura para copiarla); los contenedores de prueba se unen a la red ctf_vpn_network y T4 envia ICMP a
 # cibersistema-haproxy-lb, que solo lo recibe y lo descarta. Todo lo creado se borra al final.
 # ALCANCE: no pasa por HAProxy, no prueba un cluster multinodo ni LAB_ACL por usuario (eso lo cubren
 # vpn-reconnect-test.sh, sec-probes.sh y las pruebas Go con daemon falso). Los perfiles se emiten con los mismos
@@ -31,7 +31,7 @@ OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-integracion-aislamie
 docker rm -f a2it-node a2it-ca a2it-cb >/dev/null 2>&1; docker volume rm -f a2it_pki >/dev/null 2>&1   # restos de una corrida interrumpida
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${SRC_VOL:-${COMPOSE_PREFIX}_shared_pki}"; VOL="a2it_pki"
-NODE="a2it-node"; CA="a2it-ca"; CB="a2it-cb"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
+NODE="a2it-node"; CA="a2it-ca"; CB="a2it-cb"; NET="ctf_vpn_network"; HAPROXY="cibersistema-haproxy-lb"
 CN_A="a2a2a2a2-0000-4000-8000-00000000000a"; CN_B="b2b2b2b2-0000-4000-8000-00000000000b"   # UUID: pasan validCN como los de usuarios reales
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

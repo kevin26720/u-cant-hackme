@@ -32,7 +32,7 @@ SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="c3av_pki"
 CLIENT="c3av-client"
 CN="c3av-client"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 

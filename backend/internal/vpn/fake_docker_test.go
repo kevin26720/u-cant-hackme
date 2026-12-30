@@ -23,6 +23,7 @@ type fakeDaemon struct {
 	mu     sync.Mutex
 	calls  []execCall
 	stdout map[string]string // container -> stdout to return
+	live   map[string]string // container -> stdout of the live read ("sh -c"), when it differs from stdout
 	down   map[string]bool   // container -> exec create fails (node down)
 	execs  map[string]execCall
 	// attached: networks each container reports on inspect. connects: "network>container" requests received.
@@ -39,7 +40,7 @@ type execCall struct {
 
 func newFakeDaemon(t *testing.T) (*fakeDaemon, *client.Client) {
 	t.Helper()
-	d := &fakeDaemon{stdout: map[string]string{}, down: map[string]bool{}, execs: map[string]execCall{}}
+	d := &fakeDaemon{stdout: map[string]string{}, live: map[string]string{}, down: map[string]bool{}, execs: map[string]execCall{}}
 	srv := httptest.NewServer(http.HandlerFunc(d.serve))
 	t.Cleanup(srv.Close)
 	cli, err := client.NewClientWithOpts(client.WithHost("tcp://"+strings.TrimPrefix(srv.URL, "http://")), client.WithVersion("1.45"))
@@ -115,6 +116,9 @@ func (d *fakeDaemon) start(w http.ResponseWriter, id string) {
 	d.mu.Lock()
 	d.calls = append(d.calls, call)
 	out := d.stdout[call.Container]
+	if live, ok := d.live[call.Container]; ok && len(call.Cmd) > 0 && call.Cmd[0] == "sh" {
+		out = live
+	}
 	d.mu.Unlock()
 	if out != "" {
 		hdr := make([]byte, 8)

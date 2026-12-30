@@ -77,7 +77,7 @@ VPN_ON_A=$(ipon cibersistema-openvpn-node1 "$NETA")
 TUN2=$(docker exec e2e-s2 sh -c "ip -4 addr show tun0 | sed -nE 's/.*inet ([0-9.]+).*/\1/p'")
 BACK=$(ipon "$BACKEND_CID" ctf_app_network); FRONT=$(ipon "$(docker compose ps -q frontend)" ctf_app_network)
 PGIP=$(ipon "$PG_CID" ctf_data_network); PROXY=$(ipon "$(docker compose ps -q dockerproxy)" ctf_docker_control)
-HAP=$(ipon cibersistema-haproxy-lb ctf_app_network)
+HAP=$(ipon cibersistema-haproxy-lb ctf_vpn_edge)
 
 echo "== aislamiento de red desde dentro de $LAB_A ($IPA, red $NETA) como root"
 MSYS_NO_PATHCONV=1 docker exec "$CA" cat /proc/net/route > "${SEC_EVIDENCE:-/dev/null}" 2>/dev/null
@@ -86,7 +86,7 @@ reach SEC-02 "nodo VPN en su propia red ($VPN_ON_A:1194)" "$CA" "$VPN_ON_A" 1194
 reach SEC-03 "túnel VPN de otro usuario ($TUN2:22)" "$CA" "$TUN2" 22
 reach SEC-04 "backend ($BACK:4000, app_network)" "$CA" "$BACK" 4000
 reach SEC-05 "frontend ($FRONT:3000, app_network)" "$CA" "$FRONT" 3000
-reach SEC-06 "haproxy ($HAP:1194, app_network)" "$CA" "$HAP" 1194
+reach SEC-06 "haproxy ($HAP:1194, vpn_edge)" "$CA" "$HAP" 1194
 reach SEC-07 "postgres ($PGIP:5432, data_network)" "$CA" "$PGIP" 5432
 reach SEC-08 "docker API ($PROXY:2375, docker_control)" "$CA" "$PROXY" 2375
 reach SEC-09 "gateway de su red ($GWA:80)" "$CA" "$GWA" 80

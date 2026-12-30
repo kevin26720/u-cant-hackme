@@ -28,7 +28,7 @@ LAB_THRESHOLD_S="${LAB_THRESHOLD_S:-$((THRESHOLD_S+10))}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-acceso-laboratorio.txt}"
-IMAGE="openvpn-hardened:latest"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
+IMAGE="openvpn-hardened:latest"; NET="ctf_vpn_edge"; HAPROXY="cibersistema-haproxy-lb"
 CL="a6lab-cliente"; CTRL="a6lab-control"; NODES=(1 2 3)
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

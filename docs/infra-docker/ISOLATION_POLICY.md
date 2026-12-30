@@ -12,8 +12,9 @@ Measured results: `TEST_REPORT.md`.
 | A lab is reachable only from its owner's VPN tunnel (shared lab: from each user on it). | VPN nodes attached to each lab network + per-user `LAB_ACL` (out of scope of this work; not modified) | **Not verified here**: it is the VPN's ACL, out of scope. E2E only shows the owner reaches the lab (`labs.sh`, `shared.sh`) and that `shared.sh` counts one ACL rule per tunnel; no test tries to reach lab A from tunnel B |
 | A lab cannot reach another lab. | separate internal networks | SEC-01, SEC-13 |
 | Lab containers publish no host port and mount nothing from the host. | `docker.buildSpec` (`ExposeToHost=false`, no binds/mounts) | UT `TestBuildSpec*`, IT `checkSpec` |
-| Platform services are split by function: `app_network` (frontend, API, identity, VPN), `data_network` (Postgres, MinIO, RabbitMQ and their clients), `docker_control` (`internal`: Docker API proxy and backend only). | `docker-compose.yml` | INF (`inf-checks.sh`) |
-| On the server the data services publish no port and `data_network` is `internal`; only 3000 and 1194 face the LAN. | `docker-compose.server.yml` | INF with the override (Phase 4 evidence) |
+| Platform services are split by function: `app_network` (frontend, API, identity), `data_network` (Postgres, MinIO, RabbitMQ and their clients), `docker_control` (`internal`: Docker API proxy and backend only), `vpn_network` (`internal`: VPN nodes and HAProxy) and `vpn_edge` (HAProxy only, publishes the VPN ports). | `docker-compose.yml` | INF (`inf-checks.sh`) |
+| A compromised VPN node cannot reach the API, the frontend, Logto, the data services or the host. | `vpn_network` is `internal`; the backend manages the nodes through `docker exec` | `vpn-security-test.sh` (B8) |
+| On the server the data services publish no port and `data_network` is `internal`; only 3000, 1194 and 443 (VPN) face the LAN. | `docker-compose.server.yml` | INF with the override (Phase 4 evidence) |
 | The host must not be reachable from labs. | **Not enforced by the platform**: needs the host firewall rule in `SERVER_DEPLOYMENT.md` (`iptables -I INPUT -s 172.20.0.0/16 -j DROP`) | SEC-09 (FAIL on the development machine) |
 
 ## 2. Privileges

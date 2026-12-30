@@ -40,7 +40,7 @@ TMP_VOL="a1cap_pki"
 CL="a1cap-cliente"
 SN="a1cap-sniffer"
 CN="a1cap-cli"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 MARK="MARCADOR-EN-CLARO-RNF01-3"
 MARK2="CONTROL-FUERA-DEL-TUNEL"
 

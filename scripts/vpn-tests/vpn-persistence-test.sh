@@ -50,7 +50,7 @@ SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1pers_pki"
 CA="a1pers-a"            # contenedor y CN del cliente A
 CB="a1pers-b"            # contenedor y CN del cliente B
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 

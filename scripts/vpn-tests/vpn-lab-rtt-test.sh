@@ -39,7 +39,7 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-rtt-laboratorio.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
-TMP_VOL="a1rtt_pki"; PFX="a1rtt-c"; NET="ctf_app_network"; HAP="cibersistema-haproxy-lb"
+TMP_VOL="a1rtt_pki"; PFX="a1rtt-c"; NET="ctf_vpn_edge"; HAP="cibersistema-haproxy-lb"
 LABNET="a1rtt_lab"; LABSUB="172.20.250.0/24"; LABIP="172.20.250.10"; LABC="a1rtt-lab"
 NODES=(1 2 3)
 WORK="$(mktemp -d)"; T_START=$(date +%s)

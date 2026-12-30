@@ -47,7 +47,7 @@ SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1st_pki"
 CLIENT="a1st-client"
 CN="a1st-client"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 

@@ -44,7 +44,7 @@ TMP_VOL="a1comp_pki"
 TMP_VOL2="a1comp_pki2"
 CL="a1comp-cliente"
 CN="a1comp-cli"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

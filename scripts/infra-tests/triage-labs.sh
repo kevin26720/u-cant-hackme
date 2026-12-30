@@ -49,7 +49,7 @@ curl -s $API/vpn/config -H "$H" | sed 's/^remote localhost 1194/remote cibersist
 ACT=$(curl -s $API/labs/active -H "$H" | sed -nE 's/^\{"id":"([^"]+)".*/\1/p'); [ -n "$ACT" ] && curl -s -X POST $API/labs/stop/$ACT -H "$H" >/dev/null && sleep 2
 
 docker rm -f triage-vpn >/dev/null 2>&1
-docker create --name triage-vpn --network ctf_app_network --cap-add NET_ADMIN --device /dev/net/tun \
+docker create --name triage-vpn --network ctf_vpn_edge --cap-add NET_ADMIN --device /dev/net/tun \
   --entrypoint sh openvpn-hardened:latest -c 'openvpn --config /c.ovpn --daemon --log /tmp/o.log; sleep 100000' >/dev/null
 docker cp "$W/c.ovpn" triage-vpn:/c.ovpn >/dev/null && docker start triage-vpn >/dev/null
 for _ in $(seq 1 25); do docker exec triage-vpn sh -c 'ip addr show tun0 2>/dev/null | grep -q inet' && break; sleep 1; done

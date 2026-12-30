@@ -380,7 +380,7 @@ services:
     # Sin esto Compose crea una red "default" con una subred automática, que puede ser 172.20.0.0/16
     # y dejar sin rango a las redes de los labs (172.20.N.0/24).
     networks:
-      - app_network
+      - vpn_network
     restart: "no"
 
   haproxy:
@@ -405,7 +405,11 @@ services:
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
-      - app_network
+      - vpn_network
+      - vpn_edge
+    # Esta en dos redes: que no pueda servir de router a un nodo comprometido.
+    sysctls:
+      - net.ipv4.ip_forward=0
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -445,7 +449,11 @@ services:
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
-      - app_network
+      - vpn_network
+      - vpn_edge
+    # Esta en dos redes: que no pueda servir de router a un nodo comprometido.
+    sysctls:
+      - net.ipv4.ip_forward=0
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -488,7 +496,7 @@ services:
       # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
       - node1_pki:/etc/openvpn/pki:ro
     networks:
-      - app_network
+      - vpn_network
     deploy:
       resources:
         limits:
@@ -525,7 +533,7 @@ services:
       # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
       - node2_pki:/etc/openvpn/pki:ro
     networks:
-      - app_network
+      - vpn_network
     deploy:
       resources:
         limits:
@@ -562,7 +570,7 @@ services:
       # Solo su material (sin private/ca.key): lo rellena pki-init y el backend mantiene la CRL.
       - node3_pki:/etc/openvpn/pki:ro
     networks:
-      - app_network
+      - vpn_network
     deploy:
       resources:
         limits:
@@ -652,3 +660,24 @@ networks:
     ipam:
       config:
         - subnet: 172.31.1.0/24
+  # Nodos OpenVPN y HAProxy. Internal: un nodo comprometido no tiene ruta al backend, al frontend, a Logto, a
+  # los datos ni a Internet. Una red normal no bastaria: Docker deja llegar desde otra red a los puertos
+  # publicados de un contenedor por su IP. El backend no esta aqui: gestiona los nodos con docker exec.
+  # gateway_mode isolated: el host no toma direccion en esta red; con ella un nodo llegaria a lo que el host
+  # escucha en todas sus interfaces (SSH, frontend publicado).
+  vpn_network:
+    name: ctf_vpn_network
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 172.31.2.0/24
+  # Entrada de los clientes: solo los HAProxy, que publican 1194 y VPN_ALT_HOST_PORT (una red internal no publica).
+  vpn_edge:
+    name: ctf_vpn_edge
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.3.0/24

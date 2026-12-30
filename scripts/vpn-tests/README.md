@@ -24,7 +24,7 @@ scripts/vpn-tests/run-tests.sh seguridad     # o unitarias, integracion, conexio
 | `vpn/vpn_test.go` | 14 | Perfil `.ovpn`, certificados, ACL, tráfico, CRL |
 | `vpn/revoke_handler_test.go` | 20 | Rutas con autenticación, emisión, revocación y corte de sesiones |
 | `vpn/cert_renewal_test.go` | 4 | Certificados vencidos y emisión concurrente |
-| `vpn/session_details_test.go` | 4 | Lectura de sesiones |
+| `vpn/session_details_test.go` | 6 | Lectura de sesiones |
 | `vpn/vpn_kill_test.go` | 1 | Validación del nombre del certificado |
 | `admin/vpn_sessions_test.go` | 3 | Consulta de sesiones del administrador |
 
@@ -44,7 +44,7 @@ Cada script es `vpn-<nombre>-test.sh`.
 | `lab-access` | Acceso a un laboratorio real, también tras reconectar | RF-06, RNF-03 |
 | `multilab` | Varios usuarios y laboratorios a la vez, sin fugas | RF-01, RNF-03 |
 | `admin-sessions` | Consulta de sesiones por la API | RNF-10 |
-| `session-visibility` | Retraso con que aparece una sesión en los nodos | RNF-10 |
+| `session-visibility` | Retraso con que aparece una sesión en la lectura en vivo de los nodos | RNF-10 |
 | `crl-renewal` | El backend renueva la CRL sin cortar sesiones ni admitir revocados (reinicia el backend) | RF-04, RNF-03 |
 
 ### Conexión y desconexión
@@ -72,7 +72,7 @@ Cada script es `vpn-<nombre>-test.sh`.
 
 | Nombre | Comprueba | Requisito |
 |---|---|---|
-| `security` | Cifrado, rechazo de credenciales y exposición | RF-02, RNF-01, RNF-02 |
+| `security` | Cifrado, rechazo de credenciales, exposición y aislamiento de los nodos respecto a la plataforma | RF-02, RNF-01, RNF-02 |
 | `secrets` | Secretos fuera del repositorio, imágenes y nodos | RNF-05 |
 | `capture` | Sin texto en claro fuera del túnel | RNF-01 |
 | `capture-lab` | Lo mismo usando un laboratorio real | RNF-01 |

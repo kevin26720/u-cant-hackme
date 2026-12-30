@@ -23,7 +23,7 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-caida-nodo-bajo-carga.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
-TMP_VOL="a12lf_pki"; PFX="a12lf-c"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"; NODES=(1 2 3)
+TMP_VOL="a12lf_pki"; PFX="a12lf-c"; NET="ctf_vpn_edge"; HAPROXY="cibersistema-haproxy-lb"; NODES=(1 2 3)
 TOTAL=$((N+EXTRA)); WORK="$(mktemp -d)"
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

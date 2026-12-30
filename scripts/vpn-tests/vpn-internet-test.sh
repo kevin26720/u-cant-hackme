@@ -95,7 +95,11 @@ docker run -d --name "$CL" --network "$NET" --memory 128m --cap-add NET_ADMIN --
   -v "$TMP_VOL":/pki:ro --entrypoint sh "$IMAGE" -c 'sleep 600' | raw
 
 # ---- ANTES del tunel ----
-RES0=$(cx "wget -T 8 -q -O /dev/null -S http://$SITE 2>&1 | grep -m1 'HTTP/' | awk '{print \$2}'")
+# Docker Desktop falla a veces la primera resolucion de un dominio (en cualquier red): este control reintenta.
+for k in 1 2 3 4 5; do
+  RES0=$(cx "wget -T 8 -q -O /dev/null -S http://$SITE 2>&1 | grep -m1 'HTTP/' | awk '{print \$2}'")
+  [ "$RES0" = "200" ] && break; sleep 2
+done
 [ "$RES0" = "200" ] || { log "el cliente no tiene salida a Internet (HTTP $RES0); no se puede evaluar RNF-13.1 aqui"; exit 2; }
 DNS_CONF0=$(cx "sha256sum /etc/resolv.conf | cut -d' ' -f1")
 DEF0=$(cx "ip route | grep '^default'")

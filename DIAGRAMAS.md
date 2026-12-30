@@ -127,7 +127,13 @@ graph LR
         BE["backend :4000 (127.0.0.1)"]
         LOGTO["logto :3001 (127.0.0.1)"]
         RW["review-worker"]
-        HAP["haproxy :1194"]
+    end
+
+    subgraph EDGE["vpn_edge · 172.31.3.0/24"]
+        HAP["haproxy :1194<br/>haproxy-alt :443"]
+    end
+
+    subgraph VPNNET["vpn_network · 172.31.2.0/24 · internal<br/>(nodos y también los HAProxy)"]
         VPN["openvpn-node1..3"]
     end
 
@@ -149,7 +155,7 @@ graph LR
     DAEMON["Docker daemon<br/>(socket montado en el proxy; el proxy permite<br/>contenedores, redes, imágenes, build y exec)"]
 
     BROWSER -->|":3000"| FE
-    VPNCLIENT -->|":1194"| HAP --> VPN
+    VPNCLIENT -->|":1194 / :443"| HAP --> VPN
     FE -->|"/api"| BE
     BE --> LOGTO
     BE --> PG
@@ -167,12 +173,17 @@ graph LR
 
 | Red | Subred | `internal` | Miembros |
 |---|---|---|---|
-| app_network (`ctf_app_network`) | 172.30.0.0/24 | no | frontend, backend, logto, review-worker, nodos VPN, haproxy, pki-init |
+| app_network (`ctf_app_network`) | 172.30.0.0/24 | no | frontend, backend, logto, review-worker |
+| vpn_network (`ctf_vpn_network`) | 172.31.2.0/24 | sí | nodos VPN, haproxy, haproxy-alt, pki-init |
+| vpn_edge (`ctf_vpn_edge`) | 172.31.3.0/24 | no | haproxy, haproxy-alt (publican los puertos de la VPN) |
 | data_network (`ctf_data_network`) | 172.31.0.0/24 | no en local (puertos de depuración en 127.0.0.1); sí en el servidor (`docker-compose.server.yml`) | postgres, minio, rabbitmq, backend, logto, review-worker |
 | docker_control (`ctf_docker_control`) | 172.31.1.0/24 | sí | docker-socket-proxy, backend |
 | redes de labs (`lab_net_*`) | 172.20.N.0/24 | sí | un lab (o un lab compartido) + los tres nodos VPN |
 
-Puertos hacia la LAN en el servidor: solo 3000 (frontend) y 1194 (VPN).
+Un nodo VPN no alcanza el backend, el frontend, Logto ni los datos: su red es `internal`. El backend lo gestiona con
+`docker exec`, sin compartir red (comprobado en `scripts/vpn-tests/vpn-security-test.sh`, B8).
+
+Puertos hacia la LAN en el servidor: solo 3000 (frontend), 1194 y 443 (VPN).
 
 ---
 

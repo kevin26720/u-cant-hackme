@@ -37,7 +37,7 @@ SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 VOL_PREFIX="${COMPOSE_PREFIX}_node"   # + N + _pki
 TMP_VOL="a7np_pki"
 PFX="a7np-c"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 

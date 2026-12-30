@@ -18,7 +18,7 @@ mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-carga-100.txt}"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
-TMP_VOL="a3ld_pki"; PFX="a3ld-c"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
+TMP_VOL="a3ld_pki"; PFX="a3ld-c"; NET="ctf_vpn_edge"; HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 CTRL=(cibersistema-openvpn-node1 cibersistema-openvpn-node2 cibersistema-openvpn-node3 "$HAPROXY")
 WORK="$(mktemp -d)"; START_EPOCH=$(date +%s)

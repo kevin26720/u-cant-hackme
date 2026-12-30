@@ -34,7 +34,7 @@ try:
     lag=[]; gone=[]
     for i in range(20):
         time.sleep(random.uniform(0,10))
-        d('run','-d','--name',C,'--network','ctf_app_network','--cap-add','NET_ADMIN','--device','/dev/net/tun','-v',V+':/cfg:ro','--entrypoint','sh',IMG,'-c','openvpn --config /cfg/c.ovpn --log /tmp/o.log')
+        d('run','-d','--name',C,'--network','ctf_vpn_edge','--cap-add','NET_ADMIN','--device','/dev/net/tun','-v',V+':/cfg:ro','--entrypoint','sh',IMG,'-c','openvpn --config /cfg/c.ovpn --log /tmp/o.log')
         end=time.time()+60
         while 'Initialization Sequence Completed' not in d('exec',C,'cat','/tmp/o.log'):
             assert time.time()<end,'sin tunel'; time.sleep(0.2)

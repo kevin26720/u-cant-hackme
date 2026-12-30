@@ -39,7 +39,7 @@ SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1net_pki"
 CL="a1net-cliente"
 CN="a1net-cli"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

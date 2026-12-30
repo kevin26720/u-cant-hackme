@@ -51,7 +51,8 @@ done
 
 echo "== redes"
 [ "$(docker network inspect ctf_docker_control -f '{{.Internal}}')" = true ] && res ok "INF-net docker_control is internal" || res fail "INF-net docker_control is internal"
-for n in ctf_app_network:172.30.0.0/24 ctf_data_network:172.31.0.0/24 ctf_docker_control:172.31.1.0/24; do
+[ "$(docker network inspect ctf_vpn_network -f '{{.Internal}}')" = true ] && res ok "INF-net vpn_network is internal" || res fail "INF-net vpn_network is internal"
+for n in ctf_app_network:172.30.0.0/24 ctf_data_network:172.31.0.0/24 ctf_docker_control:172.31.1.0/24 ctf_vpn_network:172.31.2.0/24 ctf_vpn_edge:172.31.3.0/24; do
   got=$(docker network inspect "${n%%:*}" -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}')
   [ "$got" = "${n#*:}" ] && res ok "INF-net ${n%%:*} subnet ${n#*:} (outside 172.20.0.0/16)" || res fail "INF-net ${n%%:*} subnet ${n#*:} (got $got)"
 done

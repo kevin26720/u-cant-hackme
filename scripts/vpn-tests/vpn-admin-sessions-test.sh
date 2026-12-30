@@ -22,7 +22,7 @@ NUSERS="${NUSERS:-3}"; THRESHOLD_S="${THRESHOLD_S:-15}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$REPO/scripts/vpn-tests/resultados"
 OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-sesiones-admin.txt}"
-IMAGE="openvpn-hardened:latest"; NET="ctf_app_network"; HAPROXY="cibersistema-haproxy-lb"
+IMAGE="openvpn-hardened:latest"; NET="ctf_vpn_edge"; HAPROXY="cibersistema-haproxy-lb"
 TMP_VOL="a1adm_cfg"; PFX="a1adm-c"; NODES=(1 2 3)
 WORK="$(mktemp -d)"; WORKW="$(cygpath -m "$WORK" 2>/dev/null || echo "$WORK")"
 : > "$OUT"

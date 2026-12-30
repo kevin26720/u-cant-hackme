@@ -14,7 +14,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$HERE/resultados"
 OUT="${OUT:-$HERE/resultados/salida-cruda-red-restrictiva.txt}"
 . "$HERE/lib-proyecto.sh"
-IMAGE="openvpn-hardened:latest"; TMP_VOL="rnf11_pki"; CL="rnf11-client"; NET="ctf_app_network"
+IMAGE="openvpn-hardened:latest"; TMP_VOL="rnf11_pki"; CL="rnf11-client"; NET="ctf_vpn_edge"
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }
 trap 'docker rm -f "$CL" >/dev/null 2>&1; docker volume rm -f "$TMP_VOL" >/dev/null 2>&1' EXIT

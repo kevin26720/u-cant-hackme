@@ -42,7 +42,7 @@ IMAGE="openvpn-hardened:latest"
 SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a5ft_pki"
 PFX="a5ft-c"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
 NODES=(1 2 3)
 

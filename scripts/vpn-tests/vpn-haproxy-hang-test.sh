@@ -26,7 +26,7 @@ OUT="${OUT:-$REPO/scripts/vpn-tests/resultados/salida-cruda-haproxy-colgado.txt}
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 IMAGE="openvpn-hardened:latest"; SRC_VOL="${COMPOSE_PREFIX}_shared_pki"; TMP_VOL="a10hg_pki"
 CLIENT="a10hg-client"; CLIENT2="a10hg-client2"; CN="a10hg-client"; CN2="a10hg-client2"
-NET="ctf_app_network"; HAP_LB="cibersistema-haproxy-lb"; HAP_ALT="cibersistema-haproxy-alt"; NODES=(1 2 3)
+NET="ctf_vpn_edge"; HAP_LB="cibersistema-haproxy-lb"; HAP_ALT="cibersistema-haproxy-alt"; NODES=(1 2 3)
 CL="$CLIENT"
 : > "$OUT"
 log() { echo "$@" | tee -a "$OUT"; }

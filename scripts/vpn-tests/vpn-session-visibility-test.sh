@@ -37,7 +37,7 @@ IMAGE="openvpn-hardened:latest"
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-proyecto.sh"
 SRC_VOL="${COMPOSE_PREFIX}_shared_pki"
 TMP_VOL="a1vis_pki"
-NET="ctf_app_network"
+NET="ctf_vpn_edge"
 NODES=(cibersistema-openvpn-node1 cibersistema-openvpn-node2 cibersistema-openvpn-node3)
 STATUS_FILE="/run/openvpn-status.log"
 

@@ -199,7 +199,7 @@ func TestPublishCRLCopiesToEveryNodeDir(t *testing.T) {
 			t.Fatalf("%s: %q %v", d, got, err)
 		}
 		if st, _ := os.Stat(filepath.Join(d, "crl.pem")); st.Mode().Perm() != 0o644 {
-			t.Fatalf("%s: permisos %v, quería 0644 (el nodo corre como nobody tras arrancar)", d, st.Mode().Perm())
+			t.Fatalf("%s: permisos %v, quería 0644 (el nodo corre como openvpn tras arrancar)", d, st.Mode().Perm())
 		}
 	}
 	// Una CRL nueva sustituye a la anterior y no deja temporales.

@@ -195,9 +195,10 @@ for n in 1 2 3; do c="cibersistema-openvpn-node$n"
   [ "$(echo "$ca" | tr -d '[]' | tr ' ' '\n' | sort | tr '\n' ' ')" = "CAP_NET_ADMIN CAP_SETGID CAP_SETUID " ]; check "B5-c$n" "node$n: capacidades anadidas = solo NET_ADMIN, SETUID, SETGID (tiene: $ca)" $?
   PROCU=$(docker exec "$c" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = openvpn ] && awk "/^Uid:/{print \$2}" $p/status; done' 2>/dev/null | head -n 1 | tr -d '\r')
   PKIRO=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/openvpn/pki"}}{{.RW}}{{end}}{{end}}' "$c" 2>/dev/null)
-  CAKEY=$(docker exec -u nobody "$c" sh -c 'cat /etc/openvpn/pki/private/ca.key >/dev/null 2>&1 && echo LEE || echo no-lee' 2>/dev/null | tr -d '\r')
-  log "$c: uid del proceso openvpn=${PROCU:-?} (nobody=65534); PKI RW=${PKIRO:-?}; 'nobody' $CAKEY la llave de la CA"
-  [ "$PROCU" = 65534 ] && [ "$PKIRO" = false ] && [ "$CAKEY" = no-lee ]; check "B5-u$n" "node$n: openvpn corre como nobody, la PKI esta montada solo-lectura y nobody no puede leer la llave de la CA" $?
+  CAKEY=$(docker exec -u openvpn "$c" sh -c 'cat /etc/openvpn/pki/private/ca.key >/dev/null 2>&1 && echo LEE || echo no-lee' 2>/dev/null | tr -d '\r')
+  OVU=$(docker exec "$c" id -u openvpn 2>/dev/null | tr -d '\r')
+  log "$c: uid del proceso openvpn=${PROCU:-?} (usuario openvpn=${OVU:-?}); PKI RW=${PKIRO:-?}; 'openvpn' $CAKEY la llave de la CA"
+  [ -n "$OVU" ] && [ "$OVU" != 0 ] && [ "$PROCU" = "$OVU" ] && [ "$PKIRO" = false ] && [ "$CAKEY" = no-lee ]; check "B5-u$n" "node$n: openvpn corre con su usuario dedicado, la PKI esta montada solo-lectura y ese usuario no puede leer la llave de la CA" $?
   LS=$(docker exec "$c" sh -c "netstat -ltn 2>/dev/null | awk '\$4 ~ /:7505\$/ {print \$4}'" | tr -d '\r' | sort -u | tr '\n' ' ')
   log "$c: escucha en el 7505 -> ${LS:-nada}"
   [ "$LS" = "127.0.0.1:7505 " ]; check "B5-l$n" "node$n: la gestion 7505 escucha unicamente en 127.0.0.1" $?
@@ -243,7 +244,7 @@ echo "$HJ" | grep -q "Privileged=false" && ! echo "$HJ" | grep -q "CapDrop=\[ALL
 
 log "--- B7: paridad de endurecimiento entre los 3 nodos (repo y contenedor en ejecucion) ---"
 for n in 1 2 3; do
-  MISS=""; for d in "crl-verify /etc/openvpn/pki/crl.pem" "tls-crypt /etc/openvpn/pki/tls-crypt.key" "remote-cert-tls client" "data-ciphers AES-256-GCM" "tls-version-min 1.2" "user nobody" "management 127.0.0.1 7505"; do
+  MISS=""; for d in "crl-verify /etc/openvpn/pki/crl.pem" "tls-crypt /etc/openvpn/pki/tls-crypt.key" "remote-cert-tls client" "data-ciphers AES-256-GCM" "tls-version-min 1.2" "user openvpn" "group openvpn" "management 127.0.0.1 7505"; do
     grep -qx "$d" "$REPO/openvpn-cluster/config/server-node$n.conf" || MISS="$MISS [repo:$d]"
     docker exec "cibersistema-openvpn-node$n" grep -qx "$d" /etc/openvpn/openvpn.conf 2>/dev/null || MISS="$MISS [en ejecucion:$d]"
   done

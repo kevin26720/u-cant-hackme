@@ -278,8 +278,9 @@ func TestSessionsReusesARecentRead(t *testing.T) {
 	s, d := svcWithDaemon(t, t.TempDir(), threeNodes...)
 	s.Sessions(context.Background())
 	s.Sessions(context.Background())
+	s.SessionDetails(context.Background())
 	if got := len(d.callsTo(threeNodes[0])); got != 2 { // one live read plus its file fallback
-		t.Errorf("%d commands on the node, want 2: the second call must use the cached list", got)
+		t.Errorf("%d commands on the node, want 2: later calls must use the cached replies", got)
 	}
 }
 

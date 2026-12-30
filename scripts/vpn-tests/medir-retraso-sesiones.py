@@ -12,17 +12,8 @@ users=http('GET','/admin/users',AT); users=users if isinstance(users,list) else 
 for x in users:
     if str(x.get('email','')).startswith(('a1adm-','a1lag-')):
         http('DELETE','/admin/users/'+x['id'],AT); print('borrado usuario de prueba huerfano')
-def mtimes(sec):
-    seen={n:[] for n in (1,2,3)}; end=time.time()+sec
-    while time.time()<end:
-        for n in seen:
-            m=d('exec',f'cibersistema-openvpn-node{n}','stat','-c','%Y','/run/openvpn-status.log').strip()
-            if m and (not seen[n] or seen[n][-1]!=int(m)): seen[n].append(int(m))
-        time.sleep(1)
-    g=[b-a for v in seen.values() for a,b in zip(v,v[1:])]; return min(g),max(g),len(g)
 uid=None
 try:
-    print('escritura del archivo sin clientes (min,max,n):',mtimes(60),flush=True)
     R=http('POST','/auth/register',b={'email':f'a1lag-{int(time.time())}@example.com','password':'Pr-'+secrets.token_hex(8),'nickname':'a1lag'+secrets.token_hex(2)})
     T=R['access_token']; uid=R['user']['id']
     for _ in range(30):
@@ -45,8 +36,7 @@ try:
         while seen():
             assert time.time()-t1<60,'no desaparece'; time.sleep(0.5)
         gone.append(time.time()-t1); print(i+1,round(lag[-1],1),round(gone[-1],1),flush=True)
-    s=sorted(lag); print(f'aparece: min {s[0]:.1f} mediana {s[10]:.1f} max {s[-1]:.1f} s; >5 s: {sum(x>5 for x in s)}, >10 s: {sum(x>10 for x in s)} de {len(s)}; desaparece max {max(gone):.1f} s')
-    print('escritura del archivo al final (min,max,n):',mtimes(45))
+    s=sorted(lag); print(f'aparece: min {s[0]:.1f} mediana {s[10]:.1f} max {s[-1]:.1f} s; >5 s: {sum(x>5 for x in s)}, >10 s: {sum(x>10 for x in s)} de {len(s)}; desaparece max {max(gone):.1f} s'); print(f'peor caso en pantalla (se refresca cada 5 s): aparece {s[-1]+5:.1f} s, desaparece {max(gone)+5:.1f} s')
 finally:
     d('rm','-f',C); d('volume','rm','-f',V)
     if uid: http('DELETE','/admin/users/'+uid,AT); print('usuario de prueba borrado')

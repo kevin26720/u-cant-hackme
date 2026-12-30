@@ -38,15 +38,21 @@ type Service struct {
 	issueMu sync.Mutex
 	// mgmtMu serialises every use of the nodes' management interface: OpenVPN serves one client at a time,
 	// so concurrent reads fell back to the stale status file and a "kill" could be lost.
-	mgmtMu     sync.Mutex
-	sessions   map[string][]Session // last live read, reused for sessionsTTL
-	sessionsAt time.Time
+	mgmtMu  sync.Mutex
+	replies []nodeReply // last read of every node, in node order, reused for sessionsTTL
+	readAt  time.Time
 	// orphaned reports whether an account was deleted or disabled (see WithOrphanCheck).
 	orphaned func(ctx context.Context, userID string) bool
 }
 
-// sessionsTTL bounds how often the nodes are asked, however many browsers poll the VPN status.
+// sessionsTTL bounds how often the nodes are asked, however many browsers poll the VPN status or the
+// administrator's session list.
 const sessionsTTL = 2 * time.Second
+
+type nodeReply struct {
+	content string
+	err     error
+}
 
 // WithOrphanCheck sets how the handler learns that an account was deleted or disabled while its
 // certificate was being issued, so that the new certificate is revoked.
@@ -402,7 +408,7 @@ func (s *Service) KillSessions(ctx context.Context, userID string) {
 	}
 	s.mgmtMu.Lock()
 	defer s.mgmtMu.Unlock()
-	s.sessionsAt = time.Time{} // the cached list is about to be wrong
+	s.readAt = time.Time{} // the cached list is about to be wrong
 	for _, n := range s.vpnNodes {
 		out, err := docker.Exec(ctx, s.cli, n, []string{"nc", "-w", "2", "127.0.0.1", "7505"}, "kill "+userID+"\nquit\n")
 		if err != nil {
@@ -526,54 +532,55 @@ func ParseStatus(content string) map[string]string {
 }
 
 // Sessions returns every connected client across the cluster, keyed by user
-// ID. Nodes that are down or unreadable are skipped. The answer is reused for sessionsTTL.
+// ID. Nodes that are down or unreadable are skipped.
 func (s *Service) Sessions(ctx context.Context) map[string][]Session {
 	s.mgmtMu.Lock()
 	defer s.mgmtMu.Unlock()
-	if time.Since(s.sessionsAt) < sessionsTTL {
-		return s.sessions
-	}
 	out := map[string][]Session{}
 	s.readNodes(ctx, func(n, content string) {
 		for cn, ip := range ParseStatus(content) {
 			out[cn] = append(out[cn], Session{Node: n, TunnelIP: ip})
 		}
 	})
-	s.sessions, s.sessionsAt = out, time.Now()
 	return out
 }
 
 // readNodes reads the client list of every node (see nodeStatus) and hands each one to use, in node order.
-// Nodes that are down or unreadable are skipped. The caller must hold mgmtMu.
+// Nodes that are down or unreadable are skipped. The replies are reused for sessionsTTL. The caller must hold
+// mgmtMu.
 func (s *Service) readNodes(ctx context.Context, use func(node, content string)) {
-	// Not cancelled with the request: Sessions shares its result with the callers waiting on the lock, and
+	if time.Since(s.readAt) >= sessionsTTL {
+		s.replies = s.askNodes(ctx)
+		s.readAt = time.Now()
+	}
+	for i, n := range s.vpnNodes {
+		if err := s.replies[i].err; err != nil {
+			slog.Debug("VPN node status unavailable", "node", n, "err", err)
+			continue
+		}
+		use(n, s.replies[i].content)
+	}
+}
+
+func (s *Service) askNodes(ctx context.Context) []nodeReply {
+	// Not cancelled with the request: the replies are shared with the callers waiting on the lock, and
 	// the lock must not be released while a node's management interface may still be busy with this read.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	type reply struct {
-		content string
-		err     error
-	}
 	// One goroutine per node (each live read takes ~0.5 s); the answers are merged in node order so the
 	// result does not depend on which node answered first.
-	replies := make([]reply, len(s.vpnNodes))
+	replies := make([]nodeReply, len(s.vpnNodes))
 	var wg sync.WaitGroup
 	for i, n := range s.vpnNodes {
 		wg.Add(1)
 		go func(i int, n string) {
 			defer wg.Done()
 			c, err := s.nodeStatus(ctx, n)
-			replies[i] = reply{c, err}
+			replies[i] = nodeReply{c, err}
 		}(i, n)
 	}
 	wg.Wait()
-	for i, n := range s.vpnNodes {
-		if replies[i].err != nil {
-			slog.Debug("VPN node status unavailable", "node", n, "err", replies[i].err)
-			continue
-		}
-		use(n, replies[i].content)
-	}
+	return replies
 }
 
 // ActiveSession reports whether userID has a live VPN tunnel.
@@ -713,7 +720,7 @@ func ParseSessionDetails(node, content string) []SessionDetail {
 	return out
 }
 
-// SessionDetails returns every live tunnel across the cluster, read like Sessions but never cached. Nodes
+// SessionDetails returns every live tunnel across the cluster, from the same read as Sessions. Nodes
 // that are down or unreadable are skipped.
 func (s *Service) SessionDetails(ctx context.Context) []SessionDetail {
 	s.mgmtMu.Lock()

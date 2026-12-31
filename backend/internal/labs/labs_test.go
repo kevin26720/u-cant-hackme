@@ -160,7 +160,13 @@ func TestSyncACLGrantsOnlyRunningLabs(t *testing.T) {
 
 func newSvc(t *testing.T) *Service {
 	t.Helper()
-	return NewService(testutil.DB(t), nil, nil, nil, nil)
+	conn := testutil.DB(t)
+	// The CI database outlives a run: an instance left running by an earlier one would be past its deadline by
+	// now, and ExpireOnce would try to tear it down with the nil Docker service of these tests.
+	if _, err := conn.Exec(`UPDATE lab_instances SET status = 'expired' WHERE status = 'running'`); err != nil {
+		t.Fatal(err)
+	}
+	return NewService(conn, nil, nil, nil, nil)
 }
 
 func insertInstance(t *testing.T, s *Service, userID, tplID string, expires time.Time, status string) string {

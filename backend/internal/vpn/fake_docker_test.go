@@ -25,6 +25,7 @@ type fakeDaemon struct {
 	stdout map[string]string // container -> stdout to return
 	live   map[string]string // container -> stdout of the live read ("sh -c"), when it differs from stdout
 	down   map[string]bool   // container -> exec create fails (node down)
+	hung   map[string]bool   // container -> commands start and never finish
 	execs  map[string]execCall
 	// attached: networks each container reports on inspect. connects: "network>container" requests received.
 	attached map[string][]string
@@ -40,7 +41,7 @@ type execCall struct {
 
 func newFakeDaemon(t *testing.T) (*fakeDaemon, *client.Client) {
 	t.Helper()
-	d := &fakeDaemon{stdout: map[string]string{}, live: map[string]string{}, down: map[string]bool{}, execs: map[string]execCall{}}
+	d := &fakeDaemon{stdout: map[string]string{}, live: map[string]string{}, down: map[string]bool{}, hung: map[string]bool{}, execs: map[string]execCall{}}
 	srv := httptest.NewServer(http.HandlerFunc(d.serve))
 	t.Cleanup(srv.Close)
 	cli, err := client.NewClientWithOpts(client.WithHost("tcp://"+strings.TrimPrefix(srv.URL, "http://")), client.WithVersion("1.45"))
@@ -107,7 +108,15 @@ func (d *fakeDaemon) start(w http.ResponseWriter, id string) {
 	rw.Flush()
 	d.mu.Lock()
 	call := d.execs[id]
+	hung := d.hung[call.Container]
+	if hung {
+		d.calls = append(d.calls, call)
+	}
 	d.mu.Unlock()
+	if hung {
+		_, _ = io.Copy(io.Discard, conn) // until the client gives up
+		return
+	}
 	if len(call.Cmd) > 0 && call.Cmd[0] == "nc" || strings.HasPrefix(strings.Join(call.Cmd, " "), "iptables-restore") {
 		// stdin is attached: the client writes it and half-closes
 		b, _ := io.ReadAll(bufio.NewReader(rw))

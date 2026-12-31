@@ -486,7 +486,7 @@ func (s *Service) IsRunning(ctx context.Context, id string) bool {
 
 // Exec runs cmd inside a container (as its default user), feeding stdin when
 // non-empty, and returns stdout. A non-zero exit code is an error carrying
-// stderr.
+// stderr. It returns when ctx ends even if the command never does.
 func Exec(ctx context.Context, cli *client.Client, containerID string, cmd []string, stdin string) (string, error) {
 	ex, err := cli.ContainerExecCreate(ctx, containerID, container.ExecOptions{
 		AttachStdin: stdin != "", AttachStdout: true, AttachStderr: true, Cmd: cmd,
@@ -499,15 +499,17 @@ func Exec(ctx context.Context, cli *client.Client, containerID string, cmd []str
 		return "", err
 	}
 	defer hij.Close()
+	// The hijacked connection ignores ctx: without this, a hung command blocks the reads below forever.
+	defer context.AfterFunc(ctx, hij.Close)()
 	if stdin != "" {
 		if _, err := io.WriteString(hij.Conn, stdin); err != nil {
-			return "", err
+			return "", errors.Join(ctx.Err(), err)
 		}
 		_ = hij.CloseWrite()
 	}
 	var stdout, stderr bytes.Buffer
 	if _, err := stdcopy.StdCopy(&stdout, &stderr, hij.Reader); err != nil {
-		return "", err
+		return "", errors.Join(ctx.Err(), err)
 	}
 	info, err := cli.ContainerExecInspect(ctx, ex.ID)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,6 +49,16 @@ type Service struct {
 // sessionsTTL bounds how often the nodes are asked, however many browsers poll the VPN status or the
 // administrator's session list.
 const sessionsTTL = 2 * time.Second
+
+// execTimeout bounds each command run inside a node, so that one hung command cannot hold mgmtMu (and with it
+// every session read and kill) or stop the ACL sync. The slowest command waits 3 s by itself (nc -w 3).
+var execTimeout = 5 * time.Second
+
+func (s *Service) exec(ctx context.Context, node string, cmd []string, stdin string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, execTimeout)
+	defer cancel()
+	return docker.Exec(ctx, s.cli, node, cmd, stdin)
+}
 
 type nodeReply struct {
 	content string
@@ -410,7 +421,7 @@ func (s *Service) KillSessions(ctx context.Context, userID string) {
 	defer s.mgmtMu.Unlock()
 	s.readAt = time.Time{} // the cached list is about to be wrong
 	for _, n := range s.vpnNodes {
-		out, err := docker.Exec(ctx, s.cli, n, []string{"nc", "-w", "2", "127.0.0.1", "7505"}, "kill "+userID+"\nquit\n")
+		out, err := s.exec(ctx, n, []string{"nc", "-w", "2", "127.0.0.1", "7505"}, "kill "+userID+"\nquit\n")
 		if err != nil {
 			slog.Warn("VPN kill failed", "node", n, "err", err)
 			continue
@@ -493,10 +504,10 @@ var statusEnd = regexp.MustCompile(`(?m)^END\r?$`)
 // nodeStatus returns the client list of node n: live from the management interface, or from the status
 // file when that reply is missing or incomplete.
 func (s *Service) nodeStatus(ctx context.Context, n string) (string, error) {
-	if out, err := docker.Exec(ctx, s.cli, n, []string{"sh", "-c", liveStatusCmd}, ""); err == nil && statusEnd.MatchString(out) {
+	if out, err := s.exec(ctx, n, []string{"sh", "-c", liveStatusCmd}, ""); err == nil && statusEnd.MatchString(out) {
 		return out, nil
 	}
-	return docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+	return s.exec(ctx, n, []string{"cat", statusFile}, "")
 }
 
 // Session is one connected VPN client: which node holds it and the tunnel IP
@@ -562,6 +573,18 @@ func (s *Service) readNodes(ctx context.Context, use func(node, content string))
 	}
 }
 
+// forgetFailedRead makes the next read ask the nodes again if any of them failed in the last one.
+func (s *Service) forgetFailedRead() {
+	s.mgmtMu.Lock()
+	defer s.mgmtMu.Unlock()
+	for _, r := range s.replies {
+		if r.err != nil {
+			s.readAt = time.Time{}
+			return
+		}
+	}
+}
+
 func (s *Service) askNodes(ctx context.Context) []nodeReply {
 	// Not cancelled with the request: the replies are shared with the callers waiting on the lock, and
 	// the lock must not be released while a node's management interface may still be busy with this read.
@@ -593,18 +616,19 @@ func (s *Service) ActiveSession(ctx context.Context, userID string) (*Session, b
 
 // ACLRules builds, per node, the LAB_ACL allow rules: one per (session of the
 // grant's owner on that node) -> grant target. Every node gets an entry, even
-// with no rules, so stale rules on it are flushed.
+// with no rules, so stale rules on it are flushed. Addresses are validated because the tunnel IP is reported
+// by the node and the rules are applied there as root.
 func ACLRules(nodes []string, sessions map[string][]Session, grants []Grant) map[string][]string {
 	out := make(map[string][]string, len(nodes))
 	for _, n := range nodes {
 		out[n] = nil
 	}
 	for _, g := range grants {
-		if g.TargetIP == "" {
+		if !isIPv4(g.TargetIP) {
 			continue
 		}
 		for _, sess := range sessions[g.UserID] {
-			if _, ok := out[sess.Node]; !ok {
+			if _, ok := out[sess.Node]; !ok || !isIPv4(sess.TunnelIP) {
 				continue
 			}
 			out[sess.Node] = append(out[sess.Node],
@@ -612,6 +636,11 @@ func ACLRules(nodes []string, sessions map[string][]Session, grants []Grant) map
 		}
 	}
 	return out
+}
+
+func isIPv4(s string) bool {
+	a, err := netip.ParseAddr(s)
+	return err == nil && a.Is4()
 }
 
 // RestorePayload is the iptables-restore input that atomically replaces the
@@ -628,11 +657,14 @@ func RestorePayload(rules []string) string {
 
 // SyncACL rewrites every node's LAB_ACL so each grant's owner can reach their
 // lab only through their own current tunnel IP. Anything not granted is
-// dropped by the chain's fall-through in entrypoint.sh.
+// dropped by the chain's fall-through in entrypoint.sh. A node that cannot be
+// read gets no rules (its tunnel IPs may already belong to someone else), but
+// only after a fresh attempt: a remembered failure is not enough.
 func (s *Service) SyncACL(ctx context.Context, grants []Grant) {
+	s.forgetFailedRead()
 	sessions := s.Sessions(ctx)
 	for node, rules := range ACLRules(s.vpnNodes, sessions, grants) {
-		if _, err := docker.Exec(ctx, s.cli, node, []string{"iptables-restore", "--noflush"}, RestorePayload(rules)); err != nil {
+		if _, err := s.exec(ctx, node, []string{"iptables-restore", "--noflush"}, RestorePayload(rules)); err != nil {
 			slog.Warn("failed to sync VPN lab ACL", "node", node, "err", err)
 		}
 	}
@@ -641,7 +673,7 @@ func (s *Service) SyncACL(ctx context.Context, grants []Grant) {
 // IsAvailable reports whether at least one VPN node is answering.
 func (s *Service) IsAvailable(ctx context.Context) bool {
 	for _, n := range s.vpnNodes {
-		if _, err := docker.Exec(ctx, s.cli, n, []string{"true"}, ""); err == nil {
+		if _, err := s.exec(ctx, n, []string{"true"}, ""); err == nil {
 			return true
 		}
 	}
@@ -674,7 +706,7 @@ func ParseTraffic(content string) map[string]int64 {
 func (s *Service) Traffic(ctx context.Context) map[string]int64 {
 	out := map[string]int64{}
 	for _, n := range s.vpnNodes {
-		content, err := docker.Exec(ctx, s.cli, n, []string{"cat", statusFile}, "")
+		content, err := s.exec(ctx, n, []string{"cat", statusFile}, "")
 		if err != nil {
 			continue
 		}

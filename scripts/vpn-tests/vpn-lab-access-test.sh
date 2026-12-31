@@ -139,7 +139,8 @@ for i in $(seq 1 240); do
   sleep 0.5
 done
 if [ "$LOST" -eq 0 ]; then log "(el acceso al laboratorio no llego a interrumpirse en la ventana de muestreo)"; fi
-NEWN=$(serving_node)
+# El archivo de estado se reescribe cada 5-10 s: justo tras reconectar puede no incluir aun al cliente.
+for _ in $(seq 1 15); do NEWN=$(serving_node); [ -n "$NEWN" ] && break; sleep 1; done
 if [ -n "$LABREC" ] && awk -v x="$LABREC" -v t="$LAB_THRESHOLD_S" 'BEGIN{exit !(x<=t)}'; then ok "A2" "tras caer node$VN el acceso al laboratorio se interrumpio y volvio a los ${LABREC}s (<= ${LAB_THRESHOLD_S}s; tunel de vuelta a los ${TUN:-NA}s; nodo nuevo: node${NEWN:-?})"; else bad "A2" "el acceso al laboratorio no volvio en ${LAB_THRESHOLD_S}s tras caer node$VN (medido: ${LABREC:-NA}; tunel: ${TUN:-NA})"; fi
 if [ "$JUMP" = "1" ]; then if [ -n "$NEWN" ] && [ "$NEWN" != "$VN" ]; then ok "A2b" "el cliente salto a otro nodo (node$VN -> node$NEWN) y el laboratorio siguio accesible con la IP nueva ($(docker exec "$CL" ip -4 -o addr show tun0 | awk '{print $4}'))"; else bad "A2b" "el cliente no salto a otro nodo (ahora en node${NEWN:-?})"; fi; docker start "cibersistema-openvpn-node$VN" >/dev/null; fi
 for k in $(seq 1 40); do [ "$(node_health "$VN")" = "healthy" ] && break; sleep 2; done

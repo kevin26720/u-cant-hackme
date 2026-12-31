@@ -56,7 +56,7 @@ NK=$(printf '%s' "$KEYFILES" | grep -c .)
 if [ "$NK" -eq 0 ]; then ok "S2a" "ningun archivo versionado con nombre de llave (*.key, *.pem, ca.key, id_*, tls-crypt*)"; else bad "S2a" "$NK archivo(s) versionado(s) con nombre de llave:"; printf '%s\n' "$KEYFILES" | sed 's/^/        /' | tee -a "$OUT"; fi
 NCONT=$(git grep -I -l -E "$KEYRE" -- . ':!scripts/vpn-tests' ':!*_test.go' 2>/dev/null | wc -l | tr -d ' ')
 if [ "$NCONT" -eq 0 ]; then ok "S2b" "ningun archivo del arbol de trabajo versionado contiene un bloque de clave privada (salvo pruebas)"; else bad "S2b" "$NCONT archivo(s) versionado(s) contienen un bloque de clave privada"; git grep -I -l -E "$KEYRE" -- . ':!scripts/vpn-tests' ':!*_test.go' | sed 's/^/        /' | tee -a "$OUT"; fi
-for IMG in openvpn-hardened:latest $(docker ps --format '{{.Image}}' | grep -E 'backend|haproxy' | sort -u); do
+for IMG in openvpn-hardened:latest haproxy-hardened:latest $(docker ps --format '{{.Image}}' | grep backend | sort -u); do
   if ! docker image inspect "$IMG" >/dev/null 2>&1; then info "S2c" "$IMG: imagen no disponible"; continue; fi
   R=$(docker run --rm --entrypoint sh "$IMG" -c "find / -xdev \( -name ca.key -o -name '*.key' -o -name id_rsa -o -name id_ed25519 \) -not -path '/proc/*' -not -path '/usr/share/*' -not -path '/etc/ssl/*' -not -path '/usr/lib/*' 2>/dev/null | head -n 20; grep -rIl -E '$KEYRE' /etc /opt /app /srv /home /root 2>/dev/null | head -n 20" 2>&1)
   RC=$?

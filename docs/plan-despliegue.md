@@ -13,6 +13,23 @@ Estado al 14/12/2026: **aplicado**. Esquema `master`/`produccion` en marcha y pr
 
 `.github/workflows/deploy.yml`: `push` a `master` y `produccion`, más `workflow_dispatch`; el job `deploy` solo corre si `github.ref == 'refs/heads/produccion'` (cubre push y ejecución manual).
 
+### Protección de ramas
+
+Activa en GitHub desde el 01/01/2027 (Settings → Rules → Rulesets, «Proteger master» y «Proteger produccion»), sin excepciones para administradores:
+
+| Ajuste | `master` | `produccion` |
+|---|---|---|
+| Restrict deletions | Sí | Sí |
+| Block force pushes | Sí | Sí |
+| Require a pull request before merging | No: se admite push directo | Sí |
+| Required approvals | No aplica | 0 |
+| Require status checks to pass | No | No |
+
+- Las pruebas no corren en los PR: exigir "status checks" bloquearía todos los merges. El deploy ya depende de que `test` pase.
+- GitHub exige el PR, pero no comprueba que venga de `master`: eso queda como acuerdo del equipo.
+- Para repetir una purga de historial hay que desactivar antes "Block force pushes".
+- Settings → Actions → General: mantener activo "Require approval for all external contributors".
+
 ## 2. Hecho
 
 - [x] Merge de la rama de hardening con `kreighner-last-front-v1.2` (sin conflictos) y PR #1 a `master`.
@@ -30,30 +47,7 @@ Estado al 14/12/2026: **aplicado**. Esquema `master`/`produccion` en marcha y pr
 - Mantener el servicio del runner self-hosted (etiquetas `self-hosted`, `ucanthackme`) y el reloj del servidor.
 - Hacer el PR de `master` a `produccion` cuando se quiera publicar.
 
-## 4. Pendientes
-
-### 4.1 Protección de ramas en GitHub (Kevin)
-
-Settings → Branches → Add branch ruleset (o classic branch protection rule). Una regla para `master` y otra para `produccion`:
-
-| Ajuste | `master` | `produccion` |
-|---|---|---|
-| Require a pull request before merging | Sí | Sí |
-| Required approvals | 1 (el compañero) o 0 si Kevin es el único administrador | 1 |
-| Dismiss stale approvals on new commits | Sí | Sí |
-| Require status checks to pass | **No** (el workflow no corre en PR) | **No**, por la misma razón |
-| Block force pushes | Sí | Sí |
-| Restrict deletions | Sí | Sí |
-| Do not allow bypassing | Sí, también administradores | Sí |
-
-Notas:
-
-- Exigir "status checks" sin que corran en PR bloquearía todos los merges.
-- Con "Block force pushes" activo no se puede repetir una purga de historial sin desactivarlo antes.
-- Con "Require a pull request" ya no se puede hacer push directo a `master`; subir antes los cambios menores pendientes.
-- Settings → Actions → General: mantener activo "Require approval for all external contributors".
-
-### 4.2 Servidor
+## 4. Pendientes en el servidor
 
 - [ ] Reiniciar el servidor (`/var/run/reboot-required` existe) en una ventana tranquila.
 - [ ] Después del reinicio, comprobar que la regla de iptables sobrevive (`sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP`) y el reloj (`timedatectl`).

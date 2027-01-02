@@ -77,4 +77,3 @@ Con `NODE_ENV=production` el backend no publica `/api/docs` ni `/api/docs-json`.
 - `~/u-cant-hackme/.env` en el servidor, con secretos nuevos (nunca viaja con el repo).
 - `scripts/setup-server.sh` una vez (Docker, iptables persistente, runner).
 - La entrada de sudoers del punto 2 en un servidor nuevo (en el actual ya está creada).
-- La protección de ramas en GitHub.

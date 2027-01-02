@@ -148,6 +148,11 @@ Los laboratorios no publican puertos: solo se llega a ellos por la VPN.
 
 GitHub Actions ejecuta las pruebas con cada push a `master` o `produccion` y despliega solo desde `produccion`, en un runner instalado en el servidor. El código llega a `produccion` desde `master`, nunca desde ramas de trabajo.
 
+Las dos ramas están protegidas en GitHub, sin excepciones:
+
+- **`master`**: admite push directo, pero no se puede borrar ni reescribir con `push --force`.
+- **`produccion`**: lo mismo, y solo se cambia con un PR desde `master`. No hace falta la aprobación de otra persona.
+
 ## Documentación
 
 | Documento | Contenido |

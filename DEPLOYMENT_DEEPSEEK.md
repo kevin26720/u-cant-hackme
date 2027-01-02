@@ -5,11 +5,11 @@
 El proyecto se despliega como un único stack de Docker Compose:
 
 - Frontend Next.js en el puerto 3000.
-- Backend NestJS en el puerto 4000.
+- Backend en Go en el puerto 4000, solo en `127.0.0.1`.
 - PostgreSQL para datos.
 - RabbitMQ para la cola `review_requests` y los eventos `review_events`.
 - `review-worker`, que consume la cola y usa exclusivamente la API de DeepSeek.
-- OpenVPN en UDP 1194.
+- OpenVPN: tres nodos detrás de dos HAProxy, en los puertos TCP 1194 y 443.
 
 No se instala Ollama, no se descargan modelos locales y no se necesita una red
 Docker externa. Los modelos configurados son `deepseek-v4-pro` para generación
@@ -20,10 +20,8 @@ y revisión, y `deepseek-v4-flash` para interacciones rápidas.
 - Docker Desktop en Windows/macOS, o Docker Engine con Compose v2 en Linux.
 - Salida HTTPS hacia `api.deepseek.com`.
 - Una API key activa de DeepSeek con saldo.
-- Puertos TCP 3000, 4000, 5432, 5672 y 15672; UDP 1194.
-
-En un servidor público no publiques 5432, 5672 ni 15672; déjalos en la red
-interna o accede mediante un túnel administrativo.
+- Los puertos de la [tabla del README](README.md#puertos). Hacia la red solo se publican
+  3000, 1194 y 443, los tres TCP; los demás quedan en `127.0.0.1` o sin publicar.
 
 ## 2. Colocar la API key
 
@@ -53,7 +51,6 @@ Para producción cambia también:
 ~~~env
 POSTGRES_PASSWORD=una-clave-larga
 DATABASE_PASSWORD=una-clave-larga
-JWT_SECRET=un-secreto-aleatorio-de-al-menos-32-bytes
 ADMIN_PASSWORD=una-clave-de-administrador-fuerte
 
 RABBITMQ_USER=ctf_review
@@ -77,10 +74,10 @@ docker compose up -d
 docker compose ps
 ~~~
 
-La primera inicialización de OpenVPN puede tardar hasta tres minutos:
+Para seguir el arranque:
 
 ~~~bash
-docker compose logs -f backend frontend rabbitmq review-worker openvpn
+docker compose logs -f backend frontend rabbitmq review-worker pki-init openvpn-node1
 ~~~
 
 El worker está listo al mostrar
@@ -89,9 +86,9 @@ El worker está listo al mostrar
 ## 4. Verificar
 
 - Aplicación: http://localhost:3000
-- Swagger: http://localhost:4000/api/docs
-- RabbitMQ Management: http://localhost:15672
-- Formulario: administración → Lab Templates → New Template
+- Swagger: http://localhost:4000/api/docs (solo en desarrollo)
+- RabbitMQ Management: http://localhost:15673 (solo en desarrollo)
+- Formulario: administración → subir reto
 
 El formulario envía por multipart los archivos del reto a `POST /api/admin/templates/review`.
 El endpoint responde 202 con un job y el frontend consulta su estado, mostrando las
@@ -124,8 +121,7 @@ RabbitMQ y la PKI de OpenVPN.
 ## 6. Publicar en Internet
 
 Coloca Caddy, Nginx o Traefik con TLS delante del puerto 3000. El frontend
-reenvía `/api` y `/socket.io` al backend. Publica UDP 1194 solo si necesitas
-la VPN y protege los puertos administrativos con firewall.
+reenvía `/api` y `/socket.io` al backend. Publica los puertos TCP 1194 y 443
+solo si necesitas la VPN y protege los puertos administrativos con firewall.
 
-El uso de un proxy TCP (`docker-socket-proxy`) en lugar del montaje directo de `/var/run/docker.sock` proporciona aislamiento para crear contenedores dinámicamente de forma segura. Antes de manejar datos reales, añade migraciones de TypeORM y
-desactiva la sincronización automática del esquema.
+El uso de un proxy TCP (`docker-socket-proxy`) en lugar del montaje directo de `/var/run/docker.sock` proporciona aislamiento para crear contenedores dinámicamente de forma segura.

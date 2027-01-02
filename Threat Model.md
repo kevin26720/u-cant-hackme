@@ -1,6 +1,8 @@
 # Modelo de Amenazas del Proyecto de Tesis
 
 > **Tipo de documento:** Threat Model / Modelo de Amenazas
+>
+> **Vigencia:** describe el sistema de octubre de 2026, con el backend en NestJS y la terminal web. Después el backend pasó a Go y la terminal web se retiró (19/10/2026). La arquitectura actual está en el [README](README.md#arquitectura).
 > 
 > Este documento organiza los principales vectores de riesgo arquitectónico identificados en el proyecto, junto con los resultados del análisis estático, las vulnerabilidades encontradas, las medidas de mitigación aplicadas y su impacto.
 

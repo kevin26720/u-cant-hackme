@@ -780,8 +780,8 @@ Rollback of the frontend image: the previous one is tagged `zzzizzztemazziberzeg
 - **Old admin page removed.** `app/(admin)/templates/page.tsx` was only reachable from the old admin
   dashboard's own menu (`components/layout/dashboard-shell.tsx`, link removed); its one feature not
   available elsewhere, the shared / dedicated toggle (Phase 2), moved to the "retos" tab (container
-  challenges only). `EVALUACION_CRITERIOS.md` (repository root, not part of this work) still cites that
-  page and marks criterion 9 (scenarios created by users) as not implemented: left to the owner.
+  challenges only). `EVALUACION_CRITERIOS.md`, which still cited that page, was removed from the
+  repository root on 2027-01-01.
 - **Swagger regenerated** (`backend/docs`, swag v1.16.6 as in `go.mod`, `swag init -g
   cmd/server/main.go -o docs`, the same naming as the committed document; with `--parseInternal
   --parseDependency`, as the backend README says, every definition is renamed): 68 → 73 paths (the five

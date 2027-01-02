@@ -142,8 +142,8 @@ Si el runner vuelve a caer con el error del reloj: revisar `timedatectl` y `chro
 
 ## 8. Pendientes y decisiones abiertas
 
-- Antes de abrir la plataforma: pre-construir las imágenes de los retos (`scripts/infra-tests/triage-labs.sh`) y borrar el
-  reto de prueba "Backup olvidado" (ver `SERVER_DEPLOYMENT.md`).
+- Antes de abrir la plataforma: pre-construir las imágenes de los retos (`scripts/infra-tests/triage-labs.sh`, ver
+  `SERVER_DEPLOYMENT.md`, sección 7). A 01/01/2027 el servidor tiene imagen de 9 de los 28 retos de contenedor.
 - ¿`paths-ignore` para `docs/**` y `*.md`, o se despliega siempre?
 - ¿El PR `master` → `produccion` se hace a mano cada vez, o se automatiza (p. ej. etiqueta o release)?
 - ¿Rollback? Hoy no hay: un deploy roto se corrige con un `git revert` en `produccion` (por PR). Alternativa: redesplegar un commit anterior con `workflow_dispatch`.

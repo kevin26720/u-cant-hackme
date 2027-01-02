@@ -175,6 +175,10 @@ indica de dónde sale, para poder revisar el motivo.
       backend, así que esta es la medida. Repetirlo **cada vez que cambie algo en `labs/`**: la
       caché de imágenes va por contenido y cualquier edición de un reto obliga a reconstruirlo.
       *(Fase 6; decisión confirmada en la Fase 7)*
+      Estado en el servidor el 01/01/2027: 9 de los 28 retos de contenedor tienen imagen (`basic-web`,
+      `caesars-cipher`, `crypto-starter`, `endpoint-enumeration`, `forensic-file-analysis`,
+      `idor-user-vault`, `security-headers-audit`, `sql-injection` y `xss-attack`); faltan 19. No se
+      comprobó si esas imágenes corresponden a la última versión de cada reto.
 - [ ] **Flujo para cambiar un reto del repositorio** (desde la Fase 8B): editar `labs/<reto>` →
       `scripts/publish-labs.sh <reto>` (sube solo lo que cambió) → si cambiaron etiquetas `ctf.*`,
       reiniciar el backend → pre-construir la imagen (punto anterior). Sin el primer paso la
@@ -352,10 +356,10 @@ indica de dónde sale, para poder revisar el motivo.
       cabecera y la barra lateral no cambian. Comprobación en navegador, solo lectura:
       `PLAYER=… PLAYER_PASSWORD=… SIZES=1920,1600,1366,2560,3840 bash scripts/infra-tests/ui-9c.sh` →
       `20 ok`. Detalle: `docs/frontend/TEST_REPORT.md` sección 2. Rollback: imagen `…-frontend:pre-9c`. *(Fase 9C)*
-- [ ] **Borrar el reto de prueba "Backup olvidado"** (subido por un admin el 2026-11-21 para probar;
-      su flag está dentro de `server.py`, por eso `labs.sh` da 32/33) antes de desplegar en el
-      servidor: `DELETE /api/admin/templates/{id}` o el botón eliminar de la pestaña **retos**.
-      Decisión del responsable. *(Fase 9A)*
+- [x] **Reto de prueba "Backup olvidado"** (subido por un admin el 2026-11-21 para probar): no existe
+      en el servidor, comprobado el 01/01/2027. En una instalación local donde siga, `labs.sh` da 32/33
+      porque su flag está dentro de `server.py`; se borra con `DELETE /api/admin/templates/{id}` o el
+      botón eliminar de la pestaña **retos**. *(Fase 9A)*
 - [ ] **Rollback de 9A.** La imagen `…-backend:pre-9a` **no basta**: lee `users` con `SELECT *` en un
       struct sin `reduce_motion` y sqlx falla con la columna nueva. Para volver atrás:
       `ALTER TABLE users DROP COLUMN reduce_motion; ALTER TABLE users ALTER COLUMN box_credits SET

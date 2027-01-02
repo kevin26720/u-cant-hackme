@@ -1,20 +1,43 @@
 # Pipeline de despliegue de U can't hackme
 
-Estado: funcionando (run verde con 20/20 comprobaciones, 2026-12-11).
-Complementa a `SERVER_DEPLOYMENT.md` (lista de cosas a comprobar en el servidor).
+Estado: funcionando. Complementa a `SERVER_DEPLOYMENT.md` (lista de cosas a comprobar en el servidor).
 
-## 1. Cómo funciona
+## 1. Ramas
 
 ```
-rama de trabajo → PR a master (integración) → PR de master a produccion
+rama de trabajo → master (integración) → PR de master a produccion → despliegue
+```
+
+- `master` integra el trabajo: cada push ejecuta las pruebas, pero no se despliega.
+- `produccion` es la única rama que se despliega. Solo recibe código de `master`, nunca de ramas de trabajo, con
+  merge normal o fast-forward para que no se desvíe.
+
+### Protección de ramas
+
+Activa en GitHub desde el 01/01/2027 (Settings → Rules → Rulesets, «Proteger master» y «Proteger produccion»), sin excepciones para administradores:
+
+| Ajuste | `master` | `produccion` |
+|---|---|---|
+| Restrict deletions | Sí | Sí |
+| Block force pushes | Sí | Sí |
+| Require a pull request before merging | No: se admite push directo | Sí |
+| Required approvals | No aplica | 0 |
+| Require status checks to pass | No | No |
+
+- Las pruebas no corren en los PR: exigir "status checks" bloquearía todos los merges. El deploy ya depende de que `test` pase.
+- GitHub exige el PR, pero no comprueba que venga de `master`: eso queda como acuerdo del equipo.
+- Para repetir una purga de historial hay que desactivar antes "Block force pushes".
+- Settings → Actions → General: mantener activo "Require approval for all external contributors".
+
+## 2. Cómo funciona
+
+```
 git push → master o produccion
    └─ GitHub Actions (.github/workflows/deploy.yml), runner self-hosted en el servidor
-        ├─ job test:   check-flag-labels.sh, go-test.sh, frontend-test.sh   (master y produccion)
-        └─ job deploy: scripts/deploy-server.sh                              (solo produccion)
+        ├─ job test:     check-flag-labels.sh, go-test.sh, frontend-test.sh   (master y produccion)
+        ├─ job deploy:   scripts/deploy-server.sh                              (solo produccion)
+        └─ job scan-vpn: scan-vpn-images.sh, solo informa                      (al final, en las dos)
 ```
-
-Esquema de ramas (ver `docs/plan-despliegue.md`): `master` integra y solo prueba; `produccion` es la única
-rama que se despliega y solo recibe código de `master`. Ambas se protegen en GitHub (merge solo por PR).
 
 - **Runner self-hosted** `ucanthackme-server`, etiqueta `ucanthackme`, instalado como servicio systemd en
   el servidor (`/home/ctf_server/actions-runner`). Se eligió así porque el servidor tiene IP de LAN
@@ -25,18 +48,23 @@ rama que se despliega y solo recibe código de `master`. Ambas se protegen en Gi
 - `concurrency` evita dos despliegues a la vez.
 
 ### Qué hace `scripts/deploy-server.sh`
-1. Copia el código a `~/u-cant-hackme` (sin `.git`, `.env`, `node_modules`, PKI).
-2. `check-prod-secrets.sh .env`: **bloquea** el despliegue con secretos por defecto o `NODE_ENV` distinto de `production`.
-   Después comprueba la regla de iptables contra los labs (`sudo -n iptables -C`): falla si falta; avisa si
-   no puede consultarla (ver `docs/hardening-despliegue.md`, punto 2).
-3. `docker compose up -d --build --remove-orphans` con `docker-compose.server.yml` (proyecto `ucanthackme`).
-4. `publish-labs.sh` (retos del repositorio → MinIO) y reinicio del backend.
-5. `challenges/tree/publish.sh` (25 retos de descarga del árbol → MinIO/Postgres) y reinicio del backend.
-6. Espera a que los servicios estén sanos y ejecuta `scripts/infra-tests/svc-checks.sh` (debe dar 20/20).
+
+1. Copia el código a `~/u-cant-hackme` (sin `.git`, `.env`, `node_modules` ni PKI).
+2. `check-prod-secrets.sh .env`: **bloquea** el despliegue si `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD` o
+   `MINIO_ROOT_PASSWORD` están vacíos, tienen el valor por defecto o menos de 12 caracteres, o si `NODE_ENV` no es
+   `production` (con ese valor el backend no publica `/api/docs`).
+3. Comprueba la regla de iptables contra los labs: falla si falta y avisa si no puede consultarla (sección 4).
+4. Escanea las imágenes de la VPN: **bloquea** el despliegue si hay vulnerabilidades críticas con corrección.
+5. `docker compose up -d --build --remove-orphans` con `docker-compose.server.yml` (proyecto `ucanthackme`). Con ese
+   archivo `data_network` es interna y Postgres, RabbitMQ y MinIO no publican puertos.
+6. `publish-labs.sh` (retos del repositorio → MinIO) y reinicio del backend. Sin este paso, `POST /api/labs/start`
+   devuelve `400 No se pudieron preparar los ficheros`. A mano, para un solo reto: `scripts/publish-labs.sh basic-web`.
+7. `challenges/tree/publish.sh` (retos de descarga del árbol → MinIO/Postgres) y reinicio del backend.
+8. Espera a que los servicios estén sanos y ejecuta `scripts/infra-tests/svc-checks.sh` (debe dar 20/20).
 
 El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los toca.
 
-## 2. Preparación única del servidor (ya hecha)
+## 3. Preparación única del servidor (ya hecha)
 
 1. `scripts/setup-server.sh` (con sudo y el token de registro del runner): instala Docker Engine +
    Compose, añade la regla persistente `iptables -I INPUT -s 172.20.0.0/16 -j DROP` (labs → host) e
@@ -62,7 +90,29 @@ El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los t
    Opcional: la cuenta de la consola de Logto (puerto 3002, no publicado) se crea con un túnel
    `ssh -L 3002:127.0.0.1:3002 servidor`.
 
-## 3. Problemas encontrados y cómo se resolvieron
+## 4. Regla del host contra los labs
+
+Un contenedor de lab podría llegar al host por la IP del bridge de su red (`172.20.N.1`). Lo impide esta regla, que crea
+`scripts/setup-server.sh` y debe ser persistente:
+
+```bash
+sudo iptables -I INPUT -s 172.20.0.0/16 -j DROP
+sudo apt install iptables-persistent && sudo netfilter-persistent save   # Debian/Ubuntu
+```
+
+Comprobada en el servidor: sobrevive a un reinicio (29/12/2026), y desde un contenedor de prueba en una red interna como las
+del backend `172.20.N.1` da *timeout* (01/01/2027).
+
+`deploy-server.sh` la consulta en cada despliegue con `sudo -n iptables -C`. Para eso `ctf_server` tiene permiso solo para
+ese comando. En un servidor nuevo, un administrador debe crearlo:
+
+```bash
+command -v iptables    # normalmente /usr/sbin/iptables; debe coincidir con la ruta del sudoers
+echo 'ctf_server ALL=(root) NOPASSWD: /usr/sbin/iptables -C INPUT -s 172.20.0.0/16 -j DROP' | sudo tee /etc/sudoers.d/ucanthackme-iptables
+sudo chmod 440 /etc/sudoers.d/ucanthackme-iptables && sudo visudo -c
+```
+
+## 5. Problemas encontrados y cómo se resolvieron
 
 | Síntoma | Causa | Solución |
 |---|---|---|
@@ -71,28 +121,29 @@ El `.env` y los volúmenes viven solo en el servidor; el repositorio nunca los t
 | La descarga de artefactos seguía fallando (19/20) | Faltaba publicar los retos de descarga del árbol; y `challenges/tree/publish.sh` hacía `pip install` dentro de la red de datos, que es **interna** (sin internet) y fallaba en silencio | `publish.sh` construye antes una imagen `ucanthackme-tree-seed` con las dependencias; el despliegue lo ejecuta (20/20) |
 | `scripts/deploy-target.sh` | Pensado para Docker Desktop en Windows (wsl.exe, wincred) | Sustituido por `deploy-server.sh` (Linux) |
 
-## 4. Pendientes y avisos
+Si el runner vuelve a caer con el error del reloj: revisar `timedatectl` y `chronyc sources`, poner en hora con
+`sudo date -u -s "$(curl -sI https://github.com | grep -i '^date' | cut -c7-)"` y reiniciar el servicio del runner
+(`sudo systemctl restart actions.runner.*`).
 
-- **Reloj:** `timedatectl` sigue mostrando `System clock synchronized: no` (chrony ve las fuentes pero
-  no selecciona ninguna; hay ~3,6 s de desvío, tolerable). Si el reloj se vuelve a desviar, el runner
-  vuelve a caer con el error de la tabla. Revisar con `timedatectl` y `chronyc sources`; arreglo
-  inmediato: `sudo date -u -s "$(curl -sI https://github.com | grep -i '^date' | cut -c7-)"` y reiniciar
-  el servicio del runner (`sudo systemctl restart actions.runner.*`).
-- **Reiniciar el servidor:** Ubuntu avisa `System restart required`. El runner y los contenedores
-  (`restart: unless-stopped`) arrancan solos; reiniciar en una ventana tranquila y comprobar el reloj.
-- **Credenciales:** durante la puesta en marcha se compartió la contraseña de `ctf_server`. Cambiarla con
-  `passwd`. El token de registro del runner ya está consumido.
-- **Contenedores con nombre heredado:** `haproxy` y `openvpn-node*` se llaman `cibersistema-*`
-  (`container_name` fijo en `docker-compose.yml`). Funciona; renombrarlo es opcional.
-- **Pre-construir las imágenes de los retos** antes de abrir la plataforma
-  (`scripts/infra-tests/triage-labs.sh`) y el resto de puntos de `SERVER_DEPLOYMENT.md` (firewall hacia la
-  LAN solo 3000, 1194 y 443 (segundo HAProxy de la VPN, `haproxy-alt`; `VPN_ALT_HOST_PORT` cambia el puerto; `VPN_MAX_CONN_PER_IP`, 20 por defecto, limita las conexiones por IP de origen: revisar con `docker logs cibersistema-haproxy-lb | grep "Connect from"` si muchos usuarios comparten IP y, si es así, subirlo en el `.env`), capacidad, borrar el reto de prueba "Backup olvidado").
-- Verificado desde la LAN: frontend `:3000` responde 200, VPN `:1194` abierto, backend `:4000` no alcanzable.
+## 6. Avisos
+
+- **Límite de conexiones VPN por IP:** `VPN_MAX_CONN_PER_IP`, 20 por defecto. Si muchos usuarios comparten IP, revisar con
+  `docker logs cibersistema-haproxy-lb | grep "Connect from"` y, si hace falta, subirlo en el `.env`.
+- **Contenedores con nombre heredado:** `haproxy` y `openvpn-node*` se llaman `cibersistema-*` (`container_name` fijo en
+  `docker-compose.yml`). Funciona; renombrarlos es opcional.
 - **PKI por nodo (llave de la CA fuera de los nodos):** los nodos OpenVPN ya no montan `shared_pki` (ahí está `private/ca.key`); cada uno monta su volumen `nodeN_pki` con solo su material (CA pública, su certificado y su llave, DH, `tls-crypt` y la CRL). Los rellena `pki-init` en cada arranque, también sobre una PKI ya existente, así que al actualizar un servidor que ya funciona no hay que hacer nada a mano, pero **hay que reconstruir las imágenes del backend y de `openvpn-hardened`** (la copia de la CRL a los nodos está en el backend; el relleno, en `init-pki.sh`). La copia de seguridad que importa sigue siendo `shared_pki`; los `nodeN_pki` se regeneran solos. Comprobación: `scripts/vpn-tests/vpn-node-pki-test.sh`.
 
-## 5. Operación
+## 7. Operación
 
 - Desplegar: merge del PR de `master` a `produccion`, o Actions → ci-deploy → Run workflow sobre `produccion`.
 - Ver el estado: `gh run list --branch produccion`; runner: `gh api repos/kevin26720/u-cant-hackme/actions/runners`.
 - En el servidor: `cd ~/u-cant-hackme && COMPOSE_PROJECT_NAME=ucanthackme COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml docker compose ps`.
 - Rollback: `git revert` del cambio en `produccion` (por PR) y dejar que el pipeline reconstruya.
+
+## 8. Pendientes y decisiones abiertas
+
+- Antes de abrir la plataforma: pre-construir las imágenes de los retos (`scripts/infra-tests/triage-labs.sh`) y borrar el
+  reto de prueba "Backup olvidado" (ver `SERVER_DEPLOYMENT.md`).
+- ¿`paths-ignore` para `docs/**` y `*.md`, o se despliega siempre?
+- ¿El PR `master` → `produccion` se hace a mano cada vez, o se automatiza (p. ej. etiqueta o release)?
+- ¿Rollback? Hoy no hay: un deploy roto se corrige con un `git revert` en `produccion` (por PR). Alternativa: redesplegar un commit anterior con `workflow_dispatch`.

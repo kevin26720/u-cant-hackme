@@ -159,8 +159,7 @@ Las dos ramas están protegidas en GitHub, sin excepciones:
 |---|---|
 | [SETUP.md](SETUP.md) | Puesta en marcha local, paso a paso |
 | [SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md) | Lista de comprobación para el servidor |
-| [PIPELINE_DESPLIEGUE.md](docs/infra-docker/PIPELINE_DESPLIEGUE.md) | Despliegue automático |
-| [plan-despliegue.md](docs/plan-despliegue.md) | Esquema de ramas |
+| [PIPELINE_DESPLIEGUE.md](docs/infra-docker/PIPELINE_DESPLIEGUE.md) | Despliegue automático, ramas y preparación del servidor |
 | [CAPACITY.md](docs/infra-docker/CAPACITY.md) | Capacidad y límites de los laboratorios |
 | [ISOLATION_POLICY.md](docs/infra-docker/ISOLATION_POLICY.md) | Política de aislamiento |
 | [DEPLOYMENT_DEEPSEEK.md](DEPLOYMENT_DEEPSEEK.md) | Configuración de DeepSeek, el único proveedor de IA |

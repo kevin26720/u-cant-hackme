@@ -21,7 +21,7 @@ only and is listed as "not applicable" with the reason.
 | rabbitmq | ✅ | CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID | ✅ | ✅ `/tmp` | root → rabbitmq | 1.0 / 512M / 512 | data |
 | minio | ✅ | — | ✅ | ✅ `/tmp` | 65532 (nonroot) | 0.5 / 512M / 256 | data |
 | logto | ✅ | — | ✅ | ❌ not applicable | root | 1.0 / 768M / 256 | app, data |
-| openvpn-node1..3, haproxy, pki-init | unchanged (out of scope; the VPN nodes were already hardened) | | | | | | app |
+| openvpn-node1..3, haproxy, haproxy-alt, pki-init | unchanged (out of scope; the VPN nodes were already hardened) | | | | | | vpn_network; haproxy and haproxy-alt also vpn_edge |
 
 `Privileged` is false everywhere; `MemorySwap` equals the memory limit (no swap beyond it).
 

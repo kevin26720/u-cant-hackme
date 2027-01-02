@@ -29,7 +29,7 @@ bash scripts/check-prod-secrets.sh .env   # falla el despliegue con secretos por
 echo "[INFO] Comprobando la regla del host contra los labs"
 # Sin esta regla un lab llega al host por la IP de su bridge (172.20.N.1). La crea setup-server.sh.
 # Falla si el firewall dice que no existe. Si el usuario no puede consultarla (sudo pide contraseña),
-# avisa: para poder verificarla, ver docs/hardening-despliegue.md (sudoers solo para este comando).
+# avisa: para poder verificarla, ver docs/infra-docker/PIPELINE_DESPLIEGUE.md, seccion 4 (sudoers solo para este comando).
 if out=$(sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP 2>&1); then
   echo "[INFO] Regla 172.20.0.0/16 DROP presente"
 elif printf '%s' "$out" | grep -qiE 'bad rule|no chain'; then

@@ -3,7 +3,7 @@
 Changes to the platform's interface (the Next.js app in `frontend/`) that are not part of the Docker
 infrastructure work. They are documented here, separately from `docs/infra-docker/`, from Phase 9 on.
 The backend and platform side of the same phases (endpoints, schema, quotas) stays in
-`docs/infra-docker/TEST_REPORT.md` (section 9) and `docs/infra-docker/SERVER_DEPLOYMENT.md`.
+`docs/infra-docker/TEST_REPORT.md` (section 9) and `SERVER_DEPLOYMENT.md`.
 
 | Document | What it holds |
 |---|---|

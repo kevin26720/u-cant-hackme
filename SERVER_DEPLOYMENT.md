@@ -177,8 +177,8 @@ indica de dónde sale, para poder revisar el motivo.
       *(Fase 6; decisión confirmada en la Fase 7)*
       Estado en el servidor el 01/01/2027: 9 de los 28 retos de contenedor tienen imagen (`basic-web`,
       `caesars-cipher`, `crypto-starter`, `endpoint-enumeration`, `forensic-file-analysis`,
-      `idor-user-vault`, `security-headers-audit`, `sql-injection` y `xss-attack`); faltan 19. No se
-      comprobó si esas imágenes corresponden a la última versión de cada reto.
+      `idor-user-vault`, `security-headers-audit`, `sql-injection` y `xss-attack`); faltan 19. Las 9
+      corresponden a la versión publicada en el servidor (misma etiqueta de contenido).
 - [ ] **Flujo para cambiar un reto del repositorio** (desde la Fase 8B): editar `labs/<reto>` →
       `scripts/publish-labs.sh <reto>` (sube solo lo que cambió) → si cambiaron etiquetas `ctf.*`,
       reiniciar el backend → pre-construir la imagen (punto anterior). Sin el primer paso la

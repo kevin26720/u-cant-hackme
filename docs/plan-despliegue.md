@@ -49,10 +49,10 @@ Activa en GitHub desde el 01/01/2027 (Settings → Rules → Rulesets, «Protege
 
 ## 4. Pendientes en el servidor
 
-- [ ] Reiniciar el servidor (`/var/run/reboot-required` existe) en una ventana tranquila.
-- [ ] Después del reinicio, comprobar que la regla de iptables sobrevive (`sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP`) y el reloj (`timedatectl`).
-- [ ] Prueba funcional desde un lab: `172.20.N.1` debe dar *timeout*, no *connection refused*.
-- [ ] Publicar en `produccion` los cambios posteriores de `master` (hoy solo documentación) con un PR de `master` a `produccion`.
+- [x] Reiniciar el servidor en una ventana tranquila (29/12/2026): todos los servicios volvieron solos.
+- [x] Después del reinicio, comprobar que la regla de iptables sobrevive (`sudo -n iptables -C INPUT -s 172.20.0.0/16 -j DROP`) y el reloj (`timedatectl`) (29/12/2026).
+- [x] Prueba funcional desde un lab: `172.20.N.1` debe dar *timeout*, no *connection refused* (01/01/2027, con un contenedor de prueba en una red interna como las del backend: *timeout* en los puertos 9, 22, 443, 1194, 3000 y 4000; en una red igual fuera de `172.20.0.0/16`, el 22 responde).
+- [ ] Publicar en `produccion` los cambios posteriores de `master` (a 01/01/2027, documentación y dos scripts de prueba) con un PR de `master` a `produccion`.
 
 ## 5. Decisiones abiertas
 

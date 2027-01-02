@@ -41,6 +41,7 @@ CLIENT="a1rc-client"
 CN="a1rc-client"
 NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
+HAPROXY_ALT="cibersistema-haproxy-alt"   # segunda entrada (443 en el host, 1194 dentro de Docker)
 NODES=(1 2 3)
 
 : > "$OUT"
@@ -73,6 +74,13 @@ serving_node() {   # imprime el numero de nodo que lista al CN en su status
     if docker exec "cibersistema-openvpn-node$n" grep -q "^CLIENT_LIST.$CN" /run/openvpn-status.log 2>/dev/null; then echo "$n"; return 0; fi
   done
   return 1
+}
+
+fresh_client() {  # reinicia el cliente para que empiece por la primera entrada (tras un fallo puede quedar en la alterna)
+  docker restart -t 1 "$CLIENT" >/dev/null
+  sleep 8   # el archivo de estado de los nodos se refresca cada 5 s
+  wait_connected || return 1
+  log "Entrada en uso: $(cexec grep 'TCP connection established' /tmp/ovpn.log | tail -n 1 | grep -oE '[0-9.]+:[0-9]+' | tail -n 1) (principal=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}" "$HAPROXY"))"
 }
 
 wait_connected() {  # espera tunel con ping OK; devuelve 0/1
@@ -115,14 +123,17 @@ log "--- PKI temporal (copia del volumen $SRC_VOL; la PKI original no se modific
 docker volume create "$TMP_VOL" >/dev/null
 docker run --rm --memory 64m -v "$SRC_VOL":/src:ro -v "$TMP_VOL":/pki --entrypoint sh "$IMAGE" -c 'cp -a /src/. /pki/' || { log "fallo copiando PKI"; exit 1; }
 docker run --rm --memory 128m -e EASYRSA_PKI=/pki -e EASYRSA_BATCH=1 -v "$TMP_VOL":/pki --entrypoint /usr/share/easy-rsa/easyrsa "$IMAGE" build-client-full "$CN" nopass 2>&1 | tail -n 4 | raw
-# Perfil equivalente al que genera backend/internal/vpn/vpn.go (OvpnConfig), con remote = HAProxy
+# Perfil equivalente al que genera backend/internal/vpn/vpn.go (OvpnConfig): las dos entradas y los mismos tiempos de espera
 docker run --rm -v "$TMP_VOL":/pki --entrypoint sh "$IMAGE" -c "cat > /pki/client.ovpn <<EOF
 client
 dev tun
 proto tcp
 remote $HAPROXY 1194
+remote $HAPROXY_ALT 1194
 resolv-retry infinite
 ${CLIENT_RETRY_LINE-connect-retry 1 5}
+connect-timeout 10
+hand-window 15
 nobind
 persist-key
 persist-tun
@@ -160,7 +171,7 @@ declare -a A_TIMES A_TIMES_STOPEND
 # ---- CASO A ------------------------------------------------------------------
 for i in $(seq 1 "$REPS"); do
   log ""; log "######## CASO A - repeticion $i/$REPS  $(now) ########"
-  wait_connected || { log "cliente no conectado al inicio de la rep $i"; A_TIMES+=("NA"); continue; }
+  fresh_client || { log "cliente no conectado al inicio de la rep $i"; A_TIMES+=("NA"); continue; }
   SN=$(serving_node); log "Nodo que atiende antes: node$SN"
   cexec tail -n 2 /tmp/mon.log | raw
   T0=$(uptime_c); TS=$(date +%s.%N)

@@ -3,8 +3,8 @@
 # vpn-availability-test.sh - Disponibilidad del cluster REAL (fase C; RNF-03 criterios 1-3)
 #
 # Con un cliente de prueba conectado por HAProxy (PKI temporal, como vpn-reconnect-test.sh) se mide, REPS veces cada una:
-#   C1 caida de HAProxy (punto de entrada unico): se detiene 20 s y se arranca; mientras esta caido NO se puede abrir
-#      una conexion nueva al 1194; se mide el tiempo hasta recuperar el tunel DESDE EL ARRANQUE y desde la caida.
+#   C1 caida del HAProxy principal: se detiene 20 s y se arranca; mientras esta caido NO se puede abrir
+#      una conexion nueva al 1194; se mide el tiempo hasta recuperar el tunel, por cualquiera de las dos entradas, desde la caida.
 #   C2 caida de DOS de los TRES nodos (el que atiende al cliente y otro): el cliente debe recuperar el tunel por el
 #      nodo que queda; despues se arrancan los dos y se mide en cuanto tiempo HAProxy los marca UP (criterio 2).
 #   C3 reinicio completo del cluster (los 3 nodos detenidos 20 s y arrancados): el mismo certificado debe volver a
@@ -34,6 +34,7 @@ CLIENT="c3av-client"
 CN="c3av-client"
 NET="ctf_vpn_edge"
 HAPROXY="cibersistema-haproxy-lb"
+HAPROXY_ALT="cibersistema-haproxy-alt"   # segunda entrada (443 en el host, 1194 dentro de Docker)
 NODES=(1 2 3)
 
 : > "$OUT"
@@ -67,6 +68,13 @@ serving_node() {   # imprime el numero de nodo que lista al CN en su status
     if docker exec "cibersistema-openvpn-node$n" grep -q "^CLIENT_LIST.$CN" /run/openvpn-status.log 2>/dev/null; then echo "$n"; return 0; fi
   done
   return 1
+}
+
+fresh_client() {  # reinicia el cliente para que empiece por la primera entrada (tras un fallo puede quedar en la alterna)
+  docker restart -t 1 "$CLIENT" >/dev/null
+  sleep 8   # el archivo de estado de los nodos se refresca cada 5 s
+  wait_connected || return 1
+  log "Entrada en uso: $(cexec grep 'TCP connection established' /tmp/ovpn.log | tail -n 1 | grep -oE '[0-9.]+:[0-9]+' | tail -n 1) (principal=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}" "$HAPROXY"))"
 }
 
 wait_connected() {  # espera tunel con ping OK; devuelve 0/1
@@ -109,14 +117,17 @@ log "--- PKI temporal (copia del volumen $SRC_VOL; la PKI original no se modific
 docker volume create "$TMP_VOL" >/dev/null
 docker run --rm --memory 64m -v "$SRC_VOL":/src:ro -v "$TMP_VOL":/pki --entrypoint sh "$IMAGE" -c 'cp -a /src/. /pki/' || { log "fallo copiando PKI"; exit 1; }
 docker run --rm --memory 128m -e EASYRSA_PKI=/pki -e EASYRSA_BATCH=1 -v "$TMP_VOL":/pki --entrypoint /usr/share/easy-rsa/easyrsa "$IMAGE" build-client-full "$CN" nopass 2>&1 | tail -n 4 | raw
-# Perfil equivalente al que genera backend/internal/vpn/vpn.go (OvpnConfig), con remote = HAProxy
+# Perfil equivalente al que genera backend/internal/vpn/vpn.go (OvpnConfig): las dos entradas y los mismos tiempos de espera
 docker run --rm -v "$TMP_VOL":/pki --entrypoint sh "$IMAGE" -c "cat > /pki/client.ovpn <<EOF
 client
 dev tun
 proto tcp
 remote $HAPROXY 1194
+remote $HAPROXY_ALT 1194
 resolv-retry infinite
 ${CLIENT_RETRY_LINE-connect-retry 1 5}
+connect-timeout 10
+hand-window 15
 ${CLIENT_EXTRA:-}
 nobind
 persist-key
@@ -169,17 +180,17 @@ for i in $(seq 1 "$REPS"); do
   if want C1; then
   # ---------------- C1: caida de HAProxy ----------------
   log ""; log "######## C1 - caida de HAProxy, repeticion $i/$REPS  $(now) ########"
-  wait_connected || { log "cliente no conectado al inicio de C1 rep $i"; C1T+=("NA"); continue; }
+  fresh_client || { log "cliente no conectado al inicio de C1 rep $i"; C1T+=("NA"); continue; }
   T0=$(uptime_c); log "[t0 uptime=$T0] docker stop $HAPROXY"; docker stop "$HAPROXY" | raw
   sleep 20
   nc_new; NEWDOWN=$?
-  log "con HAProxy detenido, una conexion NUEVA al 1194: $([ $NEWDOWN -ne 0 ] && echo 'rechazada (esperado: sin redundancia en el punto de entrada)' || echo 'ACEPTADA')"
+  log "con HAProxy detenido, una conexion NUEVA al 1194: $([ $NEWDOWN -ne 0 ] && echo 'rechazada (esperado: esa entrada esta detenida)' || echo 'ACEPTADA')"
   TS=$(uptime_c); log "[arranque uptime=$TS] docker start $HAPROXY"; docker start "$HAPROXY" | raw
   R=$(wait_recover "$T0")
   if [ -z "$R" ]; then log "C1 rep $i: NO RECUPERADO en ${RECOVER_TIMEOUT}s"; C1T+=("NA")
   else TF=${R% *}; TR=${R#* }
-    FROM_START=$(awk -v a="$TS" -v b="$TR" 'BEGIN{printf "%.1f", b-a}'); awk -v x="$FROM_START" 'BEGIN{exit !(x<0)}' && FROM_START="NA"; FROM_STOP=$(awk -v a="$T0" -v b="$TR" 'BEGIN{printf "%.1f", b-a}')
-    log "C1 rep $i: primer fallo=$TF recuperado=$TR => desde el ARRANQUE de HAProxy: ${FROM_START}s; desde la caida: ${FROM_STOP}s"; C1T+=("$FROM_START"); fi
+    FROM_START=$(awk -v a="$TS" -v b="$TR" 'BEGIN{printf "%.1f", b-a}'); awk -v x="$FROM_START" 'BEGIN{exit !(x<0)}' && FROM_START="se recupero antes, por la otra entrada"; FROM_STOP=$(awk -v a="$T0" -v b="$TR" 'BEGIN{printf "%.1f", b-a}')
+    log "C1 rep $i: primer fallo=$TF recuperado=$TR => desde la caida: ${FROM_STOP}s; desde el arranque de HAProxy: ${FROM_START}"; C1T+=("${FROM_STOP}"); fi
   cexec tail -n 2 /tmp/mon.log | raw
 
   fi
@@ -188,7 +199,7 @@ for i in $(seq 1 "$REPS"); do
   # Muerte real del proceso con kill -9 del PID del host (USR1 es parada suave; TERM/KILL desde dentro no hacen nada porque HAProxy es PID 1. NO docker stop/kill: la API de Docker los marca como parada manual y desactiva el reinicio
   # automatico; verificado). La politica restart: unless-stopped debe levantarlo sola. Aqui el script NO arranca nada.
   log ""; log "######## C1b - HAProxy sale por fallo del proceso, recuperacion automatica, repeticion $i/$REPS  $(now) ########"
-  wait_connected || { log "cliente no conectado al inicio de C1b rep $i"; C1K+=("NA"); continue; }
+  fresh_client || { log "cliente no conectado al inicio de C1b rep $i"; C1K+=("NA"); continue; }
   RC0=$(docker inspect -f '{{.RestartCount}}' "$HAPROXY" | tr -d '\r'); T0=$(uptime_c); TK=$(date +%s.%N)
   log "[t0 uptime=$T0] muerte del proceso de HAProxy (kill -9 del PID real desde el host; sin docker start posterior; RestartCount=$RC0)"
   HPID=$(docker inspect -f '{{.State.Pid}}' "$HAPROXY" | tr -d '\r'); HIMG=$(docker inspect -f '{{.Config.Image}}' "$HAPROXY" | tr -d '\r')
@@ -216,11 +227,11 @@ for i in $(seq 1 "$REPS"); do
   if want C2; then
   # ---------------- C2: caida de dos de los tres nodos ----------------
   log ""; log "######## C2 - caida de DOS nodos, repeticion $i/$REPS  $(now) ########"
-  wait_connected || { log "cliente no conectado al inicio de C2 rep $i"; C2T+=("NA"); continue; }
+  fresh_client || { log "cliente no conectado al inicio de C2 rep $i"; C2T+=("NA"); continue; }
   SN=$(serving_node); for n in "${NODES[@]}"; do [ "$n" != "$SN" ] && { OTHER=$n; break; }; done
   for n in "${NODES[@]}"; do [ "$n" != "$SN" ] && [ "$n" != "$OTHER" ] && SURV=$n; done
   log "nodo que atiende: node$SN; se detienen node$SN y node$OTHER; queda node$SURV"
-  T0=$(uptime_c); TD=$(date +%s.%N)
+  TDL=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ); T0=$(uptime_c); TD=$(date +%s.%N)
   docker stop "cibersistema-openvpn-node$SN" "cibersistema-openvpn-node$OTHER" | raw
   STOPPED_NODE="$SN"
   R=$(wait_recover "$T0")
@@ -231,6 +242,11 @@ for i in $(seq 1 "$REPS"); do
     [ "$NOW" = "$SURV" ] && C2T+=("$REC") || C2T+=("WRONGNODE:$REC"); fi
   log "--- C2 rep $i: eventos del cliente OpenVPN (hora UTC del contenedor) ---"
   cexec grep -E "Connection reset|TCP connection established|Restart pause|SIGUSR1|SIGHUP|Initialization Sequence Completed|Inactivity timeout|TLS Error|AUTH_FAILED" /tmp/ovpn.log | tail -n 30 | raw
+  # el cliente puede recuperarse (12 s) antes de que HAProxy de por caidos los nodos (unos 28 s): si se arrancan antes,
+  # nunca pasan a DOWN y no hay aviso de UP que medir
+  W=0; while [ "$W" -lt 60 ]; do
+    DN=$(docker logs --since "$TDL" "$HAPROXY" 2>&1 | grep "is DOWN" | grep -oE "openvpn_backend/[A-Za-z0-9_-]+" | sort -u | wc -l); [ "$DN" -ge 2 ] && break; sleep 2; W=$((W+2)); done
+  log "C2 rep $i: nodos que HAProxy da por caidos antes de arrancarlos: $DN de 2"
   # reincorporacion (criterio 2): arrancar los dos y medir cuando HAProxy los marca UP
   TU=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ); TS_EP=$(date +%s.%N)
   docker start "cibersistema-openvpn-node$SN" "cibersistema-openvpn-node$OTHER" | raw; STOPPED_NODE=""
@@ -265,7 +281,7 @@ verdict() { # $1=nombre $2..=tiempos
 }
 log ""; log "=== RESUMEN (umbral de referencia ${THRESHOLD_S}s, RNF-03) ==="
 info()    { log "[INFO]  $1: ${*:2}"; }
-if want C1; then info "C1 HAProxy detenido con docker stop 20 s y arrancado A MANO (solo reconexion del cliente; no es criterio 3)" "${C1T[@]}"; fi
+if want C1; then info "C1 HAProxy principal detenido con docker stop 20 s: segundos desde la caida (no es criterio 3)" "${C1T[@]}"; fi
 if want C1b; then verdict "C1b HAProxy cae por salida del proceso: recuperacion AUTOMATICA del tunel (criterio 3)" "${C1K[@]}"; fi
 if want C2; then verdict "C2 dos nodos caidos: tunel recuperado por el nodo restante" "${C2T[@]}"; fi
 if want C2; then verdict "C2 reincorporacion de los dos nodos (HAProxy los marca UP)" "${C2U[@]}"; fi

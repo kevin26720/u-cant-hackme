@@ -22,156 +22,141 @@ usuario llega solo por su propia VPN, más retos descargables de criptografía y
 *   **VPN**: OpenVPN endurecido, 3 nodos tras HAProxy, PKI automática — `openvpn-cluster/`, `haproxy/`
 *   **Retos**: `labs/` (contenedores) y `challenges/tree/` (descargables)
 
-> Lo que sigue más abajo es documentación de una etapa anterior del proyecto (NestJS, terminal web con Kali) y se conserva como referencia histórica; manda lo de arriba y `SETUP.md`.
-
----
-
-### System Architecture Diagram
+## Arquitectura
 
 ```mermaid
 graph TD
-    User([User / Browser])
-    LocalHacker([Local Hacker PC])
-    
-    subgraph "Frontend (Next.js 15)"
-        UI[Tactical Dashboard]
-        TerminalUI[Web Terminal Xterm.js]
-    end
-    
-    subgraph "Backend (NestJS)"
-        API[REST API]
-        DockerSvc[Docker Service]
-        VPNSvc[VPN PKI Service]
-    end
-    
-    subgraph "Infrastructure (Docker Host)"
-        DB[(PostgreSQL 16)]
-        VPN[OpenVPN Server<br/>10.8.0.x]
-        DockerProxy[Docker Socket Proxy<br/>tcp://2375]
-        
-        subgraph "Dynamic Lab Network (172.20.x.x)"
-            Lab[Victim Container]
-            Kali[Kali Attacker Container]
-        end
+    Navegador(["Navegador"])
+    Cliente(["Cliente OpenVPN del usuario"])
+
+    subgraph Plataforma
+        Front["Frontend (Next.js)"]
+        Back["Backend (Go)"]
+        Logto["Logto"]
+        Worker["review-worker"]
+        Proxy["dockerproxy"]
     end
 
-    User <-->|HTTP/WS| UI
-    LocalHacker <-->|UDP 1194| VPN
-    User <-->|Direct Public Port| Lab
-    
-    UI <--> API
-    UI <--> TerminalUI
-    TerminalUI <-->|Docker EXEC| Kali
-    
-    API <--> DockerSvc
-    API <--> VPNSvc
-    API <--> DB
-    
-    DockerSvc <-->|TCP API Calls| DockerProxy
-    DockerProxy -->|Creates / Destroys| Lab
-    DockerProxy -->|Creates / Destroys| Kali
-    VPNSvc -->|Generates Certs| VPN
-    VPN -->|Routes Traffic| Lab
-    Kali <-->|Attacks (Same Subnet)| Lab
+    subgraph Datos
+        PG[("PostgreSQL")]
+        Minio[("MinIO")]
+        Rabbit["RabbitMQ"]
+    end
+
+    subgraph VPN
+        HA["HAProxy: 1194/tcp"]
+        HA2["HAProxy alterno: 443/tcp"]
+        Nodos["3 nodos OpenVPN"]
+    end
+
+    Labs["Laboratorios (172.20.x.x)"]
+    IA["API de DeepSeek"]
+
+    Navegador -->|"3000"| Front
+    Front -->|"/api y /socket.io"| Back
+    Back --> Logto
+    Back --> PG
+    Back --> Minio
+    Back --> Rabbit
+    Logto --> PG
+    Rabbit --> Worker
+    Worker --> IA
+    Back --> Proxy
+    Proxy -->|"crea y detiene"| Labs
+    Proxy -->|"gestiona con docker exec"| Nodos
+    Cliente --> HA
+    Cliente --> HA2
+    HA --> Nodos
+    HA2 --> Nodos
+    Nodos -->|"solo los retos del usuario"| Labs
 ```
 
-## 📂 Project Structure
+Los servicios se reparten en redes Docker separadas. Las subredes son fijas y quedan fuera de `172.20.0.0/16`, el rango reservado a los laboratorios:
+
+| Red | Subred | Para qué |
+|---|---|---|
+| `ctf_app_network` | `172.30.0.0/24` | Frontend, backend y Logto |
+| `ctf_data_network` | `172.31.0.0/24` | PostgreSQL, MinIO y RabbitMQ; el frontend no está en ella |
+| `ctf_docker_control` | `172.31.1.0/24` | Backend y proxy de la API de Docker (interna) |
+| `ctf_vpn_network` | `172.31.2.0/24` | Nodos OpenVPN y HAProxy (interna): un nodo comprometido no tiene ruta a la plataforma ni a Internet |
+| `ctf_vpn_edge` | `172.31.3.0/24` | Entrada de los clientes a los dos HAProxy |
+
+## Estructura del repositorio
 
 ```
-cibersistema/
-├── backend/          NestJS API server & Docker orchestrator
-├── frontend/         Next.js tactical UI & Xterm.js terminal
-├── openvpn/          Custom OpenVPN Docker image + auto-init scripts
-├── labs/             Dockerfiles for vulnerable lab challenges
-├── docker-compose.yml
-└── .env
+├── backend/             API en Go: identidad, retos, VPN y administración
+├── frontend/            Aplicación Next.js
+├── review-worker/       Revisión de retos con DeepSeek (consume de RabbitMQ)
+├── openvpn-cluster/     Imagen y configuración de los nodos OpenVPN, e inicio de la PKI
+├── haproxy/             Balanceador de la VPN
+├── labs/                Retos de contenedor (plantilla en labs/_template/)
+├── challenges/tree/     Generador y publicación de los retos descargables
+├── challenges/e2e/      Pruebas de punta a punta
+├── scripts/             Despliegue, infra-tests/ y vpn-tests/
+├── docs/                Documentación de frontend, infraestructura y despliegue
+├── docker-compose.yml         Plataforma completa (desarrollo)
+└── docker-compose.server.yml  Ajustes para el servidor
 ```
 
-## 🛠️ Quick Start
-
-### Prerequisites
-
-*   Node.js 20+
-*   Docker & Docker Compose
-
-### Development (Local)
-
-1. **Start PostgreSQL & OpenVPN**:
-```bash
-docker compose up -d postgres openvpn
-```
-
-2. **Backend**:
-```bash
-cd backend
-npm install
-npm run start:dev
-```
-*API runs at `http://localhost:4000`. Swagger docs at `http://localhost:4000/api/docs`.*
-
-3. **Frontend**:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-*App runs at `http://localhost:3000`.*
-
-### Production (Docker Compose)
-
-The production setup runs everything behind the isolated Docker daemon.
-Ensure you properly set the domain in your `.env` so dynamic links and OpenVPN configs point to your server's public IP.
+## Puesta en marcha
 
 ```bash
-# In .env
-VPN_SERVER_URL=udp://your-public-ip-or-domain
+cp .env.example .env          # y edita los valores que indica SETUP.md
+docker compose up -d --build
 ```
 
-```bash
-docker compose up --build -d
-```
+El primer arranque necesita además configurar Logto y publicar los retos descargables: sigue [SETUP.md](SETUP.md).
+El administrador lo crea el backend con `ADMIN_EMAIL` (del dominio reservado `@uchm.com`) y `ADMIN_PASSWORD`.
 
-## 🛡️ Default Ports
+La web queda en `http://localhost:3000` y la documentación de la API (Swagger) en `http://localhost:4000/api/docs`.
 
-| Service               | Port          | Exposure          |
-|-----------------------|---------------|-------------------|
-| Frontend              | 3000          | Public            |
-| Backend API           | 4000          | Public (or Proxy) |
-| PostgreSQL            | 5432          | Internal          |
-| OpenVPN               | 1194/tcp (+ 443/tcp, segundo HAProxy) | Public |
-| Web Challenges        | Random (>30k) | Public            |
+## Puertos
 
-## 🚀 Creating the First Admin User
+| Servicio | Puerto en el host | Desarrollo | Servidor |
+|---|---|---|---|
+| Frontend | `3000` | Público | Público |
+| VPN (HAProxy) | `1194/tcp` | Público | Público |
+| VPN, segunda entrada (HAProxy alterno) | `443/tcp` (`VPN_ALT_HOST_PORT`) | Público | Público |
+| Backend | `4000` | Solo `127.0.0.1` | Solo `127.0.0.1` |
+| Logto | `3001` | Solo `127.0.0.1` | Solo `127.0.0.1` |
+| Consola de Logto | `3002` | Solo `127.0.0.1` | No se publica |
+| PostgreSQL | `5432` | Solo `127.0.0.1` | No se publica |
+| RabbitMQ | `5673`, `15673` | Solo `127.0.0.1` | No se publica |
+| MinIO | `9020`, `9021` | Solo `127.0.0.1` | No se publica |
 
-1. Register a standard user through the UI.
-2. Promote the user to admin via the database:
+Los laboratorios no publican puertos: solo se llega a ellos por la VPN.
 
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
-```
+## VPN
 
-## 📦 Building Lab Images
+*   **Perfil por usuario**: la plataforma emite un certificado para cada cuenta y entrega el `.ovpn` con las dos entradas (`1194` y `443`).
+*   **Solo el tráfico de los retos** (`172.20.0.0/16`) va por el túnel; la conexión a Internet del usuario no cambia.
+*   **Sin VPN no hay reto**: los laboratorios de contenedor no se pueden iniciar sin un túnel activo.
+*   **PKI automática**: `pki-init` la crea en el primer arranque y no la reemplaza si ya hay certificados de usuarios.
+*   **Cambio de dirección del servidor**: actualiza `VPN_SERVER_URL` en `.env`, recrea el backend (`docker compose up -d backend`) y pide a los usuarios que descarguen de nuevo su perfil. No hace falta borrar la PKI.
 
-Labs are built entirely from Dockerfiles. The platform manages spawning instances of images tagged in your system.
+> `docker compose down -v` borra todos los datos, incluida la PKI: los perfiles `.ovpn` ya descargados dejan de servir.
 
-```bash
-cd labs/basic-web
-docker build -t ctf/basic-web:latest .
-```
-Then create a template via the Admin Panel pointing to `ctf/basic-web:latest`.
+## Pruebas
 
-## 🔒 OpenVPN Secrets & Connectivity
+| Qué | Cómo |
+|---|---|
+| Backend | `bash scripts/infra-tests/go-test.sh` |
+| Frontend | `bash scripts/infra-tests/frontend-test.sh` |
+| VPN | `scripts/vpn-tests/run-tests.sh <grupo>`; ver su [README](scripts/vpn-tests/README.md). Solo en un entorno sin usuarios: detiene nodos |
 
-The OpenVPN container (`openvpn/`) auto-initializes on first boot:
-1. Generates the server configuration enforcing **Split-Tunneling** (removing `redirect-gateway`) and strictly isolating internal infrastructure routes.
-2. Initializes the PKI (CA + server certificate) in non-interactive batch mode.
-3. Automatically applies `iptables` MASQUERADE rules for return traffic, and strict `FORWARD DROP` rules to prevent cross-tenant pivoting between connected hackers.
+## Despliegue
 
-> **Crucial for Production:**
-> If you change your server's public IP or Domain, you MUST update `VPN_SERVER_URL` in `.env` and reset the OpenVPN PKI volume so the new certificates are generated with the correct remote hostname.
-> `docker volume rm cibersistema_openvpn_data`
+GitHub Actions ejecuta las pruebas con cada push a `master` o `produccion` y despliega solo desde `produccion`, en un runner instalado en el servidor. El código llega a `produccion` desde `master`, nunca desde ramas de trabajo.
 
+## Documentación
 
-## Despliegue con DeepSeek
-
-La plataforma usa DeepSeek como único proveedor de IA. Configura la clave en el archivo .env de la raíz y sigue [DEPLOYMENT_DEEPSEEK.md](./DEPLOYMENT_DEEPSEEK.md).
+| Documento | Contenido |
+|---|---|
+| [SETUP.md](SETUP.md) | Puesta en marcha local, paso a paso |
+| [SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md) | Lista de comprobación para el servidor |
+| [PIPELINE_DESPLIEGUE.md](docs/infra-docker/PIPELINE_DESPLIEGUE.md) | Despliegue automático |
+| [plan-despliegue.md](docs/plan-despliegue.md) | Esquema de ramas |
+| [CAPACITY.md](docs/infra-docker/CAPACITY.md) | Capacidad y límites de los laboratorios |
+| [ISOLATION_POLICY.md](docs/infra-docker/ISOLATION_POLICY.md) | Política de aislamiento |
+| [DEPLOYMENT_DEEPSEEK.md](DEPLOYMENT_DEEPSEEK.md) | Configuración de DeepSeek, el único proveedor de IA |
+| [backend/README.md](backend/README.md) | Estructura y desarrollo del backend |
